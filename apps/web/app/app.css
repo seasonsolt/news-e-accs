@@ -634,11 +634,11 @@
    --------------------------------------------------------------------------- */
 /* A pre-paint poster under the source-less film, using the same cover crop as its first frame. */
 .steam-hero-page .onboarding-poster {
-  background: url("/media/ascent-historical-v3-16x9-poster.jpg") center / cover no-repeat;
+  background: url("/media/ascent-historical-v4-16x9-poster.jpg") center / cover no-repeat;
 }
 @media (orientation: portrait) {
   .steam-hero-page .onboarding-poster {
-    background-image: url("/media/ascent-historical-v3-9x16-poster.jpg");
+    background-image: url("/media/ascent-historical-v4-9x16-poster.jpg");
   }
 }
 /* On /subscribe it sits in the shell as a card a screen tall: the main column's top padding and a
@@ -780,6 +780,18 @@
   object-fit: cover;
   object-position: 60% 42%;
   animation: banner-drift 40s ease-in-out infinite alternate;
+}
+@media (min-width: 961px) {
+  .category-banner[data-art="papers-research-plate"] .category-banner-image,
+  .category-banner[data-art="tips-assembly-guide"] .category-banner-image {
+    filter: none;
+  }
+  .category-banner[data-art="tips-assembly-guide"] .category-banner-image {
+    left: auto;
+    width: auto;
+    object-fit: contain;
+    mask-image: linear-gradient(90deg, transparent, #000 38%);
+  }
 }
 /* The words sit on the page colour; the picture opens to the right. */
 .category-banner-shade {

@@ -16,7 +16,7 @@ export function ArtBanner({ art, title, note, label, titleAs: Title = "div", chi
 }) {
   return (
     // Keyed by the illustration, so moving between banners plays the entrance again.
-    <section key={art} className="category-banner mb-4 mt-1" aria-label={label}>
+    <section key={art} className="category-banner mb-4 mt-1" data-art={art} aria-label={label}>
       <img
         src={`/media/art/${art}-1600.webp`}
         srcSet={`/media/art/${art}-800.webp 800w, /media/art/${art}-1600.webp 1600w`}
@@ -40,8 +40,8 @@ export const CATEGORY_ART: Record<CategoryKey, string> = {
   "ai-models": "cat-models",
   "ai-products": "product-prototype-lab",
   industry: "cat-industry",
-  paper: "cat-papers",
-  tip: "cat-tips",
+  paper: "papers-research-plate",
+  tip: "tips-assembly-guide",
   opinion: "cat-opinion",
 };
 

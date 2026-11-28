@@ -1162,30 +1162,30 @@
     },
     {
       "group": "epochs",
-      "art": "space-age",
-      "currentSha256": "30e45c333dbd876d83e29eb741a4787d205382b23d8883e840be6b99cb7260c8",
+      "art": "space-age-v2",
+      "currentSha256": "ad8bb888f1bcae7029ab39491fcb14c1c144c60dd94c4440b160191f37208458",
       "source": {
-        "path": "~/Desktop/eacc-art/epochs/space-age.png",
-        "sha256": "340b0df34e6234c8d9991f084cfaa8bddfd1edfcc86d8f85611f56ff666499b7"
+        "path": "tools/art/chronicle-2026-11-28/plates/space-age-v2.png",
+        "sha256": "681d6d5421b0e1ba81a9782918544999b559b902f3a067de68118c00b2b5c61b"
       },
       "outputs": {
         "3840": {
           "width": 3840,
           "height": 2560,
-          "sha256": "5e47943b72ec8f732ec3c39387019815ac87e9d48fae4c10002c973693305cce",
-          "bytes": 411862
+          "sha256": "ff24230a82008d9865dfcf29b0087415f43b9232d51f9b237d614337bed36a05",
+          "bytes": 558938
         },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "d9650a97a383b9e197130ace32b12bfe482fa479f5b094b8248cfd556bf66e65",
-          "bytes": 42840
+          "sha256": "94be4c10a24ab86271ce96d5d7872f5af6c52a26c9842451fd143d37947ce391",
+          "bytes": 47438
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "3fffa1b5a7b63874edad2bacdc94aaafd5db3cf913be8814658ad58d7971774f",
-          "bytes": 127416
+          "sha256": "3e84cdca72d1e86f7c988cbf0df01f58fc957a6b0990deb7925132697f6a4948",
+          "bytes": 157816
         }
       }
     },
@@ -1742,30 +1742,30 @@
     },
     {
       "group": "moments",
-      "art": "black-hole-image",
-      "currentSha256": "a98623020097c454c5f3260744d5c690dc07450b9332028ce1b39658186efff6",
+      "art": "black-hole-image-v2",
+      "currentSha256": "c391067dad6d2090706918a4abd67cc3e2d12824d6b0ee42344ba66e9f26c7ff",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/black-hole-image.png",
-        "sha256": "88b258cb6047d1db79e91f90a3ae781f1601b8b9d2d2706b00fd2c6b0df1188c"
+        "path": "tools/art/chronicle-2026-11-28/plates/black-hole-image-v2.png",
+        "sha256": "8cd22fc95834ad340cd3cc1e9243f670a2fe85d9c5da496e81fd7b84400e99a6"
       },
       "outputs": {
         "3840": {
           "width": 3840,
           "height": 2560,
-          "sha256": "2bc138ac954902e86286362f54188daaa3a5b2a3bdcf1aeef5def5aed0c0ba72",
-          "bytes": 207938
+          "sha256": "da8a611e80f16e435ae81da3d86f8c64da2311e1a15457f3e86acb94ac75bf7b",
+          "bytes": 104386
         },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "ef1f4f9bf6cfa2ffb596cb350a365d801280535c1cb11364a01dc4340201309d",
-          "bytes": 15392
+          "sha256": "2bbf9c25d82d057ec8e49b1168e6e6974ffef5f7a88ca8c99c5621c41dfb3989",
+          "bytes": 14284
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "ed5d9edab30ccd41d85f14bc62420af73299f8cbba8c142dd269b7d022675393",
-          "bytes": 53828
+          "sha256": "5fda73b3bcfeb21f91e6d6430f95b177ca1e921ae161d1cc32b3ea88ff8458d7",
+          "bytes": 36136
         }
       }
     },
@@ -2641,30 +2641,30 @@
     },
     {
       "group": "moments",
-      "art": "gagarin",
-      "currentSha256": "035811085ef5195a795d1d48208c040dfd8f15cea3e55c3cdb9084db2cf33d84",
+      "art": "gagarin-v2",
+      "currentSha256": "940a9b39f5352572aaa2e8b646a462f9ad17372ba8aaf35175cbb309568e5584",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/gagarin.png",
-        "sha256": "428c40ea8bc12f723d27fc51016709c869a3c6175a2e18d352c5e5a44024807e"
+        "path": "tools/art/chronicle-2026-11-28/plates/gagarin-v2.png",
+        "sha256": "80da90e3b0252aeab116e5ea06922f36625d307a447c68f94e3803947da413f7"
       },
       "outputs": {
         "3840": {
           "width": 3840,
           "height": 2560,
-          "sha256": "5283ee790d626b96f4340650ad87cf29e22ebe63a7e78c204aa0d7563170b23e",
-          "bytes": 696312
+          "sha256": "2984fa38ff5ae595bf9c776117213494309c14251c0c526c9ae48d7325c5dba6",
+          "bytes": 533902
         },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "88fd11cdae978eefe3edcde8163991e034e4549d693c49fe0cb70a928cf97513",
-          "bytes": 83018
+          "sha256": "fea819dbe5178e1a3a4304ee4a6c30096d1bdda3a7e4546079a642b0446914fb",
+          "bytes": 58222
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "1007167641184aedeec4d8f1b590ed5b4ad0dfd38ed74b7f1bc6854d3c487094",
-          "bytes": 236754
+          "sha256": "167fd026990a9ec2c6c4004f79bd7f24a73b675f300031269cd8049629b4c06e",
+          "bytes": 160668
         }
       }
     },
@@ -2989,30 +2989,30 @@
     },
     {
       "group": "moments",
-      "art": "intel-4004",
-      "currentSha256": "d9eb7dc9022020eea0ffd1fcd32bef9e43995cb4ebb3220d7fcf36da41b7ba23",
+      "art": "intel-4004-v2",
+      "currentSha256": "d1d130cd66c0a2c3e1d5159411b462e4ba574fb75d66ef1283d139cf2558213d",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/intel-4004.png",
-        "sha256": "80c5f85f870b46d54c99d1f90a0faa01c2f0743ccf56925b57a2d6b0d8792c7b"
+        "path": "tools/art/chronicle-2026-11-28/plates/intel-4004-v2.png",
+        "sha256": "3b9a0e9a477135650b3f755727e2604d4ac75b8ac69b6c11c1e7ee84882fd867"
       },
       "outputs": {
         "3840": {
           "width": 3840,
           "height": 2560,
-          "sha256": "b60dc34e450e6f53113d43963ac5e415a31d0f23e70a7f60f3b2115ae233496a",
-          "bytes": 677510
+          "sha256": "3ebd943ebd02a016d64d850a38fe388130072ab975ae1857f86aa496bb8d0013",
+          "bytes": 475966
         },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "4866e2f34601a6dd979bd7478d160ae6e9ce35b2645c51fe93a7ca795ded442c",
-          "bytes": 75472
+          "sha256": "2f7b891435fa2b9ec375de9eaa0e6581641b10b35e7cbae74cbe1a285ca6b51f",
+          "bytes": 41868
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "c0a007279d057835989409211db18c4e9cf22e0176b48deebe6f69bdb88944fc",
-          "bytes": 211580
+          "sha256": "c7a74b995f15e8efd1a2717cbe081a04a0a503a0ac6b4b38d33228f1eb04d955",
+          "bytes": 129964
         }
       }
     },
@@ -3424,30 +3424,30 @@
     },
     {
       "group": "moments",
-      "art": "movable-type",
-      "currentSha256": "a03d7978d122d9f741e3e5efcc3f9ac9f44340ac88054bfc668a631979c2ea84",
+      "art": "movable-type-v2",
+      "currentSha256": "99a9519591b2cc9bfb0910627abd8323ac7592860480add9927b4d9e17b8b75d",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/movable-type.png",
-        "sha256": "db300d91b4ed984c0ad399bab8b698b4798eddc233993fd316ebfc37e96ede15"
+        "path": "tools/art/chronicle-2026-11-28/plates/movable-type-v2.png",
+        "sha256": "fa5ad938622cc3f38a07fecebf351f024f9e8e033e416e812b1a582c713b3f9f"
       },
       "outputs": {
         "3840": {
           "width": 3840,
           "height": 2560,
-          "sha256": "2638927d7ed35624ea6b5ef96bc3fbc556d7f30830b8dd622bedff2e6b9cb5a0",
-          "bytes": 708456
+          "sha256": "c2e933b24388439498f2acdaa17da8f70ca01727a68bdd726ef62c870b0049a8",
+          "bytes": 1070464
         },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "2741b99a911a8a987cfe89580b24c22a1d37d2a9cd8244a29fa96b7e211147c1",
-          "bytes": 49986
+          "sha256": "be3d989df2cf731a5753721702ad66f17de62d2e8bc339816ac61034a51e4d1e",
+          "bytes": 54606
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "ae57c9b641012f76cad24d2bfc98f3b434fd5bd7007d9a5565f94d3894acda93",
-          "bytes": 175042
+          "sha256": "4e6a9e3808e6d371986fb800a3cc0e275e902e168a91ff0d2e301a1207a71c19",
+          "bytes": 221278
         }
       }
     },
@@ -4091,30 +4091,30 @@
     },
     {
       "group": "moments",
-      "art": "smallpox-vaccination",
-      "currentSha256": "f453a1cf53ec3d01e7f054eb03f42b458925f4850cbeceac3b7801eaf7f28d01",
+      "art": "smallpox-vaccination-v2",
+      "currentSha256": "5af8549bc0ec694dc0a6d7fa5deade96408b5e0b29eff9dcb2dbcc58ed476ec0",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/smallpox-vaccination.png",
-        "sha256": "e884508ccb8374735ecde9aea29bab5d970de8539ebd5afc7a1067eafa2be63a"
+        "path": "tools/art/chronicle-2026-11-28/plates/smallpox-vaccination-v2.png",
+        "sha256": "aea2aa5527ae45697bee0fa38b4373ca3e0fed871e640b4f933c5211d12a73ab"
       },
       "outputs": {
         "3840": {
           "width": 3840,
           "height": 2560,
-          "sha256": "a24197c140ca8ea90332fdc2d944c8bcefb1cf3d4dcd89ace44a3193a684a1cb",
-          "bytes": 934990
+          "sha256": "d68e113c6734114b50642273637fc346027e08ddd4f06fd8bafb2efb95eb70b4",
+          "bytes": 687628
         },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "1cab27925f8bc3bfec9f368fe0b9d3fb5a6193026d2b206813695148241490d7",
-          "bytes": 96778
+          "sha256": "cd337994d3cbb8df453cc606fbcf12edbe22e6a2424fcdcd177452c4d8f9391d",
+          "bytes": 58298
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "764f4ccc2175563fe140e42a8f7cb073a734f285ad18a06473b6b9c0f8787d95",
-          "bytes": 301390
+          "sha256": "21d24025b5e544bac013b336ce3c756176ebbcccfac23f66a6f2310bcea82c22",
+          "bytes": 182358
         }
       }
     },

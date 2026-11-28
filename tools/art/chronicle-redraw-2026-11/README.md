@@ -64,4 +64,4 @@ REALESRGAN=<路径> bash tools/make-phone-wallpaper.sh .data/wallpaper-redraw/po
 cwebp -q 72 -resize 1600 0 .data/wallpaper-redraw/mockups/<art>.png -o .data/wallpaper-redraw/out/<art>-preview.webp
 ```
 
-开场片已用新图重新渲染，文件名升到 `ascent-historical-v3`，避开旧片的长缓存。
+本批次发布时，开场片用这批新图重新渲染为 `ascent-historical-v3`。当前发布文件名以 `tools/make-media.sh` 和入站播放器的引用为准。

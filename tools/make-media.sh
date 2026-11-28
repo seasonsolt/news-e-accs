@@ -28,7 +28,7 @@ CLIPS=(
   "printing|printing-1600.webp|2.5|0.50 0.50"
   "steam-age|steam-age-1600.webp|2.0|0.55 0.45"
   "electric-age|electric-age-1600.webp|1.5|0.50 0.45"
-  "space-age|space-age-1600.webp|1.2|0.60 0.45"
+  "space-age-v2|space-age-v2-1600.webp|1.2|0.80 0.02"
   "internet-v2|internet-v2-1600.webp|1.0|0.50 0.45"
   "large-models-v2|large-models-v2-1600.webp|1.0|0.50 0.45"
   "agents|agents-1600.webp|1.1|0.60 0.55"
@@ -68,6 +68,6 @@ render() { # $1=W $2=H $3=name
   echo "$name.mp4 $(du -h "$OUT/media/$name.mp4" | cut -f1)"
 }
 
-render 1280 720 ascent-historical-v3-16x9
-render 720 1280 ascent-historical-v3-9x16
+render 1280 720 ascent-historical-v4-16x9
+render 720 1280 ascent-historical-v4-9x16
 

@@ -502,7 +502,7 @@
       "category": "culture",
       "capability": "活字印刷",
       "source": "https://en.wikipedia.org/wiki/Movable_type",
-      "art": "movable-type",
+      "art": "movable-type-v2",
       "artStyle": "宋代绢本工笔"
     },
     {
@@ -643,7 +643,7 @@
       "category": "human",
       "capability": "疫苗",
       "source": "https://en.wikipedia.org/wiki/Edward_Jenner",
-      "art": "smallpox-vaccination",
+      "art": "smallpox-vaccination-v2",
       "artStyle": "十八世纪乡村水彩版画"
     },
     {
@@ -1238,7 +1238,7 @@
       "category": "human",
       "capability": "载人航天",
       "source": "https://en.wikipedia.org/wiki/Vostok_1",
-      "art": "gagarin",
+      "art": "gagarin-v2",
       "artStyle": "1960年代苏联宣传海报"
     },
     {
@@ -1307,7 +1307,7 @@
       "category": "compute",
       "capability": "微处理器",
       "source": "https://en.wikipedia.org/wiki/Intel_4004",
-      "art": "intel-4004",
+      "art": "intel-4004-v2",
       "artStyle": "1970年代广告插画"
     },
     {
@@ -2037,8 +2037,8 @@
       "category": "cosmos",
       "capability": "黑洞成像",
       "source": "https://en.wikipedia.org/wiki/Event_Horizon_Telescope",
-      "art": "black-hole-image",
-      "artStyle": "射电天文伪彩"
+      "art": "black-hole-image-v2",
+      "artStyle": "2019年射电天文控制室纪实插画"
     },
     {
       "id": "quantum-supremacy",

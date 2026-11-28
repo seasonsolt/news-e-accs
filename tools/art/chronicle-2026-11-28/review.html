@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>加速史与栏目 · 重绘工作页</title
+  ><style>
+    :root {
+      color-scheme: dark;
+      font:
+        16px/1.55 "Helvetica Neue",
+        "PingFang SC",
+        sans-serif;
+      background: #111619;
+      color: #eeefe9;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+    }
+    main {
+      max-width: 1170px;
+      margin: auto;
+      padding: clamp(22px, 5vw, 56px) clamp(16px, 4vw, 48px) 56px;
+    }
+    header,
+    .row,
+    .label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header {
+      border-bottom: 1px solid #445354;
+      padding-bottom: 18px;
+    }
+    h1,
+    h2,
+    h3 {
+      line-height: 1.25;
+      margin: 0;
+      font-weight: 610;
+    }
+    h1 {
+      font-size: clamp(25px, 4vw, 38px);
+    }
+    h2 {
+      font-size: 26px;
+    }
+    h3 {
+      font-size: 20px;
+    }
+    .row {
+      margin: 35px 0 17px;
+    }
+    .sub {
+      color: #b9c7c5;
+      font-size: 15px;
+      margin: 0 0 10px;
+    }
+    nav {
+      display: flex;
+      gap: 16px;
+    }
+    .controls {
+      display: inline-flex;
+      border: 1px solid #526064;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 3px;
+    }
+    button {
+      font: inherit;
+      color: #d1dbd8;
+      background: transparent;
+      border: 0;
+      border-radius: 5px;
+      padding: 5px 12px;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: #dfb077;
+      color: #1c1813;
+    }
+    a {
+      color: #eabd83;
+      text-underline-offset: 3px;
+    }
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid #85d4d4;
+      outline-offset: 3px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .grid article {
+      background: #1b2123;
+      border: 1px solid #364144;
+      border-radius: 9px;
+      overflow: hidden;
+    }
+    .chron {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 3/2;
+      object-fit: contain;
+      background: #131718;
+    }
+    .copy {
+      padding: 12px 14px 16px;
+    }
+    .copy p {
+      color: #c1cbc8;
+      font-size: 14px;
+      margin: 7px 0 9px;
+    }
+    .copy a,
+    .label a {
+      font-size: 14px;
+    }
+    .more {
+      margin: 24px 0 12px;
+    }
+    #sections article {
+      margin: 18px 0 26px;
+    }
+    .label {
+      margin-bottom: 8px;
+    }
+    .frame {
+      background: #0c1013;
+      border: 1px solid #354146;
+      border-radius: 9px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+    }
+    .frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      align-self: flex-start;
+    }
+    #sections[data-view="mobile"] .frame img {
+      width: min(100%, 390px);
+    }
+    #sections[data-view="mobile"] .frame {
+      background: #1b2428;
+    }
+    footer {
+      font-size: 13px;
+      color: #9daaa8;
+      margin-top: 24px;
+    }
+    @media (max-width: 850px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 560px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      header {
+        align-items: flex-start;
+      }
+      .row {
+        align-items: flex-start;
+      }
+    }
+    details {
+      margin-top: 8px;
+      color: #bdc8c7;
+    }
+    summary {
+      cursor: pointer;
+      width: fit-content;
+    }
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      gap: 12px;
+      margin: 8px 0;
+    }
+    .compare figure {
+      margin: 0;
+    }
+    .compare img {
+      width: 100%;
+      display: block;
+    }
+    .compare figcaption {
+      font-size: 14px;
+    }
+    .film a {
+      margin-right: 16px;
+    }
+    @media (max-width: 560px) {
+      .compare {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>加速史与栏目 · 重绘工作页</h1>
+      <nav>
+        <a href="#status">进度</a><a href="#history">加速史</a
+        ><a href="#sections">栏目</a><a href="#film">开场片</a>
+      </nav>
+    </header>
+    <section id="status" aria-label="进度">
+      <div class="row"><h2>制作进度</h2></div>
+      <p class="sub">
+        四个栏目和六张加速史原画已重绘，另三张既有插画已复核。高清图和深度图已导出，桌面、手机取景和横竖版开场片已核验。
+      </p>
+    </section>
+    <section id="history">
+      <div class="row">
+        <h2>加速史</h2>
+        <div class="controls" role="group" aria-label="图片版本">
+          <button data-art="after" aria-pressed="true">当前用图</button
+          ><button data-art="before" aria-pressed="false">改前用图</button>
+        </div>
+      </div>
+      <p class="sub">
+        6 张本轮重绘，3 张此前已完成。切换图片版本可在同一位置对照。
+      </p>
+      <h3 class="sub">本轮重绘</h3>
+      <div class="grid">
+        <article>
+          <img
+            loading="lazy"
+            class="chron"
+            data-key="intel-4004"
+            data-after="../../../apps/web/public/media/art/moments/intel-4004-v2-800.webp"
+            data-before="retired/moments/intel-4004-1600.webp"
+            src="../../../apps/web/public/media/art/moments/intel-4004-v2-800.webp"
+            alt="Intel 4004"
+          />
+          <div class="copy">
+            <h3>Intel 4004</h3>
+            <p>两列各八针，陶瓷封装置于计算器的电路板上。</p>
+            <a href="plates/intel-4004-v2.png">查看原始 PNG</a>
+          </div>
+        </article>
+        <article>
+          <img
+            loading="lazy"
+            class="chron"
+            data-key="space-age"
+            data-after="../../../apps/web/public/media/art/epochs/space-age-v2-800.webp"
+            data-before="retired/epochs/space-age-1600.webp"
+            src="../../../apps/web/public/media/art/epochs/space-age-v2-800.webp"
+            alt="太空时代"
+          />
+          <div class="copy">
+            <h3>太空时代</h3>
+            <p>从月面看宇航员、登月舱和地球。</p>
+            <a href="plates/space-age-v2.png">查看原始 PNG</a>
+          </div>
+        </article>
+        <article>
+          <img
+            loading="lazy"
+            class="chron"
+            data-key="smallpox-vaccination"
+            data-after="../../../apps/web/public/media/art/moments/smallpox-vaccination-v2-800.webp"
+            data-before="retired/moments/smallpox-vaccination-1600.webp"
+            src="../../../apps/web/public/media/art/moments/smallpox-vaccination-v2-800.webp"
+            alt="牛痘接种"
+          />
+          <div class="copy">
+            <h3>牛痘接种</h3>
+            <p>人物动作在前景，窗外的奶牛交代乡村背景。</p>
+            <a href="plates/smallpox-vaccination-v2.png">查看原始 PNG</a>
+          </div>
+        </article>
+        <article>
+          <img
+            loading="lazy"
+            class="chron"
+            data-key="black-hole-image"
+            data-after="../../../apps/web/public/media/art/moments/black-hole-image-v2-800.webp"
+            data-before="retired/moments/black-hole-image-1600.webp"
+            src="../../../apps/web/public/media/art/moments/black-hole-image-v2-800.webp"
+            alt="首张黑洞照片"
+          />
+          <div class="copy">
+            <h3>首张黑洞照片</h3>
+            <p>橙环位于研究室屏幕，射电天线位于窗外。</p>
+            <a href="plates/black-hole-image-v2.png">查看原始 PNG</a>
+          </div>
+        </article>
+        <article>
+          <img
+            loading="lazy"
+            class="chron"
+            data-key="gagarin"
+            data-after="../../../apps/web/public/media/art/moments/gagarin-v2-800.webp"
+            data-before="retired/moments/gagarin-1600.webp"
+            src="../../../apps/web/public/media/art/moments/gagarin-v2-800.webp"
+            alt="人类首次进入太空"
+          />
+          <div class="copy">
+            <h3>人类首次进入太空</h3>
+            <p>从舱内与宇航员一起望向地球。</p>
+            <a href="plates/gagarin-v2.png">查看原始 PNG</a>
+          </div>
+        </article>
+        <article>
+          <img
+            loading="lazy"
+            class="chron"
+            data-key="movable-type"
+            data-after="../../../apps/web/public/media/art/moments/movable-type-v2-800.webp"
+            data-before="retired/moments/movable-type-1600.webp"
+            src="../../../apps/web/public/media/art/moments/movable-type-v2-800.webp"
+            alt="活字印刷"
+          />
+          <div class="copy">
+            <h3>活字印刷</h3>
+            <p>一枚胶泥活字即将放入铁框。</p>
+            <a href="plates/movable-type-v2.png">查看原始 PNG</a>
+          </div>
+        </article>
+      </div>
+      <h3 class="sub more">此前已重绘，本轮复核</h3>
+      <div class="grid">
+        <article>
+          <img
+            loading="lazy"
+            class="chron"
+            data-key="gpt-5"
+            data-after="../../../apps/web/public/media/art/moments/gpt-5-v2-800.webp"
+            data-before="../chronicle-redraw-2026-11/retired/moments/gpt-5-1600.webp"
+            src="../../../apps/web/public/media/art/moments/gpt-5-v2-800.webp"
+            alt="GPT-5"
+          />
+          <div class="copy">
+            <h3>GPT-5</h3>
+            <p>夜间道岔把两条铁路接到同一条轨道。</p>
+            <a href="../chronicle-redraw-2026-11/plates/gpt-5-v2.png"
+              >查看原始 PNG</a
+            >
+          </div>
+        </article>
+        <article>
+          <img
+            loading="lazy"
+            class="chron"
+            data-key="computer-use"
+            data-after="../../../apps/web/public/media/art/moments/computer-use-v2-800.webp"
+            data-before="../chronicle-redraw-2026-11/retired/moments/computer-use-1600.webp"
+            src="../../../apps/web/public/media/art/moments/computer-use-v2-800.webp"
+            alt="AI 学会操作电脑"
+          />
+          <div class="copy">
+            <h3>AI 学会操作电脑</h3>
+            <p>虚线手操作键鼠，屏幕上的箭头标出移动轨迹。</p>
+            <a href="../chronicle-redraw-2026-11/plates/computer-use-v2.png"
+              >查看原始 PNG</a
+            >
+          </div>
+        </article>
+        <article>
+          <img
+            loading="lazy"
+            class="chron"
+            data-key="social-web"
+            data-after="../../../apps/web/public/media/art/epochs/social-web-v2-800.webp"
+            data-before="../chronicle-redraw-2026-11/retired/epochs/internet-1600.webp"
+            src="../../../apps/web/public/media/art/epochs/social-web-v2-800.webp"
+            alt="社交网络"
+          />
+          <div class="copy">
+            <h3>社交网络</h3>
+            <p>家用摄像机、共享的视频和待寄的包裹。</p>
+            <a href="../chronicle-redraw-2026-11/plates/social-web-v2.png"
+              >查看原始 PNG</a
+            >
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="sections" data-view="desktop">
+      <div class="row">
+        <h2>栏目</h2>
+        <div class="controls" role="group" aria-label="页面尺寸">
+          <button data-mode="desktop" aria-pressed="true">桌面</button
+          ><button data-mode="mobile" aria-pressed="false">手机</button>
+        </div>
+      </div>
+      <article>
+        <div class="label">
+          <h3>前沿 · 模型测试台</h3>
+          <a href="plates/frontier-test-bench.png">查看原始 PNG</a>
+        </div>
+        <div class="frame">
+          <img
+            loading="lazy"
+            data-page="frontier"
+            src="screenshots/frontier-desktop.webp"
+            alt="前沿 · 模型测试台页面截图"
+          />
+        </div>
+        <details>
+          <summary>对照改前与当前原画</summary>
+          <div class="compare">
+            <figure>
+              <img
+                loading="lazy"
+                src="../../../apps/web/public/media/art/cat-models-1600.webp"
+                alt="前沿 · 模型测试台改前用图"
+              />
+              <figcaption>改前用图</figcaption>
+            </figure>
+            <figure>
+              <img
+                loading="lazy"
+                src="../../../apps/web/public/media/art/frontier-test-bench-800.webp"
+                alt="前沿 · 模型测试台当前用图"
+              />
+              <figcaption>当前用图</figcaption>
+            </figure>
+          </div>
+        </details>
+      </article>
+      <article>
+        <div class="label">
+          <h3>产品目录 · 原型实验室</h3>
+          <a href="plates/product-prototype-lab.png">查看原始 PNG</a>
+        </div>
+        <div class="frame">
+          <img
+            loading="lazy"
+            data-page="products"
+            src="screenshots/products-desktop.webp"
+            alt="产品目录 · 原型实验室页面截图"
+          />
+        </div>
+        <details>
+          <summary>对照改前与当前原画</summary>
+          <div class="compare">
+            <figure>
+              <img
+                loading="lazy"
+                src="retired/plates/cat-products-1600.webp"
+                alt="产品目录 · 原型实验室改前用图"
+              />
+              <figcaption>改前用图</figcaption>
+            </figure>
+            <figure>
+              <img
+                loading="lazy"
+                src="../../../apps/web/public/media/art/product-prototype-lab-800.webp"
+                alt="产品目录 · 原型实验室当前用图"
+              />
+              <figcaption>当前用图</figcaption>
+            </figure>
+          </div>
+        </details>
+      </article>
+      <article>
+        <div class="label">
+          <h3>论文 · 实验图版</h3>
+          <a href="plates/papers-research-plate.png">查看原始 PNG</a>
+        </div>
+        <div class="frame">
+          <img
+            loading="lazy"
+            data-page="papers"
+            src="screenshots/papers-desktop.webp"
+            alt="论文 · 实验图版页面截图"
+          />
+        </div>
+        <details>
+          <summary>对照改前与当前原画</summary>
+          <div class="compare">
+            <figure>
+              <img
+                loading="lazy"
+                src="retired/plates/cat-papers-1600.webp"
+                alt="论文 · 实验图版改前用图"
+              />
+              <figcaption>改前用图</figcaption>
+            </figure>
+            <figure>
+              <img
+                loading="lazy"
+                src="../../../apps/web/public/media/art/papers-research-plate-800.webp"
+                alt="论文 · 实验图版当前用图"
+              />
+              <figcaption>当前用图</figcaption>
+            </figure>
+          </div>
+        </details>
+      </article>
+      <article>
+        <div class="label">
+          <h3>教程 · 装配指南</h3>
+          <a href="plates/tips-assembly-guide.png">查看原始 PNG</a>
+        </div>
+        <div class="frame">
+          <img
+            loading="lazy"
+            data-page="tips"
+            src="screenshots/tips-desktop.webp"
+            alt="教程 · 装配指南页面截图"
+          />
+        </div>
+        <details>
+          <summary>对照改前与当前原画</summary>
+          <div class="compare">
+            <figure>
+              <img
+                loading="lazy"
+                src="retired/plates/cat-tips-1600.webp"
+                alt="教程 · 装配指南改前用图"
+              />
+              <figcaption>改前用图</figcaption>
+            </figure>
+            <figure>
+              <img
+                loading="lazy"
+                src="../../../apps/web/public/media/art/tips-assembly-guide-800.webp"
+                alt="教程 · 装配指南当前用图"
+              />
+              <figcaption>当前用图</figcaption>
+            </figure>
+          </div>
+        </details>
+      </article>
+      <article>
+        <div class="label">
+          <h3>产品分类</h3>
+          <a href="plates/product-prototype-lab.png">查看原始 PNG</a>
+        </div>
+        <div class="frame">
+          <img
+            loading="lazy"
+            data-page="category"
+            src="screenshots/category-desktop.webp"
+            alt="产品分类页面截图"
+          />
+        </div>
+        <details>
+          <summary>对照改前与当前原画</summary>
+          <div class="compare">
+            <figure>
+              <img
+                loading="lazy"
+                src="retired/plates/cat-products-1600.webp"
+                alt="产品分类改前用图"
+              />
+              <figcaption>改前用图</figcaption>
+            </figure>
+            <figure>
+              <img
+                loading="lazy"
+                src="../../../apps/web/public/media/art/product-prototype-lab-800.webp"
+                alt="产品分类当前用图"
+              />
+              <figcaption>当前用图</figcaption>
+            </figure>
+          </div>
+        </details>
+      </article>
+    </section>
+    <section id="film" class="film">
+      <div class="row"><h2>开场片</h2></div>
+      <p>从登月镜头开始播放，可拖动查看全片。</p>
+      <a
+        href="../../../apps/web/public/media/ascent-historical-v4-16x9.mp4#t=29.1"
+        >播放横版</a
+      ><a
+        href="../../../apps/web/public/media/ascent-historical-v4-9x16.mp4#t=29.1"
+        >播放竖版</a
+      >
+    </section>
+    <footer>
+      栏目截图来自本地构建。前沿指标取自 2026-11-28
+      的公开榜单快照，论文和教程截图使用演示条目。
+    </footer>
+  </main>
+  <script>
+    function pick(kind, value) {
+      for (const b of document.querySelectorAll("button[data-" + kind + "]"))
+        b.setAttribute("aria-pressed", String(b.dataset[kind] === value));
+      if (kind === "art") {
+        for (const im of document.querySelectorAll("img[data-key]")) {
+          im.src = im.dataset[value];
+          im.closest("article").querySelector(".copy p").hidden =
+            value === "before";
+        }
+      } else {
+        document.querySelector("#sections").dataset.view = value;
+        for (const im of document.querySelectorAll("img[data-page]"))
+          im.src = "screenshots/" + im.dataset.page + "-" + value + ".webp";
+      }
+    }
+    for (const b of document.querySelectorAll("button"))
+      b.onclick = () =>
+        b.dataset.art
+          ? pick("art", b.dataset.art)
+          : pick("mode", b.dataset.mode);
+    if (matchMedia("(max-width:600px)").matches) pick("mode", "mobile");
+  </script>
+</html>

@@ -22,7 +22,7 @@ export const ASCENT: ReadonlyArray<{ art: string; hold: number; zh: string; en: 
   { art: "printing", hold: 2.5, zh: "1440 · 印刷术", en: "1440 · Printing" },
   { art: "steam-age", hold: 2.0, zh: "1769 · 蒸汽时代", en: "1769 · The steam age" },
   { art: "electric-age", hold: 1.5, zh: "1879 · 电气时代", en: "1879 · The electric age" },
-  { art: "space-age", hold: 1.2, zh: "1957 · 太空时代", en: "1957 · The space age" },
+  { art: "space-age-v2", hold: 1.2, zh: "1969 · 首次载人登月", en: "1969 · First crewed Moon landing" },
   { art: "internet-v2", hold: 1.0, zh: "1991 · 互联网", en: "1991 · The internet" },
   { art: "large-models-v2", hold: 1.0, zh: "2022 · 对话式大模型", en: "2022 · Conversational models" },
   { art: "agents", hold: 1.1, zh: "2025 · 智能体时代", en: "2025 · The agent era" },
