@@ -13,7 +13,7 @@ import { groupArticle } from "@aihot/backend/events/group";
 import { BatchSchema, PairSchema, verdictsByFact, type CandidateView } from "@aihot/backend/events/relate";
 import { detachFromFact, requestRegroup } from "@aihot/backend/events/corrections";
 import { settleNonEditorial } from "@aihot/backend/jobs/content";
-import { sweepUngrouped } from "@aihot/backend/jobs/events";
+import { sweepMissingDigests, sweepUngrouped } from "@aihot/backend/jobs/events";
 import { enqueue, getBoss, QUEUES, stopBoss } from "@aihot/backend/jobs/queue";
 import { recoverStaleWork, releaseReceipt } from "@aihot/backend/operations/recover";
 import { publishArticle } from "@aihot/backend/publication/publish";
@@ -285,6 +285,48 @@ test("the repair sweep keeps history behind live work", async () => {
     await groupArticle((job.data as { articleId: string }).articleId);
     await boss.complete(QUEUES.group, job.id);
   }
+});
+
+test("sweepMissingDigests recovers undigested stories, prioritizing multi-source indexable ones and respecting failure cooldown", async () => {
+  const s1 = `dig-s1-${T}`, s2 = `dig-s2-${T}`, s3 = `dig-s3-${T}`;
+  for (const sid of [s1, s2, s3]) {
+    await sql`INSERT INTO sources (id,name,kind,tier,participation_mode) VALUES (${sid},${sid},'rss','T1','editorial') ON CONFLICT DO NOTHING`;
+  }
+  const addPub = async (id: string, sid: string) => {
+    await sql`INSERT INTO articles (id,source_id,identity_key,url,title,timeline_at,discovered_at)
+      VALUES (${id},${sid},${id},${`https://example.org/${id}`},'Digest fixture',now()-interval '1 hour',now()-interval '1 hour')`;
+    await sql`INSERT INTO publications (article_id,source_id,title,summary,url,timeline_at,discovered_at,sort_at,selected,eligible,indexable,visible_after,channel,category)
+      VALUES (${id},${sid},'Digest fixture','Summary',${`https://example.org/${id}`},now()-interval '1 hour',now()-interval '1 hour',now()-interval '1 hour',true,true,true,now()-interval '1 hour','news','ai-models')`;
+  };
+  const makeStory = async (label: string, articles: string[], digest: string | null = null) => {
+    const [st] = await sql<{ id: number }[]>`INSERT INTO stories (public_id,title,digest,created_at,latest_at)
+      VALUES (gen_random_uuid(),${label},${digest},now()-interval '30 minutes',now()-interval '10 minutes') RETURNING id`;
+    const [fact] = await sql<{ id: number }[]>`INSERT INTO facts (public_id,story_id,title) VALUES (gen_random_uuid(),${st!.id},${label}) RETURNING id`;
+    for (const aid of articles) await sql`INSERT INTO fact_articles (fact_id,article_id,role) VALUES (${fact!.id},${aid},'primary')`;
+    return Number(st!.id);
+  };
+  await addPub(`d-wide-1-${T}`, s1); await addPub(`d-wide-2-${T}`, s2); await addPub(`d-wide-3-${T}`, s3);
+  await addPub(`d-small-1-${T}`, s1);
+  await addPub(`d-done-1-${T}`, s1);
+  const wide = await makeStory(`wide-${T}`, [`d-wide-1-${T}`, `d-wide-2-${T}`, `d-wide-3-${T}`], null);
+  const small = await makeStory(`small-${T}`, [`d-small-1-${T}`], null);
+  const done = await makeStory(`done-${T}`, [`d-done-1-${T}`], "Already written.");
+
+  const first = await sweepMissingDigests();
+  assert.ok(first.enqueued >= 2);
+  const second = await sweepMissingDigests();
+  assert.equal(second.enqueued, 0, "pending digest jobs are not duplicated");
+  const jobs = await sql<{ story_id: string; priority: number }[]>`
+    SELECT data->>'storyId' AS story_id, priority FROM pgboss.job
+    WHERE name = ${QUEUES.digest} AND state = 'created' AND (data->>'storyId')::bigint = ANY(${[wide, small, done]}::bigint[])`;
+  assert.deepEqual(Object.fromEntries(jobs.map((j) => [Number(j.story_id), j.priority])), { [wide]: 1, [small]: 0 });
+
+  // Simulate a failed job within cooldown: it waits until cooldown elapses before being re-enqueued.
+  await sql`UPDATE pgboss.job SET state = 'failed', completed_on = now() WHERE name = ${QUEUES.digest} AND (data->>'storyId')::bigint = ${wide}`;
+  assert.equal((await sweepMissingDigests({ cooldownMinutes: 120 })).enqueued, 0);
+  await sql`UPDATE pgboss.job SET completed_on = now() - interval '3 hours' WHERE name = ${QUEUES.digest} AND (data->>'storyId')::bigint = ${wide}`;
+  assert.equal((await sweepMissingDigests({ cooldownMinutes: 120 })).enqueued, 1);
+  await sql`DELETE FROM pgboss.job WHERE name = ${QUEUES.digest} AND (data->>'storyId')::bigint = ANY(${[wide, small, done]}::bigint[])`;
 });
 
 

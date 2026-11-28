@@ -8,8 +8,9 @@ export type { ModelPreset, HttpPreset, CodexPreset, AgyPreset } from "@aihot/con
 /** 具名的模型示例（每个要配自己的密钥）。用不上可以删掉。 */
 export const PRESETS: Record<string, ModelPreset> = {
   // 订阅额度里的 Codex 模型：luna 快、省额度，适合大批量的判断和翻译；sol 用在写作。
-  "codex-luna": { transport: "codex", service: "codex-text", model: "gpt-6-luna", reasoningEffort: "low", jsonMode: true },
-  "codex-sol": { transport: "codex", service: "codex-text", model: "gpt-6.1-sol", reasoningEffort: "low", jsonMode: true },
+  // agy-hydrogen 遇到限流、配额重置窗口或代理地域抖动时自动切到同机上的 Codex 模型。
+  "codex-luna": { transport: "codex", service: "codex-text", model: "gpt-6-luna", reasoningEffort: "low", jsonMode: true, fallbackFor: { translate: "agy-hydrogen" } },
+  "codex-sol": { transport: "codex", service: "codex-text", model: "gpt-6.1-sol", reasoningEffort: "low", jsonMode: true, fallbackFor: { digest: "agy-hydrogen", report: "agy-hydrogen", wechat: "agy-hydrogen" } },
   "codex-terra": { transport: "codex", service: "codex-text", model: "gpt-6.1-terra", reasoningEffort: "low", jsonMode: true },
   // Long-form essays (modules/essays): a whole essay in one answer is worth more thought.
   "codex-sol-write": { transport: "codex", service: "codex-text", model: "gpt-6.1-sol", reasoningEffort: "medium", jsonMode: true },

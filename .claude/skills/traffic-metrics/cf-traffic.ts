@@ -112,9 +112,10 @@ function route(raw: string): string {
 type UaDay = { beacon: number; pages: number; navs: number; assets: number; owner: number; rows: number; weighted: number };
 type Session = { ua: string; landing: string; paths: string[] };
 
-// A person opened a page and ran the page's code (the view beacon, scripts or an in-app navigation), without
-// the many full loads and few navigations of a crawler that renders JavaScript.
-const isPerson = (s: UaDay) => s.beacon + s.pages + s.navs > 0 && (s.beacon > 0 || s.assets > 0 || s.navs > 0)
+// A person opened a page and loaded its scripts or navigated in-app, without the many full loads and few
+// navigations of a crawler that renders JavaScript. A beacon alone without /assets/ or .data is not enough
+// (2026-11: rotating old Windows Chrome UAs sent view beacons with 0 assets and 0 navigations).
+const isPerson = (s: UaDay) => s.beacon + s.pages + s.navs > 0 && (s.assets > 0 || s.navs > 0)
   && (s.pages <= MAX_FULL_LOADS || (s.navs > 0 && s.navs * LOADS_PER_NAV >= s.pages - MAX_FULL_LOADS));
 
 const until = args.until ?? addDays(beijingDate(Date.now()), -1);

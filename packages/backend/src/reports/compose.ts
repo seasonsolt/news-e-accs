@@ -8,7 +8,7 @@ import { z } from "zod";
 import { EDITION_TIMES, REPORTS, SITE } from "@aihot/site";
 import { PLAIN_TERMS, RELEASE } from "@aihot/industry/taxonomy";
 import { promptText, promptVersion } from "../editorial/prompts.ts";
-import { modelFor } from "../editorial/models.ts";
+import { modelRoute } from "../editorial/models.ts";
 import { ENTITIES, entityNames, isRelease } from "../editorial/vocabulary.ts";
 import { addDays, isoWeekLabel, isoWeekRange, monthRange, zonedDate, zonedDateTime, zonedMidnight, zonedTime } from "@aihot/contracts/time";
 import { sql } from "../db.ts";
@@ -136,16 +136,16 @@ const REPAIR_SYSTEM = `You prepare English citations for the ${SITE.name} briefi
 
 /** One model call for the daily's reports without an English copy; a call that fails or answers badly defers the issue. */
 async function repairCitations(key: string, missing: Array<CitedCopy & { sourceName: string }>, timeZone: string) {
-  const model = await modelFor("report");
+  const route = await modelRoute("report");
   const res = await chatJson({
-    model, purpose: "report_lead", subject: `report:daily:${key}@${sha256(stableJson({ missing, timeZone }))}`, promptVersion: REPORT_VERSION,
+    ...route, purpose: "report_lead", subject: `report:daily:${key}@${sha256(stableJson({ missing, timeZone }))}`, promptVersion: REPORT_VERSION,
     system: REPAIR_SYSTEM + promptText("report-citations"), user: citationBrief(missing).trimStart(),
     schema: RepairSchema.superRefine((data, ctx) => {
       try { validateReportCitationCopies(missing, data.citationCopies); } catch (error) { ctx.addIssue({ code: "custom", message: (error as Error).message }); }
     }),
     temperature: 0.3, maxTokens: 16000,
   });
-  return { model, copies: validateReportCitationCopies(missing, res.data.citationCopies), receiptId: res.receiptId };
+  return { model: res.model, copies: validateReportCitationCopies(missing, res.data.citationCopies), receiptId: res.receiptId };
 }
 
 // Daily
@@ -315,19 +315,21 @@ async function composePeriod(kind: "weekly" | "monthly", key: string, startDate:
   const groupsOf = () => SECTION_ORDER
     .map((label) => ({ label, items: top.filter((e) => sectionOf(e.category) === label) }))
     .filter((g) => g.items.length > 0);
-  const model = await modelFor("report");
+  const route = await modelRoute("report");
+  let model = route.model;
   let written: z.infer<typeof PeriodSchema> = { overview: "", sections: {}, citationCopies: [] };
   let receiptId: number | null = null;
   try {
     const brief = periodPrompt(kind, startDate, endDateInclusive, groupsOf());
     const res = await chatJson({
-      model, purpose: `report_${kind}`, subject: `report:${kind}:${key}@${sha256(stableJson({ top, startDate, endDateInclusive, timeZone }))}`, promptVersion: REPORT_VERSION,
+      ...route, purpose: `report_${kind}`, subject: `report:${kind}:${key}@${sha256(stableJson({ top, startDate, endDateInclusive, timeZone }))}`, promptVersion: REPORT_VERSION,
       system: `${brief.system}\n${promptText("report-citations")}`, user: brief.user + citationBrief(missing),
       schema: PeriodSchema.superRefine((data, ctx) => {
         try { validateReportCitationCopies(missing, data.citationCopies); } catch (error) { ctx.addIssue({ code: "custom", message: (error as Error).message }); }
       }),
       temperature: 0.3, maxTokens: missing.length ? 20000 : 2500,
     });
+    model = res.model;
     written = res.data;
     receiptId = res.receiptId;
   } catch (error) {

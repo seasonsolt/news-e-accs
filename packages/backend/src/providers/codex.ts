@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { config } from "../config.ts";
 import { putObject } from "../lib/objects.ts";
-import { runCli } from "./cli.ts";
+import { cliFailureRetryable, runCli } from "./cli.ts";
 import { paidRequest, ProviderRejectedError } from "./receipts.ts";
 
 /** A drawing takes one to four minutes; past this the run is stopped and its outcome is unknown. */
@@ -97,7 +97,7 @@ export function codexAnswer(stdout: string): { text: string; usage: Record<strin
     else if (event.type === "turn.failed" || event.type === "error") failure = event.error?.message ?? event.message ?? event.type;
   }
   // A failed turn (quota, refusal) answered nothing usable: the same request may be tried again.
-  if (failure && text === null) throw new ProviderRejectedError(`codex 没有回答：${failure.slice(0, 500)}`, null, false);
+  if (failure && text === null) throw new ProviderRejectedError(`codex 没有回答：${failure.slice(0, 500)}`, null, cliFailureRetryable(failure));
   if (text === null) throw new ProviderRejectedError("codex 跑完了，但没有回答", null, false);
   return { text, usage, threadId };
 }

@@ -7,6 +7,15 @@ import { ProviderRejectedError } from "./receipts.ts";
 /** The CLI's own words when it fails, without the prompt it echoes first. */
 const tail = (text: string) => text.trim().split("\n").slice(-6).join("\n").slice(-600);
 
+/**
+ * Transient CLI failures (rate limits, quota reset windows, proxy geo blips, upstream 5xx, network drops)
+ * are outages: unbilled, eligible for failover to another provider, and counted by the circuit breaker.
+ * Auth, missing-binary, invalid-request and untrusted tool-use errors stay non-retryable refusals.
+ */
+export function cliFailureRetryable(output: string): boolean {
+  return /\b(?:429|500|502|503|504)\b|RESOURCE_EXHAUSTED|FAILED_PRECONDITION|UNAVAILABLE|DEADLINE_EXCEEDED|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|rate.?limit|quota.?exhausted|too many requests|temporarily unavailable|overloaded|service unavailable|bad gateway|gateway timeout|socket hang up/i.test(output);
+}
+
 /** An answer's events are kept whole up to this size (a long translation is well under it). */
 const STDOUT_MAX = 4_000_000;
 
@@ -31,7 +40,10 @@ export function runCli(name: string, bin: string, args: string[], cwd: string, o
     child.on("close", (code) => {
       if (code === 0) resolve(stdout);
       // The CLI answered with a failure (signed out, refused, quota): the same request may be tried again.
-      else if (code !== null) reject(new ProviderRejectedError(`${name} 退出码 ${code}：${tail(out)}`, null, false));
+      else if (code !== null) {
+        const snippet = tail(out);
+        reject(new ProviderRejectedError(`${name} 退出码 ${code}：${snippet}`, null, cliFailureRetryable(out)));
+      }
     });
   });
 }

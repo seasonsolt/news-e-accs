@@ -77,8 +77,10 @@ test('discovery dates follow page content and publication scope', async () => {
     assert.equal(entries.find(e => e.loc === loc)?.lastmod, undefined, `${loc} must not borrow the news clock`);
   }
   assert.equal(entries.find(e => e.loc === '/weekly/2026-W40')?.lastmod?.toISOString(), '2026-10-06T00:00:00.000Z');
-  // A dated daily is a day's headlines and noindex: only /daily and its archive are discovered.
-  assert.ok(!entries.some(e => /^\/daily\/\d/.test(e.loc)), 'dated dailies are not discovered');
+  // Dated dailies carry googlebot noindex: omitted from the XML sitemap (limits), included in full discovery notifications.
+  assert.ok(entries.some(e => e.loc === '/daily/2026-10-01'), 'dated dailies stay in full discovery for non-Google engines');
+  const sitemapEntries = await loadDiscoveryEntries(new Date('2026-10-09'), { stories: 500, urls: 100 });
+  assert.ok(!sitemapEntries.some(e => /^\/daily\/\d/.test(e.loc)), 'dated dailies stay out of the XML sitemap');
   assert.ok(entries.some(e => e.loc === '/daily') && entries.some(e => e.loc === '/daily/archive'));
   assert.ok(entries.some(e => e.loc === '/items/dates-visible'));
   assert.ok(!entries.some(e => e.loc === '/items/dates-future'));
@@ -94,7 +96,7 @@ test('the Chinese edition is discovered only where the web always offers it as a
   assert.ok(![...locs].some(loc => loc !== '/zh/daily/archive' && /^\/zh\/(items|story|daily|weekly|monthly)\//.test(loc)), 'content pages wait for both editions');
 });
 
-test('a story with a digest and reports from three sources is listed and notified; a thinner one is neither', async () => {
+test('a story with a digest needs three sources for the sitemap and two for other engines; thinner stories stay noindex everywhere', async () => {
   await material('story-one-a');
   await material('story-one-b');
   await material('story-one-c');
@@ -115,18 +117,25 @@ test('a story with a digest and reports from three sources is listed and notifie
   const standing = await add(['story-wide-a', 'story-wide-b', 'story-wide-c'], '综述');
   const listedOnly = await add(['story-listed-a', 'story-listed-b'], '综述', ['story-listed-c']);
   const at = new Date('2026-10-09');
-  for (const listed of [await loadDiscoveryEntries(at), await loadDiscoveryEntries(at, { stories: 500, urls: 100 })]) {
-    assert.ok(!listed.some(e => e.loc === `/story/${oneSource}`), 'three reports from one outlet: its page is noindex, no engine is asked to fetch it');
+  const full = await loadDiscoveryEntries(at);
+  const sitemap = await loadDiscoveryEntries(at, { stories: 500, urls: 100 });
+  for (const listed of [full, sitemap]) {
+    assert.ok(!listed.some(e => e.loc === `/story/${oneSource}`), 'three reports from one outlet: its page is noindex everywhere');
     assert.ok(!listed.some(e => e.loc === `/story/${noDigest}`), 'no digest: the page only lists reports');
-    assert.ok(!listed.some(e => e.loc === `/story/${listedOnly}`), 'a third outlet that only lists the event in a roundup does not report it');
     assert.ok(listed.some(e => e.loc === `/story/${standing}`));
   }
-  // The event page's robots tag reads the same rule.
-  const indexable = async (publicId: string) => {
+  assert.ok(!sitemap.some(e => e.loc === `/story/${listedOnly}`), 'a third outlet that only lists the event in a roundup does not meet Google\'s 3-source sitemap bar');
+  assert.ok(full.some(e => e.loc === `/story/${listedOnly}`), 'two primary sources with a digest stay in notifications for other engines');
+  // The event page's robots tags read the same rule.
+  const flags = async (publicId: string) => {
     const [row] = await sql<{ id: number }[]>`SELECT id FROM stories WHERE public_id = ${publicId}`;
-    return (await loadStoryDetail(Number(row!.id), at))!.indexable;
+    const d = (await loadStoryDetail(Number(row!.id), at))!;
+    return { indexable: d.indexable, googleNoindex: d.googleNoindex };
   };
-  assert.deepEqual([await indexable(oneSource), await indexable(noDigest), await indexable(listedOnly), await indexable(standing)], [false, false, false, true]);
+  assert.deepEqual(
+    [await flags(oneSource), await flags(noDigest), await flags(listedOnly), await flags(standing)],
+    [{ indexable: false, googleNoindex: false }, { indexable: false, googleNoindex: false }, { indexable: true, googleNoindex: true }, { indexable: true, googleNoindex: false }],
+  );
 });
 
 test('dry runs leave changes pending, corrections and disappeared URLs are submitted again', async () => {

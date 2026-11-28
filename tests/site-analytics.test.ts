@@ -241,21 +241,29 @@ test("a finished direct desktop visit of one page, never visible and without act
   // A scripted browser opens a page, the subscribe box reports itself, and nothing else ever happens.
   await open("192.0.2.1");
   await recordSessionEvent({ ip: "192.0.2.1", userAgent: ua, event: "subscribe_view", target: "item_inline:zh", now: then });
-  // Readers: one saw the page for five seconds, one opened the original, one is reading right now.
+  // A direct desktop scrape visible for under a second, and a headless Linux browser spoofing a Google referrer.
+  await open("192.0.2.7");
+  await recordSessionEngagement({ ip: "192.0.2.7", userAgent: ua, path: "/items/abc", ms: 500, now: then });
+  const linuxUa = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
+  await open("192.0.2.8", then, { userAgent: linuxUa, referrer: "https://www.google.com/" });
+  // Readers: one saw the page for five seconds, one opened the original, one is reading right now,
+  // and a real Linux search reader who actually stayed on the page.
   await open("192.0.2.2");
   await recordSessionEngagement({ ip: "192.0.2.2", userAgent: ua, path: "/items/abc", ms: 5_000, now: then });
   await open("192.0.2.3");
   await recordSessionEvent({ ip: "192.0.2.3", userAgent: ua, event: "outbound_click", target: "item", now: then });
   await open("192.0.2.4", new Date());
-  // No visible time reported, but sent by a search, or on a phone that may close before it reports: still readers.
+  await open("192.0.2.9", then, { userAgent: linuxUa, referrer: "https://www.google.com/" });
+  await recordSessionEngagement({ ip: "192.0.2.9", userAgent: linuxUa, path: "/items/abc", ms: 5_000, now: then });
+  // No visible time reported, but sent by a search on macOS, or on a phone that may close before it reports: still readers.
   await open("192.0.2.5", then, { referrer: "https://www.google.com/" });
   await open("192.0.2.6", then, { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" });
 
   const today = beijingDate(new Date());
   const overview = await growthOverview({ range: "custom", from: day, to: today });
-  assert.equal(overview.totals.sessions, 5, "a page still open is not judged before it reports");
-  assert.deepEqual(overview.filtered.filter((f) => f.count), [{ reason: "unseen", count: 1 }]);
-  assert.equal((await growthJourneys({ range: "custom", from: day, to: today })).journeys.reduce((n, j) => n + j.sessions, 0), 5);
+  assert.equal(overview.totals.sessions, 6, "a page still open is not judged before it reports");
+  assert.deepEqual(overview.filtered.filter((f) => f.count), [{ reason: "unseen", count: 3 }]);
+  assert.equal((await growthJourneys({ range: "custom", from: day, to: today })).journeys.reduce((n, j) => n + j.sessions, 0), 6);
 });
 
 test("growth summaries need the admin session", async () => {

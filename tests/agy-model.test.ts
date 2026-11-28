@@ -12,11 +12,13 @@ import { z } from "zod";
 import { config } from "@aihot/backend/config";
 import { closeDb, sql } from "@aihot/backend/db";
 import { stopBoss } from "@aihot/backend/jobs/queue";
+import { fallbackModelFor } from "@aihot/backend/editorial/models";
 import { chatJson, MODELS } from "@aihot/backend/providers/llm";
+import { failureKind } from "@aihot/backend/providers/receipts";
 
 const T = tag();
 let dir = "";
-const saved = { agyBin: config.agyBin, modelCallsEnabled: config.modelCallsEnabled };
+const saved = { agyBin: config.agyBin, codexBin: config.codexBin, modelCallsEnabled: config.modelCallsEnabled };
 
 before(async () => {
   dir = await mkdtemp(path.join(tmpdir(), "agy-model-"));
@@ -28,12 +30,22 @@ echo '{"event":"init","conversation_id":"conv-${T}","init":{"model":"claude-opus
 case "$FAKE_AGY" in
   tool) echo '{"event":"step_update","step_update":{"step_index":2,"state":"DONE","step_type":"tool","tool_name":"search_web"}}' ;;
   error) echo '{"event":"result","result":{"conversation_id":"conv-${T}","status":"ERROR","response":"","error":"quota exhausted"}}'; exit 1 ;;
+  rate) echo '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","message":"rate limit exceeded"}}' >&2; exit 3 ;;
+  geo) echo 'FAILED_PRECONDITION (code 400): User location is not supported for the API use.' >&2; exit 3 ;;
 esac
 echo '{"event":"step_update","step_update":{"step_index":3,"state":"DONE","step_type":"agent_response"}}'
 echo '{"event":"result","result":{"conversation_id":"conv-${T}","status":"SUCCESS","response":"{\\"label\\":\\"PASS\\"}","usage":{"input_tokens":9612,"output_tokens":9,"thinking_tokens":40,"cache_read_tokens":0}}}'
 `);
   await chmod(bin, 0o755);
-  Object.assign(config, { agyBin: bin, modelCallsEnabled: true });
+  const codex = path.join(dir, "codex");
+  await writeFile(codex, `#!/bin/sh
+cat > /dev/null
+echo '{"type":"thread.started","thread_id":"thread-${T}"}'
+echo '{"type":"item.completed","item":{"type":"agent_message","text":"{\\"label\\":\\"PASS\\"}"}}'
+echo '{"type":"turn.completed","usage":{"input_tokens":100,"output_tokens":5,"cached_input_tokens":0}}'
+`);
+  await chmod(codex, 0o755);
+  Object.assign(config, { agyBin: bin, codexBin: codex, modelCallsEnabled: true });
 });
 after(async () => {
   Object.assign(config, saved);
@@ -108,4 +120,38 @@ test("without AGY_BIN an agy model is unavailable and nothing is spent", async (
     config.agyBin = path.join(dir, "agy");
   }
   assert.equal((await sql`SELECT 1 FROM receipts WHERE subject = ${subject}`).length, 0);
+});
+
+test("transient agy CLI outages (429 / location blip) fail over to configured Codex backups while tool refusal stops at primary", async () => {
+  assert.equal(fallbackModelFor("digest", "agy-hydrogen"), "codex-sol");
+  assert.equal(fallbackModelFor("report", "agy-hydrogen"), "codex-sol");
+  assert.equal(fallbackModelFor("wechat", "agy-hydrogen"), "codex-sol");
+  assert.equal(fallbackModelFor("translate", "agy-hydrogen"), "codex-luna");
+  await sql`DELETE FROM settings WHERE key LIKE 'model.circuit.%'`;
+
+  for (const mode of ["rate", "geo"] as const) {
+    process.env.FAKE_AGY = mode;
+    try {
+      const res = await chatJson({
+        model: "agy-hydrogen", fallbackModel: "codex-sol", purpose: "story_digest",
+        subject: `agy:${T}:failover:${mode}`, promptVersion: "test",
+        system: "Return PASS.", user: `story ${mode}`, schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
+      });
+      assert.equal(res.model, "codex-sol");
+      assert.deepEqual(res.data, { label: "PASS" });
+    } finally {
+      delete process.env.FAKE_AGY;
+    }
+  }
+
+  process.env.FAKE_AGY = "tool";
+  try {
+    await assert.rejects(chatJson({
+      model: "agy-hydrogen", fallbackModel: "codex-sol", purpose: "story_digest",
+      subject: `agy:${T}:failover:tool`, promptVersion: "test",
+      system: "Return PASS.", user: "story tool", schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
+    }), (error: unknown) => failureKind(error) === "refused");
+  } finally {
+    delete process.env.FAKE_AGY;
+  }
 });

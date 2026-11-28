@@ -9,7 +9,7 @@ import { z } from "zod";
 import { calendarDate } from "@aihot/contracts/time";
 import { config } from "../config.ts";
 import { sql } from "../db.ts";
-import { modelFor } from "../editorial/models.ts";
+import { modelRoute } from "../editorial/models.ts";
 import { promptText, promptVersion } from "../editorial/prompts.ts";
 import { sha256, stableJson } from "../lib/ids.ts";
 import { chatJson } from "../providers/llm.ts";
@@ -89,9 +89,9 @@ export async function topicWechatColumn(date?: string): Promise<{ status: string
     const before = earlier.get(entryKey(e));
     return `${k + 1}. ${e.title}${before ? `\n（跟进：之前的早报报道过「${before}」）` : ""}\n${e.body ?? ""}`.trim();
   });
-  const model = await modelFor("wechat");
+  const route = await modelRoute("wechat");
   const res = await chatJson({
-    model, purpose: "wechat_topics", promptVersion: VERSION,
+    ...route, purpose: "wechat_topics", promptVersion: VERSION,
     subject: `wechat-topics:${key}@${sha256(stableJson(lines))}`,
     system: promptText("wechat-topics", { examples: await editorHeadings() }), user: lines.join("\n\n"),
     schema: TopicsSchema, temperature: 0.5, maxTokens: 2000,
@@ -115,7 +115,7 @@ export async function topicWechatColumn(date?: string): Promise<{ status: string
   }
   await sql.begin(async (tx) => {
     await tx`INSERT INTO wechat_topics (report_key, topics, followups, model, receipt_id)
-      VALUES (${key}, ${tx.json(topics as never)}, ${tx.json(followups as never)}, ${model}, ${res.receiptId}) ON CONFLICT DO NOTHING`;
+      VALUES (${key}, ${tx.json(topics as never)}, ${tx.json(followups as never)}, ${res.model}, ${res.receiptId}) ON CONFLICT DO NOTHING`;
     await completeReceipt(tx, res.receiptId);
   });
   return { status: "done", topics: topics.length };

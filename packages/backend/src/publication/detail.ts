@@ -21,15 +21,18 @@ import { tagTopics, topicLinks, topicMembership } from "./topics.ts";
 import { firstDaily } from "./reports.ts";
 import { mentionsIn } from "./mentions.ts";
 
-interface DetailRow extends ItemRow {
+type BodyInputRow = ItemRow & {
   /** A post's long X Article as its page shows it (xArticleHtml); lists leave it out. */
   x_article_html: string | null;
   body_html: string | null;
   body_text: string | null;
-  body_status: string;
   cover: Cover | null;
   tr_html: string | null;
   tr_complete: boolean | null;
+};
+
+interface DetailRow extends BodyInputRow {
+  body_status: string;
   topics: string[];
   thin: boolean;
   /** Its event page stands for it in search (eventPageCondition). */
@@ -118,6 +121,56 @@ function articleBody(original: string, chinese: boolean, translation: string | n
   };
 }
 
+function extractItemBody(row: BodyInputRow, post = showsPost(row) ? xView(row, false, true) : null): { body: ItemDetail["body"]; outline: OutlineEntry[] } {
+  if (showsPost(row)) {
+    if (row.x_article_html) {
+      // A long X Article reads as an article: what the post says besides its link, then the article as
+      // its author laid it out, with pictures and an outline; selected, it is in Chinese as an article is.
+      const html = xArticleBody(String(row.x_post?.text ?? ""), row.x_article_html);
+      return articleBody(html, isChineseText(row.x_article?.text ?? "", row.language), row.tr_html, row.tr_complete);
+    }
+    const text = post?.text ?? String(row.x_post?.text ?? row.body_text ?? "");
+    // A post's text is sent as written. One written in Chinese is the Chinese text, as an article's own Chinese body is.
+    const own = text.trim() ? textToHtml(text) : null;
+    // Judged on what the author wrote, not on the 【X 长文】 mark joined to it.
+    const written = row.x_article?.text ?? String(row.x_post?.text ?? row.body_text ?? "");
+    const chinese = !post?.translation && !!own && isChineseText(written, row.language);
+    if (post?.translation || own) {
+      return {
+        outline: [],
+        body: {
+          zh: post?.translation ? textToHtml(post.translation) : chinese ? own : null,
+          original: chinese ? null : own,
+          zhKind: post?.translation ? "translation" : chinese ? "original" : null,
+          complete: true,
+        },
+      };
+    }
+    return { body: null, outline: [] };
+  }
+  if (row.body_mode === "full" && row.body_html) {
+    return articleBody(withCover(row.body_html, row.cover, row.body_html), isChineseBody(row),
+      row.tr_html ? withCover(row.tr_html, row.cover, row.body_html) : null, row.tr_complete);
+  }
+  return { body: null, outline: [] };
+}
+
+/** Public bodies for content-edition scans: one query for a batch, using the same projection as loadItemDetail. */
+export async function loadItemBodiesByIds(ids: string[], now = new Date()): Promise<Map<string, { editorialLanguage: "en" | "zh"; language: string | null; body: ItemDetail["body"] }>> {
+  if (!ids.length) return new Map();
+  const rows = await sql<BodyInputRow[]>`
+    SELECT ${ITEM_COLUMNS}, CASE WHEN p.body_mode = 'full' THEN a.x_article->>'html' END AS x_article_html,
+      a.body_html, a.body_text, a.cover, tr.body_html AS tr_html, tr.complete AS tr_complete
+    ${ITEM_FROM}
+    WHERE p.article_id = ANY(${ids}::text[])`;
+  const out = new Map<string, { editorialLanguage: "en" | "zh"; language: string | null; body: ItemDetail["body"] }>();
+  for (const row of rows) {
+    if (row.visibility !== "public" || row.source_mode !== "editorial" || (row.selected && (!row.visible_after || row.visible_after > now))) continue;
+    out.set(row.id, { editorialLanguage: row.editorial_language ?? "zh", language: row.language, body: extractItemBody(row).body });
+  }
+  return out;
+}
+
 async function loadRow(id: string, now = new Date()): Promise<DetailRow | null> {
   const [row] = await sql<DetailRow[]>`
     SELECT ${ITEM_COLUMNS}, CASE WHEN p.body_mode = 'full' THEN a.x_article->>'html' END AS x_article_html,
@@ -173,34 +226,7 @@ export async function loadItemDetail(id: string, language: "zh" | "original" = "
     WHERE fa.article_id = ${id} AND fa.role <> 'mention' AND st.merged_into IS NULL
     ORDER BY "publicId" LIMIT 6`;
 
-  let body: ItemDetail["body"] = null;
-  let outline: OutlineEntry[] = [];
-  if (showsPost(row)) {
-    if (row.x_article_html) {
-      // A long X Article reads as an article: what the post says besides its link, then the article as
-      // its author laid it out, with pictures and an outline; selected, it is in Chinese as an article is.
-      const html = xArticleBody(String(row.x_post?.text ?? ""), row.x_article_html);
-      ({ body, outline } = articleBody(html, isChineseText(row.x_article?.text ?? "", row.language), row.tr_html, row.tr_complete));
-    } else {
-      const text = post?.text ?? String(row.x_post?.text ?? row.body_text ?? "");
-      // A post's text is sent as written. One written in Chinese is the Chinese text, as an article's own Chinese body is.
-      const own = text.trim() ? textToHtml(text) : null;
-      // Judged on what the author wrote, not on the 【X 长文】 mark joined to it.
-      const written = row.x_article?.text ?? String(row.x_post?.text ?? row.body_text ?? "");
-      const chinese = !post?.translation && !!own && isChineseText(written, row.language);
-      if (post?.translation || own) {
-        body = {
-          zh: post?.translation ? textToHtml(post.translation) : chinese ? own : null,
-          original: chinese ? null : own,
-          zhKind: post?.translation ? "translation" : chinese ? "original" : null,
-          complete: true,
-        };
-      }
-    }
-  } else if (row.body_mode === "full" && row.body_html) {
-    ({ body, outline } = articleBody(withCover(row.body_html, row.cover, row.body_html), isChineseBody(row),
-      row.tr_html ? withCover(row.tr_html, row.cover, row.body_html) : null, row.tr_complete));
-  }
+  const { body, outline } = extractItemBody(row, post);
 
   let group: ItemDetail["group"] = null;
   if (row.fact_id) {
