@@ -18,7 +18,7 @@ function renderName(name: string) {
 export function Wordmark({ size = 24, className = "", title = SITE.name }: { size?: number; className?: string; title?: string }) {
   return (
     <span className={`brand-wordmark inline-flex items-center leading-none ${className}`} style={{ fontSize: size }} aria-label={title} role="img">
-      <SiteMark className="brand-mark mr-[0.36em] size-[1.08em] shrink-0 rounded-[0.24em]" />
+      <SiteMark className="brand-mark mr-[0.36em] size-[1.08em] shrink-0 rounded-mark" />
       <span aria-hidden="true" className="brand-wordmark-text">
         {renderName(SITE.name)}
       </span>
