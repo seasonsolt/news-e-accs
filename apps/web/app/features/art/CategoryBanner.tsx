@@ -38,7 +38,7 @@ export function ArtBanner({ art, title, note, label, titleAs: Title = "div", chi
 /** Each category's illustration (also the plate on an item's deck). */
 export const CATEGORY_ART: Record<CategoryKey, string> = {
   "ai-models": "cat-models",
-  "ai-products": "cat-products",
+  "ai-products": "product-prototype-lab",
   industry: "cat-industry",
   paper: "cat-papers",
   tip: "cat-tips",

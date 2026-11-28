@@ -7,7 +7,7 @@ import type { loader as rootLoader } from "@aihot/web/root";
 import type { LbBoardEntry, LbBoardResponse, LbFx } from "@aihot/leaderboard/contracts";
 import { apiGet } from "@aihot/web/lib/api.server";
 import { pageMeta } from "@aihot/web/lib/seo";
-import { Deck } from "@aihot/web/components/shell/Deck";
+import { Deck, Plate } from "@aihot/web/components/shell/Deck";
 import { BrandMark } from "@aihot/web/components/BrandMark";
 import { KardashevMeter } from "@aihot/web/features/chrono/KardashevMeter";
 import { webModules } from "@aihot/web/site-modules";
@@ -299,7 +299,9 @@ export default function Frontier() {
   const lead = cost && leadTier(cost.tiers);
   return (
     <div className="pb-10">
-      <Deck art="cat-models" label={tx("前沿")}
+      <Deck night label={tx("前沿")}
+        aside={<Plate src="/media/art/frontier-test-bench" sizes="(min-width: 961px) 39vw, 100vw"
+          className="block aspect-[5/2] w-[min(calc(100vw-48px),32rem)] rounded-panel object-cover object-right lg:w-[min(39vw,38rem)]" />}
         kicker={updatedAt ? `${tx("前沿")} · ${beijingDate(updatedAt)}` : tx("前沿")}
         title={<span className={`font-display ${locale === "en" ? "font-normal italic" : "font-bold"}`}>{tx("能力曲线，此刻在哪")}</span>}
         description={tx("最强的模型、它们的价格，以及同样的能力变便宜得有多快。")}>

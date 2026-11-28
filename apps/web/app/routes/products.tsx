@@ -10,8 +10,8 @@ export function meta({ matches }: { matches?: Array<{ id: string; data?: unknown
 }
 export default function Products() {
   const locale = useLocale();
-  return <>
-    <Deck compact art="cat-products" label={locale === "en" ? "Products" : "产品目录"}
+  return <div className="product-directory">
+    <Deck compact night art="product-prototype-lab" label={locale === "en" ? "Products" : "产品目录"}
       title={locale === "en" ? "Built to accelerate." : "为加速而创造。"}
       description={locale === "en" ? "Upcoming products and projects from e/acc." : "e/acc 即将发布的产品与项目。"} />
     <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -29,5 +29,5 @@ export default function Products() {
         <div className="mt-5"><Badge tone={product.status === "live" ? "ok" : "neutral"}>{product.status === "live" ? (locale === "en" ? "Available" : "已上架") : (locale === "en" ? "Coming soon" : "待发布")}</Badge></div>
       </article>)}
     </div>
-  </>;
+  </div>;
 }

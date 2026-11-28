@@ -27,7 +27,6 @@
 | `ambient-engine-room.png` | 首页和精选页的背景动效（很淡，慢慢平移） | A vast steampunk engine room seen from a high balcony: rows of giant flywheels, belts and boilers fading into haze, very low contrast, mostly empty parchment in the center third. |
 | `masthead-daily.png` | 日报页顶部报头 | A grand steam-powered printing press producing a long ribbon of freshly printed paper that curls across the page, brass rollers, ink wells, the top center left empty for a title. |
 | `cat-models.png` | 「模型」分类 | A colossal clockwork thinking engine shaped vaguely like a brain made of interlocking brass gears and copper tubes, tiny engineers on ladders tending it. |
-| `cat-products.png` | 「产品」分类 | A steampunk assembly line where brass automatons assemble small elegant devices that roll off a conveyor into wooden crates. |
 | `cat-industry.png` | 「行业」分类 | A steampunk industrial skyline: factories, smokestacks, a rail viaduct and two airships, seen as an engraved panorama, steam rising. |
 | `cat-papers.png` | 「论文」分类 | An inventor's study: a desk covered with blueprints and open notebooks, a brass telescope, a quill, a glass orrery, a calculating machine. |
 | `cat-tips.png` | 「教程」分类 | A tidy workbench with labeled-looking (but textless) drawers, precision tools laid out, an open instruction manual with diagrams, a small machine half assembled. |
@@ -39,6 +38,18 @@
 | `empty.png` | 空状态、404 | A quiet idle machine at rest: an automaton sitting asleep on a stool beside an empty conveyor, a cup of tea, soft evening light. |
 
 画好放进 `~/Desktop/eacc-arteacc-art/` 以后，告诉我一声即可。
+
+# 近未来栏目横幅
+
+前沿首页使用 `frontier-test-bench`。测试台独立陈列在标题旁，手机上排在标题和实时指标之间。产品目录和产品分类使用 `product-prototype-lab`，标题在左侧，镜头插接动作位于右侧。两张原画使用内置 imagegen 生成，按下列文件名保存后，运行 `bash tools/make-art.sh <原图目录>` 输出 800 和 1600 像素宽的 WebP。
+
+### frontier-test-bench.png
+
+> Ultra-wide panoramic landscape image (compose in 3:1). A finished cinematic editorial photograph from a believable near-future scientific observatory, for the header of an independent science publication. The subject is a physical comparison of three AI model outputs to the same test, immediately legible in miniature: on the right half of ONE long, brushed graphite precision measurement bench, three beautiful upright smoked-glass instrument tiles sit side by side on one horizontal copper calibration rail. Each tile shows the same simple asymmetrical amber reference waveform as a fine dotted trace and one clearly distinguishable solid pale blue measured trace: one overshoots, one lags, one follows closely. Give each tile just these two large clean curves, use identical scales; let the different outcomes read without lettering or legends. The three displays and their physical copper base are the one strong focal group. Camera near front-on, slightly above the rail; tactile materials, understated wear, luminous ivory/amber curves against deep petrol-blue glass. Restrained warm copper edge lights and a broad soft cool window reflection, ample midtone separation. Leftmost 38 percent is quiet dim charcoal lab wall for editorial copy. Keep all three traces and the rail around x=52–84%, y=35–63%, including clear breathing room far right for a narrow-screen crop. The entire action should survive a shallow crop across the middle. Real physical instruments, simple silhouettes, cinematic magazine art direction with subtle lens grain. No people, gears, steam, fantasy holograms, city, robots, lettering, numbers, logos, watermarks or built-in headings. Edge to edge artwork.
+
+### product-prototype-lab.png
+
+> Ultra-wide panoramic landscape editorial photograph, compose in 3:1. A quiet near-future hardware prototyping studio, a companion plate to a graphite-and-brushed-copper observatory instrument series. One compelling close-up physical action: at the right-hand side, a single technician's hand holding a palm-sized, brushed aluminum camera/sensor cartridge with a distinctive circular glass lens, guiding it along a pair of fine copper rails into the precisely matching open socket of a compact field instrument. The insertion is half complete, show the small gap and aligned edges clearly so the assembly motion reads immediately. Instrument rests on a grounded dark graphite worktop, one small amber status light and a subtle teal reflection. High-end industrial design, believable machining and materials, warm skin and practical side light, a little wear on metal, optical editorial photograph with gentle grain; shallow focus but BOTH the cartridge and the socket are sharp. Let the hand enter from the right without obscuring the fit. Place the hand-cartridge-socket contact point around 71% of image width and 45% height; keep enough of the hand and object inside the middle horizontal third for a shallow header crop. The leftmost 40% is a softly lit quiet dark petrol-grey studio wall, ready for website copy. Broad, readable silhouettes and beautiful highlights. No other featured machines, no tiny scattered tools, no gears, steam, robot figures, wireframe HUDs, neon decoration, text, logos, watermark or built-in UI. Standalone full-bleed artwork.
 
 # 时代画卷（四维视角 /chronicle）
 
