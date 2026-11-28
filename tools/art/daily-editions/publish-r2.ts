@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { DAILY_ART_THEMES, dailyArtBanner, dailyArtMail } from "@aihot/site/daily-art";
+import { DAILY_ART_BANNER_WIDTHS, DAILY_ART_THEMES, dailyArtBanner, dailyArtMail } from "@aihot/site/daily-art";
 import { getObject, objectStoreRemote, putObject } from "@aihot/backend/lib/objects";
 
 const args = process.argv.slice(2);
@@ -40,8 +40,7 @@ interface Asset {
 const assets: Asset[] = [];
 for (const theme of DAILY_ART_THEMES.filter(theme => !selected || selected.has(theme.id))) {
   const files = [
-    { key: `daily-editions/${theme.id}-800.webp`, file: path.join("apps/web/public", dailyArtBanner(theme, 800)), contentType: "image/webp" },
-    { key: `daily-editions/${theme.id}-1600.webp`, file: path.join("apps/web/public", dailyArtBanner(theme, 1600)), contentType: "image/webp" },
+    ...DAILY_ART_BANNER_WIDTHS.map(width => ({ key: `daily-editions/${theme.id}-${width}.webp`, file: path.join("apps/web/public", dailyArtBanner(theme, width)), contentType: "image/webp" })),
     { key: `daily-editions/${theme.id}-mail.jpg`, file: path.join("apps/web/public", dailyArtMail(theme)), contentType: "image/jpeg" },
     { key: `daily-art-sources/${theme.id}.png`, file: `tools/art/daily-editions/originals/${theme.id}.png`, contentType: "image/png" },
   ];

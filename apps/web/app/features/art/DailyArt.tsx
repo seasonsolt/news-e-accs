@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { dailyArtBanner, dailyArtForDate, type DailyArtTheme } from "@aihot/site/daily-art";
+import { dailyArtBanner, dailyArtForDate, dailyArtSrcSet, type DailyArtTheme } from "@aihot/site/daily-art";
 import { dailyArtClock, type DailyArtClock } from "./daily-art";
 
 const DailyArtContext = createContext<{ date: string; theme: DailyArtTheme } | null>(null);
@@ -36,6 +36,6 @@ export function dailyArtStyle(theme: DailyArtTheme): CSSProperties {
 }
 
 export function DailyArtImage({ theme, className, sizes = "100vw" }: { theme: DailyArtTheme; className: string; sizes?: string }) {
-  return <img src={dailyArtBanner(theme, 1600)} srcSet={`${dailyArtBanner(theme, 800)} 800w, ${dailyArtBanner(theme, 1600)} 1600w`}
+  return <img src={dailyArtBanner(theme, 1600)} srcSet={dailyArtSrcSet(theme)}
     sizes={sizes} alt="" decoding="async" fetchPriority="high" className={className} />;
 }

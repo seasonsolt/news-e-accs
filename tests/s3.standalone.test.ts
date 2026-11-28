@@ -85,12 +85,13 @@ test("objects round-trip through a bucket, and through uploads/ without one", as
   }
 });
 
-test("daily artwork publisher stages four immutable objects, verifies bytes and refuses collisions or local fallback", async () => {
+test("daily artwork publisher stages five immutable objects, verifies bytes and refuses collisions or local fallback", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "daily-art-publish-"));
   const id = DAILY_ART_THEMES[0]!.id;
   const locations = [
     [`daily-editions/${id}-800.webp`, `apps/web/public/media/art/daily-editions/${id}-800.webp`, "image/webp"],
     [`daily-editions/${id}-1600.webp`, `apps/web/public/media/art/daily-editions/${id}-1600.webp`, "image/webp"],
+    [`daily-editions/${id}-3840.webp`, `apps/web/public/media/art/daily-editions/${id}-3840.webp`, "image/webp"],
     [`daily-editions/${id}-mail.jpg`, `apps/web/public/media/art/daily-editions/${id}-mail.jpg`, "image/jpeg"],
     [`daily-art-sources/${id}.png`, `tools/art/daily-editions/originals/${id}.png`, "image/png"],
   ] as const;
@@ -127,7 +128,7 @@ test("daily artwork publisher stages four immutable objects, verifies bytes and 
   try {
     const missing = await run([]);
     assert.equal(missing.failed, false, missing.output);
-    assert.match(missing.output, /"missingLocal":4/);
+    assert.match(missing.output, /"missingLocal":5/);
     assert.equal(writes.length, 0);
     const missingApply = await run(["--apply"]);
     assert.equal(missingApply.failed, true);
@@ -138,27 +139,33 @@ test("daily artwork publisher stages four immutable objects, verifies bytes and 
     }
     const planned = await run([]);
     assert.equal(planned.failed, false, planned.output);
-    assert.match(planned.output, /"missingRemote":4/);
+    assert.match(planned.output, /"missingRemote":5/);
     assert.equal(writes.length, 0);
     const concurrent = await Promise.all([run(["--apply"]), run(["--apply"])]);
     for (const result of concurrent) {
       assert.equal(result.failed, false, result.output);
-      assert.match(result.output, /"verified":4/);
+      assert.match(result.output, /"verified":5/);
     }
-    assert.equal(writes.length, 4);
+    assert.equal(writes.length, 5);
     assert.deepEqual(writes.map(write => [write.key, write.condition, write.contentType]), locations.map(([key, , type]) => [key, "*", type]));
     for (const [key, file] of locations) assert.deepEqual(objects.get(key), await readFile(path.join(root, file)));
+    objects.delete(locations[2][0]);
+    const enhanced = await run(["--apply"]);
+    assert.equal(enhanced.failed, false, enhanced.output);
+    assert.match(enhanced.output, /"verified":5/);
+    assert.equal(writes.length, 6, "adding 4K to the four published objects creates only one new key");
+    assert.equal(writes.at(-1)!.key, locations[2][0]);
     const again = await run(["--apply"]);
     assert.equal(again.failed, false, again.output);
-    assert.equal(writes.length, 4, "identical objects are read back without rewriting");
+    assert.equal(writes.length, 6, "identical objects are read back without rewriting");
 
     objects.delete(locations[0][0]);
-    objects.set(locations[3][0], Buffer.from("different original"));
+    objects.set(locations[4][0], Buffer.from("different original"));
     const collision = await run(["--apply"]);
     assert.equal(collision.failed, true);
     assert.match(collision.output, /Immutable collision/);
-    assert.equal(writes.length, 4, "a late collision must stop the complete batch before an early missing key is written");
-    objects.delete(locations[3][0]);
+    assert.equal(writes.length, 6, "a late collision must stop the complete batch before an early missing key is written");
+    objects.delete(locations[4][0]);
     corruptReadback = true;
     // Leave every key absent so corrupt data is first seen on the post-PUT GET.
     objects.clear();

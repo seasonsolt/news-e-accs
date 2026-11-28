@@ -1,0 +1,966 @@
+{
+  "protectedPublishedAssets": {
+    "apps/web/public/media/art/daily-editions/abyssal-engraving-1600.webp": "3f8ef8eadd1b97b2f29f7d93f3ca0f40446cccc0347b623da4489fec5b3b6c03",
+    "apps/web/public/media/art/daily-editions/abyssal-engraving-800.webp": "304f187c55a2f05850439aa76b7b1ba3e10abaa9b01505f7b36ccaa167013fbc",
+    "apps/web/public/media/art/daily-editions/abyssal-engraving-mail.jpg": "f128c4df5291c694c27bdff0a071b11e6bcb4070b649f31247c898e133698629",
+    "apps/web/public/media/art/daily-editions/alpine-contours-1600.webp": "22b3b7c8b36a1a72fcf0bd090915c71a2eae5d4bab33a4a0c78115490d0d410d",
+    "apps/web/public/media/art/daily-editions/alpine-contours-800.webp": "a76a019ab3fd186fb72ffb63e3da22d894ac71cae08acb118a88d0266f4c5d7d",
+    "apps/web/public/media/art/daily-editions/alpine-contours-mail.jpg": "16082c448e32530a6503606a049ab9bb8142838c6d22e3746e948a297500cbd7",
+    "apps/web/public/media/art/daily-editions/amber-circuits-1600.webp": "c77301fe8879caaa782a4b14ded0e2926d795f2dddd4efb5d2295e49f591fd17",
+    "apps/web/public/media/art/daily-editions/amber-circuits-800.webp": "5c5d86b2ccf2861a6e34aca3700500f99de734ae8c2bd2a377f1f05189429b4b",
+    "apps/web/public/media/art/daily-editions/amber-circuits-mail.jpg": "8d3f10f4ec3bf5b28706d9deef59cff5c02efa603992af3d9a8abd20cd07eba9",
+    "apps/web/public/media/art/daily-editions/amber-waveguide-1600.webp": "470736d6fe29250594f5d4cb50448cce2f46307f723cb35970ceb94b7d4ed20e",
+    "apps/web/public/media/art/daily-editions/amber-waveguide-800.webp": "419ba04febf586224803b461a8722e18c17d58143b4e4d47963cca781db6496b",
+    "apps/web/public/media/art/daily-editions/amber-waveguide-mail.jpg": "544e8cdd22ed2004a7996cbccb3240502517c17b8437121702657d6091ad3e9d",
+    "apps/web/public/media/art/daily-editions/basalt-bauhaus-1600.webp": "0d5e52ab73adb61a436b6f73b5222683eaf8f45f7f03a121ea74622f055767f3",
+    "apps/web/public/media/art/daily-editions/basalt-bauhaus-800.webp": "8effb25b7e17d643ac7f4462809843004e5aa1a509a8ac1838ff76519260b702",
+    "apps/web/public/media/art/daily-editions/basalt-bauhaus-mail.jpg": "27d3f0034e92e3adda0dc2abed10427e9ec68e50265db657f34b0f66627bbcd2",
+    "apps/web/public/media/art/daily-editions/basalt-interferometer-1600.webp": "4017a068a44869b45a19a5b455bc36cbd3562af2049a2e5bdc902ebd9d8ad018",
+    "apps/web/public/media/art/daily-editions/basalt-interferometer-800.webp": "9febf930961ac26e9850d114c0be98d916582c5ea3c848d0bea863d8eb083add",
+    "apps/web/public/media/art/daily-editions/basalt-interferometer-mail.jpg": "ad1badeb80997474a7b9aed327b079b99ed604aa6a61d3143df90b336f641de9",
+    "apps/web/public/media/art/daily-editions/bookcloth-server-1600.webp": "0d9e7baa7d387db91f43e8a636e925204e97a1dbf0aa6be8e5deab0271caaa6f",
+    "apps/web/public/media/art/daily-editions/bookcloth-server-800.webp": "9f488cb85b9899b00457932dd4d684b088e25b9feebbbbd9401d433654ed14e9",
+    "apps/web/public/media/art/daily-editions/bookcloth-server-mail.jpg": "5632aadf7439dac81987649e9772f630615b953d975faaf75b290df0a8ad0180",
+    "apps/web/public/media/art/daily-editions/butterfly-microscope-1600.webp": "576d3a1d4752e01f3f2bd6e23f3c48ebacff79840ab13cc0f7e9744ed9409b27",
+    "apps/web/public/media/art/daily-editions/butterfly-microscope-800.webp": "992a21a2114dc21b32465e9b65def8e806d7e8a39710d7168cefc677950644d8",
+    "apps/web/public/media/art/daily-editions/butterfly-microscope-mail.jpg": "20590f726bb3c72a8d2ea35545c3a4942f1a6041de79a9b504be98772916a2e4",
+    "apps/web/public/media/art/daily-editions/ceramic-relief-1600.webp": "fececd0c1c79909c177bdc4b28e1714b83c4cd26c6e9dae6bb8345248d7880bf",
+    "apps/web/public/media/art/daily-editions/ceramic-relief-800.webp": "1e613d08d4c1aaf3f2831032c83c557df1666252904edfe3a8e52ae02d5e1bb4",
+    "apps/web/public/media/art/daily-editions/ceramic-relief-mail.jpg": "80a3f7ed185cfddbb969a5332950910006795f9b15ec6ebef507a6d61d610104",
+    "apps/web/public/media/art/daily-editions/cloud-chamber-1600.webp": "f60166f8f007dbd01af5d32ca45507571bd7505bf7ad9edfa58272e33c8dc4ce",
+    "apps/web/public/media/art/daily-editions/cloud-chamber-800.webp": "565d8f965ab9c31e1127c7d037ec737680fad6b02c099a609a2625b2c1978fb5",
+    "apps/web/public/media/art/daily-editions/cloud-chamber-mail.jpg": "8f7a3407a27a5a38ef5375afa888f43dbfc4f6a610c4f15bde2aa6d0b2eae612",
+    "apps/web/public/media/art/daily-editions/cloud-loom-1600.webp": "cee0dcf6a919b7b3f9f2efb20ad6022ab539826ed00daea35e2eb3dddce8aba2",
+    "apps/web/public/media/art/daily-editions/cloud-loom-800.webp": "213baa3a32ad44305e63ee125590fac452b2331a3e4b9d6574b436cab127d12f",
+    "apps/web/public/media/art/daily-editions/cloud-loom-mail.jpg": "24fb6b620f2c8a1eaddfa042d32d53dd7b04eba373eb9caf4c98f8fdf85a2751",
+    "apps/web/public/media/art/daily-editions/cobalt-cyanotype-1600.webp": "ff3323469cff41c5a940b2eb6cc14ac6a966d6781fcc72d3ba65aa7f875bdac0",
+    "apps/web/public/media/art/daily-editions/cobalt-cyanotype-800.webp": "1cc54815d2f0b8130aca59369a55024bdd46c260cfaa68a45c901fa8db3cb9d5",
+    "apps/web/public/media/art/daily-editions/cobalt-cyanotype-mail.jpg": "5a9dcc2738bdbf913fedb98626eb705afb690e14480c4a06bb892faf057b5fd1",
+    "apps/web/public/media/art/daily-editions/constructivist-tower-1600.webp": "f50ce102d123ac7a8d8f7d4dcc17908654116e88904d7699a19d3db953d95521",
+    "apps/web/public/media/art/daily-editions/constructivist-tower-800.webp": "24f88bb53efc26e922a7687d593c0f9e462b412a930422c507b34dbbf475bfcf",
+    "apps/web/public/media/art/daily-editions/constructivist-tower-mail.jpg": "572845bfc1cebea883ebf6ae0dbff888c8aaf42a24a8eee4bc4e27d4ea7ce278",
+    "apps/web/public/media/art/daily-editions/coral-bathysphere-1600.webp": "650175d286c4d3536da2c0b40d75d44bcac3618e77940947b8db400c8d44ec45",
+    "apps/web/public/media/art/daily-editions/coral-bathysphere-800.webp": "1bdc9a0a13fd49c2df603ac91cbefa8af354a091a28000dff028a5c5caa951ae",
+    "apps/web/public/media/art/daily-editions/coral-bathysphere-mail.jpg": "d9e95337fce389fe833378d03c45687f3cd6c0ced26009b715f03a87e0bda6ea",
+    "apps/web/public/media/art/daily-editions/desert-transit-1600.webp": "abbf77ec221a50ca8cc8b0d4899ecf00e02c4a55cea5ca8911ad6615cb272cfe",
+    "apps/web/public/media/art/daily-editions/desert-transit-800.webp": "30aef2b40ffd0779d3ef9a6f14a94f18269be6b1f2bad3ddfd668daf1f49cdcb",
+    "apps/web/public/media/art/daily-editions/desert-transit-mail.jpg": "9aa65c56db82a74296a9180f44859d1a510268337d0459f0d61e5bc260c6585f",
+    "apps/web/public/media/art/daily-editions/dichroic-lab-1600.webp": "451a8312d45f47bd05896ddce7fe629c9f991c044168d99a59d2bc16a9aa4018",
+    "apps/web/public/media/art/daily-editions/dichroic-lab-800.webp": "9dc6c39caca203a2e475792a4b07348fbc69a887dcc696a2fdcd9f9089c80cb6",
+    "apps/web/public/media/art/daily-editions/dichroic-lab-mail.jpg": "a1a2e918e0992be5a8b912ee5aaad05e4a8f5c6af89af06d982a4262a3bc2344",
+    "apps/web/public/media/art/daily-editions/fossil-circuit-1600.webp": "918ed7f9f861e058cd38efe63ead81c4a844766c791143544c4d4961e54ea8ec",
+    "apps/web/public/media/art/daily-editions/fossil-circuit-800.webp": "6cda538dae1e0b474dffa9902e78134bd2e08b0a3f8c5af87590b111078d9542",
+    "apps/web/public/media/art/daily-editions/fossil-circuit-mail.jpg": "07a850398cbf7c229b2608937070cbff94f7e0b054293933dbdcbfcb011a552d",
+    "apps/web/public/media/art/daily-editions/glacier-core-1600.webp": "e681feec26f303353fc61939475ab8afa4631a18c6f6b5adc0c3d64ad44af860",
+    "apps/web/public/media/art/daily-editions/glacier-core-800.webp": "8342848e925c9d9ace12d33fd243d088b6b315a778bb9de9956c47af461ff1d6",
+    "apps/web/public/media/art/daily-editions/glacier-core-mail.jpg": "426744a55ad6e981115fff2a53987bd2fae4ee3caaa227cff64bbe942a8c2c40",
+    "apps/web/public/media/art/daily-editions/infrared-array-1600.webp": "74952d960422ef3377bfcfd9b6d8e801d469e64f15ea62e66a7819050a75a9a2",
+    "apps/web/public/media/art/daily-editions/infrared-array-800.webp": "e9e3a5e6fab0bc553a9cb8afef832b2ad383431a297f3ce836c0c7234f984477",
+    "apps/web/public/media/art/daily-editions/infrared-array-mail.jpg": "b750562294aae59c44f6ad2229eaf69be462e0054db01fed622989f2b2b13806",
+    "apps/web/public/media/art/daily-editions/linocut-harbor-1600.webp": "05637abf99375e29e09ee8ec543f7359ac5609cb9439bca9f79b680d2f587e05",
+    "apps/web/public/media/art/daily-editions/linocut-harbor-800.webp": "03d2422bb147a7a1d9965ee935a0bc3360a4e8d75facd52bb6e473527db8223b",
+    "apps/web/public/media/art/daily-editions/linocut-harbor-mail.jpg": "566dbf17cc7a18c68c9ef645085553b7e109214c61e0add3b1ebf6d363d6c0cd",
+    "apps/web/public/media/art/daily-editions/lunar-archive-1600.webp": "91ed45fae5ecdd044c85fb7a28d1590d6cddd4082ba09866c39b687c59926c8c",
+    "apps/web/public/media/art/daily-editions/lunar-archive-800.webp": "e2b196ac716eadb44e5c77eb5aa9c0da318d26b7a2c88e31f5594cb2390b0f84",
+    "apps/web/public/media/art/daily-editions/lunar-archive-mail.jpg": "0bc575547e5e5092c954ea72ec183452fea49d415c47295f734259bc53d9455c",
+    "apps/web/public/media/art/daily-editions/lunar-quilt-1600.webp": "c060d611f56eaba9e47a4bac553faba28b616b44bae2ea626dc0e810b55e1275",
+    "apps/web/public/media/art/daily-editions/lunar-quilt-800.webp": "e33fa52ea4623c298aec4acd51e731b7acd345afbf2bcebed350bb883448dfa4",
+    "apps/web/public/media/art/daily-editions/lunar-quilt-mail.jpg": "83d8db67ccd0d31249d3aff1cf036ce980809a58e2268d13ca70f9198a642f22",
+    "apps/web/public/media/art/daily-editions/mercury-stream-1600.webp": "6cd8294102568072d00cf9341ace92f3271ac29fab491a12833b3092271fcd4b",
+    "apps/web/public/media/art/daily-editions/mercury-stream-800.webp": "5b4fc2a789a6b2b3fa76a53d6c9ee2d95c42b5166c53d63f0a34fcc0c0f22ea8",
+    "apps/web/public/media/art/daily-editions/mercury-stream-mail.jpg": "1d2906aaea2c151a657f6991246a6dcdf027cbf879f61f9a1f32865a6b7173f2",
+    "apps/web/public/media/art/daily-editions/methane-dunes-1600.webp": "78d07caed8e89bb0bcde794f8dcbd5d2c61fa84a6dc53309eb93cdaee2252787",
+    "apps/web/public/media/art/daily-editions/methane-dunes-800.webp": "15afe12f364a9decb5863fd321c178857f46a620a38904ab005cc6457c379950",
+    "apps/web/public/media/art/daily-editions/methane-dunes-mail.jpg": "37c25b38bb12b29b6ad664535732d0a3b10af6d8d4590bda664be5b6769bc7d2",
+    "apps/web/public/media/art/daily-editions/midnight-planetarium-1600.webp": "15f8d4cc2e764cd93d56784d6ef5beb6ca24607ece477364882161a6211b6928",
+    "apps/web/public/media/art/daily-editions/midnight-planetarium-800.webp": "f62199fc58e3173e96412fd7aa52df1e225710eca3135c7ddb55a267cd637226",
+    "apps/web/public/media/art/daily-editions/midnight-planetarium-mail.jpg": "f96920893bc22b03e0bb0b613ce5b3327f33926aeed2b07dd829b1e0c129dd57",
+    "apps/web/public/media/art/daily-editions/neon-rain-1600.webp": "8c9d4a528970af681e1f1afb7b0965c303e9f7b6b7ed51b6558e04a3f53cad60",
+    "apps/web/public/media/art/daily-editions/neon-rain-800.webp": "1d7aa01c352d1a643f1d5df778af9c05b2245b00dab9c0a23120d5ae07671c94",
+    "apps/web/public/media/art/daily-editions/neon-rain-mail.jpg": "3c6e9ea944fae316418f93e29421fafc3ff5b2227936ad68dcbb42740ac69843",
+    "apps/web/public/media/art/daily-editions/nocturne-city-1600.webp": "38f3d3bd990bfcdc1e53934aeb5cb8d1cfca472851f31bb6a3ee72526fa14f83",
+    "apps/web/public/media/art/daily-editions/nocturne-city-800.webp": "b73668f88e077187308851acf4baaba6bc03b83f0e7ee82f2ee3c79b1de9c250",
+    "apps/web/public/media/art/daily-editions/nocturne-city-mail.jpg": "fc228e0918fa966ec60ad38185eb2bcdb1549f18de492782e4377c0a2944a0f9",
+    "apps/web/public/media/art/daily-editions/orbital-foundry-1600.webp": "6fafa387a7fb809a806261585857f212fd53d413d11525dad27ff89b2f0493d9",
+    "apps/web/public/media/art/daily-editions/orbital-foundry-800.webp": "a03386e484fcac517f6e1eafa75a565822e5d24f41d51f7f86271925f22cb5ac",
+    "apps/web/public/media/art/daily-editions/orbital-foundry-mail.jpg": "bb93915fcbe218b6e29303a7d578c513fc1f247a96b75a54cf89a0a15c9fad83",
+    "apps/web/public/media/art/daily-editions/paper-cosmos-1600.webp": "7109b37dfa9a13aea71fc39df7c24a00724fe81e30e29189e2ee81b6bedcc2dc",
+    "apps/web/public/media/art/daily-editions/paper-cosmos-800.webp": "c0680b81b7123e39189efca5e68ce4cfd1d40d826d2c08867e8661e620b7fc65",
+    "apps/web/public/media/art/daily-editions/paper-cosmos-mail.jpg": "6e7a2875cd38bcb859bd71fee61ee16054ed0998b614450f54c28798c30d44da",
+    "apps/web/public/media/art/daily-editions/pixel-causeway-1600.webp": "3c1af4a0264ed442a7dc39822e7a42dd590156122d6ba01877b3110bf2bf77b4",
+    "apps/web/public/media/art/daily-editions/pixel-causeway-800.webp": "b40bba6f1a3f50495196b9f10540f2d69fe7bfe37349cb4af281f260ab6b5238",
+    "apps/web/public/media/art/daily-editions/pixel-causeway-mail.jpg": "bf99002a3c885395648f31013cf9f3d033738d839fef2be2cf9b50f46a8ff938",
+    "apps/web/public/media/art/daily-editions/polar-radar-1600.webp": "5fadb1d4167257a82b7adbf2657d804e6be9497e62247fd268357454aceda69a",
+    "apps/web/public/media/art/daily-editions/polar-radar-800.webp": "a2f3652020420f756ebda4402217471d4185ee55ea4593b184d91171b45d37bd",
+    "apps/web/public/media/art/daily-editions/polar-radar-mail.jpg": "1908dc9484c649f6337173ba3c507f3bdf82f2f45ffebe52741abde0046c4c73",
+    "apps/web/public/media/art/daily-editions/porcelain-orbiter-1600.webp": "8c99f7ce28dbef9c6511684001152561d723de15b5d2242b58e641eafcc772c3",
+    "apps/web/public/media/art/daily-editions/porcelain-orbiter-800.webp": "1a9cb7c19a443488726cd51d029ddb240ce5ac4e54b3eae8db03249eb618b588",
+    "apps/web/public/media/art/daily-editions/porcelain-orbiter-mail.jpg": "fd60f051804fc67b8d18df2f20851e5adc0e11eb0e6792eea47ff15c017b8a55",
+    "apps/web/public/media/art/daily-editions/prismatic-optics-1600.webp": "5dc6a8f4481f3b494c4e7e99cfb9c4e324bec2b0e2e72bbc3f9c4b529cace347",
+    "apps/web/public/media/art/daily-editions/prismatic-optics-800.webp": "b2629c14f72652d3bda6935cfe57da3bbb1e9081b866e1a89f569df7b12a5d71",
+    "apps/web/public/media/art/daily-editions/prismatic-optics-mail.jpg": "490f8e0f6739fd1bd99e9c5e1a39d56cfa9c3aa97ae3c7d9914b57738f9745c6",
+    "apps/web/public/media/art/daily-editions/signal-garden-1600.webp": "142854caae5138cc18b4534acc33973c03a9eec75d0332360eb3743b71185afc",
+    "apps/web/public/media/art/daily-editions/signal-garden-800.webp": "5144c120eb843a3825ea20d5ae46ede6d0bfb5f0da3e66531693615db89f8a78",
+    "apps/web/public/media/art/daily-editions/signal-garden-mail.jpg": "d2bb307f196f2ade13053fd712449def8bcd0ce46241d4eb6be9f0c563222d31",
+    "apps/web/public/media/art/daily-editions/silk-ink-bridge-1600.webp": "dfa7adf50256bdfe38c27046a41236ee34ddc22c7fa473224164e43326629da1",
+    "apps/web/public/media/art/daily-editions/silk-ink-bridge-800.webp": "1f442530b1fd67afd4c2da58879ef20d0c11315de9996978815e64ad41510c48",
+    "apps/web/public/media/art/daily-editions/silk-ink-bridge-mail.jpg": "6fa18cbf630ecc73ab22bce83440605f00aa7626334c52418f5f82bd4f7d7fb9",
+    "apps/web/public/media/art/daily-editions/solar-courtyard-1600.webp": "b10ca6ceab32048cc30a707d9aeea45a9906b1a5e1439fff1fdd1b38ac06b218",
+    "apps/web/public/media/art/daily-editions/solar-courtyard-800.webp": "edbf1047aa3681d087786ac445a0ec97698d69ebc0b750b9b6f06fac74a6fd79",
+    "apps/web/public/media/art/daily-editions/solar-courtyard-mail.jpg": "2a22d8477fd1928a36fdd5525532d95e9d17e52e3047096dbf8bbd078730f023",
+    "apps/web/public/media/art/daily-editions/stained-glass-orbit-1600.webp": "16ae9ba9b440093a2db8b780b6c6131b20e318de3e20d1ab0c89141652fb5275",
+    "apps/web/public/media/art/daily-editions/stained-glass-orbit-800.webp": "5faaefdbad75253a6454f4b2fef99de7735762f132a61746e30369d691ae4675",
+    "apps/web/public/media/art/daily-editions/stained-glass-orbit-mail.jpg": "5428baeaed3460652d10d5ac150d79836e65f2e57f54170fa88498917f51eda0",
+    "apps/web/public/media/art/daily-editions/thermogram-turbines-1600.webp": "14a580e5358169945f177cd21de57fb733d792e26b789c6794c23b6ec4e7f7b5",
+    "apps/web/public/media/art/daily-editions/thermogram-turbines-800.webp": "5e42b05d04b789749b637ade171dafd546064ae573982e715687653116852bc3",
+    "apps/web/public/media/art/daily-editions/thermogram-turbines-mail.jpg": "735c4cf0ed144e50c1da0c37e041d0c42052e0901ef65ff71172b1e6aab1d516",
+    "apps/web/public/media/art/daily-editions/tidal-observatory-1600.webp": "cc82fd65536bb296c580781f1de19adb527ca1b068bd07444d689c77d7be7ac5",
+    "apps/web/public/media/art/daily-editions/tidal-observatory-800.webp": "64935693fd869170a73f0952a079823386335ebae4a9d76aacc2c325b9a2a901",
+    "apps/web/public/media/art/daily-editions/tidal-observatory-mail.jpg": "ad45ad7d84394a2458b52ca2106bae0f19099dcb8bcc5d5a88f01195876f9917",
+    "apps/web/public/media/art/daily-editions/vermilion-risograph-1600.webp": "617b52ffd839244b63c3fb1d400114154f1d0c0c153c522fde4cfa4574c9f30d",
+    "apps/web/public/media/art/daily-editions/vermilion-risograph-800.webp": "cc918e41089e40348cc2b1320aa3f0a8430ef641de651adaaa34e37e81e91952",
+    "apps/web/public/media/art/daily-editions/vermilion-risograph-mail.jpg": "21b0dd803bee9bd00863fc8da6eae4a8e0d3f8287cbb8558e509684c7c9f545a"
+  },
+  "images": {
+    "alpine-contours": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/alpine-contours.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3479427,
+        "sha256": "27048b80fec849553037aa1189e35a41ed64c27f2852b42e427164645b45ff41"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/alpine-contours-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 965672,
+        "sha256": "412217a34bbfa9ab8026fd0728ead7ee59e5c52c97001dd7cdff0cdfbe93b3c8"
+      },
+      "elapsedSeconds": 42.76,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "abyssal-engraving": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/abyssal-engraving.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 4139441,
+        "sha256": "c816634aeb8bc1609f5d3056dc1bb2259ff6ce0d2aeaf092610e77b85ac5b1b7"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/abyssal-engraving-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 1347426,
+        "sha256": "7232de7706fb8cbe9dbfd46b8b7549eea3140410c5f446821b69a132fa12689d"
+      },
+      "elapsedSeconds": 43.23,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "amber-circuits": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/amber-circuits.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2241469,
+        "sha256": "0c257478357691e5f54dd750e0a712aaee275592bfc3d961d75111a72dda18dc"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/amber-circuits-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 438586,
+        "sha256": "ebade1942bad4a672ce4891b6a1b2dcffc5f677cc5114b1c5ad047e4d47692b3"
+      },
+      "elapsedSeconds": 43.01,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "amber-waveguide": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/amber-waveguide.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2011934,
+        "sha256": "9f6d8e65cc22f98c83306896e2e245e8e338bfdc92b7622928313ce1aa0e3914"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/amber-waveguide-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 318274,
+        "sha256": "704c86bf6e04afe8eb763df3710f108e9ddbc505345e2bda16c6dba1a2c91eec"
+      },
+      "elapsedSeconds": 43.6,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "basalt-bauhaus": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/basalt-bauhaus.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2463325,
+        "sha256": "c514b8f716282ecc56531c845948d374b9bca3284c3886c503d4d3fb2cc95569"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/basalt-bauhaus-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 388304,
+        "sha256": "6919da3ce75590528b229285b2296d1d701baed729cdbd8be40c909a34299c1c"
+      },
+      "elapsedSeconds": 44.52,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "basalt-interferometer": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/basalt-interferometer.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2195652,
+        "sha256": "60e5834a2747f00788f38cfe08e232e18cb208fe74b8e4f3ba4426592c63db75"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/basalt-interferometer-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 307206,
+        "sha256": "501b6178f7a1f2f0bbda33e0609fcb337fabc38d529e647d31e9b8991246f3ea"
+      },
+      "elapsedSeconds": 44.94,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "bookcloth-server": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/bookcloth-server.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3645507,
+        "sha256": "df1c9c8722c5e5e71804ab0cce86d550bea9316763741259d3bced40b4ffa5c3"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/bookcloth-server-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 1125152,
+        "sha256": "34e8f6e71fda222525125783b9c20544283f606e754b58b354ebcd8574446f87"
+      },
+      "elapsedSeconds": 44.06,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "butterfly-microscope": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/butterfly-microscope.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2346956,
+        "sha256": "d48dbff4445dd8ae8c4f0e6bacd366068e6c5128be4ca336b2f4874a9e4f5698"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/butterfly-microscope-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 507476,
+        "sha256": "6282eda0997a3c64dae828a14945b8b5be81773c2f57bde9e9efcf6d130688da"
+      },
+      "elapsedSeconds": 43.01,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "cloud-chamber": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/cloud-chamber.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2182931,
+        "sha256": "0bc24bf31ecab850eab1a613372ec01cddbc98b35e719cbe3170713b158781a9"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/cloud-chamber-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 284914,
+        "sha256": "c05a21301c3321b1609a4716163102919dc293f97616928ea2ee01e2a6611a5d"
+      },
+      "elapsedSeconds": 42.09,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "ceramic-relief": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/ceramic-relief.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3124967,
+        "sha256": "ed7693c89004c47bcc6dca7bb5af6b0707d126924814efe9f530b79248c93b22"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/ceramic-relief-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 887544,
+        "sha256": "99c71e211221c3866699384eabb87748941a8ac76991465cceb3085243f9cc56"
+      },
+      "elapsedSeconds": 44.67,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "cloud-loom": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/cloud-loom.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 4398503,
+        "sha256": "7d4ad7f95809cbd68a4958055d470c1922577550d511e1be3b25fbcb2a0746a6"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/cloud-loom-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 1813192,
+        "sha256": "1940f2265322f292872ba9e3f27ebc06e6056534e3e2b0bc6cdc2566f253be51"
+      },
+      "elapsedSeconds": 41.16,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "cobalt-cyanotype": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/cobalt-cyanotype.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3069680,
+        "sha256": "2fb24c38019e7c79423bd38cfd584097846a6fde104a22d0a168bcae169591ff"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/cobalt-cyanotype-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 652850,
+        "sha256": "6d19ea8d90c7314ed71183bd5d7abda800a944cef2a79c12bb866e63fbd3c2de"
+      },
+      "elapsedSeconds": 44.36,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "constructivist-tower": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/constructivist-tower.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2718695,
+        "sha256": "6c749686785ccab99f2e4859a783da839e3fd801ab0d0e20738cc08daf7f9b4d"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/constructivist-tower-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 515462,
+        "sha256": "1636f5ab7bb9dd9a11787c4c0c4c740ced9cb9796a46b85834dcbd2d082101b3"
+      },
+      "elapsedSeconds": 38.62,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "coral-bathysphere": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/coral-bathysphere.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2874203,
+        "sha256": "dd30e2e2e880d49f4ed07c0eec6a35fc2a6301494eb0f8c708af21947733eb8a"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/coral-bathysphere-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 825660,
+        "sha256": "c7e7e79fdd03f108c786e1248b96e52d40d862fe3e6b977f55fc1c4f09740629"
+      },
+      "elapsedSeconds": 40.63,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "desert-transit": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/desert-transit.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2212640,
+        "sha256": "2a67722546ba3086a5ac0a8fd90b303eb8bd2120a37099db13912885cdf9e584"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/desert-transit-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 508598,
+        "sha256": "a4b659a1a77ae5db3dc098ca3323bce281dd1ba2b3a4ad1e7b6fa9396b82c1aa"
+      },
+      "elapsedSeconds": 39.58,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "dichroic-lab": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/dichroic-lab.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2021436,
+        "sha256": "ca396c31ed4b83d3f0f2e29f24520d174509ce8fa1ac017bab3acf5f861205ca"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/dichroic-lab-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 289140,
+        "sha256": "bacceb9893a013fc385312ca5fb1179fe43936d9df5fab88098e197c182b08f3"
+      },
+      "elapsedSeconds": 42.27,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "fossil-circuit": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/fossil-circuit.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3721418,
+        "sha256": "95fe9ebb9f21f292b9c5bae6e5d797ea3528a67bd9a6e1b1411aa66902eccef4"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/fossil-circuit-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 1189814,
+        "sha256": "730b84973ede8b3773a8ed55f2a7ae9036255b369959c0719f03a2512882677d"
+      },
+      "elapsedSeconds": 48.59,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "glacier-core": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/glacier-core.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2531877,
+        "sha256": "92b5b2d71b641dcd5753c8de565970b917d27663c38e1c4e27777c5e6d2f6714"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/glacier-core-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 594484,
+        "sha256": "57cef7f82fda7289e5bbe662351f36e5ea65a2f2ba37bb767cce1deb63ca2877"
+      },
+      "elapsedSeconds": 41.29,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "infrared-array": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/infrared-array.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2699196,
+        "sha256": "326b7d023921948f3558cbe0d6393dafebedf9a5cfb237cbefd03a9eae55311c"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/infrared-array-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 686130,
+        "sha256": "a9aa51d150cc04d604f710a7168fbd91a42dad5909435d6bc9c30b1ad1599da4"
+      },
+      "elapsedSeconds": 49.51,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "linocut-harbor": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/linocut-harbor.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3256420,
+        "sha256": "cd9d6e7552b93910f64b5863cdc1e93eafa0b9d2f350baf10b1283b943774550"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/linocut-harbor-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 1089662,
+        "sha256": "869676dcacb2cb8dba279e97fc329a4ad5b5e4d0574421d3cd5e4dc0f44e8042"
+      },
+      "elapsedSeconds": 53.43,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "lunar-archive": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/lunar-archive.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3079012,
+        "sha256": "2a7ef5b30e56813f43fcd9dd565d7f3cb92dc376346b8a3294e5e823a7927718"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/lunar-archive-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 854950,
+        "sha256": "2f119d9a121f9d9f38018bb87862ec7f97e7ba0f235fd1c366c59c0e9528b5b8"
+      },
+      "elapsedSeconds": 50.1,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "lunar-quilt": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/lunar-quilt.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3781063,
+        "sha256": "bf3bcc5b46e50dd961efd819756ba7db1c36655f15202c042f5e43073e267a59"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/lunar-quilt-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 1272592,
+        "sha256": "f1cc88361b971c126f4a86087dcdd014a22521e27c672125713010eeda0eaf11"
+      },
+      "elapsedSeconds": 46.89,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "mercury-stream": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/mercury-stream.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 1868582,
+        "sha256": "2a3d2700ae9eab2e93adceef8571d0301d21e1df53b8988a458e010c41d260f4"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/mercury-stream-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 267002,
+        "sha256": "e270bbca012243ae2d78b52088f50f9f32ab1eb777457099ea86d5c97a665f5a"
+      },
+      "elapsedSeconds": 40.23,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "methane-dunes": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/methane-dunes.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 1888563,
+        "sha256": "3333cd6d3a380bff43de742a8295daa016e4149404c21e877d3767c54fa4ed78"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/methane-dunes-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 208432,
+        "sha256": "c88aa12f388b33fb1fe8c175960eb94497b21caee5aacdc45d58a385876b8dca"
+      },
+      "elapsedSeconds": 47.64,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "midnight-planetarium": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/midnight-planetarium.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2545053,
+        "sha256": "b4f6bfc7870af569ff1ed44e4b8b0a864421d2afb1afb104bfef1b2f964e9492"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/midnight-planetarium-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 457888,
+        "sha256": "ae8b8f74321306a43874b79cba981ca6abd36f0f563d3d932803fa0b52e6a753"
+      },
+      "elapsedSeconds": 43.74,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "neon-rain": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/neon-rain.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2756852,
+        "sha256": "4a21135c073de38523d770d559387c2c4d35fa74e79b2444428b9ebcb4120df8"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/neon-rain-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 791636,
+        "sha256": "1fd14019c45f06ee44b4ac73e3d5de949d0044d25704b71f6c5f4ffac2bf5afe"
+      },
+      "elapsedSeconds": 49.72,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "nocturne-city": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/nocturne-city.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3396874,
+        "sha256": "434a10e53c655d76d98843da4b66740d3544dd832e5c7dfaa1f4cc7798ef158d"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/nocturne-city-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 1097712,
+        "sha256": "c38f174e7745bbb37502cf5d124912204d5b3b248691cc085bf305a82c0089d4"
+      },
+      "elapsedSeconds": 42.97,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "orbital-foundry": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/orbital-foundry.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2239119,
+        "sha256": "9571f6236fa6f4ac4a1bf52915cfea7f1c678a8669efdcc4d98f88c649cedb93"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/orbital-foundry-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 542918,
+        "sha256": "94c298523ef1fef64fcc6e6837d8a7cf955a425fc5999ed46df00a49c54ac53d"
+      },
+      "elapsedSeconds": 45.24,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "paper-cosmos": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/paper-cosmos.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3146026,
+        "sha256": "45326da9a395e6b757fc3bda5a474f898bb2d840500365ccc24cdcf445fd97a4"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/paper-cosmos-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 781722,
+        "sha256": "27a606b6d414f427ff25341d881655dba95558088cf01dfebbb6b41c3514bce3"
+      },
+      "elapsedSeconds": 44.76,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "pixel-causeway": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/pixel-causeway.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 1567581,
+        "sha256": "e164a37187e6153a445106818be532de963fb748ebc5f2214738f2f978744c46"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/pixel-causeway-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 215928,
+        "sha256": "901ca9b848397e1a1b7e4ef464fd21265430ff34c9eedab0f8449f0dbe683daf"
+      },
+      "elapsedSeconds": 51.24,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "polar-radar": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/polar-radar.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2541175,
+        "sha256": "72f3bdbc76b34fd8703e9c7b25c90865b27882ad703791d4916f13b2ecb814dd"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/polar-radar-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 385356,
+        "sha256": "8827d7b9b4696f0c8254db5d30596926d340de7695784bf13134397224be50f0"
+      },
+      "elapsedSeconds": 48.12,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "porcelain-orbiter": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/porcelain-orbiter.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2127991,
+        "sha256": "9d393c0f9d1ff53157a605ee4edd9725d5bae02a0b76cda29e5afa49710e7b49"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/porcelain-orbiter-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 343444,
+        "sha256": "cd734999ef600b37e570ba4754363d7ed81163e995980e6eda29e8b0007d54c0"
+      },
+      "elapsedSeconds": 50.68,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "prismatic-optics": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/prismatic-optics.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2207697,
+        "sha256": "ea7cd427a8d1d5af832c99207c6f437a416102d0b55c2c95941c75aa69e56ba1"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/prismatic-optics-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 377878,
+        "sha256": "c12038feead3d723def69a0ebe36d56d83e271afed9ec405dd277c39813619ef"
+      },
+      "elapsedSeconds": 50.99,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "signal-garden": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/signal-garden.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2869938,
+        "sha256": "5c0593414f2bf4187e11b4834b1072e5014d07a75ca42affc595a1e3293ad33e"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/signal-garden-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 776046,
+        "sha256": "a00463ae91d8d7b2e97f97793824f201013261d1e436c5a5532f81da4ef42706"
+      },
+      "elapsedSeconds": 51.11,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "silk-ink-bridge": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/silk-ink-bridge.png",
+        "width": 2171,
+        "height": 724,
+        "bytes": 2644725,
+        "sha256": "438c30aabe4f937291751523fd45368ff6a436cc36249955196d64f167e745c2"
+      },
+      "neuralWidth": 8684,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/silk-ink-bridge-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 542232,
+        "sha256": "51e2036092b1f3d6f1256f68f4d202689a3fc10c4fe6e9fc1fe8d24e5d56a28b"
+      },
+      "elapsedSeconds": 50.63,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "solar-courtyard": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/solar-courtyard.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3287883,
+        "sha256": "b9bc1ee88d45638fcd972ad6816a1739d1962ccfdacb19c2a670025b397811a3"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/solar-courtyard-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 951764,
+        "sha256": "5cf2d57cbf7fb4d70e89664e244946a89ece456086b795fe12593dfdac6e2dc0"
+      },
+      "elapsedSeconds": 54.95,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "stained-glass-orbit": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/stained-glass-orbit.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2695895,
+        "sha256": "7322535c89dd197528e11de163787cdcdd5af4bcde986f4a8acfcb704f9d391c"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/stained-glass-orbit-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 779392,
+        "sha256": "eeef81fb457dd4c731f26679f76dd0ecc0aacb62d7861702935ca84ed7a147b7"
+      },
+      "elapsedSeconds": 52.6,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "thermogram-turbines": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/thermogram-turbines.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2159204,
+        "sha256": "c2df9e88d7ed25ac4c2fcb14261ae49646af63ddcd96d665c269b9dec80fa6b6"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/thermogram-turbines-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 202910,
+        "sha256": "0b1d55ec370e198040077a6e258ac1441b1ddc2e331ea46aecc0886aa5fd5906"
+      },
+      "elapsedSeconds": 53.76,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "tidal-observatory": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/tidal-observatory.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2753139,
+        "sha256": "1e5071b4181adcd69c69deab6efc45112318b5340dd67258956e8775fa94fc48"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/tidal-observatory-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 761464,
+        "sha256": "d9ceeffcec3cea789a63cac893fe7da2ca398e41206888947fef7558c3146f8f"
+      },
+      "elapsedSeconds": 56.95,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "vermilion-risograph": {
+      "source": {
+        "path": "tools/art/daily-editions/originals/vermilion-risograph.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2867678,
+        "sha256": "0311018446ee39401ea4fe4d576fde59192b64d5b8583b7dc7be99a2e5f00d22"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/vermilion-risograph-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 798678,
+        "sha256": "41543405e193af9484484dcfee72e3188637e41cb80c8ef3a0712962ecd2f91b"
+      },
+      "elapsedSeconds": 39.23,
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    }
+  },
+  "profiles": {
+    "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf": {
+      "model": "realesrgan-x4plus",
+      "modelSource": "https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan",
+      "modelScale": 4,
+      "neuralOptions": [
+        "-n",
+        "realesrgan-x4plus",
+        "-s",
+        "4",
+        "-j",
+        "1:2:2"
+      ],
+      "outputWidth": 3840,
+      "outputHeight": 1280,
+      "encoderOptions": [
+        "-q",
+        "90",
+        "-m",
+        "6",
+        "-mt"
+      ],
+      "resampling": "Pillow.Image.Resampling.LANCZOS",
+      "pillowVersion": "12.1.0",
+      "blend": {
+        "neuralWeight": 0.5,
+        "originalWeight": 0.5,
+        "colorSpace": "sRGB",
+        "method": "Pillow.Image.blend"
+      },
+      "binarySha256": "c1c35d92079085de96b9d547fd7e4464bc8a2e9ccf28d7b8c712d72ade91b7cc",
+      "modelFiles": {
+        "realesrgan-x4plus.bin": "713ee713b0353afaa27976f0563a64a5043bd70b9bd8936c2e26e25ebcdbcddf",
+        "realesrgan-x4plus.param": "35330ececcea33b6c397a72548e788d5d53becee4734c50b7fada36e89f10a86"
+      },
+      "encoderSha256": "beed71767112f3374e2178b75384fac6e0d448932ea11b5cafda2793ecfb2eaf",
+      "crop": "none",
+      "additionalSharpening": "none"
+    }
+  }
+}

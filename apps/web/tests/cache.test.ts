@@ -17,7 +17,7 @@ import type { LbBoardResponse } from "@aihot/leaderboard/contracts";
 import { chronicle } from "./chrono-fixture.ts";
 import { fakeApi, startWebServer } from "./web-server.ts";
 import { chromium } from "@playwright/test";
-import { dailyArtBanner, dailyArtForDate } from "@aihot/site/daily-art";
+import { dailyArtBanner, dailyArtForDate, dailyArtSrcSet } from "@aihot/site/daily-art";
 import { dailyArtClock } from "../app/features/art/daily-art.ts";
 
 const seoSource = { id: "src", name: "示例媒体", kind: "rss", firstParty: false, iconUrl: null };
@@ -1072,6 +1072,13 @@ test("daily artwork uses the configured calendar and stops HTML/data reuse at it
         assert.equal(banner.getAttribute("data-daily-art"), theme.id, path);
         assert.equal(banner.getAttribute("data-daily-art-date"), clock.date, path);
         assert.equal(banner.querySelector("img")!.getAttribute("src"), dailyArtBanner(theme, 1600), path);
+        const image = banner.querySelector("img")!;
+        const srcSet = image.getAttribute("srcSet") ?? image.getAttribute("srcset");
+        assert.equal(srcSet, dailyArtSrcSet(theme), path);
+        const hints = [...document.querySelectorAll('link[rel="preload"][as="image"]')].filter(link =>
+          (link.getAttribute("imageSrcSet") ?? link.getAttribute("imagesrcset")) === srcSet &&
+          (link.getAttribute("imageSizes") ?? link.getAttribute("imagesizes")) === image.getAttribute("sizes"));
+        assert.equal(hints.length, 1, `${path} has one matching responsive preload`);
       }
       if (path === "/products") assert.match(response.headers.get("Cache-Control")!, /no-store/, path);
       else {
@@ -1110,6 +1117,28 @@ test("daily artwork uses the configured calendar and stops HTML/data reuse at it
       const focus = await page.locator("[data-daily-art] img").evaluate(image => getComputedStyle(image).objectPosition);
       assert.equal(focus, `${next.focus}% 50%`);
       assert.deepEqual(errors, []);
+      for (const scenario of [
+        { width: 390, ratio: 3, imageWidth: 1600 },
+        { width: 1440, ratio: 1, imageWidth: 1600 },
+        { width: 1920, ratio: 2, imageWidth: 3840 },
+      ] as const) {
+        const context = await browser.newContext({ viewport: { width: scenario.width, height: 900 }, deviceScaleFactor: scenario.ratio, isMobile: scenario.width === 390 });
+        try {
+          const responsive = await context.newPage();
+          await responsive.clock.setFixedTime(now);
+          const imageRequests: string[] = [];
+          responsive.on("request", request => {
+            if (request.url().includes(`/daily-editions/${theme.id}-`) && request.url().endsWith(".webp")) imageRequests.push(request.url());
+          });
+          await responsive.goto(fixture.origin + "/");
+          const source = await responsive.locator("[data-daily-art] img").first().evaluate(async image => {
+            await (image as HTMLImageElement).decode();
+            return (image as HTMLImageElement).currentSrc;
+          });
+          assert.equal(new URL(source).pathname, dailyArtBanner(theme, scenario.imageWidth));
+          assert.deepEqual(imageRequests, [source], "the preload and rendered hero share one network request");
+        } finally { await context.close(); }
+      }
     } finally { await browser.close(); }
   } finally { await fixture.stop(); }
 });

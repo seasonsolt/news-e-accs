@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import sharp from "sharp";
 import { addDays } from "@aihot/contracts/time";
-import { DAILY_ART_ROTATIONS, DAILY_ART_THEMES, dailyArtBanner, dailyArtForDate, dailyArtMail } from "@aihot/site/daily-art";
+import { DAILY_ART_BANNER_WIDTHS, DAILY_ART_ROTATIONS, DAILY_ART_THEMES, dailyArtBanner, dailyArtForDate, dailyArtMail, dailyArtSrcSet } from "@aihot/site/daily-art";
 
 test("the original four-week rotation preserves issued styles and avoids repeating at a cycle boundary", () => {
   const first = "2026-11-28";
@@ -45,17 +45,19 @@ test("the current catalogue uses every style once per cycle, including across th
   }
 });
 
-test("every edition ships two responsive WebP banners and the email header as a 1200 × 560 JPEG", async () => {
+test("every edition ships responsive WebP through 3840 × 1280 and the email header as a 1200 × 560 JPEG", async () => {
   assert.equal(DAILY_ART_ROTATIONS.at(-1)!.count, DAILY_ART_THEMES.length);
   assert.equal(new Set(DAILY_ART_THEMES.map((theme) => theme.id)).size, DAILY_ART_THEMES.length);
   const web = new URL("../apps/web/public/", import.meta.url);
   for (const theme of DAILY_ART_THEMES) {
     assert.ok(theme.focus >= 0 && theme.focus <= 100, theme.id);
-    for (const width of [800, 1600] as const) {
+    assert.deepEqual(dailyArtSrcSet(theme).split(", "), DAILY_ART_BANNER_WIDTHS.map(width => `${dailyArtBanner(theme, width)} ${width}w`));
+    for (const width of DAILY_ART_BANNER_WIDTHS) {
       const url = new URL("." + dailyArtBanner(theme, width), web);
       const metadata = await sharp(fileURLToPath(url)).metadata();
       assert.equal(metadata.format, "webp", theme.id);
       assert.equal(metadata.width, width, theme.id);
+      if (width === 3840) assert.equal(metadata.height, 1280, theme.id);
       assert.ok(Math.abs(metadata.width / metadata.height - 3) < 0.02, theme.id);
     }
     const mail = new URL("." + dailyArtMail(theme), web);

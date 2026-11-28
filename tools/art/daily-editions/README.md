@@ -6,13 +6,19 @@
 
 ## 素材与导出
 
-[originals/](originals/) 保存逐幅生成的三比一全景 PNG，[prompts/](prompts/) 保存各自的原始提示词。网站使用 800 和 1600 像素宽的 WebP。邮件 JPEG 为 1200 × 560，在 600 像素宽的信纸中显示。横向裁切采用每组的 `focus` 取景值，左上角沿用站点标识。线上网站与邮件沿用同域名的图片地址，入口 Worker 从 R2 的 `daily-editions/` 读取静态图。原始 PNG 存在私有的 `daily-art-sources/`，工作页使用仓库内的副本。
+[originals/](originals/) 保存逐幅生成的三比一全景 PNG，[prompts/](prompts/) 保存各自的原始提示词。网站按显示宽度和屏幕像素密度选择 800、1600 或 3840 像素宽的 WebP。4K 横幅尺寸为 3840 × 1280，使用 Real-ESRGAN 的 `realesrgan-x4plus` 从原始 PNG 放大四倍。神经增强图和原画分别经 Lanczos 缩放至交付尺寸，在 sRGB 下各取 50% 混合，以 WebP 质量 90 编码，这样可保留水粉笔触、纺织纹理和银盐颗粒。邮件 JPEG 为 1200 × 560，在 600 像素宽的信纸中显示。横向裁切采用每组的 `focus` 取景值，左上角沿用站点标识。线上网站与邮件沿用同域名的图片地址，入口 Worker 从 R2 的 `daily-editions/` 读取静态图。原始 PNG 存在私有的 `daily-art-sources/`，工作页使用仓库内的副本。
 
 在仓库安装依赖后用 Node 24 运行这些命令。
 
 ```sh
 node tools/art/daily-editions/export.ts
 node tools/art/daily-editions/build-review.ts
+```
+
+4K 导出需要 Python、Pillow、`cwebp` 和 `realesrgan-ncnn-vulkan`。模型文件放在可执行文件旁的 `models/` 目录。逐图原画、模型和输出的 SHA-256 见[增强记录](upscale-manifest.json)。生成器可以从已有记录续跑。上传与回读步骤见[生产部署说明](../../../deploy/README.md#每日风格图发布到-r2)。
+
+```sh
+python3 tools/art/daily-editions/upscale.py --binary /path/to/realesrgan-ncnn-vulkan
 ```
 
 ## 扩充下一轮

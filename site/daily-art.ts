@@ -95,8 +95,15 @@ export function dailyArtForDate(date: string): DailyArtTheme {
   return order[position]!;
 }
 
-export function dailyArtBanner(theme: DailyArtTheme, width: 800 | 1600): string {
+export const DAILY_ART_BANNER_WIDTHS = [800, 1600, 3840] as const;
+export type DailyArtBannerWidth = (typeof DAILY_ART_BANNER_WIDTHS)[number];
+
+export function dailyArtBanner(theme: DailyArtTheme, width: DailyArtBannerWidth): string {
   return `/media/art/daily-editions/${theme.id}-${width}.webp`;
+}
+
+export function dailyArtSrcSet(theme: DailyArtTheme): string {
+  return DAILY_ART_BANNER_WIDTHS.map(width => `${dailyArtBanner(theme, width)} ${width}w`).join(", ");
 }
 
 export function dailyArtMail(theme: DailyArtTheme): string {

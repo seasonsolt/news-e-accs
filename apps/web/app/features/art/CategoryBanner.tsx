@@ -20,7 +20,8 @@ export function ArtBanner({ art, title, note, label, titleAs: Title = "div", chi
     // Keyed by the illustration, so moving between banners plays the entrance again.
     <section key={art} className={`category-banner mb-4 mt-1 ${daily ? "is-daily-art" : ""}`} data-art={daily?.theme.id ?? art}
       data-daily-art={daily?.theme.id} data-daily-art-date={daily?.date} style={daily ? dailyArtStyle(daily.theme) : undefined} aria-label={label}>
-      {daily ? <DailyArtImage theme={daily.theme} className="category-banner-image" /> : <img
+      {daily ? <DailyArtImage theme={daily.theme} className="category-banner-image"
+        sizes="(min-width: 1264px) 1198px, (min-width: 961px) calc(100vw - 66px), (min-width: 640px) 606px, calc(100vw - 34px)" /> : <img
         src={`/media/art/${art}-1600.webp`}
         srcSet={`/media/art/${art}-800.webp 800w, /media/art/${art}-1600.webp 1600w`}
         sizes="(min-width: 961px) 1100px, 100vw"

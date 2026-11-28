@@ -9,6 +9,7 @@ import {
   dailyArtBanner,
   dailyArtForDate,
   dailyArtMail,
+  dailyArtSrcSet,
 } from "../../../site/daily-art.ts";
 import { dailyIssueMail } from "../../../packages/backend/src/newsletter/mail.ts";
 import type { ReportDetail } from "../../../packages/contracts/src/site.ts";
@@ -89,6 +90,8 @@ const examples = DAILY_ART_THEMES.map((theme) => {
     original: `originals/${theme.id}.png`,
     web: localMedia(dailyArtBanner(theme, 1600)),
     web800: localMedia(dailyArtBanner(theme, 800)),
+    web3840: localMedia(dailyArtBanner(theme, 3840)),
+    webSrcSet: dailyArtSrcSet(theme).replaceAll("/media/", "../../../apps/web/public/media/"),
     jpeg: localMedia(dailyArtMail(theme)),
     mail: mail.html.replace(
       /https?:\/\/[^/"')]+\/media\//g,

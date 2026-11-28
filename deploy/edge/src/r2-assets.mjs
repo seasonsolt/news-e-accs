@@ -1,6 +1,6 @@
 // Public R2 assets share one reader. Originals stay outside these exact public path patterns.
 const SCENE_FILE = /^\/media\/scenes\/([a-z0-9-]+)\/([a-z0-9-]+\.[0-9a-f]{10}\.(?:webp|glb|hdr))$/;
-const DAILY_ART_FILE = /^\/media\/art\/daily-editions\/([a-z0-9]+(?:-[a-z0-9]+)*-(?:800\.webp|1600\.webp|mail\.jpg))$/;
+const DAILY_ART_FILE = /^\/media\/art\/daily-editions\/([a-z0-9]+(?:-[a-z0-9]+)*-(?:800\.webp|1600\.webp|3840\.webp|mail\.jpg))$/;
 const SITE = "https://e-acc.ai";
 const TYPES = { webp: "image/webp", jpg: "image/jpeg", glb: "model/gltf-binary", hdr: "application/octet-stream" };
 

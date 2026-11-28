@@ -92,7 +92,7 @@ export function HomeHero({ label, heading, day, at, lead, daily, chronicle, cost
   return (
     <section className="deck home-hero is-daily-art" data-daily-art={theme.id} data-daily-art-date={date} style={dailyArtStyle(theme)} aria-label={label}>
       {/* Cover-fit to the hero's height, so a phone shows a slice of a much wider picture. */}
-      <DailyArtImage theme={theme} className="deck-plate" sizes="max(100vw, calc(min(100svh, 1040px) * 3))" />
+      <DailyArtImage theme={theme} className="deck-plate" />
       <div className="deck-shade" aria-hidden="true" />
       <div className="deck-inner">
         <div className="home-hero-copy">
