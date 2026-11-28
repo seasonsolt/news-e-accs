@@ -301,6 +301,7 @@ export default function StoryPage() {
     <div className="mx-auto max-w-[var(--page-max-reading)] pb-10">
       <Deck
         compact
+        dailyArt={false}
         label={tx("事件详情")}
         kicker={
           <nav aria-label={tx("位置")} className="flex flex-wrap items-center gap-2">

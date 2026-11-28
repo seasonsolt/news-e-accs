@@ -36,7 +36,7 @@ const anchorOf = (c: ReportCitation) => (c.itemId ? `r-${c.itemId}` : null);
 const LINK = "inline-flex min-h-7 items-center gap-0.5 font-medium transition-colors hover:text-accent";
 
 /** The issue's deck: the press it comes off, its date and number, the headline and its figures. */
-export function ReportDeck({ report, index, aside }: { report: ReportDetail; index: ReportNavigationEntry[]; aside?: ReactNode }) {
+export function ReportDeck({ report, index, aside, editionDate }: { report: ReportDetail; index: ReportNavigationEntry[]; aside?: ReactNode; editionDate?: string }) {
   const tx = useTranslate();
   // The issue's own number: an issue older than the navigation index still has one.
   const issue = report.issueNumber ?? issueNumber(index, report.key);
@@ -50,6 +50,7 @@ export function ReportDeck({ report, index, aside }: { report: ReportDetail; ind
   return (
     <Deck
       art="masthead-press"
+      editionDate={editionDate}
       label={`AI ${tx(KIND_LABEL[report.kind])}`}
       kicker={
         <>

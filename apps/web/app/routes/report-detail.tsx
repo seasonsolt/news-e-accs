@@ -73,7 +73,7 @@ export default function ReportDetailPage() {
   const root = useRouteLoaderData<typeof rootLoader>("root");
   const dial = FEATURES.timeMachine && <DeckDial bounds={root?.timeBounds ?? null} />;
   return (
-    <ReportLayout kind={report.kind} index={index} current={report.key} today={today} archive={report.kind !== "daily"} deck={<ReportDeck report={report} index={index} aside={dial} />}>
+    <ReportLayout kind={report.kind} index={index} current={report.key} today={today} archive={report.kind !== "daily"} deck={<ReportDeck report={report} index={index} aside={dial} editionDate={report.kind === "daily" ? report.key : undefined} />}>
       <ReportPaper report={report} index={index} />
     </ReportLayout>
   );

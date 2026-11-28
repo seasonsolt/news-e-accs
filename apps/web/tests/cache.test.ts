@@ -16,6 +16,9 @@ import { parseHTML } from "linkedom";
 import type { LbBoardResponse } from "@aihot/leaderboard/contracts";
 import { chronicle } from "./chrono-fixture.ts";
 import { fakeApi, startWebServer } from "./web-server.ts";
+import { chromium } from "@playwright/test";
+import { dailyArtBanner, dailyArtForDate } from "@aihot/site/daily-art";
+import { dailyArtClock } from "../app/features/art/daily-art.ts";
 
 const seoSource = { id: "src", name: "示例媒体", kind: "rss", firstParty: false, iconUrl: null };
 const seoItem = {
@@ -1028,5 +1031,110 @@ test("a signed-in admin is sent past the sign-in page", async () => {
     await anonymous.text();
   } finally {
     await signedIn.stop();
+  }
+});
+
+// Daily artwork owns the public calendar, including DST and cached documents hydrated after midnight.
+test("daily artwork uses the configured calendar and stops HTML/data reuse at its next midnight", async () => {
+  const now = Date.parse("2026-11-28T04:59:57Z");
+  const timeZone = "America/New_York";
+  const clock = dailyArtClock(now, timeZone);
+  assert.equal(clock.date, "2026-11-27");
+  assert.equal(clock.until, Date.parse("2026-11-28T05:00:00Z"));
+  assert.equal(dailyArtClock(Date.parse("2026-03-08T05:00:00Z"), timeZone).until - Date.parse("2026-03-08T05:00:00Z"), 23 * 3_600_000);
+  const missingMidnight = dailyArtClock(Date.parse("2026-09-06T03:30:00Z"), "America/Santiago");
+  assert.equal(missingMidnight.date, "2026-09-05");
+  assert.equal(missingMidnight.until, Date.parse("2026-09-06T04:00:00Z"));
+  assert.equal(dailyArtClock(missingMidnight.until, "America/Santiago").date, "2026-09-06");
+  const frozen = `import { mock } from "node:test"; mock.timers.enable({ apis: ["Date"], now: ${now} });`;
+  const api = fakeApi((url) => {
+    if (url.pathname === "/api/site/essays") return { essays: [] };
+    if (url.pathname === "/api/site/chronicle") return chronicle;
+    if (url.pathname === "/api/site/timeline") return {
+      filters: { channel: "all", category: url.searchParams.get("category"), tag: null, topic: null },
+      cards: [], nextCursor: null, dayCounts: {},
+    };
+    if (url.pathname === "/api/site/items/daily-art-item") return { ...seoItem, id: "daily-art-item", category: "paper" };
+  });
+  const fixture = await startWebServer(api, {
+    REPORT_TIME_ZONE: timeZone,
+    NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=data:text/javascript,${encodeURIComponent(frozen)}`,
+  });
+  const theme = dailyArtForDate(clock.date);
+  try {
+    for (const path of ["/", "/essays", "/zh/essays", "/products", "/frontier", "/zh?category=paper"]) {
+      const response = await fetch(fixture.origin + path);
+      assert.equal(response.status, 200, path);
+      const document = parseHTML(await response.text()).document;
+      const banners = [...document.querySelectorAll("[data-daily-art]")];
+      assert.ok(banners.length, path);
+      for (const banner of banners) {
+        assert.equal(banner.getAttribute("data-daily-art"), theme.id, path);
+        assert.equal(banner.getAttribute("data-daily-art-date"), clock.date, path);
+        assert.equal(banner.querySelector("img")!.getAttribute("src"), dailyArtBanner(theme, 1600), path);
+      }
+      if (path === "/products") assert.match(response.headers.get("Cache-Control")!, /no-store/, path);
+      else {
+        assert.equal(response.headers.get("X-Accel-Expires"), `@${clock.until / 1000}`, path);
+        assert.match(response.headers.get("Cache-Control")!, /s-maxage=3(?:,|$)/, path);
+      }
+    }
+    const dataResponse = await fetch(fixture.origin + "/essays.data");
+    const decoded = await UNSAFE_decodeViaTurboStream(dataResponse.body!, globalThis);
+    const values = decoded.value as Record<string, { data: { dailyArt?: typeof clock; expiresAt?: number } }>;
+    assert.deepEqual(values.root!.data.dailyArt, clock);
+    assert.equal(Object.values(values).find(value => value.data?.expiresAt)?.data.expiresAt, clock.until);
+    const item = parseHTML(await (await fetch(fixture.origin + "/zh/items/daily-art-item")).text()).document;
+    assert.equal(item.querySelector(".item-deck [data-daily-art]"), null);
+    assert.equal(item.querySelector(".item-deck img")?.getAttribute("src"), "/media/art/papers-research-plate-1600.webp");
+    const manifesto = parseHTML(await (await fetch(fixture.origin + "/manifesto")).text()).document;
+    assert.equal(manifesto.querySelector(".manifesto-plate")?.getAttribute("src"), "/media/art/manifesto-monolith-1600.webp");
+
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ timezoneId: "Asia/Tokyo", viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+      const errors: string[] = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.clock.install({ time: now });
+      await page.goto(fixture.origin + "/essays");
+      await page.waitForFunction(() => (globalThis as { __reactRouterDataRouter?: { state: { initialized: boolean } } }).__reactRouterDataRouter?.state.initialized);
+      assert.equal(await page.locator("[data-daily-art]").getAttribute("data-daily-art"), theme.id);
+      await page.clock.fastForward(4_000);
+      const next = dailyArtForDate("2026-11-28");
+      await page.waitForFunction(id => document.querySelector("[data-daily-art]")?.getAttribute("data-daily-art") === id, next.id);
+      assert.equal(await page.locator("[data-daily-art]").getAttribute("data-daily-art-date"), "2026-11-28");
+      await page.waitForFunction(focus => {
+        const image = document.querySelector("[data-daily-art] img");
+        return image && getComputedStyle(image).objectPosition === `${focus}% 50%`;
+      }, next.focus);
+      const focus = await page.locator("[data-daily-art] img").evaluate(image => getComputedStyle(image).objectPosition);
+      assert.equal(focus, `${next.focus}% 50%`);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  } finally { await fixture.stop(); }
+});
+
+test("dated daily art stays with its issue in both editions while report overviews follow the visit day", async () => {
+  const issueDate = "2026-09-01";
+  for (const visitDate of ["2026-11-28", "2026-11-29"]) {
+    const now = Date.parse(`${visitDate}T12:00:00+08:00`);
+    const frozen = `import { mock } from "node:test"; mock.timers.enable({ apis: ["Date"], now: ${now} });`;
+    const fixture = await startWebServer(createServer(apiResponse), {
+      REPORT_TIME_ZONE: "Asia/Shanghai",
+      NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=data:text/javascript,${encodeURIComponent(frozen)}`,
+    });
+    try {
+      for (const prefix of ["", "/zh"]) {
+        for (const [path, date] of [[`/daily/${issueDate}`, issueDate], ["/daily", visitDate], ["/weekly/2026-W39", visitDate]]) {
+          const response = await fetch(fixture.origin + prefix + path);
+          assert.equal(response.status, 200);
+          const banner = parseHTML(await response.text()).document.querySelector("[data-daily-art]")!;
+          const theme = dailyArtForDate(date!);
+          assert.equal(banner.getAttribute("data-daily-art-date"), date);
+          assert.equal(banner.getAttribute("data-daily-art"), theme.id);
+          assert.equal(banner.querySelector("img")?.getAttribute("src"), dailyArtBanner(theme, 1600));
+        }
+      }
+    } finally { await fixture.stop(); }
   }
 });

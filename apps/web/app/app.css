@@ -1607,3 +1607,64 @@ html { scrollbar-gutter: stable; }
 /* A tool page's top: a thin strip of the deck's dark under the top bar, in place of the full deck. */
 .page-band { margin-inline: calc(50% - var(--page-width, 100vw) / 2); margin-top: -16px; height: 10px; background: var(--deck); }
 @media (min-width: 961px) { .page-band { height: 14px; } }
+
+/* Ordinary section headers share the public day's edition artwork and palette. */
+.is-daily-art {
+  --daily-art-surface: var(--daily-art-paper);
+  --daily-art-text: var(--daily-art-ink);
+  --daily-art-highlight: var(--daily-art-accent);
+  --deck: var(--daily-art-surface);
+  --deck-2: color-mix(in srgb, var(--daily-art-surface) 92%, var(--daily-art-text));
+  --deck-ink: var(--daily-art-text);
+  --deck-dim: color-mix(in srgb, var(--daily-art-text) 76%, transparent);
+  --deck-faint: color-mix(in srgb, var(--daily-art-text) 62%, transparent);
+  --heat: var(--daily-art-highlight);
+  --heat-hi: var(--daily-art-highlight);
+  --brass: var(--daily-art-highlight);
+  --brass-hi: var(--daily-art-highlight);
+  --cosmos-hi: var(--daily-art-highlight);
+  --ink: var(--daily-art-text);
+  --ink-3: var(--deck-dim);
+  background: var(--daily-art-surface);
+  color: var(--daily-art-text);
+}
+[data-theme="dark"] .is-daily-art {
+  --daily-art-surface: color-mix(in srgb, var(--daily-art-ink) 22%, #080e17);
+  --daily-art-text: #f3f6fa;
+  --daily-art-highlight: color-mix(in srgb, var(--daily-art-accent) 38%, #fff);
+}
+
+.deck.is-daily-art .deck-plate,
+.category-banner.is-daily-art .category-banner-image { filter: none; object-position: 50% 50%; }
+.deck.is-daily-art .deck-shade {
+  background: linear-gradient(90deg, var(--daily-art-surface), color-mix(in srgb, var(--daily-art-surface) 94%, transparent) 30%, color-mix(in srgb, var(--daily-art-surface) 48%, transparent) 64%, transparent);
+}
+.deck.is-daily-art .deck-desc,
+.deck.is-daily-art .deck-heading { color: var(--deck-dim); }
+.deck.is-daily-art .deck-figure { text-shadow: none; }
+.deck.is-daily-art .deck-button.is-primary { background: var(--daily-art-highlight); color: var(--daily-art-surface); }
+.category-banner.is-daily-art .category-banner-shade {
+  background: linear-gradient(90deg, var(--daily-art-surface), color-mix(in srgb, var(--daily-art-surface) 90%, transparent) 30%, transparent 76%);
+}
+.home-hero.is-daily-art .home-hero-title { color: var(--deck-ink); text-shadow: none; }
+.home-hero.is-daily-art .home-hero-chronicle { background: var(--daily-art-highlight); color: var(--daily-art-surface); box-shadow: none; }
+.home-hero.is-daily-art .home-hero-manifesto,
+.home-hero.is-daily-art .home-lead { background: color-mix(in srgb, var(--daily-art-surface) 92%, transparent); border-color: color-mix(in srgb, var(--daily-art-text) 22%, transparent); color: var(--deck-ink); }
+.home-hero.is-daily-art .home-lead-title { color: var(--deck-ink); }
+.home-hero.is-daily-art .home-lead-kicker > span,
+.home-hero.is-daily-art .now-axis-caption { color: var(--deck-dim); }
+.home-hero.is-daily-art .now-axis-epoch { background: color-mix(in srgb, var(--daily-art-text) 9%, transparent); color: var(--deck-ink); }
+.home-hero.is-daily-art .now-axis-epoch.is-current { background: color-mix(in srgb, var(--daily-art-highlight) 24%, transparent); }
+.home-hero.is-daily-art .now-axis-needle > span { background: var(--daily-art-surface); border-color: var(--daily-art-highlight); }
+.home-hero.is-daily-art .now-reading b { color: var(--daily-art-highlight); }
+.home-hero.is-daily-art .now-reading:hover { color: var(--daily-art-highlight); }
+@media (max-width: 960px) {
+  .deck.is-daily-art .deck-plate,
+  .category-banner.is-daily-art .category-banner-image { object-position: var(--daily-art-focus) 50%; }
+  .deck.is-daily-art .deck-shade {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--daily-art-surface) 97%, transparent), color-mix(in srgb, var(--daily-art-surface) 88%, transparent) 36%, color-mix(in srgb, var(--daily-art-surface) 38%, transparent));
+  }
+  .category-banner.is-daily-art .category-banner-shade {
+    background: linear-gradient(90deg, var(--daily-art-surface), color-mix(in srgb, var(--daily-art-surface) 88%, transparent) 45%, color-mix(in srgb, var(--daily-art-surface) 12%, transparent));
+  }
+}

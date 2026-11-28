@@ -5,6 +5,7 @@
 | 文件 | 内容 |
 |---|---|
 | `site.ts` | 站名、行业词、出刊时间、首页和关于页文案、分享图文字、条目与日报周报月报上的说法、公开接口的分类、备案号 |
+| `daily-art.ts` | 每日横幅和日报邮件共用的风格、取景和日期轮换，见[素材包](../tools/art/daily-editions/README.md) |
 | `models.ts` | 具名的模型和每一步默认用哪个（没写的步骤用 `.env` 里配的那一个） |
 | `brand/` | 图标、Logo（`Logo.tsx`）、分享图和海报上的字标（`wordmark.svg`、`wordmark-dark.svg`，可选）、日报周报月报的报头字（`nameplates/`）、关于页的二维码（`contact/`，可选） |
 | `pages/` | 使用规则、隐私说明（模板，上线前按实际情况改写） |

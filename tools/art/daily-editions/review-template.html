@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>每日风格 · 本地工作页</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font:
+          16px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          sans-serif;
+        background: #111619;
+        color: #eeefe9;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 1480px;
+        margin: auto;
+        padding: 32px clamp(16px, 3vw, 44px) 60px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 3vw, 36px);
+        font-weight: 650;
+      }
+      h2 {
+        font-size: 19px;
+        font-weight: 600;
+      }
+      a {
+        color: #d2e8de;
+        text-underline-offset: 4px;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #40504f;
+      }
+      .note {
+        margin: 14px 0 22px;
+        color: #b8c5c1;
+        font-size: 14px;
+      }
+      .styles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 20px 0;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        border: 1px solid #52615f;
+        border-radius: 6px;
+        background: #1a2427;
+        color: #dbe5df;
+        padding: 9px 13px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      button[aria-pressed="true"] {
+        border-color: #dceae0;
+        background: #e1e9e2;
+        color: #152323;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #d8b76b;
+        outline-offset: 4px;
+      }
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px #ffffff30;
+      }
+      .selection {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 16px 0 22px;
+      }
+      .selection h2 {
+        font-size: 24px;
+      }
+      .name-en {
+        font-size: 13px;
+        color: #aebebb;
+        margin-top: 3px;
+      }
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        font-size: 14px;
+      }
+      .palette {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        margin: 0 0 22px;
+        font-size: 13px;
+        color: #bbc8c3;
+      }
+      .palette span {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .swatch {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        border: 1px solid #ffffff30;
+      }
+      .web-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 22px;
+        align-items: start;
+      }
+      .panel-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+      .panel-heading small {
+        color: #aabbb6;
+        font-size: 12px;
+      }
+      .frame {
+        border: 1px solid #4b5a57;
+        border-radius: 9px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .desktop-scroll {
+        overflow: auto;
+      }
+      .desktop-frame {
+        width: 100%;
+        min-width: 700px;
+        height: 360px;
+      }
+      .phone-frame {
+        width: 100%;
+        height: 510px;
+      }
+      iframe {
+        display: block;
+        border: 0;
+        background: #fff;
+      }
+      .mail-section {
+        margin-top: 30px;
+      }
+      .mail-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+        gap: 28px;
+        align-items: start;
+        margin-top: 12px;
+      }
+      .mail-frame {
+        width: 100%;
+        height: 1000px;
+      }
+      .mail-info {
+        max-width: 430px;
+        padding: 20px 0;
+        color: #bdccc6;
+      }
+      .mail-info p {
+        margin-bottom: 14px;
+      }
+      .mail-info code {
+        color: #e4eae3;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      .meta {
+        font-size: 13px;
+        color: #9fb2a9;
+      }
+      footer {
+        margin-top: 28px;
+        padding-top: 18px;
+        border-top: 1px solid #40504f;
+        font-size: 13px;
+        color: #aebfb7;
+      }
+      @media (max-width: 1000px) {
+        .web-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .phone-panel {
+          width: min(100%, 360px);
+        }
+        .mail-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .mail-info {
+          padding: 0;
+        }
+        .mail-frame {
+          height: 1100px;
+        }
+      }
+      @media (max-width: 500px) {
+        main {
+          padding-top: 22px;
+        }
+        .styles button {
+          padding: 8px 10px;
+          font-size: 14px;
+        }
+        .selection {
+          align-items: flex-start;
+        }
+        .palette {
+          gap: 10px;
+        }
+        .panel-heading {
+          align-items: flex-start;
+        }
+        .panel-heading small {
+          text-align: right;
+        }
+        .desktop-frame {
+          height: 350px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>每日风格工作页</h1>
+        <div class="links">
+          <a href="selected-styles.gif" target="_blank" rel="noopener"
+            >播放六组风格动图</a
+          ><a href="../chronicle-2026-11-28/review.html">加速史与栏目重绘</a>
+        </div>
+      </header>
+      <p class="note">
+        以下均为示例内容。选择一组风格，对照长文横幅的桌面、手机取景与同组日报邮件。此页可直接离线打开。
+      </p>
+      <nav class="styles" aria-label="选择每日风格" id="styles"></nav>
+      <section aria-live="polite">
+        <div class="selection">
+          <div>
+            <h2 id="name"></h2>
+            <p class="name-en" id="name-en"></p>
+          </div>
+          <div class="links">
+            <a id="original" target="_blank" rel="noopener">查看原图</a
+            ><a id="web-file" target="_blank" rel="noopener">查看 Web 横幅</a
+            ><a id="mail-file" target="_blank" rel="noopener">查看邮件 JPEG</a>
+          </div>
+        </div>
+        <div class="palette" id="palette"></div>
+      </section>
+      <section class="web-grid" aria-label="长文横幅示例">
+        <article>
+          <div class="panel-heading">
+            <h2>Essays · 桌面示例</h2>
+            <small>窄屏可横向滚动查看</small>
+          </div>
+          <div class="frame desktop-scroll">
+            <iframe
+              id="desktop"
+              class="desktop-frame"
+              title="桌面长文横幅示例"
+              sandbox="allow-same-origin"
+            ></iframe>
+          </div>
+        </article>
+        <article class="phone-panel">
+          <div class="panel-heading">
+            <h2>Essays · 手机示例</h2>
+            <small>360 px</small>
+          </div>
+          <div class="frame">
+            <iframe
+              id="phone"
+              class="phone-frame"
+              title="手机长文横幅示例"
+              sandbox="allow-same-origin"
+            ></iframe>
+          </div>
+        </article>
+      </section>
+      <section class="mail-section" aria-label="日报邮件示例">
+        <h2>同组日报邮件示例</h2>
+        <div class="mail-grid">
+          <div class="frame">
+            <iframe
+              id="mail"
+              class="mail-frame"
+              title="使用正式模板生成的示例日报邮件"
+              sandbox="allow-same-origin"
+            ></iframe>
+          </div>
+          <div class="mail-info">
+            <p>
+              示例邮件由项目实际的
+              <code>dailyIssueMail</code> 模板生成，新闻内容为演示文字。
+            </p>
+            <p>
+              邮件使用该组的纸色、字色和强调色。图片原尺寸为 1200 ×
+              560，模板中以 600 × 280 展示，并随手机宽度缩小。
+            </p>
+            <p class="meta" id="date"></p>
+            <p class="meta">
+              本页用于检查画面与版式。正式邮件的发送及邮箱兼容性由邮件测试验证。
+            </p>
+          </div>
+        </div>
+      </section>
+      <footer>
+        配置取自 site/daily-art.ts。运行 Node 24 的
+        tools/art/daily-editions/build-review.ts
+        可用最新配置和邮件模板重新生成此页。
+      </footer>
+    </main>
+    <script>
+      const themes = /* DAILY_ART_DATA */ [];
+      const escapeHtml = (value) =>
+        String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      const mailFrame = document.getElementById("mail");
+      let mailResize;
+      mailFrame.addEventListener("load", () => {
+        mailResize?.disconnect();
+        const doc = mailFrame.contentDocument;
+        if (!doc) return;
+        const fit = () => {
+          mailFrame.style.height = doc.body.scrollHeight + "px";
+        };
+        fit();
+        mailResize = new ResizeObserver(fit);
+        mailResize.observe(doc.body);
+        doc.fonts.ready.then(fit);
+      });
+      function banner(theme) {
+        const t = Object.fromEntries(
+          Object.entries(theme).map(([key, value]) => [
+            key,
+            typeof value === "string" ? escapeHtml(value) : value,
+          ]),
+        );
+        return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;background:${t.paper};color:${t.ink}}.bar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid color-mix(in srgb,${t.accent} 25%,transparent);font-size:14px}.bar strong{font-size:18px}.deck{position:relative;isolation:isolate;overflow:hidden;padding:35px 32px 28px;min-height:265px;background:${t.paper}}.plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${t.focus ?? 50}% 50%;z-index:-2}.shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,color-mix(in srgb,${t.paper} 94%,transparent) 0%,color-mix(in srgb,${t.paper} 88%,transparent) 35%,color-mix(in srgb,${t.paper} 40%,transparent) 70%,transparent)}.copy{max-width:570px}.kicker{font-size:12px;letter-spacing:.12em;color:${t.accent}}h1{font-family:'Songti SC',Georgia,serif;font-size:36px;line-height:1.2;margin:10px 0 13px}p{margin:0 0 5px;font-size:15px}a{display:inline-block;margin-top:14px;color:${t.accent};font-weight:600;text-decoration:none}@media(max-width:500px){.bar{padding:13px 18px;font-size:12px}.deck{padding:30px 20px;min-height:420px}.plate{object-position:${t.focus ?? 50}% 50%}.shade{background:linear-gradient(180deg,color-mix(in srgb,${t.paper} 90%,transparent),color-mix(in srgb,${t.paper} 83%,transparent) 72%,color-mix(in srgb,${t.paper} 45%,transparent))}h1{font-size:31px;line-height:1.3;margin-top:13px}p{font-size:15px;line-height:1.8}}</style><div class="bar"><strong>e/acc</strong><span>精选　日报　长文</span></div><section class="deck"><img class="plate" src="${t.web}" srcset="${t.web800} 800w, ${t.web} 1600w" sizes="100vw" alt=""><div class="shade"></div><div class="copy"><div class="kicker">长文 · 示例</div><h1>关于加速、智能与人类未来</h1><p>署名长文，中英两版同时发布。</p><p>根据作者笔记由 AI 起草，作者修改并审定。</p><a>RSS 订阅 →</a></div></section></html>`;
+      }
+      const nav = document.getElementById("styles");
+      for (const theme of themes) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.theme = theme.id;
+        button.setAttribute("aria-pressed", "false");
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.style.background = theme.accent;
+        button.append(dot, document.createTextNode(theme.nameZh));
+        button.addEventListener("click", () => select(theme.id));
+        nav.append(button);
+      }
+      function select(id) {
+        const theme = themes.find((theme) => theme.id === id) || themes[0];
+        document.getElementById("name").textContent = theme.nameZh;
+        document.getElementById("name-en").textContent = theme.name;
+        document.getElementById("original").href = theme.original;
+        document.getElementById("web-file").href = theme.web;
+        document.getElementById("mail-file").href = theme.jpeg;
+        document.getElementById("palette").replaceChildren();
+        for (const [key, label] of [
+          ["paper", "纸色"],
+          ["ink", "字色"],
+          ["accent", "强调色"],
+        ]) {
+          const item = document.createElement("span");
+          const chip = document.createElement("i");
+          chip.className = "swatch";
+          chip.style.background = theme[key];
+          item.append(chip, document.createTextNode(label + " " + theme[key]));
+          document.getElementById("palette").append(item);
+        }
+        document.getElementById("desktop").srcdoc = banner(theme);
+        document.getElementById("phone").srcdoc = banner(theme);
+        document.getElementById("mail").srcdoc = theme.mail;
+        document.getElementById("date").textContent =
+          "轮换示例日期 " + theme.date;
+        for (const button of nav.querySelectorAll("button"))
+          button.setAttribute(
+            "aria-pressed",
+            String(button.dataset.theme === theme.id),
+          );
+        history.replaceState(null, "", "#" + theme.id);
+      }
+      select(location.hash.slice(1));
+    </script>
+  </body>
+</html>

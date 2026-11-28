@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { beijingDate, addDays } from "@aihot/contracts/time";
 import { config } from "@aihot/backend/config";
+import { dailyArtForDate, dailyArtMail } from "@aihot/site/daily-art";
+import { siteUrl } from "@aihot/backend/publication/links";
 import { closeDb, sql } from "@aihot/backend/db";
 import { getBoss, stopBoss } from "@aihot/backend/jobs/queue";
 import { newsletterOverview } from "@aihot/backend/admin/newsletter";
@@ -235,6 +237,7 @@ test("today's report goes out as one broadcast, once", async () => {
   assert.deepEqual(sent, { status: "sent", broadcastId: `bc-${T}` });
   const broadcast = hits.slice(before).find((h) => h.path === "/broadcasts")!;
   assert.equal(broadcast.body.segment_id, "seg-test");
+  assert.ok(broadcast.body.html.includes(siteUrl(dailyArtMail(dailyArtForDate(TODAY)))), "the Chinese broadcast uses the issue date artwork");
   assert.equal(broadcast.body.send, true);
   assert.match(broadcast.body.subject, new RegExp(`头条 ${T}`));
   assert.match(broadcast.body.html, /\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/, "every issue carries the unsubscribe link");
@@ -950,6 +953,7 @@ test("English reports wait without claiming, then send the stored complete editi
   assert.equal((await sendDailyIssue(TODAY, "en")).status, "sent");
   const broadcast = hits.slice(start).find(hit => hit.path === "/broadcasts")!;
   assert.equal(broadcast.body.segment_id, "seg-en-test");
+  assert.ok(broadcast.body.html.includes(siteUrl(dailyArtMail(dailyArtForDate(TODAY)))), "the delayed English broadcast uses the same issue date artwork");
   assert.match(broadcast.body.html, /<html lang="en">/);
   assert.match(broadcast.body.subject, /Daily briefing/);
   assert.match(broadcast.body.text, /Today's important developments/);

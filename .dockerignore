@@ -9,3 +9,6 @@ apps/web/.react-router
 .git
 .github
 *.log
+
+# Production serves the exported WebP/JPEG files in apps/web/public.
+tools/art/daily-editions/originals/

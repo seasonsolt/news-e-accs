@@ -268,6 +268,7 @@ export default function ItemPage() {
       <div className="item-deck">
         <Deck
           compact
+          dailyArt={false}
           art={item.category ? CATEGORY_ART[item.category] : undefined}
           label={item.title}
           kicker={category && (

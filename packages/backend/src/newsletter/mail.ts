@@ -1,10 +1,9 @@
 import { distributionUrl } from "@aihot/contracts/distribution";
 // The newsletter's letters: the subscription confirmation and the daily issue. Mail clients ignore most
-// stylesheets and web fonts, so this is inline-styled table markup in the site's night deck: soot, brass and
-// one plate. The letter is dark in every client's theme, so clients have nothing to invert. Display faces load
-// where a client allows them; elsewhere the stacks fall back and the masthead still carries the wordmark
-// (tools/make-mail-plates.ts). Every letter has a plain-text twin.
+// stylesheets and web fonts, so these letters use inline-styled table markup and system-font fallbacks.
+// Daily issues share the report date's artwork and paper palette. Every letter has a plain-text twin.
 import { SITE, EDITION_TIMES } from "@aihot/site";
+import { dailyArtForDate, dailyArtMail, type DailyArtTheme } from "@aihot/site/daily-art";
 import type { ReportCitation, ReportDetail } from "@aihot/contracts/site";
 import { editionPath, editionReady, type DistributionLanguage } from "../publication/distribution.ts";
 import { dailyUrl, siteUrl } from "../publication/links.ts";
@@ -12,11 +11,20 @@ import type { LetterFeature } from "../modules.ts";
 import type { LetterReading } from "./reading.ts";
 
 /** Solid colours: rgba text and fills blend differently from client to client. */
-const C = {
+const DEFAULT_COLORS = {
   page: "#120e0a", panel: "#1a1510", bright: "#fff7e8", ink: "#f4ecdc", body: "#dccfb6", dim: "#b3a489", faint: "#a08f74",
   line: "#2c2318", rule: "#5a4320", edge: "#7a5a1c", brass: "#d9a441", brassHi: "#f0d28a", heat: "#ff8a3c", onBrass: "#2a1f16",
   band: "#2a241c", bandNow: "#4a3919",
 };
+type MailColors = typeof DEFAULT_COLORS;
+
+function dailyMailColors(theme: DailyArtTheme): MailColors {
+  return {
+    page: theme.paper, panel: theme.paper, bright: theme.ink, ink: theme.ink, body: theme.ink, dim: theme.ink, faint: theme.ink,
+    line: theme.accent, rule: theme.accent, edge: theme.accent, brass: theme.accent, brassHi: theme.accent, heat: theme.accent, onBrass: theme.paper,
+    band: theme.paper, bandNow: theme.paper,
+  };
+}
 // Font stacks go inside style="…" attributes, so their names are single-quoted.
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif";
 const MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
@@ -45,9 +53,9 @@ export function esc(s: string): string {
 const host = () => new URL(siteUrl("/")).host;
 
 // Two blocks: a client that refuses @font-face may drop its whole block, and the phone rules must survive it.
-const HEAD = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">
+const HEAD = (scheme: "dark" | "light") => `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="${scheme}"><meta name="supported-color-schemes" content="${scheme}">
 <style>@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;src:url('${siteUrl("/media/fonts/InstrumentSerif-Italic.woff2")}') format('woff2');}@font-face{font-family:'Big Shoulders Display';font-weight:800;src:url('${siteUrl("/media/fonts/BigShouldersDisplay-800-numerals.woff2")}') format('woff2');}</style>
-<style>:root{color-scheme:dark;supported-color-schemes:dark;}
+<style>:root{color-scheme:${scheme};supported-color-schemes:${scheme};}
 @media (max-width:620px){.pad{padding-left:20px!important;padding-right:20px!important;}.lead{font-size:28px!important;}.stack{display:block!important;width:auto!important;padding:0 0 8px!important;}.wide{display:block!important;text-align:center!important;}}</style>`;
 
 export interface Letter {
@@ -55,29 +63,33 @@ export interface Letter {
   footer: string;
   language: DistributionLanguage;
   plate: keyof typeof PLATES;
+  theme?: DailyArtTheme;
   /** The line inboxes show after the subject. */
   preheader: string;
 }
 
-export function frame({ inner, footer, language, plate, preheader }: Letter): string {
-  return `<!doctype html><html lang="${language === "en" ? "en" : "zh-CN"}"><head>${HEAD}</head>
+export function frame({ inner, footer, language, plate, theme, preheader }: Letter): string {
+  const C = theme ? dailyMailColors(theme) : DEFAULT_COLORS;
+  const artwork = theme ? dailyArtMail(theme) : PLATES[plate];
+  const alt = theme ? `${SITE.name} ${language === "en" ? "daily briefing" : "日报"}` : SITE.name;
+  return `<!doctype html><html lang="${language === "en" ? "en" : "zh-CN"}"><head>${HEAD(theme ? "light" : "dark")}</head>
 <body style="margin:0;padding:0;background:${C.page};">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${C.page};">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.page}" style="background:${C.page};"><tr><td align="center" style="padding:0;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.page}" style="max-width:600px;background:${C.page};">
-<tr><td bgcolor="${C.page}" style="padding:0;line-height:0;"><img src="${esc(siteUrl(PLATES[plate]))}" width="600" height="280" alt="${esc(SITE.name)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;font-family:${SANS};font-size:24px;line-height:1.2;color:${C.brass};"></td></tr>
+<tr><td bgcolor="${C.page}" style="padding:0;line-height:0;"><img src="${esc(siteUrl(artwork))}" width="600" height="280" alt="${esc(alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;font-family:${SANS};font-size:24px;line-height:1.2;color:${theme ? C.ink : C.brass};"></td></tr>
 ${inner}
 <tr><td class="pad" style="padding:24px 32px 40px;font-family:${SANS};font-size:12px;line-height:1.7;color:${C.faint};">${footer}</td></tr>
 </table>
 </td></tr></table></body></html>`;
 }
 
-export function button(href: string, label: string): string {
+export function button(href: string, label: string, C: MailColors = DEFAULT_COLORS): string {
   return `<a class="wide" href="${esc(href)}" style="display:inline-block;padding:14px 28px;border-radius:999px;background:${C.brass};color:${C.onBrass};font-family:${SANS};font-size:15px;font-weight:600;line-height:1.2;text-decoration:none;">${esc(label)}</a>`;
 }
 
 /** The letter's opening: the mono line over the display headline. */
-export function masthead(kicker: string, title: string, language: DistributionLanguage): string {
+export function masthead(kicker: string, title: string, language: DistributionLanguage, C: MailColors = DEFAULT_COLORS): string {
   const size = language === "en" ? "font-size:34px;line-height:1.14;letter-spacing:-.01em;" : "font-size:30px;line-height:1.36;letter-spacing:.01em;";
   return `<tr><td class="pad" style="padding:20px 32px 0;">
 <div style="font-family:${MONO};font-size:12px;line-height:1.7;letter-spacing:.08em;color:${C.heat};">${esc(kicker)}</div>
@@ -86,6 +98,7 @@ export function masthead(kicker: string, title: string, language: DistributionLa
 
 /** A framed note the reader should not miss. */
 export function notice(label: string, text: string): string {
+  const C = DEFAULT_COLORS;
   return `<tr><td class="pad" style="padding:28px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.panel}" style="background:${C.panel};border:1px solid ${C.edge};border-radius:10px;"><tr><td style="padding:14px 16px;">
 <div style="font-family:${MONO};font-size:12px;letter-spacing:.08em;color:${C.brass};">${esc(label)}</div>
 <div style="margin-top:6px;font-family:${SANS};font-size:14px;line-height:1.65;color:${C.body};">${esc(text)}</div></td></tr></table></td></tr>`;
@@ -125,6 +138,7 @@ const CONFIRM = {
 };
 
 export function confirmationMail(confirmUrl: string, language: DistributionLanguage = "en"): Mail {
+  const C = DEFAULT_COLORS;
   const t = CONFIRM[language];
   const facts = t.facts.map(([label, value]) => `<td class="stack" width="33%" valign="top" style="padding-right:12px;font-family:${SANS};"><div style="font-family:${MONO};font-size:12px;letter-spacing:.08em;color:${C.brass};">${esc(label!)}</div><div style="margin-top:6px;font-size:14px;line-height:1.5;color:${C.body};">${esc(value!)}</div></td>`).join("");
   const inner = `${masthead(t.kicker, t.title, language)}
@@ -181,7 +195,7 @@ function kicker(report: ReportDetail, language: DistributionLanguage): string {
  * Under the lead: every event of the issue as one numbered list to scan, the lead first among them, with
  * the issue's figures beside its heading.
  */
-function indexRow(report: ReportDetail, language: DistributionLanguage): string {
+function indexRow(report: ReportDetail, language: DistributionLanguage, C: MailColors): string {
   const t = ISSUE[language];
   const seen = new Set<string>();
   const items = issueSections(report).flatMap((s) => s.items).filter((i) => {
@@ -200,7 +214,7 @@ function indexRow(report: ReportDetail, language: DistributionLanguage): string 
 }
 
 /** Before the reading panel: an invitation to forward the letter, with the address a colleague signs up at. */
-function forwardRow(language: DistributionLanguage): string {
+function forwardRow(language: DistributionLanguage, C: MailColors): string {
   const t = ISSUE[language];
   const page = siteUrl(editionPath("/subscribe", language));
   return `<tr><td class="pad" style="padding:0 32px 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.panel}" style="background:${C.panel};border:1px solid ${C.edge};border-radius:10px;"><tr><td style="padding:16px 18px;">
@@ -208,11 +222,11 @@ function forwardRow(language: DistributionLanguage): string {
 <div style="margin-top:6px;font-family:${SANS};font-size:14px;line-height:1.7;color:${C.body};">${esc(t.forward[1]!)} <a href="${esc(distributionUrl(page, "newsletter"))}" style="color:${C.brassHi};text-decoration:none;">${esc(page.replace(/^https?:\/\//, ""))}</a></div></td></tr></table></td></tr>`;
 }
 
-function sectionHead(number: number, label: string): string {
+function sectionHead(number: number, label: string, C: MailColors): string {
   return `<div style="padding-bottom:12px;border-bottom:1px solid ${C.rule};font-family:${MONO};font-size:12px;letter-spacing:.1em;color:${C.brass};">${String(number).padStart(2, "0")}&nbsp;&nbsp;${esc(label)}</div>`;
 }
 
-function storyRow(i: ReportCitation, language: DistributionLanguage): string {
+function storyRow(i: ReportCitation, language: DistributionLanguage, C: MailColors): string {
   const t = ISSUE[language];
   const meta = [
     esc(i.sourceName),
@@ -225,12 +239,12 @@ function storyRow(i: ReportCitation, language: DistributionLanguage): string {
 ${i.summary ? `<div style="margin-top:8px;font-size:15px;line-height:1.7;color:${C.dim};">${esc(i.summary)}</div>` : ""}</div>`;
 }
 
-function briefRow(i: ReportCitation, language: DistributionLanguage): string {
+function briefRow(i: ReportCitation, language: DistributionLanguage, C: MailColors): string {
   return `<div style="padding:12px 0;border-bottom:1px solid ${C.line};font-family:${SANS};"><a href="${esc(citationUrl(i, language))}" style="font-size:15px;font-weight:500;line-height:1.5;color:${C.body};text-decoration:none;">${esc(i.title)}</a><div style="margin-top:3px;font-family:${MONO};font-size:12px;color:${C.faint};">${esc(i.sourceName)}</div></div>`;
 }
 
 /** The front page's axis as table cells: the epochs at their widths, the current one cut at the needle. */
-function axisRows(reading: LetterReading, language: DistributionLanguage): string {
+function axisRows(reading: LetterReading, language: DistributionLanguage, C: MailColors): string {
   const { epochs, u } = reading.axis;
   const pct = (share: number) => `${(share * 100).toFixed(2)}%`;
   const cell = (share: number, label: string, fill: string, ink: string, edge: boolean) => {
@@ -257,7 +271,7 @@ function costFigures(cost: NonNullable<LetterReading["cost"]>, language: Distrib
   return { ratio, line: `cheaper ${cost.reference}-level intelligence since ${name} ${year}, halving every ${halving} months` };
 }
 
-function readingPanel(reading: LetterReading, language: DistributionLanguage): string {
+function readingPanel(reading: LetterReading, language: DistributionLanguage, C: MailColors): string {
   const t = ISSUE[language];
   const home = siteUrl(editionPath("/", language));
   const pill = reading.kardashev === null ? "" : `<a href="${esc(home)}" style="padding:5px 12px;border:1px solid ${C.edge};border-radius:999px;font-family:${MONO};font-size:12px;color:${C.ink};text-decoration:none;white-space:nowrap;">K = ${reading.kardashev.toFixed(3)}</a>`;
@@ -266,7 +280,7 @@ function readingPanel(reading: LetterReading, language: DistributionLanguage): s
   return `<tr><td class="pad" bgcolor="${C.panel}" style="padding:26px 32px 28px;border-top:1px solid ${C.edge};background:${C.panel};"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-family:${MONO};font-size:12px;line-height:1.6;letter-spacing:.1em;color:${C.brass};">${esc(t.reading)}</td><td align="right">${pill}</td></tr></table></td></tr>
 ${costRow}
-<tr><td style="padding-top:26px;">${axisRows(reading, language)}</td></tr>
+<tr><td style="padding-top:26px;">${axisRows(reading, language, C)}</td></tr>
 <tr><td style="padding-top:14px;font-family:${MONO};font-size:11px;letter-spacing:.14em;color:${C.faint};">${esc(t.span)}</td></tr>
 <tr><td style="padding-top:22px;${DISPLAY[language]}font-size:25px;line-height:1.3;color:${C.bright};">${t.tagline.map(esc).join("<br>")}</td></tr>
 <tr><td style="padding-top:8px;font-family:${SANS};font-size:14px;line-height:1.6;color:${C.dim};">${esc(t.log)} <a href="${esc(siteUrl(editionPath("/chronicle", language)))}" style="color:${C.brassHi};text-decoration:none;">${esc(t.explore)}</a></td></tr>
@@ -285,7 +299,7 @@ function letterBriefs(report: ReportDetail, language: DistributionLanguage): Rep
 }
 
 /** A module's piece (a new essay), told under the lead. */
-function featureRow(f: LetterFeature): string {
+function featureRow(f: LetterFeature, C: MailColors): string {
   return `<tr><td class="pad" style="padding:28px 32px 0;"><div style="padding:20px 22px;border:1px solid ${C.edge};border-radius:8px;font-family:${SANS};">
 <div style="font-family:${MONO};font-size:12px;letter-spacing:.1em;color:${C.brass};">${esc(f.kicker.toUpperCase())}</div>
 <a href="${esc(f.url)}" style="display:block;margin-top:8px;font-size:20px;font-weight:600;line-height:1.35;color:${C.ink};text-decoration:none;">${esc(f.title)}</a>
@@ -293,6 +307,8 @@ function featureRow(f: LetterFeature): string {
 }
 
 export function dailyIssueMail(report: ReportDetail, language: DistributionLanguage = "en", reading: LetterReading | null = null, features: LetterFeature[] = []): Mail {
+  const theme = dailyArtForDate(report.key);
+  const C = dailyMailColors(theme);
   const t = ISSUE[language];
   const sections = letterSections(report);
   const briefs = letterBriefs(report, language);
@@ -302,10 +318,10 @@ export function dailyIssueMail(report: ReportDetail, language: DistributionLangu
 
   const leadBody = report.lead ? `<tr><td class="pad" style="padding:16px 32px 0;font-family:${SANS};font-size:16px;line-height:1.72;color:${C.body};">${esc(report.lead.leadParagraph)}</td></tr>
 <tr><td class="pad" style="padding:6px 32px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-family:${MONO};font-size:12px;letter-spacing:.04em;color:${C.faint};">${esc(leadItem?.sourceName ?? "")}</td><td align="right"><a href="${esc(leadItem ? citationUrl(leadItem, language) : web)}" style="display:inline-block;padding:13px 0;font-family:${SANS};font-size:14px;line-height:18px;color:${C.brassHi};text-decoration:none;">${esc(t.story)}</a></td></tr></table></td></tr>` : "";
-  const sectionHtml = sections.map((s, i) => `<tr><td class="pad" style="padding:32px 32px 0;">${sectionHead(i + 1, language === "en" ? s.label.toUpperCase() : s.label)}${s.items.map((item) => storyRow(item, language)).join("")}</td></tr>`).join("");
-  const briefHtml = briefs.length ? `<tr><td class="pad" style="padding:32px 32px 0;">${sectionHead(sections.length + 1, t.briefs)}${briefs.map((item) => briefRow(item, language)).join("")}</td></tr>` : "";
-  const inner = `${masthead(kicker(report, language), headline, language)}${leadBody}${features.map(featureRow).join("")}${indexRow(report, language)}${sectionHtml}${briefHtml}
-<tr><td class="pad" align="center" style="padding:32px 32px 36px;">${button(web, t.full)}</td></tr>${forwardRow(language)}${reading ? readingPanel(reading, language) : ""}`;
+  const sectionHtml = sections.map((s, i) => `<tr><td class="pad" style="padding:32px 32px 0;">${sectionHead(i + 1, language === "en" ? s.label.toUpperCase() : s.label, C)}${s.items.map((item) => storyRow(item, language, C)).join("")}</td></tr>`).join("");
+  const briefHtml = briefs.length ? `<tr><td class="pad" style="padding:32px 32px 0;">${sectionHead(sections.length + 1, t.briefs, C)}${briefs.map((item) => briefRow(item, language, C)).join("")}</td></tr>` : "";
+  const inner = `${masthead(kicker(report, language), headline, language, C)}${leadBody}${features.map((feature) => featureRow(feature, C)).join("")}${indexRow(report, language, C)}${sectionHtml}${briefHtml}
+<tr><td class="pad" align="center" style="padding:32px 32px 36px;">${button(web, t.full, C)}</td></tr>${forwardRow(language, C)}${reading ? readingPanel(reading, language, C) : ""}`;
   const footer = `${esc(GMAIL_HINT[language])}<br><br>${esc(t.footer)} <a href="${UNSUBSCRIBE}" style="color:${C.faint};">${esc(t.unsubscribe)}</a>`;
 
   const date = language === "en"
@@ -327,5 +343,5 @@ export function dailyIssueMail(report: ReportDetail, language: DistributionLangu
     `${t.unsubscribe}: ${UNSUBSCRIBE}`,
   ].join("\n");
   const subject = language === "en" ? `${name} · ${date}: ${headline}` : `${name} · ${date}：${headline}`;
-  return { subject, html: frame({ inner, footer, language, plate: "daily", preheader: report.lead?.leadParagraph.slice(0, 140) ?? headline }), text };
+  return { subject, html: frame({ inner, footer, language, plate: "daily", theme, preheader: report.lead?.leadParagraph.slice(0, 140) ?? headline }), text };
 }

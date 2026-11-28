@@ -557,6 +557,8 @@ v1 默认目标语言仍为中文；英文主稿缺少有效中文 edition 时�
 `newsletter_language_sends` 按期号和语言去重，`unknown` 状态保留人工核查，不自动重试。后台旧发送统计仍只读
 原发送表，语言分组统计需要后续接入新表。上线英文主稿后必须保留兼容新语言与新 claim 表的回滚版本，不并行运行旧邮件 worker。
 
+网站每日横幅与日报邮件使用同一份风格表。Web、API 和 worker 读取相同的 `REPORT_TIME_ZONE`，这样零点换图与邮件刊期使用同一日历。
+
 `REPORT_TIME_ZONE=Asia/Shanghai` 是兼容默认值。可在明确切换方案完成后选择
 `REPORT_TIME_ZONE=America/New_York`：报告和 newsletter 的 cron 独立使用此 IANA 时区，日报 cron 为本地 08:00，
 周报为周一 10:00，月报为每月 1 日 10:30；夏令时由 IANA 规则处理，不使用固定 UTC-5。

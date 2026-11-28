@@ -37,7 +37,11 @@
 
 画好放进 `~/Desktop/eacc-arteacc-art/` 以后，告诉我一声即可。
 
-# 近未来栏目横幅
+# 每日横幅与邮件
+
+首页和公共栏目按刊期日历轮换 28 组原创视觉风格。提示词、全景原画、网页和邮件的导出方法见[每日素材包](../tools/art/daily-editions/README.md)，可在[工作页](../tools/art/daily-editions/review.html)中逐组查看。下方的近未来栏目图保存在原素材包，前沿的测试台和内容详情仍有独立配图。
+
+# 近未来栏目横幅（原版）
 
 前沿首页使用 `frontier-test-bench`。测试台独立陈列在标题旁，手机上排在标题和实时指标之间。产品目录和产品分类使用 `product-prototype-lab`，标题在左侧，镜头插接动作位于右侧。两张原画使用内置 imagegen 生成，按下列文件名保存后，运行 `bash tools/make-art.sh <原图目录>` 输出 800 和 1600 像素宽的 WebP。
 

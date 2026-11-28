@@ -4,6 +4,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMotionAllowed } from "../../features/motion/preferences";
 import { artSizes, artSrcSet, artUrl } from "../../features/chrono/art";
+import { DailyArtImage, dailyArtStyle, useDailyArt } from "../../features/art/DailyArt";
+import { dailyArtForDate } from "@aihot/site/daily-art";
+
+const DAILY_ART_REPLACES = new Set(["masthead-press", "hot", "topics", "ambient-engine-room", "home-intelligence", "cat-models", "cat-industry", "cat-opinion", "first-party", "product-prototype-lab"]);
 
 /**
  * The page's width (the window's, less any scrollbar) as --page-width on <html>, for the deck's full-bleed
@@ -45,7 +49,7 @@ export function Plate({ src, alt = "", className, highResolution = false, sizes 
   );
 }
 
-export function Deck({ art, label, heading, kicker, title, titleId, description, aside, children, compact = false, night = false }: {
+export function Deck({ art, label, heading, kicker, title, titleId, description, aside, children, compact = false, night = false, dailyArt = true, editionDate }: {
   /** Path under /media/art/ without the width suffix: "hot", "epochs/agents-workflow". */
   art?: string;
   /** The band's accessible name (the page's name). */
@@ -63,10 +67,18 @@ export function Deck({ art, label, heading, kicker, title, titleId, description,
   compact?: boolean;
   /** A dark plate (a night sky): a lighter shade from the side instead of from below, so it still shows. */
   night?: boolean;
+  /** Content-specific decks keep their own illustration and palette. */
+  dailyArt?: boolean;
+  /** A dated daily keeps the artwork readers received with that issue. */
+  editionDate?: string;
 }) {
+  const day = useDailyArt();
+  const edition = editionDate ? { date: editionDate, theme: dailyArtForDate(editionDate) } : day;
+  const daily = dailyArt && edition && (!art || DAILY_ART_REPLACES.has(art)) ? edition : null;
   return (
-    <section className={`deck ${compact ? "is-compact" : ""} ${night ? "is-night" : ""}`} aria-label={label}>
-      {art && <Plate key={art} src={`/media/art/${art}`} className="deck-plate" />}
+    <section className={`deck ${compact ? "is-compact" : ""} ${night && !daily ? "is-night" : ""} ${daily ? "is-daily-art" : ""}`}
+      data-daily-art={daily?.theme.id} data-daily-art-date={daily?.date} style={daily ? dailyArtStyle(daily.theme) : undefined} aria-label={label}>
+      {daily ? <DailyArtImage theme={daily.theme} className="deck-plate" /> : art && <Plate key={art} src={`/media/art/${art}`} className="deck-plate" />}
       <div className="deck-shade" aria-hidden="true" />
       <div className="deck-inner">
         <div className="deck-row">

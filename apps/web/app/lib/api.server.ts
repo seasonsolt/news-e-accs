@@ -7,6 +7,7 @@ import { contentUrl } from "./content-fetch.ts";
 import { logError } from "./errors.server.ts";
 import { localePath, requestLocale, type Locale } from "./locale.ts";
 import { recordApiRead } from "./timing.server.ts";
+import { publicDailyArtClock } from "../features/art/daily-art.server.ts";
 
 /** Where the api listens (API_BASE_URL, set by the deployment); development uses the default. */
 export const API_BASE_URL = process.env.API_BASE_URL || "http://127.0.0.1:3001";
@@ -106,7 +107,7 @@ export function edgeTtl(seconds: number): Record<string, string> {
 export function cachedPage<T extends object>(seconds: number, value: T, upstream?: Headers) {
   const now = Date.now();
   const second = Math.floor(now / 1000);
-  let deadline = second + seconds;
+  let deadline = Math.min(second + seconds, publicDailyArtClock(now).until / 1000);
   const sourceDeadline = upstream?.get("X-Accel-Expires");
   if (sourceDeadline?.startsWith("@")) deadline = Math.min(deadline, Number(sourceDeadline.slice(1)));
   if (sourceDeadline === "0" || /(?:no-cache|no-store)/i.test(upstream?.get("Cache-Control") ?? "")) deadline = second;

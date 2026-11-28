@@ -30,6 +30,9 @@ import { webModules } from "./site-modules";
 import { EmptyArt } from "./features/art/EmptyArt";
 import { NotFoundBoard } from "./features/motion/NotFoundBoard";
 import { TimeBar } from "./features/chrono/TimeMachine";
+import { DailyArtProvider } from "./features/art/DailyArt";
+import type { DailyArtClock } from "./features/art/daily-art";
+import { publicDailyArtClock } from "./features/art/daily-art.server";
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.ico", sizes: "any" },
@@ -42,6 +45,7 @@ export const links: Route.LinksFunction = () => [
 ];
 
 interface SiteMeta {
+  dailyArt: DailyArtClock;
   locale: Locale;
   changelogVersion: string | null;
   /** Where the site's own record begins, for the time machine (null when it is off or unreadable). */
@@ -51,6 +55,7 @@ interface SiteMeta {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
+  const dailyArt = publicDailyArtClock();
   const url = new URL(request.url);
   // Router must encode redirects for .data navigation; HTTP redirects cannot carry route data.
   const rawPath = url.pathname.replace(/\.data$/, "");
@@ -68,7 +73,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     }).catch(() => ({ changelogVersion: null })),
     FEATURES.timeMachine ? apiGet<TimeMachineBounds>("/api/site/chronicle/bounds", { request, signal: request.signal }).catch(() => null) : null,
   ]);
-  return { locale: requestLocale(request), changelogVersion: meta.changelogVersion, timeBounds, release: process.env.AIHOT_RELEASE ?? null } satisfies SiteMeta;
+  return { dailyArt, locale: requestLocale(request), changelogVersion: meta.changelogVersion, timeBounds, release: process.env.AIHOT_RELEASE ?? null } satisfies SiteMeta;
 }
 
 export const shouldRevalidate: ShouldRevalidateFunction = ({ currentUrl, nextUrl }) => requestLocale(new Request(currentUrl)) !== requestLocale(new Request(nextUrl));
@@ -95,7 +100,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <script dangerouslySetInnerHTML={{ __html: DECK_BLEED_SCRIPT }} />
-        {children}
+        <DailyArtProvider clock={site?.dailyArt ?? null}>{children}</DailyArtProvider>
         <ScrollRestoration getKey={(location) => location.key} />
         <Scripts />
       </body>

@@ -4,7 +4,8 @@ import { Link } from "../../lib/navigation";
 import { Text, useTranslate } from "../../lib/i18n";
 import { REPORT_NAMES, reportDateLabel, type TimelineCard } from "@aihot/contracts/site";
 import { beijingDate, beijingTime } from "@aihot/contracts/time";
-import { Plate } from "../../components/shell/Deck";
+import { dailyArtForDate } from "@aihot/site/daily-art";
+import { DailyArtImage, dailyArtStyle, useDailyArt } from "../art/DailyArt";
 import { chronicleHref } from "../chrono/TimeMachine";
 import type { ChronicleNow, CostReading } from "@aihot/contracts/chronicle";
 import { NowInstruments } from "../chrono/ChronicleNow";
@@ -71,10 +72,10 @@ function DailyLead({ daily }: { daily: HomeDaily }) {
   );
 }
 
-/** The deck's two faces, one a day: the same idea told by the wheat field, and by the prompts that feed the machine. */
-const FACES = [
-  { plate: "/media/art/home-wheat-monolith", line: "人和 AI 正在共同演化，就像人和小麦。" },
-  { plate: "/media/art/home-prompt-monolith", line: "每一次提问都在喂养机器。它更强，我们更离不开它。" },
+/** The two editorial lines alternate independently of the day's artwork. */
+const LINES = [
+  "人和 AI 正在共同演化，就像人和小麦。",
+  "每一次提问都在喂养机器。它更强，我们更离不开它。",
 ] as const;
 
 /**
@@ -84,18 +85,21 @@ const FACES = [
  */
 export function HomeHero({ label, heading, day, at, lead, daily, chronicle, cost }: { label: string; heading: string; /** The page's day as the server read it, which picks the face. */ day: string; at?: string | null; lead: TimelineCard | null; daily: HomeDaily | null; chronicle: ChronicleNow | null; cost: CostReading | null }) {
   const tx = useTranslate();
-  const face = FACES[(Date.parse(day) / 86_400_000) % FACES.length]!;
+  const art = useDailyArt();
+  const date = art?.date ?? day;
+  const theme = art?.theme ?? dailyArtForDate(date);
+  const line = LINES[(Date.parse(day) / 86_400_000) % LINES.length]!;
   return (
-    <section className="deck home-hero" aria-label={label}>
+    <section className="deck home-hero is-daily-art" data-daily-art={theme.id} data-daily-art-date={date} style={dailyArtStyle(theme)} aria-label={label}>
       {/* Cover-fit to the hero's height, so a phone shows a slice of a much wider picture. */}
-      <Plate src={face.plate} className="deck-plate" highResolution sizes="max(100vw, calc(min(100svh, 1040px) * 1.5))" />
+      <DailyArtImage theme={theme} className="deck-plate" sizes="max(100vw, calc(min(100svh, 1040px) * 3))" />
       <div className="deck-shade" aria-hidden="true" />
       <div className="deck-inner">
         <div className="home-hero-copy">
           <h1 className="deck-heading">{heading}</h1>
           <div className="deck-kicker"><TodayLabel at={at} /><Text value="· 智能体时代" /></div>
           <p className="home-hero-title"><Text value="降临不是一个日期，" /><br /><Text value="而是一条曲线。" /></p>
-          <p className="deck-desc">{tx(face.line)}<span className="home-hero-desc-more">{tx("我们每天记下这条曲线走到了哪里。")}</span></p>
+          <p className="deck-desc">{tx(line)}<span className="home-hero-desc-more">{tx("我们每天记下这条曲线走到了哪里。")}</span></p>
           <div className="home-hero-links">
             {chronicle && <Link to={chronicleHref(at ?? null)} className="home-hero-chronicle"><Text value="走进加速史 →" /></Link>}
             {FEATURES.eaccConcepts && <Link to="/manifesto" className="home-hero-manifesto"><Text value="读《降临派宣言》→" /></Link>}

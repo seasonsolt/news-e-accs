@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import sharp from "sharp";
+import { addDays } from "@aihot/contracts/time";
+import { DAILY_ART_ROTATIONS, DAILY_ART_THEMES, dailyArtBanner, dailyArtForDate, dailyArtMail } from "@aihot/site/daily-art";
+
+test("the original four-week rotation preserves issued styles and avoids repeating at a cycle boundary", () => {
+  const first = "2026-11-28";
+  const ids = new Set(DAILY_ART_THEMES.slice(0, 28).map((theme) => theme.id));
+  assert.equal(ids.size, 28);
+  assert.equal(dailyArtForDate(first).id, "signal-garden");
+  let previous;
+  const orders = new Set<string>();
+  // Include the dates preceding the first rollout, plus leap years and many cycle boundaries.
+  for (let cycle = -60; cycle <= 0; cycle++) {
+    const order: string[] = [];
+    for (let offset = 0; offset < 28; offset++) {
+      const date = addDays(first, cycle * 28 + offset);
+      const theme = dailyArtForDate(date);
+      assert.notEqual(theme.id, previous, date);
+      previous = theme.id;
+      order.push(theme.id);
+    }
+    assert.deepEqual(new Set(order), ids);
+    orders.add(order.join(","));
+  }
+  assert.equal(orders.size, 61);
+});
+
+test("every edition ships two responsive WebP banners and the email header as a 1200 × 560 JPEG", async () => {
+  assert.equal(DAILY_ART_ROTATIONS.at(-1)!.count, DAILY_ART_THEMES.length);
+  assert.equal(new Set(DAILY_ART_THEMES.map((theme) => theme.id)).size, DAILY_ART_THEMES.length);
+  const web = new URL("../apps/web/public/", import.meta.url);
+  for (const theme of DAILY_ART_THEMES) {
+    assert.ok(theme.focus >= 0 && theme.focus <= 100, theme.id);
+    for (const width of [800, 1600] as const) {
+      const url = new URL("." + dailyArtBanner(theme, width), web);
+      const metadata = await sharp(fileURLToPath(url)).metadata();
+      assert.equal(metadata.format, "webp", theme.id);
+      assert.equal(metadata.width, width, theme.id);
+      assert.ok(Math.abs(metadata.width / metadata.height - 3) < 0.02, theme.id);
+    }
+    const mail = new URL("." + dailyArtMail(theme), web);
+    const { format, width, height } = await sharp(fileURLToPath(mail)).metadata();
+    assert.deepEqual({ format, width, height }, { format: "jpeg", width: 1200, height: 560 }, theme.id);
+  }
+});

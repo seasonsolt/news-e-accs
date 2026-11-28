@@ -4,6 +4,7 @@ import { useTranslate } from "../../lib/i18n";
 import type { ReactNode } from "react";
 import { CATEGORIES } from "@aihot/industry/taxonomy";
 import type { CategoryKey, ChannelKey } from "@aihot/contracts/taxonomy";
+import { DailyArtImage, dailyArtStyle, useDailyArt } from "./DailyArt";
 
 export function ArtBanner({ art, title, note, label, titleAs: Title = "div", children }: {
   art: string;
@@ -14,17 +15,19 @@ export function ArtBanner({ art, title, note, label, titleAs: Title = "div", chi
   titleAs?: "div" | "h1";
   children?: ReactNode;
 }) {
+  const daily = useDailyArt();
   return (
     // Keyed by the illustration, so moving between banners plays the entrance again.
-    <section key={art} className="category-banner mb-4 mt-1" data-art={art} aria-label={label}>
-      <img
+    <section key={art} className={`category-banner mb-4 mt-1 ${daily ? "is-daily-art" : ""}`} data-art={daily?.theme.id ?? art}
+      data-daily-art={daily?.theme.id} data-daily-art-date={daily?.date} style={daily ? dailyArtStyle(daily.theme) : undefined} aria-label={label}>
+      {daily ? <DailyArtImage theme={daily.theme} className="category-banner-image" /> : <img
         src={`/media/art/${art}-1600.webp`}
         srcSet={`/media/art/${art}-800.webp 800w, /media/art/${art}-1600.webp 1600w`}
         sizes="(min-width: 961px) 1100px, 100vw"
         alt=""
         decoding="async"
         className="category-banner-image"
-      />
+      />}
       <div className="category-banner-shade" aria-hidden="true" />
       <div className="relative flex h-full max-w-[min(30rem,70%)] flex-col justify-center px-5 lg:px-7">
         <Title className="font-display text-[40px] italic leading-none text-ink lg:text-[52px]">{title}</Title>
