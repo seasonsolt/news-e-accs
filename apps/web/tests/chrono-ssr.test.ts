@@ -8,6 +8,7 @@ import { createServer } from "vite";
 import { parseHTML } from "linkedom";
 import { chromium, expect } from "@playwright/test";
 import type { ChronicleMetric } from "@aihot/contracts/chronicle";
+import { publicDailyArtClock } from "../app/features/art/daily-art.server.ts";
 import { chronicle, startChronoFixture } from "./chrono-fixture.ts";
 
 let fixture: Awaited<ReturnType<typeof startChronoFixture>>;
@@ -107,9 +108,16 @@ test("the chronicle invites the reader into the walk under the moment it reads o
       assert.equal(response.status, 301, `${prefix}${retired}`);
       assert.equal(response.headers.get("location"), `${prefix}/chronicle/walk`);
     }
+    const startedAt = Date.now();
     const page = await fetch(`${fixture.origin}${prefix}/chronicle/walk`);
+    const finishedAt = Date.now();
     assert.equal(page.status, 200);
-    assert.match(page.headers.get("cache-control") ?? "", /s-maxage=3600/);
+    const responseSec = Math.floor((Date.parse(page.headers.get("date") ?? "") || finishedAt) / 1000);
+    // server.ts caps every public page's s-maxage at the daily-art midnight rollover.
+    const expected = [startedAt, finishedAt].map((at) => Math.max(0, Math.min(3600, Math.floor(publicDailyArtClock(at).until / 1000) - responseSec)));
+    const cc = page.headers.get("cache-control") ?? "";
+    const ttl = cc === "no-cache" ? 0 : Number(cc.match(/\bs-maxage=(\d+)(?:,|$)/)?.[1]);
+    assert.ok(expected.includes(ttl), `expected s-maxage in ${JSON.stringify(expected)}, got ${cc}`);
     const html = await page.text();
     const scene = parseHTML(html).document;
     // The walk draws its own chrome; its canvas is the browser's.
