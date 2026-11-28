@@ -39,10 +39,25 @@ export const DAILY_ART_THEMES: readonly DailyArtTheme[] = [
   { id: "glacier-core", name: "Glacier core", nameZh: "冰芯切面", focus: 75, accent: "#285d78", ink: "#1e303e", paper: "#edf5f8" },
   { id: "silk-ink-bridge", name: "Silk ink bridge", nameZh: "水墨悬桥", focus: 25, accent: "#476147", ink: "#29362d", paper: "#f1f2e7" },
   { id: "constructivist-tower", name: "Constructivist tower", nameZh: "构成主义电塔", focus: 78, accent: "#88362e", ink: "#362420", paper: "#faefe6" },
+  { id: "lunar-quilt", name: "Lunar quilt", nameZh: "月面绗缝", focus: 23, accent: "#514c6e", ink: "#2b2c3b", paper: "#f6f0e9" },
+  { id: "thermogram-turbines", name: "Thermogram turbines", nameZh: "风场热像", focus: 78, accent: "#713885", ink: "#34213d", paper: "#fbf0fa" },
+  { id: "dichroic-lab", name: "Dichroic lab", nameZh: "二向色光学台", focus: 74, accent: "#366573", ink: "#202f37", paper: "#eef5f5" },
+  { id: "fossil-circuit", name: "Fossil circuit", nameZh: "化石与芯片", focus: 27, accent: "#795325", ink: "#372e21", paper: "#faf1e1" },
+  { id: "basalt-interferometer", name: "Basalt interferometer", nameZh: "石镶干涉仪", focus: 27, accent: "#645747", ink: "#302e2a", paper: "#f6f3eb" },
+  { id: "cloud-chamber", name: "Cloud chamber", nameZh: "云室径迹", focus: 79, accent: "#535962", ink: "#25292d", paper: "#f3f4f5" },
+  { id: "coral-bathysphere", name: "Coral bathysphere", nameZh: "珊瑚潜航", focus: 90, accent: "#984d37", ink: "#342b2a", paper: "#fff0e8" },
+  { id: "bookcloth-server", name: "Bookcloth server hall", nameZh: "布面压印机房", focus: 12, accent: "#6d5a2c", ink: "#25352b", paper: "#f3f0df" },
+  { id: "methane-dunes", name: "Methane dunes", nameZh: "泰坦沙丘", focus: 8, accent: "#8b4d20", ink: "#3c2d1f", paper: "#fff1d7" },
+  { id: "butterfly-microscope", name: "Butterfly under the microscope", nameZh: "蝶翼显微镜", focus: 82, accent: "#53519a", ink: "#2b2946", paper: "#f2edfb" },
+  { id: "porcelain-orbiter", name: "Porcelain orbiter", nameZh: "青花轨道站", focus: 89, accent: "#355a91", ink: "#27354a", paper: "#f7f3e8" },
+  { id: "amber-waveguide", name: "Glass waveguide", nameZh: "玻璃波导", focus: 94, accent: "#8b5b54", ink: "#3b2d2d", paper: "#faf0e9" },
 ];
 
 // Keep published rotations intact when expanding the collection. Append a new effective date and pool size.
-export const DAILY_ART_ROTATIONS: ReadonlyArray<{ from: string; count: number }> = [{ from: "2026-11-28", count: 28 }];
+export const DAILY_ART_ROTATIONS: ReadonlyArray<{ from: string; count: number }> = [
+  { from: "2026-11-28", count: 28 },
+  { from: "2026-11-29", count: 40 },
+];
 
 function shuffledCycle(cycle: number, count: number): DailyArtTheme[] {
   const pool = DAILY_ART_THEMES.slice(0, count);

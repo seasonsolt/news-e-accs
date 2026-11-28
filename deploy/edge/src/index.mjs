@@ -1,7 +1,7 @@
 // e-acc.ai edge Worker: forwards every request to the news site (this repository, on DMIT behind a
 // Cloudflare Tunnel) with the edge secret, and keeps anonymous public responses in the Cache API.
 import { isCacheEligible, isCacheable } from "./cache.mjs";
-import { sceneKey, serveScene } from "./scenes.mjs";
+import { r2AssetKey, serveR2Asset } from "./r2-assets.mjs";
 
 const SITE = "https://e-acc.ai";
 const ORIGIN_CACHE_CONTROL = "x-eacc-origin-cache-control";
@@ -24,8 +24,8 @@ function toNews(request, env) {
 
 export default {
   async fetch(request, env, ctx) {
-    const scene = sceneKey(request);
-    if (scene) return serveScene(request, scene, env, ctx);
+    const asset = r2AssetKey(request);
+    if (asset) return serveR2Asset(request, asset, env, ctx);
     if (!isCacheEligible(request)) return toNews(request, env);
     const url = new URL(request.url);
     let search = url.search;

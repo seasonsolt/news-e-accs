@@ -37,18 +37,18 @@ function checked(key: string): string {
 
 const localFile = (key: string) => path.join(config.dataDir, "uploads", key);
 
-export async function putObject(key: string, bytes: Buffer, contentType: string): Promise<void> {
+export async function putObject(key: string, bytes: Buffer, contentType: string, options: { ifAbsent?: boolean } = {}): Promise<void> {
   checked(key);
   const b = bucket();
   try {
     if (!b) {
       await mkdir(path.dirname(localFile(key)), { recursive: true });
-      await writeFile(localFile(key), bytes);
+      await writeFile(localFile(key), bytes, options.ifAbsent ? { flag: "wx" } : undefined);
       return;
     }
     const url = new URL(key, b.base);
     const headers = signV4({ method: "PUT", url, region: REGION, accessKey: b.accessKey, secretKey: b.secretKey,
-      payloadHash: createHash("sha256").update(bytes).digest("hex"), headers: { "content-length": String(bytes.length), "content-type": contentType } });
+      payloadHash: createHash("sha256").update(bytes).digest("hex"), headers: { "content-length": String(bytes.length), "content-type": contentType, ...(options.ifAbsent ? { "if-none-match": "*" } : {}) } });
     const res = await fetch(url, { method: "PUT", headers, body: new Uint8Array(bytes), signal: AbortSignal.timeout(120_000) });
     if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
   } catch (error) {

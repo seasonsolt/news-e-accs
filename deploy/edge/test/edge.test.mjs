@@ -105,6 +105,7 @@ test("a scene file is read from R2's scenes/ prefix, kept for good, and never re
   assert.equal(miss.headers.get("cache-control"), "public, max-age=31536000, immutable");
   assert.equal(miss.headers.get("x-eacc-edge-cache"), "MISS");
   assert.equal(await miss.text(), "webp bytes");
+  assert.ok(store.has("https://e-acc.ai/media/scenes/workshop/wood-color.0123456789.webp"), "existing scene cache keys stay warm");
   const hit = await fetchScene("/media/scenes/workshop/wood-color.0123456789.webp");
   assert.equal(hit.headers.get("x-eacc-edge-cache"), "HIT");
   assert.equal(await hit.text(), "webp bytes");
@@ -131,4 +132,59 @@ test("a scene file is read from R2's scenes/ prefix, kept for good, and never re
   }
   assert.equal(reads.length, 4);
   assert.equal(seen.length, 4);
+});
+
+test("daily artwork uses flat R2 keys, correct image MIME types and an isolated immutable cache", async () => {
+  const reads = [];
+  const media = { ...env, MEDIA: { get: async key => {
+    reads.push(key);
+    return key.includes("missing") ? null : { body: `bytes:${key}`, size: `bytes:${key}`.length, httpEtag: '"daily-etag"' };
+  } } };
+  const fetchArt = async (path, method = "GET", headers = {}) => {
+    const waits = [];
+    const response = await worker.fetch(new Request(`https://e-acc.ai${path}`, { method, headers }), media, { waitUntil: promise => waits.push(promise) });
+    await Promise.all(waits);
+    return response;
+  };
+  // A response left under the old public URL must not replace the R2 object.
+  store.set("https://e-acc.ai/media/art/daily-editions/paper-cosmos-800.webp", new Response("old origin response"));
+  for (const [name, type] of [["paper-cosmos-800.webp", "image/webp"], ["paper-cosmos-1600.webp", "image/webp"], ["paper-cosmos-mail.jpg", "image/jpeg"]]) {
+    const response = await fetchArt(`/media/art/daily-editions/${name}`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), type);
+    assert.equal(response.headers.get("cache-control"), "public, max-age=31536000, immutable");
+    assert.equal(response.headers.get("x-eacc-edge-cache"), "MISS");
+    assert.equal(await response.text(), `bytes:daily-editions/${name}`);
+    const hit = await fetchArt(`/media/art/daily-editions/${name}?preview=1`);
+    assert.equal(hit.headers.get("x-eacc-edge-cache"), "HIT");
+    const head = await fetchArt(`/media/art/daily-editions/${name}`, "HEAD");
+    assert.equal(head.headers.get("content-type"), type);
+    assert.equal(await head.text(), "");
+    const unchanged = await fetchArt(`/media/art/daily-editions/${name}`, "GET", { "if-none-match": '"daily-etag"' });
+    assert.equal(unchanged.status, 304);
+  }
+  assert.equal(reads.length, 3);
+  assert.equal(seen.length, 0);
+  const count = store.size;
+  const headMiss = await fetchArt("/media/art/daily-editions/fresh-800.webp", "HEAD");
+  assert.equal(headMiss.status, 200);
+  assert.equal(await headMiss.text(), "");
+  assert.equal(store.size, count, "a HEAD miss cannot populate a GET entry");
+  const missing = await fetchArt("/media/art/daily-editions/missing-800.webp");
+  assert.equal(missing.status, 404);
+  assert.equal(store.size, count, "an R2 miss cannot cache an origin error in the asset namespace");
+  assert.equal(seen.length, 0);
+
+  const readCount = reads.length;
+  for (const path of [
+    "/media/daily-art-sources/paper-cosmos.png", "/media/art/daily-editions/paper-cosmos.png",
+    "/media/art/daily-editions/paper-cosmos-400.webp", "/media/art/daily-editions/nested/paper-cosmos-800.webp",
+    "/media/art/daily-editions/Paper-cosmos-800.webp", "/media/.r2/daily-editions/paper-cosmos-800.webp",
+  ]) {
+    const response = await fetchArt(path);
+    assert.equal(await response.text(), `body of ${path}`);
+  }
+  assert.equal(reads.length, readCount, "private and internal prefixes cannot read R2 through normal dispatch");
+  assert.equal(store.size, count, "normal dispatch cannot poison the internal R2 cache");
+  assert.equal(await (await fetchArt("/media/art/daily-editions/paper-cosmos-800.webp")).text(), "bytes:daily-editions/paper-cosmos-800.webp");
 });

@@ -13,7 +13,7 @@ test("the original four-week rotation preserves issued styles and avoids repeati
   let previous;
   const orders = new Set<string>();
   // Include the dates preceding the first rollout, plus leap years and many cycle boundaries.
-  for (let cycle = -60; cycle <= 0; cycle++) {
+  for (let cycle = -60; cycle < 0; cycle++) {
     const order: string[] = [];
     for (let offset = 0; offset < 28; offset++) {
       const date = addDays(first, cycle * 28 + offset);
@@ -25,7 +25,24 @@ test("the original four-week rotation preserves issued styles and avoids repeati
     assert.deepEqual(new Set(order), ids);
     orders.add(order.join(","));
   }
-  assert.equal(orders.size, 61);
+  assert.equal(orders.size, 60);
+});
+
+test("the current catalogue uses every style once per cycle, including across the changeover", () => {
+  const { from, count } = DAILY_ART_ROTATIONS.at(-1)!;
+  const ids = new Set(DAILY_ART_THEMES.map((theme) => theme.id));
+  let previous = dailyArtForDate(addDays(from, -1)).id;
+  for (let cycle = 0; cycle < 4; cycle++) {
+    const seen = new Set<string>();
+    for (let i = 0; i < count; i++) {
+      const date = addDays(from, count * cycle + i);
+      const { id } = dailyArtForDate(date);
+      assert.notEqual(id, previous, date);
+      seen.add(id);
+      previous = id;
+    }
+    assert.deepEqual(seen, ids);
+  }
 });
 
 test("every edition ships two responsive WebP banners and the email header as a 1200 × 560 JPEG", async () => {

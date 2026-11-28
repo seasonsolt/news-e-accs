@@ -3,13 +3,16 @@
 // (lib/objects.ts) against a bucket of its own.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { config } from "@aihot/backend/config";
 import { getObject, objectLink, ObjectStoreError, putObject } from "@aihot/backend/lib/objects";
 import { presignV4, signV4 } from "@aihot/backend/lib/s3";
+import { fileURLToPath } from "node:url";
+import { DAILY_ART_THEMES } from "@aihot/site/daily-art";
 
 const example = { region: "us-east-1", accessKey: "AKIAIOSFODNN7EXAMPLE", secretKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", now: new Date("2013-05-24T00:00:00Z") };
 const url = () => new URL("https://examplebucket.s3.amazonaws.com/test.txt");
@@ -34,6 +37,7 @@ test("objects round-trip through a bucket, and through uploads/ without one", as
     req.on("data", (c: Buffer) => chunks.push(c));
     req.on("end", () => {
       seen.push({ method: req.method!, url: req.url!, authorization: String(req.headers.authorization), type: req.headers["content-type"] });
+      if (req.method === "PUT" && req.headers["if-none-match"] === "*" && stored.has(req.url!)) { res.writeHead(412).end(); return; }
       if (req.method === "PUT" && !failPut) { stored.set(req.url!, Buffer.concat(chunks)); res.writeHead(200).end(); return; }
       const body = req.method === "GET" ? stored.get(req.url!) : undefined;
       if (body) res.writeHead(200).end(body);
@@ -49,6 +53,8 @@ test("objects round-trip through a bucket, and through uploads/ without one", as
     await putObject("essays/abc.jpg", bytes, "image/jpeg");
     assert.deepEqual(await readFile(path.join(config.dataDir, "uploads", "essays", "abc.jpg")), bytes);
     assert.deepEqual(await getObject("essays/abc.jpg"), bytes);
+    await assert.rejects(putObject("essays/abc.jpg", Buffer.from("replacement"), "image/jpeg", { ifAbsent: true }), ObjectStoreError);
+    assert.deepEqual(await getObject("essays/abc.jpg"), bytes);
     assert.equal(await getObject("essays/missing.jpg"), null);
     assert.throws(() => objectLink("essays/abc.jpg", "abc.jpg", 300), /not configured/);
 
@@ -61,6 +67,10 @@ test("objects round-trip through a bucket, and through uploads/ without one", as
     const link = new URL(objectLink("wallpapers/x.jpg", "x.jpg", 300));
     assert.equal(`${link.origin}${link.pathname}`, `${endpoint}/e-acc/wallpapers/x.jpg`);
     assert.equal(link.searchParams.get("X-Amz-Expires"), "300");
+    await putObject("daily-editions/a-800.webp", bytes, "image/webp", { ifAbsent: true });
+    assert.match(seen.at(-1)!.authorization, /if-none-match/);
+    await assert.rejects(putObject("daily-editions/a-800.webp", Buffer.from("replacement"), "image/webp", { ifAbsent: true }), /412/);
+    assert.deepEqual(await getObject("daily-editions/a-800.webp"), bytes);
 
     failPut = true;
     await assert.rejects(putObject("essays/ghi.jpg", bytes, "image/jpeg"), (error) => error instanceof ObjectStoreError && /500/.test(error.message));
@@ -72,5 +82,95 @@ test("objects round-trip through a bucket, and through uploads/ without one", as
     await rm(config.dataDir, { recursive: true, force: true });
     config.dataDir = dataDir;
     await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test("daily artwork publisher stages four immutable objects, verifies bytes and refuses collisions or local fallback", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "daily-art-publish-"));
+  const id = DAILY_ART_THEMES[0]!.id;
+  const locations = [
+    [`daily-editions/${id}-800.webp`, `apps/web/public/media/art/daily-editions/${id}-800.webp`, "image/webp"],
+    [`daily-editions/${id}-1600.webp`, `apps/web/public/media/art/daily-editions/${id}-1600.webp`, "image/webp"],
+    [`daily-editions/${id}-mail.jpg`, `apps/web/public/media/art/daily-editions/${id}-mail.jpg`, "image/jpeg"],
+    [`daily-art-sources/${id}.png`, `tools/art/daily-editions/originals/${id}.png`, "image/png"],
+  ] as const;
+  const objects = new Map<string, Buffer>();
+  const writes: Array<{ key: string; condition: string | undefined; contentType: string | undefined }> = [];
+  let corruptReadback = false;
+  const server = http.createServer(async (req, res) => {
+    const key = req.url!.replace(/^\/e-acc\//, "");
+    if (req.method === "PUT") {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(Buffer.from(chunk));
+      if (objects.has(key) && req.headers["if-none-match"] === "*") { res.writeHead(412).end(); return; }
+      writes.push({ key, condition: req.headers["if-none-match"] as string | undefined, contentType: req.headers["content-type"] });
+      objects.set(key, Buffer.concat(chunks));
+      res.writeHead(200).end();
+      return;
+    }
+    const bytes = objects.get(key);
+    if (!bytes) { res.writeHead(404).end(); return; }
+    res.writeHead(200).end(corruptReadback ? Buffer.from("corrupt") : bytes);
+  });
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+  const env = {
+    ...process.env, AIHOT_CREDENTIALS_DIR: "",
+    OBJECT_STORE_ENDPOINT: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
+    OBJECT_STORE_BUCKET: "e-acc", OBJECT_STORE_ACCESS_KEY_ID: "test-access", OBJECT_STORE_SECRET_ACCESS_KEY: "test-secret",
+  };
+  const tool = fileURLToPath(new URL("../tools/art/daily-editions/publish-r2.ts", import.meta.url));
+  const run = (args: string[], overrides: NodeJS.ProcessEnv = {}) => new Promise<{ failed: boolean; output: string }>(resolve => {
+    execFile(process.execPath, [tool, "--root", root, "--some", id, ...args], { env: { ...env, ...overrides } }, (error, stdout, stderr) => {
+      resolve({ failed: !!error, output: stdout + stderr });
+    });
+  });
+  try {
+    const missing = await run([]);
+    assert.equal(missing.failed, false, missing.output);
+    assert.match(missing.output, /"missingLocal":4/);
+    assert.equal(writes.length, 0);
+    const missingApply = await run(["--apply"]);
+    assert.equal(missingApply.failed, true);
+    assert.match(missingApply.output, /Missing local assets/);
+    for (const [key, file] of locations) {
+      await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+      await writeFile(path.join(root, file), Buffer.from(`fixture:${key}`));
+    }
+    const planned = await run([]);
+    assert.equal(planned.failed, false, planned.output);
+    assert.match(planned.output, /"missingRemote":4/);
+    assert.equal(writes.length, 0);
+    const concurrent = await Promise.all([run(["--apply"]), run(["--apply"])]);
+    for (const result of concurrent) {
+      assert.equal(result.failed, false, result.output);
+      assert.match(result.output, /"verified":4/);
+    }
+    assert.equal(writes.length, 4);
+    assert.deepEqual(writes.map(write => [write.key, write.condition, write.contentType]), locations.map(([key, , type]) => [key, "*", type]));
+    for (const [key, file] of locations) assert.deepEqual(objects.get(key), await readFile(path.join(root, file)));
+    const again = await run(["--apply"]);
+    assert.equal(again.failed, false, again.output);
+    assert.equal(writes.length, 4, "identical objects are read back without rewriting");
+
+    objects.delete(locations[0][0]);
+    objects.set(locations[3][0], Buffer.from("different original"));
+    const collision = await run(["--apply"]);
+    assert.equal(collision.failed, true);
+    assert.match(collision.output, /Immutable collision/);
+    assert.equal(writes.length, 4, "a late collision must stop the complete batch before an early missing key is written");
+    objects.delete(locations[3][0]);
+    corruptReadback = true;
+    // Leave every key absent so corrupt data is first seen on the post-PUT GET.
+    objects.clear();
+    const corrupt = await run(["--apply"]);
+    assert.equal(corrupt.failed, true);
+    assert.match(corrupt.output, /Read-back does not match/);
+    const guarded = await run(["--apply"], { OBJECT_STORE_ENDPOINT: "", OBJECT_STORE_BUCKET: "", OBJECT_STORE_ACCESS_KEY_ID: "", OBJECT_STORE_SECRET_ACCESS_KEY: "" });
+    assert.equal(guarded.failed, true);
+    assert.match(guarded.output, /requires a remote bucket/);
+    assert.equal((await run(["--some", "unknown-theme"])).failed, true);
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    await rm(root, { recursive: true, force: true });
   }
 });

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseHTML } from "linkedom";
 import { SITE } from "@aihot/site";
-import { DAILY_ART_THEMES, dailyArtForDate, dailyArtMail } from "@aihot/site/daily-art";
+import { DAILY_ART_ROTATIONS, DAILY_ART_THEMES, dailyArtForDate, dailyArtMail } from "@aihot/site/daily-art";
 import type { ReportCitation, ReportDetail } from "@aihot/contracts/site";
 import { addDays } from "@aihot/contracts/time";
 import { confirmationMail, dailyIssueMail, frame } from "@aihot/backend/newsletter/mail";
@@ -55,7 +55,7 @@ test("daily letters select their issue date's shared artwork in both editions an
 test("every daily palette uses readable inline paper, ink and link colors", () => {
   const styles = new Set<string>();
   for (let day = 0; day < DAILY_ART_THEMES.length; day++) {
-    const key = addDays("2026-11-28", day);
+    const key = addDays(DAILY_ART_ROTATIONS.at(-1)!.from, day);
     const theme = dailyArtForDate(key);
     styles.add(theme.id);
     const mail = dailyIssueMail(report(key, "en"), "en");

@@ -14,8 +14,12 @@ const wordmark = await sharp(path.join(brandDir, "wordmark.svg"), { density: 300
 // A soft shadow keeps the light wordmark legible on pale stock and snow.
 const shadow = Buffer.from('<svg width="510" height="260" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="s" cx="22%" cy="24%" r="74%"><stop stop-color="#10121c" stop-opacity=".76"/><stop offset="1" stop-color="#10121c" stop-opacity="0"/></radialGradient></defs><rect width="510" height="260" fill="url(#s)"/></svg>');
 
+const ids = new Set(process.argv.slice(2));
+const themes = ids.size ? DAILY_ART_THEMES.filter((theme) => ids.has(theme.id)) : DAILY_ART_THEMES;
+if (ids.size && themes.length !== ids.size) throw new Error("Unknown daily art ID in: " + [...ids].join(", "));
+
 await mkdir(path.join(publicDir, "media/art/daily-editions"), { recursive: true });
-for (const theme of DAILY_ART_THEMES) {
+for (const theme of themes) {
   const source = path.join(import.meta.dirname, "originals", theme.id + ".png");
   for (const width of [800, 1600] as const) {
     await sharp(source).resize(width).webp({ quality: 77, effort: 5 }).toFile(path.join(publicDir, dailyArtBanner(theme, width)));

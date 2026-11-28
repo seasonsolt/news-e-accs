@@ -10,7 +10,7 @@
 ```
 
 - Worker 把所有请求带上 `EDGE_SECRET` 转给新闻站，匿名请求的公开响应（源站给了 `public` 和 `s-maxage`）放进边缘缓存，响应头 `x-eacc-edge-cache: HIT|MISS`。带后台或登录 cookie 的请求、`/api`（`/api/site/*` 和图片代理除外）、`/admin`、`/starred`、`/feedback` 不进缓存。
-- 加速史场景的贴图（`/media/scenes/<场景>/<名字>.<哈希>.webp`）不经过新闻站：Worker 用 R2 绑定 `MEDIA` 直接读桶 `e-acc` 的 `scenes/` 前缀，带 `immutable` 长缓存，响应头同样有 `x-eacc-edge-cache`。桶里的 `wallpapers/` 和 `scene-sources/` 不对外。贴图的构建和上传见 `modules/scenes/README.md`；新场景要先上传贴图，再发布新闻站。
+- 加速史场景文件（`/media/scenes/<场景>/<名字>.<哈希>.<webp|glb|hdr>`）和每日风格图（`/media/art/daily-editions/<风格>-800.webp`、`-1600.webp`、`-mail.jpg`）由 Worker 的 R2 绑定 `MEDIA` 直接读取桶 `e-acc`，分别映射到 `scenes/` 与 `daily-editions/`，带 `immutable` 长缓存和 `x-eacc-edge-cache`。公开路径只接受这两类文件，`wallpapers/`、`scene-sources/`、`daily-art-sources/` 保持私有。每日图使用独立的 Cache API 命名空间，已有场景保留原缓存键。
 - 根域名 e-acc.ai 的 DNS 是一条代理开启的占位记录 `AAAA 100::`，只用来让 Worker 路由 `e-acc.ai/*` 生效，不能删，也不能关代理（MX、TXT 记录照常）。
 - 2026-10 以前，e-acc.ai 的价格、计算器、时间线等工具页由另一个仓库 seasonsolt/e-acc.ai 的 Cloudflare Pages 静态站提供。2026-10-18 下线：仓库已归档，Pages 项目已删除；价格页由模型榜模块接管（`/pricing`），其余旧地址的跳转写在 `site/site.ts` 的 `REDIRECTS`。
 
@@ -40,6 +40,28 @@ npx cf deploy --secrets-file <临时文件>
 ```
 
 发布后几秒内仍可能有请求落到旧版本。
+
+### 每日风格图发布到 R2
+
+上传工具复用应用的 `OBJECT_STORE_*` 凭证和 S3 签名，必须配置远程桶。默认逐个读取本地文件与 R2 做字节比较，列出缺失项。`--apply` 在全部预检通过后创建缺失对象，每个对象写入后重新 GET 并比较字节，同时输出 SHA-256。每组包含两份 WebP、一份邮件 JPEG 和一份私有 PNG 原图。
+
+在含源码和依赖的发布目录执行。服务器上的原图与导出图可先放入独立暂存目录，目录结构与 checkout 一致，例如 `<暂存目录>/apps/web/public/media/art/daily-editions/` 与 `<暂存目录>/tools/art/daily-editions/originals/`。`--root` 指向该目录，省略时使用脚本所在仓库根目录。省略 `--some` 检查整个风格表。
+
+```bash
+node --env-file=/srv/eacc/.env tools/art/daily-editions/publish-r2.ts --root <暂存目录>
+node --env-file=/srv/eacc/.env tools/art/daily-editions/publish-r2.ts --root <暂存目录> --some signal-garden,ceramic-relief --apply
+```
+
+已有对象的字节不同时整个批次在写入前失败。缺失对象使用 `If-None-Match: *` 原子创建，重复运行会跳过完全相同的内容。改图应使用新风格标识，保留历史邮件使用的 URL。R2 支持此条件写入语义，首次实际上传时应核对签名请求和回读结果。[Cloudflare 条件操作说明](https://developers.cloudflare.com/r2/api/s3/conditional-operations/)
+
+先完成全部图片上传并回读，再按上节发布 Worker，最后发布引用新风格的站点。Worker 发布后逐个下载公开 URL 比较字节，检查 JPEG/WebP MIME、GET/HEAD、ETag 和缓存命中，并确认 PNG 原图前缀没有公开 R2 路由。
+
+相关本地检查使用本地假服务。
+
+```bash
+npm test --prefix deploy/edge
+node --import ./tests/standalone.ts --test tests/s3.standalone.test.ts
+```
 
 ## 新闻站发布
 
