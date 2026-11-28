@@ -868,6 +868,8 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "关联事件": "Related events",
   "同一故事线": "Same story line",
   "为什么热": "Why it is trending",
+  "48 小时参与者": "48h participants",
+  "近 6 小时新增": "New in 6h",
   "过去 48 小时，已观察到": "In the last 48 hours, we observed ",
   "个独立主体参与讨论或报道，最近 6 小时新增": " independent participants, including ",
   "个。": " new participants in the last six hours.",

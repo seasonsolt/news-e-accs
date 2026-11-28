@@ -23,6 +23,7 @@ import { Faces } from "../features/hot/Faces";
 import { Delta } from "../features/hot/Delta";
 import { HotHeat, HotMotion, HotRank } from "../features/hot/HotMotion";
 import { TelegraphTape } from "../features/motion/react-bits/TelegraphTape";
+import { GlareHover } from "../features/motion/react-bits/GlareHover";
 
 export { pageHeaders as headers } from "../lib/api.server";
 export const { clientLoader, shouldRevalidate } = pageReuse<typeof loader>();
@@ -134,6 +135,7 @@ function Lead({ e }: { e: HotEntryView }) {
   const panel = !e.cover && e.spark.filter((v) => v !== null).length >= 3;
   return (
     <article className="card card-hover group relative flex flex-col overflow-hidden p-5 sm:p-6">
+      <GlareHover />
       <div className="flex items-center gap-2.5">
         <span className={`mono text-[12px] font-bold tracking-[0.16em] ${rankColor(e.rank)}`}><HotRank entry={e} prefix="NO." /></span>
         <Badges e={e} />
@@ -185,7 +187,8 @@ function Lead({ e }: { e: HotEntryView }) {
 /** No. 2 and 3: the same card, smaller, without the picture. */
 function Runner({ e }: { e: HotEntryView }) {
   return (
-    <article className="card card-hover group relative flex flex-col px-5 py-4">
+    <article className="card card-hover group relative flex flex-col overflow-hidden px-5 py-4">
+      <GlareHover />
       <div className="flex items-center gap-2.5">
         <span className={`mono text-[12px] font-bold tracking-[0.16em] ${rankColor(e.rank)}`}><HotRank entry={e} prefix="NO." /></span>
         <Badges e={e} />

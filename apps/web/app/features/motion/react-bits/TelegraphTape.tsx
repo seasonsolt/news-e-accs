@@ -40,20 +40,20 @@ export function TelegraphTape({ entries }: { entries: readonly HotEntryView[] })
   }, [seen, allowed]);
   if (!entries.length) return null;
   return (
-    <section ref={root} data-telegraph-tape="" aria-label={tx("热点电报")} className="my-4 min-w-0">
-      <div className="mb-1.5 flex items-center justify-between px-1 text-[11px] text-ink-4">
+    <section ref={root} data-telegraph-tape="" aria-label={tx("热点电报")} className="my-3 min-w-0 opacity-85 transition-opacity hover:opacity-100">
+      <div className="mb-1 flex items-center justify-between px-1 text-[11px] text-ink-4">
         <span className="mono tracking-wider"><Text value="热点电报 · 前五条" /></span>
         <button type="button" aria-label={tx("重播热点电报")} onClick={print}
           onPointerEnter={(event) => { if (event.pointerType !== "touch" && hasFinePointer()) print(); }}
           onFocus={() => { if (hasFinePointer()) print(); }}
-          className="min-h-8 rounded-control border border-line-strong px-3 text-accent-ink"><Text value="重播" /></button>
+          className="min-h-7 rounded-full border border-line px-2.5 text-[11px] text-ink-3 transition-colors hover:border-line-strong hover:text-accent"><Text value="重播" /></button>
       </div>
-      <div className="telegraph-rollers relative min-w-0 rounded-control border border-amber/60 bg-bg-sunk px-3">
-        <div onPointerDown={settle} onWheel={settle} onFocusCapture={settle} className="overflow-x-auto overscroll-x-contain py-1 scrollbar-thin">
-          <ol ref={tape} className="telegraph-paper flex w-max min-w-full items-center gap-8 px-4 py-5 text-[13px] text-ink">
+      <div className="telegraph-rollers relative min-w-0 rounded-control border border-line bg-bg-sunk/80 px-3">
+        <div onPointerDown={settle} onWheel={settle} onFocusCapture={settle} className="overflow-x-auto overscroll-x-contain py-0.5 scrollbar-thin">
+          <ol ref={tape} className="telegraph-paper flex w-max min-w-full items-center gap-7 px-4 py-3 text-[12.5px] text-ink-2">
             {entries.slice(0, 5).map((entry) => (
               <li key={entry.story.publicId}>
-                <Link to={`/story/${entry.story.publicId}`} prefetch="intent" className="underline decoration-amber/40 underline-offset-4 focus-visible:decoration-accent">{entry.story.title}</Link>
+                <Link to={`/story/${entry.story.publicId}`} prefetch="intent" className="transition-colors hover:text-accent underline decoration-line-strong/60 underline-offset-4 focus-visible:decoration-accent">{entry.story.title}</Link>
               </li>
             ))}
           </ol>

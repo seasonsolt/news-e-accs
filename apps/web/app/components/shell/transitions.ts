@@ -1,8 +1,6 @@
-// Phones: a page opened one level deeper (an article, an event, a model, a sub-page of 我的) slides in from
-// the right over the page it came from, and the bar's back button slides it away again. Such links opt in
-// with React Router's `viewTransition`; the router then wraps the page change in a view transition, and
-// this marks on <html data-vt> which way it goes for app.css. The browser's own back (a swipe, a button)
-// keeps the browser's animation, and the desktop changes pages at once.
+// Spatial page transitions: on phones a deeper page slides over a gently receding previous screen
+// ("push") and the app's own back control reverses it ("back"); on desktop a brief luminance & vertical
+// settle ("soft") replaces jarring hard cuts, while browser history POP keeps native swipe feel ("none").
 import { useLayoutEffect } from "react";
 import { useLocation, useNavigationType } from "react-router";
 import { isPhone } from "./screens";
@@ -19,7 +17,11 @@ export function usePageTransition() {
   const { key } = useLocation();
   const type = useNavigationType();
   useLayoutEffect(() => {
-    document.documentElement.dataset.vt = !isPhone() ? "none" : goingBack ? "back" : type === "POP" ? "none" : "push";
+    if (!isPhone()) {
+      document.documentElement.dataset.vt = type === "POP" ? "none" : "soft";
+    } else {
+      document.documentElement.dataset.vt = goingBack ? "back" : type === "POP" ? "none" : "push";
+    }
     goingBack = false;
-  }, [key]);
+  }, [key, type]);
 }

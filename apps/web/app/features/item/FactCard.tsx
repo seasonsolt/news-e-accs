@@ -22,12 +22,12 @@ export function FactCard({ fact }: { fact: Fact }) {
   // A subject alone repeats the source line; the card needs something more to say.
   if (rows.length < 2) return null;
   return (
-    <section aria-label={tx("事实")} className="mt-7 rounded-tile border border-line px-4 py-3 lg:px-5">
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[14px] leading-[1.65]">
+    <section aria-label={tx("事实")} className="well mt-6 rounded-tile px-4 py-3 lg:px-5">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13.5px] leading-[1.65]">
         {rows.map((r) => (
           <div key={r.label} className="contents">
-            <dt className="text-[12.5px] leading-[1.9] text-ink-4"><Text value={r.label} /></dt>
-            <dd className="text-ink">{r.value}</dd>
+            <dt className="text-[12px] leading-[1.9] text-ink-4"><Text value={r.label} /></dt>
+            <dd className="text-ink-2">{r.value}</dd>
           </div>
         ))}
       </dl>
@@ -39,7 +39,7 @@ export function FactCard({ fact }: { fact: Fact }) {
 export function AuthorRoleMark({ role }: { role: SiteItemDetail["authorRole"] }) {
   if (!role) return null;
   return (
-    <span className={`rounded-[5px] px-1.5 py-px text-[11.5px] font-medium ${role === "principal" ? "bg-accent-soft text-accent" : "bg-bg-sunk text-ink-3"}`}>
+    <span className={`rounded-[5px] px-1.5 py-px text-[11.5px] font-medium ${role === "principal" ? "bg-ok-soft text-ok-ink" : "bg-bg-sunk text-ink-3"}`}>
       <Text value={role === "principal" ? "当事人" : "转述"} />
     </span>
   );

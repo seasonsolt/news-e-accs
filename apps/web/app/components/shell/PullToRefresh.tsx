@@ -56,7 +56,8 @@ export function PullToRefresh() {
         setDragging(true);
       }
       e.preventDefault(); // the page stays put while the mark comes down
-      distance = Math.min(MAX, Math.max(0, dy - 8) * 0.55);
+      // Asymptotic rubber-band resistance: tactile pull that naturally firms up past the trigger threshold.
+      distance = MAX * (1 - Math.exp(-Math.max(0, dy - 8) / 145));
       setPull(distance);
     };
     const onEnd = () => {
@@ -94,10 +95,10 @@ export function PullToRefresh() {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-x-0 top-[calc(var(--bar-h)+env(safe-area-inset-top))] z-30 flex justify-center lg:hidden ${dragging ? "" : "transition-[transform,opacity] duration-300 ease-[var(--ease-out-quart)]"}`}
+      className={`pointer-events-none fixed inset-x-0 top-[calc(var(--bar-h)+env(safe-area-inset-top))] z-30 flex justify-center lg:hidden ${dragging ? "" : "transition-[transform,opacity] duration-350 ease-[var(--spring-heavy)]"}`}
       style={{ transform: `translateY(${pull - 44}px)`, opacity: pull === 0 && !loading ? 0 : 1 }}
     >
-      <span className="grid size-9 place-items-center rounded-full bg-surface text-accent shadow-[var(--shadow-soft)] ring-1 ring-line-soft">
+      <span className={`grid size-9 place-items-center rounded-full bg-surface text-accent shadow-[var(--shadow-soft)] ring-1 transition-transform duration-200 ease-[var(--spring-snappy)] ${progress >= 1 || loading ? "scale-105 ring-accent/45" : "scale-95 ring-line-soft"}`}>
         <span className="flex" style={loading ? undefined : { transform: `rotate(${progress * 300}deg)`, opacity: 0.35 + progress * 0.65 }}>
           <RingMark className="size-[18px]" spinning={loading} />
         </span>

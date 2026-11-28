@@ -19,6 +19,7 @@ import { MobileTabBar } from "./components/shell/MobileTabBar";
 import { isNightPage } from "./components/shell/nav";
 import { BackToTop, NavigationProgress } from "./components/shell/Chrome";
 import { useScreen } from "./components/shell/screens";
+import { usePageTransition } from "./components/shell/transitions";
 import { LanguageHint } from "./components/shell/LanguageHint";
 import { FirstStarHint } from "./components/shell/FirstStarHint";
 import { buttonClass } from "./components/ui/Controls";
@@ -120,7 +121,7 @@ function SiteShell({ changelogVersion, timeBounds, children }: { changelogVersio
   const navigation = useNavigation();
   const night = isNightPage(useLocation().pathname);
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div id="site-shell-frame" className="flex min-h-dvh flex-col">
       <NavigationProgress active={navigation.state === "loading"} />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-control focus:bg-surface focus:px-3 focus:py-2"><Text value="跳到正文" /></a>
       <SiteNav changelogVersion={changelogVersion} kardashev={timeBounds?.kardashev ?? null} />
@@ -146,6 +147,7 @@ export default function App() {
   const meta = useLoaderData<typeof loader>();
   useHydratedFlag();
   useAppearanceSync();
+  usePageTransition();
   const { pathname, search } = useLocation();
   const { bare } = useScreen();
   const countedPath = useRef<string | null>(null);

@@ -136,8 +136,8 @@ export default function AllPage() {
         </div>
       )}
 
-      {!f.q && <CategoryBanner category={f.category} channel={f.channel} />}
-      <div className={`transition-opacity duration-200 ${busy ? "opacity-50" : ""}`}>
+      {!f.q && <div className="feed-measure"><CategoryBanner category={f.category} channel={f.channel} /></div>}
+      <div className={`feed-measure transition-opacity duration-200 ${busy ? "opacity-50" : ""}`}>
         {data.items.length === 0 ? (
           <div className="mt-2 lg:card">
             <EmptyState

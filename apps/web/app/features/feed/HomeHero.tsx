@@ -10,6 +10,7 @@ import { chronicleHref } from "../chrono/TimeMachine";
 import type { ChronicleNow, CostReading } from "@aihot/contracts/chronicle";
 import { NowInstruments } from "../chrono/ChronicleNow";
 import { weekdayShort } from "../../lib/format";
+import { GlareHover } from "../motion/react-bits/GlareHover";
 
 /** The day the page shows (the time machine's, else today), in a deck's kicker. */
 export function TodayLabel({ at }: { at?: string | null }) {
@@ -39,6 +40,7 @@ function LeadStory({ card, past }: { card: TimelineCard; past: boolean }) {
   const sources = sourcesOf(card);
   return (
     <Link viewTransition to={`/items/${card.item.id}`} className="home-lead">
+      <GlareHover />
       <span className="home-lead-kicker">
         <Text value={past ? "当天头条" : "今日头条"} />
         <span>{sources > 1 && `${tx("{0} 家信源", sources)} · `}{beijingTime(card.anchorAt)}</span>
@@ -62,6 +64,7 @@ function DailyLead({ daily }: { daily: HomeDaily }) {
   const tx = useTranslate();
   return (
     <Link viewTransition to={`/daily/${daily.key}`} className="home-lead" data-home-daily>
+      <GlareHover />
       <span className="home-lead-kicker">
         {daily.today ? <Text value="今日日报" /> : `${tx(reportDateLabel("daily", daily.key))} ${tx(withSubject(REPORT_NAMES.daily))}`}
         <span>{tx("{0} 件事", daily.count)}</span>

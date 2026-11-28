@@ -25,7 +25,8 @@ import { StarPill } from "../features/feed/parts";
 import { ItemSources } from "../features/item/ItemSources";
 import { withoutShortLinks } from "../features/item/post-links";
 import { ArticleBody } from "../features/item/ArticleBody";
-import { scrollToAnchor } from "../lib/motion";
+import { useCurrentSection } from "../lib/motion";
+import { markBack } from "../components/shell/transitions";
 import { useContainedScroll } from "../components/ui/Page";
 import { copyText } from "../lib/clipboard";
 import { loadFollowups } from "../features/item/followups.server";
@@ -86,14 +87,6 @@ export function meta({ matches, loaderData, location }: Route.MetaArgs) {
       ]),
     ],
   }, localeFromMatches(matches ?? []));
-}
-
-/** An outline link: a plain click scrolls in place (above); modifier clicks keep the browser's behaviour. */
-function jumpTo(e: React.MouseEvent, id: string) {
-  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  if (!document.getElementById(id)) return;
-  e.preventDefault();
-  scrollToAnchor(id);
 }
 
 /** WeChat's in-app browser cannot save downloads: there the Markdown is copied instead. */
@@ -189,6 +182,7 @@ export default function ItemPage() {
   const tags = tagChips(item);
 
   const back = () => {
+    markBack();
     if (window.history.state?.idx > 0) navigate(-1);
     else navigate(item.selected ? "/" : "/all");
   };
@@ -239,6 +233,8 @@ export default function ItemPage() {
   // The names the summary mentions link to their pages, each once.
   const [summaryRuns] = useMemo(() => linkMentions([summaryText], item.mentions), [summaryText, item.mentions]);
   const [outlineRef, outlineOverscroll] = useContainedScroll<HTMLElement>();
+  const outlineIds = useMemo(() => item.outline.map((o) => o.id), [item.outline]);
+  const [activeSection, goSection] = useCurrentSection(outlineIds, showOutline);
   const outline = showOutline && (
     <nav ref={outlineRef} aria-label={tx("本文目录")} tabIndex={outlineOverscroll ? 0 : undefined} onKeyDown={(e) => {
       const nav = e.currentTarget;
@@ -249,13 +245,26 @@ export default function ItemPage() {
     }} className={`scrollbar-thin max-h-[calc(100vh-3rem)] overflow-y-auto border-t border-line pt-3.5 ${outlineOverscroll}`}>
       <h2 className="text-[12px] font-semibold text-ink-3"><Text value="本文目录" /></h2>
       <ol className="-ml-px mt-2.5 space-y-0.5 border-l border-line">
-        {item.outline.map((o) => (
-          <li key={o.id}>
-            <a href={`#${o.id}`} onClick={(e) => jumpTo(e, o.id)} className={`-ml-px block border-l border-transparent py-1 text-[12.5px] leading-snug text-ink-3 transition-colors hover:border-accent hover:text-ink ${o.level > 2 ? "pl-5" : "pl-3"}`}>
-              {o.text}
-            </a>
-          </li>
-        ))}
+        {item.outline.map((o) => {
+          const active = activeSection === o.id;
+          return (
+            <li key={o.id}>
+              <a
+                href={`#${o.id}`}
+                aria-current={active ? "location" : undefined}
+                onClick={(e) => {
+                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  if (!document.getElementById(o.id)) return;
+                  e.preventDefault();
+                  goSection(o.id);
+                }}
+                className={`-ml-px block rounded-r-control border-l-2 py-1 pr-2 text-[12.5px] leading-snug transition-colors duration-200 ${o.level > 2 ? "pl-5" : "pl-3"} ${active ? "border-accent bg-accent-softer font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:text-ink"}`}
+              >
+                {o.text}
+              </a>
+            </li>
+          );
+        })}
       </ol>
     </nav>
   );
@@ -336,9 +345,9 @@ export default function ItemPage() {
           {item.fact && !summaryOnly && !isPost && <FactCard fact={item.fact} />}
 
           {summaryText && (!isPost || summaryText.replace(/\s+/g, " ").trim() !== item.title) && (
-            <section className="mt-8">
-              <h2 className="text-[12.5px] font-semibold text-accent">{summaryOnly ? tx("摘要") : tx("发生了什么")}</h2>
-              <p className="mt-2 text-[17px] leading-[1.75] text-ink lg:text-[18px]"><MentionText runs={summaryRuns} /></p>
+            <section className={item.body ? "mt-6" : "mt-8"}>
+              <h2 className="text-[12px] font-semibold tracking-[0.04em] text-accent">{summaryOnly ? tx("摘要") : tx("发生了什么")}</h2>
+              <p className={`mt-1.5 leading-[1.75] text-ink ${item.body ? "text-[16px] lg:text-[17px]" : "text-[17px] lg:text-[18px]"}`}><MentionText runs={summaryRuns} /></p>
               {postLinks > 0 && (
                 <a href={item.links.original} target="_blank" rel="noopener noreferrer" {...outboundLink(item.links.original)} className="mt-2 inline-flex items-center gap-1 text-[13px] text-ink-3 transition-colors hover:text-accent">
                   {tx("原帖含 {0} 个链接", postLinks)} <IconArrowUpRight size={13} />
@@ -348,9 +357,9 @@ export default function ItemPage() {
           )}
 
           {item.reason && !summaryOnly && (
-            <section className="mt-6 border-t border-line pt-4">
-              <h2 className="text-[12.5px] font-semibold text-ink-3"><Text value={ITEM_COPY.reasonLabel} /></h2>
-              <p className="mt-1 text-[15px] leading-[1.75] text-ink-2">{item.reason}</p>
+            <section className="mt-5 border-t border-line-soft pt-3.5">
+              <h2 className="text-[12px] font-semibold text-ink-4"><Text value={ITEM_COPY.reasonLabel} /></h2>
+              <p className="mt-1 text-[14.5px] leading-[1.75] text-ink-3">{item.reason}</p>
             </section>
           )}
 

@@ -30,9 +30,10 @@ function Thumb({ id }: { id: string }) {
     const prev = thumbs.get(id);
     let animation: Animation | undefined;
     if (entrance && motionAllowed && prev && now.at - prev.at < 1000 && (prev.left !== now.left || prev.width !== now.width) && el.animate) {
+      const spring = getComputedStyle(document.documentElement).getPropertyValue("--spring-smooth").trim() || "cubic-bezier(0.22, 1, 0.36, 1)";
       animation = el.animate(
         [{ transform: `translateX(${prev.left - now.left}px)`, width: `${prev.width}px` }, { transform: "translateX(0)", width: `${now.width}px` }],
-        { duration: 300, easing: "cubic-bezier(0.25, 1, 0.5, 1)" },
+        { duration: 340, easing: spring },
       );
     }
     return () => {

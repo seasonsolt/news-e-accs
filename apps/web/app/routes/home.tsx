@@ -92,7 +92,7 @@ export default function Home() {
       {!narrowed && essays && essays.length > 0 && <LatestEssays essays={essays} />}
 
       {narrowed ? (
-        <>
+        <div className="feed-measure">
           <div className="mt-6 hidden items-center justify-between gap-4 lg:mt-8 lg:flex">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <FeedSwitch base="/" layoutId="home-feed-desk" />
@@ -106,25 +106,27 @@ export default function Home() {
             <CategoryTabs base="/" category={filters.category} channel={filters.channel} layoutId="home-cat-mobile" size="sm" className="min-w-0 flex-1" />
             <SearchIconLink />
           </div>
-        </>
+        </div>
       ) : (
-        <div className="mt-6 flex items-center justify-between gap-4 lg:mt-8">
+        <div className="feed-measure mt-6 flex items-center justify-between gap-4 lg:mt-8">
           <FeedSwitch base="/" layoutId="home-feed" />
           <Link to={withAt("/all", filters.at)} prefetch="intent" className="home-browse"><Text value="搜索和分类" /> →</Link>
         </div>
       )}
 
-      <CategoryBanner category={filters.category} channel={filters.channel} />
-      <Timeline initial={data} filters={data.filters} foldReasons />
+      <div className="feed-measure">
+        <CategoryBanner category={filters.category} channel={filters.channel} />
+        <Timeline initial={data} filters={data.filters} foldReasons />
+      </div>
     </div>
   );
 }
 
-/** The latest signed essays, one compact card each (the newest only on phones), between the hero and the picks. */
+/** The latest signed essays, one compact visual card each (the newest only on phones), between the hero and the picks. */
 function LatestEssays({ essays }: { essays: EssayCard[] }) {
   const tx = useTranslate();
   return (
-    <section className="mt-6 lg:mt-8" aria-labelledby="home-essays-title">
+    <section className="feed-measure mt-6 lg:mt-8" aria-labelledby="home-essays-title">
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="home-essays-title" className="font-mono text-[12px] uppercase tracking-[0.14em] text-ink-3">{tx("最新长文")}</h2>
         <Link to="/essays" prefetch="intent" className="home-browse">{tx("全部长文")} →</Link>
@@ -133,12 +135,9 @@ function LatestEssays({ essays }: { essays: EssayCard[] }) {
         {essays.map((e, i) => (
           // Phones show the newest only, so the picks stay near the top.
           <li key={e.slug} className={i > 0 ? "max-lg:hidden" : undefined}>
-            <Link to={`/essays/${e.slug}`} prefetch="intent" className="group flex items-start gap-4 rounded-card border border-line bg-surface/75 p-3 transition-colors hover:border-line-strong hover:bg-surface-2">
-              <img src={e.cover.src} width={e.cover.width} height={e.cover.height} alt={e.cover.alt} loading="lazy" decoding="async" className="aspect-[4/3] w-[96px] shrink-0 rounded-control bg-bg-muted object-cover" />
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="line-clamp-2 text-[16.5px] font-semibold leading-snug text-ink group-hover:text-accent">{e.title}</span>
-                <span className="line-clamp-2 text-[13.5px] leading-relaxed text-ink-3">{e.dek}</span>
-              </span>
+            <Link to={`/essays/${e.slug}`} prefetch="intent" className="card card-hover group flex items-center gap-3.5 p-2.5">
+              <img src={e.cover.src} width={e.cover.width} height={e.cover.height} alt={e.cover.alt} loading="lazy" decoding="async" className="aspect-[4/3] w-[84px] shrink-0 rounded-control bg-bg-muted object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+              <span className="line-clamp-2 min-w-0 text-[15px] font-semibold leading-snug text-ink transition-colors group-hover:text-accent">{e.title}</span>
             </Link>
           </li>
         ))}

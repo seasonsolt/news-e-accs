@@ -25,8 +25,9 @@ export function MobileTabBar({ changelogVersion }: { changelogVersion: string | 
               to={withAt(t.to, at)}
               prefetch="intent"
               aria-current={active ? "page" : undefined}
-              className={`relative flex flex-col items-center justify-center gap-[3px] text-[11px] max-[359px]:text-[10px] transition-colors ${active ? "font-semibold text-accent" : "text-ink-3 active:text-ink"}`}
+              className={`relative flex flex-col items-center justify-center gap-[3px] text-[11px] max-[359px]:text-[10px] transition-[color,transform] duration-180 ease-[var(--spring-snappy)] active:scale-[0.93] ${active ? "font-semibold text-accent" : "text-ink-3 active:text-ink"}`}
             >
+              {active && <span aria-hidden="true" className="absolute top-0 h-[2px] w-6 rounded-full bg-accent" />}
               <Icon size={21} />
               <span>{tx(t.label)}</span>
               {dot && t.changelog && <span className="absolute right-[calc(50%-17px)] top-2 size-1.5 rounded-full bg-hot" aria-label={tx("有新的更新")} />}

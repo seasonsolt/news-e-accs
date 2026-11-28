@@ -61,7 +61,7 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
       {leadStory && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--deck-dim)]">
           <span className="text-[var(--deck-ink)]">{leadStory.sourceName}</span>
-          {leadStory.firstParty && <span className="rounded-full border border-[rgb(217_164_65/.55)] px-2 text-[12px] leading-[18px] text-[var(--brass)]"><Text value="一手" /></span>}
+          {leadStory.firstParty && <span className="rounded-full border border-ok/45 bg-ok-soft px-2 text-[12px] leading-[18px] text-ok-ink"><Text value="一手" /></span>}
           {!!leadStory.otherSources && (leadStory.storyId
             ? <IntentLink viewTransition to={`/story/${leadStory.storyId}`} className="underline decoration-[rgb(244_236_220/.3)] underline-offset-[3px] hover:text-[var(--deck-ink)]">{tx("另有 {0} 家信源报道", leadStory.otherSources)}</IntentLink>
             : <span>{tx("另有 {0} 家信源报道", leadStory.otherSources)}</span>)}
@@ -168,7 +168,7 @@ function Entry({ c, no, lead }: { c: ReportCitation; no: number; lead: boolean }
         {c.available && (
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-4">
             {lead && <Badge tone="accent"><Text value="头条" /></Badge>}
-            {c.firstParty && <Badge tone="accent"><Text value="一手" /></Badge>}
+            {c.firstParty && <Badge tone="ok"><Text value="一手" /></Badge>}
             {c.followUp && <Badge><Text value="跟进" /></Badge>}
             <span className="truncate">{c.sourceName}</span>
           </span>

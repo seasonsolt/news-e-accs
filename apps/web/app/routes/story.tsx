@@ -386,11 +386,6 @@ export default function StoryPage() {
             )}
           </Panel>
 
-          <NextReads reads={nextReads} currentStory={story.publicId} related={
-            [...story.related].sort((a, b) => Number(b.relation === "storyline") - Number(a.relation === "storyline"))
-              .map((r) => ({ to: `/story/${r.publicId}`, title: r.title, label: r.relation === "storyline" ? "沿着这条故事线读下去" : "相关事件" }))
-          } className="order-2 px-1" />
-
           {STORY_PARTS.map(({ name, part: Block }) => story.modules?.[name] ? <div key={name} className="order-3"><Block data={story.modules[name]} /></div> : null)}
 
           {story.developments.length > 1 && (
@@ -486,18 +481,28 @@ export default function StoryPage() {
             </Panel>
           )}
 
+          <NextReads reads={nextReads} currentStory={story.publicId} related={
+            [...story.related].sort((a, b) => Number(b.relation === "storyline") - Number(a.relation === "storyline"))
+              .map((r) => ({ to: `/story/${r.publicId}`, title: r.title, label: r.relation === "storyline" ? "沿着这条故事线读下去" : "相关事件" }))
+          } className="order-6 px-1" />
 
         </div>
 
         <aside className="order-2 flex min-w-0 flex-col gap-4 lg:order-none lg:gap-5">
           {observed && (
             <RailCard title={tx("为什么热")}>
-              <p className="text-[12.5px] leading-[1.75] text-ink-3">
-                <Text value="过去 48 小时，已观察到" /> <b className="num font-semibold text-ink">{story.whyHot.participants48h}</b> <Text value="个独立主体参与讨论或报道，最近 6 小时新增" />{" "}
-                <b className="num font-semibold text-ink">{story.whyHot.newParticipants6h}</b> <Text value="个。" />
-              </p>
-              {!story.whyHot.observationComplete && <p className="mt-2 text-[12px] leading-relaxed text-ink-4"><Text value="部分信源观测不完整，以上仅为已观察到的参与。" /></p>}
-              <p className="mt-2 text-[12px] text-ink-4">
+              <dl className="grid grid-cols-2 gap-3 border-b border-line-soft pb-3">
+                <div>
+                  <dt className="text-[11px] text-ink-4"><Text value="48 小时参与者" /></dt>
+                  <dd className="mono mt-0.5 text-[22px] font-semibold leading-none text-ink">{story.whyHot.participants48h}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-ink-4"><Text value="近 6 小时新增" /></dt>
+                  <dd className="mono mt-0.5 text-[22px] font-semibold leading-none text-ok-ink">+{story.whyHot.newParticipants6h}</dd>
+                </div>
+              </dl>
+              {!story.whyHot.observationComplete && <p className="mt-2.5 text-[12px] leading-relaxed text-ink-4"><Text value="部分信源观测不完整，以上仅为已观察到的参与。" /></p>}
+              <p className="mt-2.5 text-[12px] text-ink-4">
                 <span className="num">{story.whyHot.recentReports24h}</span> <Text value="篇近期报道" />
                 {story.whyHot.rank && (
                   <>
@@ -546,27 +551,6 @@ export default function StoryPage() {
               </div>
             </RailCard>
           )}
-          <RailCard title={tx("事件记录")} className="hidden lg:block">
-            <dl className="space-y-2 text-[12.5px]">
-              {story.firstReportAt && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-ink-4"><Text value="最早报道" /></dt>
-                  <dd className="num text-ink-2">
-                    <time dateTime={story.firstReportAt}>{tx(monthDayTime(story.firstReportAt))}</time>
-                  </dd>
-                </div>
-              )}
-              {story.latestAt && (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-ink-4"><Text value="最近更新" /></dt>
-                  <dd className="num text-ink-2">
-                    <time dateTime={story.latestAt}>{tx(monthDayTime(story.latestAt))}</time>
-                  </dd>
-                </div>
-              )}
-            </dl>
-            <p className="mt-3 border-t border-line-soft pt-3 text-[12px] leading-relaxed text-ink-4"><Text value="同一事件的报道集中在这里，新的进展会继续补充。" /></p>
-          </RailCard>
         </aside>
       </div>
     </div>

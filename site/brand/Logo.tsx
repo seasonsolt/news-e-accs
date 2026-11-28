@@ -3,12 +3,24 @@
 import { SITE } from "../site.ts";
 import logo from "./logo.svg?url&no-inline";
 
+function renderName(name: string) {
+  const slash = name.indexOf("/");
+  if (slash <= 0 || slash === name.length - 1) return name;
+  return (
+    <>
+      <span>{name.slice(0, slash)}</span>
+      <span className="wordmark-slash">/</span>
+      <span>{name.slice(slash + 1)}</span>
+    </>
+  );
+}
+
 export function Wordmark({ size = 24, className = "", title = SITE.name }: { size?: number; className?: string; title?: string }) {
   return (
-    <span className={`inline-flex items-center leading-none ${className}`} style={{ fontSize: size }} aria-label={title} role="img">
-      <SiteMark className="mr-[0.3em] size-[1.05em] shrink-0" />
-      <span aria-hidden="true" className="font-display text-[1.3em] italic tracking-[-0.01em]">
-        {SITE.name}
+    <span className={`brand-wordmark inline-flex items-center leading-none ${className}`} style={{ fontSize: size }} aria-label={title} role="img">
+      <SiteMark className="brand-mark mr-[0.36em] size-[1.08em] shrink-0 rounded-[0.24em]" />
+      <span aria-hidden="true" className="brand-wordmark-text">
+        {renderName(SITE.name)}
       </span>
     </span>
   );

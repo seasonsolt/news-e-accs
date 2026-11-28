@@ -2,12 +2,12 @@ import { ITEM_COPY } from "@aihot/site";
 import { Text, useTranslate } from "../../lib/i18n";
 
 /**
- * The AI score as a small pill, tinted by tier instead of drawn as a bar: strong picks (85+) in a wash of
- * warm red, solid ones (70+) in the accent, the rest as quiet text. The score itself is unchanged.
+ * The AI score as a small pill, tinted by tier under a 90-8-2 attention budget: only genuine standouts
+ * (85+) carry the warm heat signal; solid picks (70+) sit in quiet brass; the rest stay neutral ink.
  */
 const TIERS = [
   { min: 85, className: "bg-hot/10 text-hot ring-hot/25" },
-  { min: 70, className: "bg-accent-soft text-accent-ink ring-accent/25" },
+  { min: 70, className: "bg-accent-softer text-accent-ink/90 ring-line-soft" },
   { min: 0, className: "text-ink-4 ring-line-soft" },
 ];
 

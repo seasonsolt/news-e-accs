@@ -46,10 +46,11 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
   };
   const showSources = !!group && (group.additionalSourceCount > 0 || group.reportCount > 1);
   const tags = showTags ? item.tags.slice(0, 3) : [];
+  const isPeak = !read && ((item.score ?? 0) >= 85 || (group?.additionalSourceCount ?? 0) >= 2);
 
   return (
-    <article className="relative min-w-0 lg:card lg:card-hover lg:px-[18px] lg:pb-[14px] lg:pt-[15px]" data-item-id={item.id}>
-      <header className="flex min-h-[22px] items-center gap-1.5 text-[12.5px] leading-[18px] text-ink-4 lg:min-h-[18px] lg:gap-2">
+    <article className={`relative min-w-0 lg:card lg:card-hover lg:px-5 lg:pb-4 lg:pt-[16px] ${isPeak ? "lg:feed-card-peak" : ""}`} data-item-id={item.id}>
+      <header className="flex min-h-[22px] items-center gap-1.5 text-[12px] leading-[18px] text-ink-4 lg:min-h-[18px] lg:gap-2">
         <SourceLine item={item} className="text-ink-4" />
         {at && (
           <time dateTime={at} className="mono shrink-0 text-[12px] lg:hidden">
@@ -62,7 +63,9 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
           </span>
         )}
         <span className="ml-auto flex shrink-0 items-center gap-1 pl-2 lg:gap-1.5">
-          <ScoreLabel score={item.score} desktopLabel />
+          <span className="transition-opacity duration-200 lg:opacity-75 lg:group-hover/slot:opacity-100">
+            <ScoreLabel score={item.score} desktopLabel />
+          </span>
           <span className="-my-[11px] -mr-3 inline-flex lg:-my-1 lg:mr-0">
             <StarButton item={item} className="size-11 lg:size-[26px]" />
           </span>
@@ -71,7 +74,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
 
       <ContentLanguage content={item} />
       {isX ? (
-        item.summary ? <p lang={language} className={`mt-1.5 whitespace-pre-line text-[15px] leading-[1.75] line-clamp-5 lg:mt-2 lg:line-clamp-4 ${readTone(read, "text-ink")}`}>
+        item.summary ? <p lang={language} className={`mt-1.5 whitespace-pre-line text-[15px] leading-[1.75] line-clamp-4 lg:mt-2 lg:line-clamp-3 ${readTone(read, "text-ink")}`}>
           <IntentLink viewTransition to={`/items/${item.id}`} onClick={open} className="after:absolute after:inset-0 after:content-['']">
             {shortAddresses(item.summary)}
           </IntentLink>
@@ -79,17 +82,17 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
       ) : (
         <div className="flex gap-3 lg:gap-4">
           <div className="min-w-0 flex-1">
-            <h3 lang={language} className={`mt-1.5 line-clamp-2 text-[17px] font-[650] leading-[1.5] lg:mt-2 lg:line-clamp-none lg:leading-[1.55] ${readTone(read, "text-ink")}`}>
-              <IntentLink viewTransition to={`/items/${item.id}`} onClick={open} className="after:absolute after:inset-0 after:content-['']">
+            <h3 lang={language} className={`mt-1.5 line-clamp-2 text-[17px] font-[650] leading-[1.48] tracking-[-0.005em] lg:mt-2 lg:line-clamp-none lg:leading-[1.5] ${isPeak ? "lg:text-[18px]" : ""} ${readTone(read, "text-ink")}`}>
+              <IntentLink viewTransition to={`/items/${item.id}`} onClick={open} className="transition-colors group-hover/slot:text-accent after:absolute after:inset-0 after:content-['']">
                 {item.title}
               </IntentLink>
             </h3>
-            {item.summary && <p lang={language} className="mt-1 line-clamp-2 text-[14.5px] leading-[1.7] text-ink-3 lg:mt-2 lg:line-clamp-3 lg:text-[15px] lg:leading-[1.75]">{shortAddresses(item.summary)}</p>}
+            {item.summary && <p lang={language} className="mt-1.5 line-clamp-2 text-[14px] leading-[1.7] text-ink-3 lg:mt-1.5 lg:line-clamp-2 lg:text-[14.5px] lg:leading-[1.72]">{shortAddresses(item.summary)}</p>}
           </div>
           {/* The original page's share picture; the link over the card opens the report. */}
           {item.cover && (
-            <Picture src={item.cover.url} srcSet={item.cover.srcSet} sizes="(min-width: 961px) 152px, 96px" alt="" loading="lazy" decoding="async"
-              className="mt-2 aspect-[4/3] w-[96px] shrink-0 self-start rounded-control border border-line-soft bg-bg-sunk object-cover lg:mt-2.5 lg:aspect-[16/10] lg:w-[152px]" />
+            <Picture src={item.cover.url} srcSet={item.cover.srcSet} sizes="(min-width: 961px) 144px, 92px" alt="" loading="lazy" decoding="async"
+              className="mt-2 aspect-[4/3] w-[92px] shrink-0 self-start rounded-control border border-line-soft bg-bg-sunk object-cover lg:mt-2 lg:aspect-[16/10] lg:w-[144px]" />
           )}
         </div>
       )}
@@ -98,7 +101,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
       {isX && item.x!.quoted?.text && <QuotedLine quoted={item.x!.quoted} />}
 
       {(tags.length > 0 || (showTags && item.category)) && (
-        <div className="relative z-10 mt-2 hidden flex-wrap gap-x-2.5 gap-y-1 text-[12px] text-ink-4 lg:flex">
+        <div className="relative z-10 mt-2 hidden flex-wrap gap-x-2.5 gap-y-1 text-[11.5px] text-ink-4/80 transition-opacity duration-200 group-hover/slot:text-ink-4 lg:flex">
           {showTags && item.category && (
             <Link to={`/all?category=${item.category}`} className="hover:text-accent">
               {tx(CATEGORY_LABELS[item.category])}
