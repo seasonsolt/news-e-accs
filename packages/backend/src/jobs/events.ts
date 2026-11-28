@@ -1,11 +1,13 @@
 // Event jobs: serial grouping, debounced digests.
 import type { PgBoss } from "pg-boss";
+import { STORY_INDEX_MIN_SOURCES } from "@aihot/contracts/site";
 import { groupArticle } from "../events/group.ts";
 import { composeStoryDigest } from "../events/digest.ts";
 import { groupingPriority, settleNonEditorial } from "./content.ts";
 import { enqueue, ensureQueue, QUEUES, work } from "./queue.ts";
 import { sql } from "../db.ts";
 import { isHistorical, newsCondition } from "../content/materials.ts";
+import { evidenceCondition, listedCondition } from "../publication/scope.ts";
 
 export async function registerEventJobs(boss: PgBoss) {
   // Serial on purpose: two reports of the same new fact must not both create it.
@@ -46,6 +48,45 @@ export async function sweepUngrouped(): Promise<{ enqueued: number }> {
       const priority = groupingPriority({ signal, historical: isHistorical(row) });
       const data = signal ? { articleId: row.id, signalOnly: true } : { articleId: row.id };
       if (await enqueue(QUEUES.group, data, { singletonKey: row.id, priority }, tx)) enqueued += 1;
+    }
+    return { enqueued };
+  });
+}
+
+/**
+ * Unmerged stories with listed evidence left without a digest (a lost job, or a digest job whose
+ * retries ran out during a provider outage). Index-eligible multi-source stories go first so search
+ * indexing is not blocked; a recently failed digest job waits `cooldownMinutes` before retrying.
+ */
+export async function sweepMissingDigests(opts: { cooldownMinutes?: number; limit?: number } = {}): Promise<{ enqueued: number }> {
+  await ensureQueue(QUEUES.digest);
+  const now = new Date();
+  const cooldownMinutes = opts.cooldownMinutes ?? 120;
+  const limit = opts.limit ?? 25;
+  return sql.begin(async (tx) => {
+    const rows = await tx<{ id: string; sources: number }[]>`
+      SELECT st.id, ev.sources FROM stories st
+      JOIN LATERAL (
+        SELECT count(DISTINCT p.source_id)::int AS sources
+        FROM facts f JOIN fact_articles fa ON fa.fact_id = f.id JOIN publications p ON p.article_id = fa.article_id
+        WHERE f.story_id = st.id AND ${evidenceCondition()} AND ${listedCondition(now)}
+        HAVING count(*) > 0
+      ) ev ON true
+      WHERE st.merged_into IS NULL AND st.digest IS NULL AND st.created_at < now() - interval '5 minutes'
+        AND NOT EXISTS (SELECT 1 FROM pgboss.job j WHERE j.name = ${QUEUES.digest}
+          AND (j.data->>'storyId')::bigint = st.id AND j.state IN ('created', 'active', 'retry'))
+        AND NOT EXISTS (SELECT 1 FROM pgboss.job j WHERE j.name = ${QUEUES.digest}
+          AND (j.data->>'storyId')::bigint = st.id AND j.state = 'failed'
+          AND j.completed_on > now() - make_interval(mins => ${cooldownMinutes}))
+        AND NOT EXISTS (SELECT 1 FROM receipts r WHERE r.purpose = 'story_digest'
+          AND r.subject LIKE 'story:' || st.id || '@%' AND r.status IN ('pending', 'unknown'))
+      ORDER BY (ev.sources >= ${STORY_INDEX_MIN_SOURCES}) DESC, st.latest_at DESC NULLS LAST, st.id DESC
+      LIMIT ${limit} FOR UPDATE OF st SKIP LOCKED`;
+    let enqueued = 0;
+    for (const row of rows) {
+      const storyId = Number(row.id);
+      const priority = row.sources >= STORY_INDEX_MIN_SOURCES ? 1 : 0;
+      if (await enqueue(QUEUES.digest, { storyId }, { singletonKey: `story:${storyId}`, priority }, tx)) enqueued += 1;
     }
     return { enqueued };
   });

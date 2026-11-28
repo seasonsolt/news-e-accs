@@ -67,8 +67,10 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
     type: "article",
     publishedTime: times.published,
     modifiedTime: times.modified,
-    // A thin event mostly repeats one outlet's post, so it stays out of search (STORY_INDEX_MIN_SOURCES).
+    // Single-source or undigested events stay noindex everywhere; two-source events with a digest
+    // stay out of Google only (STORY_INDEX_MIN_SOURCES vs STORY_DISCOVERY_MIN_SOURCES).
     noindex: !s.indexable,
+    googleNoindex: !!s.googleNoindex,
     jsonLd: [
       storyArticleLd(s, language),
       { ...storyLd(s), ...(language ? { inLanguage: language } : {}) },

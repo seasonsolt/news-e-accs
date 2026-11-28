@@ -9,7 +9,7 @@ import { z } from "zod";
 import { calendarDate } from "@aihot/contracts/time";
 import { config } from "../config.ts";
 import { sql } from "../db.ts";
-import { modelFor } from "../editorial/models.ts";
+import { modelRoute } from "../editorial/models.ts";
 import { promptText, promptVersion } from "../editorial/prompts.ts";
 import { sha256, stableJson } from "../lib/ids.ts";
 import { chatJson } from "../providers/llm.ts";
@@ -75,9 +75,9 @@ export async function commentWechatColumn(date?: string): Promise<{ status: stri
   if (!missing.length) return { status: "done", written: 0 };
   const originals = await excerpts(missing.map((e) => e.itemId));
   const day = [...entries.map((e) => `${e.title}\n${e.body ?? ""}`), ...originals.values()].join("\n");
-  const model = await modelFor("wechat");
+  const route = await modelRoute("wechat");
   const res = await chatJson({
-    model, purpose: "wechat_comment", promptVersion: VERSION,
+    ...route, purpose: "wechat_comment", promptVersion: VERSION,
     subject: `wechat:${key}@${sha256(stableJson(missing.map((e) => [e.itemId, e.title, e.body])))}`,
     system: promptText("wechat-comment", { examples: await editorComments() }),
     user: missing.map((e, k) => {
@@ -93,7 +93,7 @@ export async function commentWechatColumn(date?: string): Promise<{ status: stri
       const text = entry && usable(comment, day);
       if (!entry || !text) continue;
       const inserted = await tx`INSERT INTO wechat_comments (report_key, item_id, comment, model, receipt_id)
-        VALUES (${key}, ${entry.itemId}, ${text}, ${model}, ${res.receiptId}) ON CONFLICT DO NOTHING`;
+        VALUES (${key}, ${entry.itemId}, ${text}, ${res.model}, ${res.receiptId}) ON CONFLICT DO NOTHING`;
       count += inserted.count;
     }
     await completeReceipt(tx, res.receiptId);

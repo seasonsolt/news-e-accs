@@ -2,6 +2,7 @@
 // deadline; a saved copy may bridge a restart only for the remainder of that original lifetime.
 import { mkdir, readFile, stat, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { STORY_DISCOVERY_MIN_SOURCES } from "@aihot/contracts/site";
 import { FEATURES } from "@aihot/industry/features";
 import { ABOUT, ACCESS, AGENT, POLICY, SITE } from "@aihot/site";
 import { MODULES } from "@aihot/site/modules";
@@ -95,17 +96,24 @@ export async function loadDiscoveryEntries(at = new Date(), limits?: { stories: 
   );
   if (FEATURES.timeMachine) entries.push({ loc: "/chronicle", changefreq: "weekly", priority: 0.5 });
   if (FEATURES.eaccConcepts) for (const loc of ["/what-is-eacc", "/eacc-vs-dacc", "/eacc-vs-ea", "/eacc-manifesto", "/eacc-token", "/eacc-glossary", "/manifesto"]) entries.push({ loc, changefreq: "monthly", priority: 0.7 });
-  // A dated daily is a day's list of headlines, a page search shows and nobody clicks; it is noindex
-  // (report-detail), found through /daily and its archive. Weekly and monthly reviews stay listed.
-  for (const r of reports) if (r.kind !== "daily") entries.push({ loc: `/${r.kind}/${r.key}`, lastmod: r.t, newsAt: r.changed, revision: r.revision, changefreq: "monthly", priority: 0.6 });
+  // Dated dailies carry googlebot noindex (report-detail): keep them out of the XML sitemap (consumed
+  // mainly by Google, where /daily and /daily/archive stand for them) while keeping them in full
+  // discovery notifications (IndexNow / Baidu) for engines that index them. Weekly and monthly reviews
+  // stay in both.
+  for (const r of reports) {
+    if (r.kind === "daily" && limits) continue;
+    entries.push({ loc: `/${r.kind}/${r.key}`, lastmod: r.t, newsAt: r.changed, revision: r.revision, changefreq: "monthly", priority: 0.6 });
+  }
   // Later topic pages stay indexable and linked from the first one; discovery lists only that first
   // page, so the inventory does not grow with every twenty reports.
   for (const t of topics) if (t.indexable) entries.push({ loc: `/topics/${t.slug}`, revision: t.revision, changefreq: "daily", priority: 0.6 });
-  // A story needs listed evidence of its own and must stand in search (storyIndexCondition): otherwise its
-  // page is noindex everywhere, so neither the sitemap nor notifications list it. Its identity follows current
-  // readable reports as well as the digest, so a correction or regrouping is visible even when latest_at
-  // does not advance. Dated by creation or the last digest rewrite: a new report that leaves the digest alone goes
-  // undated, so lastmod can lag a change but never claims one that did not happen.
+  // A story needs listed evidence of its own and a written digest: three sources for the XML sitemap
+  // (Google, STORY_INDEX_MIN_SOURCES), two sources for full discovery notifications (Bing / Baidu,
+  // STORY_DISCOVERY_MIN_SOURCES); single-source or undigested stories stay noindex everywhere. Its
+  // identity follows current readable reports as well as the digest, so a correction or regrouping is
+  // visible even when latest_at does not advance. Dated by creation or the last digest rewrite: a new
+  // report that leaves the digest alone goes undated, so lastmod can lag a change but never claims one
+  // that did not happen.
   const stories = await sql<{ public_id: string; revision: string; title: string; editorial_language: string; created_at: Date; t: Date }[]>`
     SELECT st.public_id::text, greatest(st.created_at, st.digest_updated_at) AS t, md5(concat_ws('|', st.title, st.summary, st.digest, st.digest_updated_at::text,
       st.version::text, members.revision)) AS revision, st.title, st.editorial_language, st.created_at
@@ -119,7 +127,7 @@ export async function loadDiscoveryEntries(at = new Date(), limits?: { stories: 
     WHERE st.merged_into IS NULL AND EXISTS (
       SELECT 1 FROM facts f JOIN fact_articles fa ON fa.fact_id = f.id JOIN publications p ON p.article_id = fa.article_id
       WHERE f.story_id = st.id AND ${evidenceCondition()} AND ${listedCondition(at)})
-      AND ${storyIndexCondition(sql`st`, at)}
+      AND ${storyIndexCondition(sql`st`, at, limits ? undefined : STORY_DISCOVERY_MIN_SOURCES)}
     ORDER BY st.latest_at DESC NULLS LAST, st.id DESC ${limits ? sql`LIMIT ${limits.stories}` : sql``}`;
   let news = 0;
   for (const s of stories) {

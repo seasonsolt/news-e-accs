@@ -2,13 +2,16 @@
 import { z } from 'zod';
 import { config } from '../config.ts';
 import { sql } from '../db.ts';
+import { shutdownSignal } from '../jobs/queue.ts';
 import { chatJson } from '../providers/llm.ts';
 import { rejectReceivedResponse } from '../providers/receipts.ts';
-import { modelFor } from './models.ts';
+import { modelRoute } from './models.ts';
 import { exportContentBatch, saveTranslation, priorityContentEntries } from '../publication/content-language.ts';
 import { validateTranslation, type TranslationEntry } from '../publication/content-source.ts';
 
 const SCAN_PAGE_SIZE = 1000;
+/** Shared wall-clock cap for the daily historical sweep, well under the 3600s pg-boss job timeout. */
+const HISTORICAL_BUDGET_MS = 25 * 60_000;
 type ScanPage = Pick<Awaited<ReturnType<typeof exportContentBatch>>, 'entries' | 'scanned' | 'nextCursor'>;
 interface SweepDependencies {
   scan: (cursor: string, size: number) => Promise<ScanPage>;
@@ -22,21 +25,27 @@ interface SweepDependencies {
  * from provider calls so cursor/retry behavior can be tested with the paid-service valves closed.
  * Without `historical` only the priority lane runs: rebuilding every public entry to find the few
  * that changed held the one-core server's CPU for most of a minute, so the full pass runs once a day. */
-export async function runContentTranslationSweep(startCursor: string, limit: number, deps: SweepDependencies, historical = true) {
+export async function runContentTranslationSweep(startCursor: string, limit: number, deps: SweepDependencies, historical = true, budgetMs?: number) {
   const take = Math.min(50, Math.max(1, Math.floor(limit)));
-  let translated = 0, scanned = 0, cursor = startCursor, wrapped = false;
+  const started = Date.now();
+  const overBudget = () => shutdownSignal.signal.aborted || (budgetMs !== undefined && Date.now() - started >= budgetMs);
+  let translated = 0, scanned = 0, cursor = startCursor, wrapped = false, progressed = false;
   const processed = new Set<string>();
   const keyOf = (entry: TranslationEntry) => `${entry.kind}:${entry.id}`;
   const editionKey = (entry: TranslationEntry) => `${keyOf(entry)}:${entry.sourceLanguage ?? "zh"}->${entry.targetLanguage ?? "en"}@${entry.sourceHash}`;
   // A historical pass reserves a slot, so sustained new headlines cannot starve older bodies/reports.
   for (const entry of await deps.priority()) {
-    if (translated >= (historical ? take - 1 : take)) break;
+    if (translated >= (historical ? take - 1 : take) || overBudget()) break;
     const done = await deps.translate(entry);
     processed.add(editionKey(entry));
     if (done !== false) translated++;
   }
   if (!historical) return { translated, scanned, cursor };
   while (translated < take) {
+    if (overBudget()) {
+      if (progressed) await deps.checkpoint(cursor);
+      return { translated, scanned, cursor };
+    }
     const page = await deps.scan(cursor, SCAN_PAGE_SIZE);
     scanned += page.scanned;
     let passedStart = false;
@@ -44,14 +53,19 @@ export async function runContentTranslationSweep(startCursor: string, limit: num
       const key = keyOf(entry);
       if (wrapped && key > startCursor) { passedStart = true; break; }
       if (processed.has(editionKey(entry))) continue;
+      if (overBudget()) {
+        if (progressed) await deps.checkpoint(cursor);
+        return { translated, scanned, cursor };
+      }
       const done = await deps.translate(entry);
       processed.add(editionKey(entry));
       if (done === false) continue;
       translated++;
+      cursor = key;
+      progressed = true;
       if (translated === take) {
         // Stopping at the last processed entry, rather than the page tail, leaves every later
         // pending entry for the next tick. Exceptions never reach this checkpoint write.
-        cursor = key;
         await deps.checkpoint(cursor);
         return { translated, scanned, cursor };
       }
@@ -60,10 +74,11 @@ export async function runContentTranslationSweep(startCursor: string, limit: num
       cursor = ''; break;
     }
     if (page.scanned < SCAN_PAGE_SIZE || !page.nextCursor) {
-      if (startCursor && !wrapped) { cursor = ''; wrapped = true; continue; }
+      if (startCursor && !wrapped) { cursor = ''; wrapped = true; progressed = true; continue; }
       cursor = ''; break;
     }
     cursor = page.nextCursor;
+    progressed = true;
   }
   await deps.checkpoint(cursor);
   return { translated, scanned, cursor };
@@ -91,14 +106,16 @@ export async function translateContentEntry(entry: TranslationEntry) {
     WHERE purpose = 'translate_content' AND subject = ANY(${subjects}) AND status = 'failed'
       AND error LIKE 'unusable edition:%' AND attempts >= ${UNUSABLE_EDITION_LIMIT}`;
   if (exhausted!.n > 0) return false;
-  const model = await modelFor('translate');
+  const route = await modelRoute('translate');
+  let usedModel = route.model;
   for (let offset = 0; offset < entry.segments.length; offset += 20) {
     const segments = entry.segments.slice(offset, offset + 20);
     const schema = z.object({ translations: z.record(z.string(), z.string().trim().min(1)) }).strict().refine(data =>
       JSON.stringify(Object.keys(data.translations).sort()) === JSON.stringify(segments.map(segment => segment.key).sort()), 'incomplete translation keys');
     const prompt = contentTranslationPrompt(entry);
-    const result = await chatJson({ model, purpose: 'translate_content', promptVersion: prompt.promptVersion, subject: `${prompt.subject}#${offset}`,
+    const result = await chatJson({ ...route, purpose: 'translate_content', promptVersion: prompt.promptVersion, subject: `${prompt.subject}#${offset}`,
       system: prompt.system, user: JSON.stringify({ sourceLanguage: entry.sourceLanguage ?? 'zh', targetLanguage: entry.targetLanguage ?? 'en', segments }), schema, maxTokens: 16000 });
+    usedModel = result.model;
     for (const segment of segments) {
       if (!result.data.translations[segment.key]) throw new Error(`missing translation ${segment.key}`);
       translations[segment.key] = result.data.translations[segment.key]!;
@@ -107,7 +124,7 @@ export async function translateContentEntry(entry: TranslationEntry) {
   }
   try {
     validateTranslation({ ...entry, translations }, entry);
-    await saveTranslation({ ...entry, translations }, 'provider', model, receipts, true);
+    await saveTranslation({ ...entry, translations }, 'provider', usedModel, receipts, true);
   } catch (error) {
     // Unusable model markup/prose gets a new governed attempt; stale inputs and failed commits
     // retain their received answers and the sweep cursor for ordinary recovery.
@@ -142,6 +159,7 @@ export async function runContentTranslationLanes(first: 'en' | 'zh', limit: numb
 export async function translateContentPending(limit = 5, historical = false) {
   if (process.env.CONTENT_TRANSLATION_ENABLED !== 'true' || !config.modelCallsEnabled) return { disabled: true, translated: 0 };
   const [state] = await sql<{ value: { nextLanguage?: 'en' | 'zh' } }[]>`SELECT value FROM settings WHERE key='content.translation.next-language'`;
+  const deadline = historical ? Date.now() + HISTORICAL_BUDGET_MS : undefined;
   const result = await runContentTranslationLanes(state?.value?.nextLanguage ?? 'zh', limit, {
     rotate: async nextLanguage => {
       await sql`INSERT INTO settings(key,value) VALUES('content.translation.next-language',${sql.json({ nextLanguage })}) ON CONFLICT(key) DO UPDATE SET value=excluded.value`;
@@ -155,7 +173,7 @@ export async function translateContentPending(limit = 5, historical = false) {
         checkpoint: async cursor => {
           await sql`INSERT INTO settings(key,value) VALUES(${key},${sql.json({ cursor })}) ON CONFLICT(key) DO UPDATE SET value=excluded.value`;
         },
-      }, historical);
+      }, historical, deadline === undefined ? undefined : Math.max(0, deadline - Date.now()));
     },
   });
   if (result.errors) throw new Error(`Content edition lanes failed after independent progress: ${JSON.stringify(result)}`);

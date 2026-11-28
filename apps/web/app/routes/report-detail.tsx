@@ -61,9 +61,10 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
     image,
     type: "article",
     publishedTime: r.generatedAt,
-    // A dated daily is a list of the day's headlines: readers come through /daily and its archive, not search
-    // (it is left out of discovery as well, publication/sitemap.ts).
-    noindex: !!loaderData.at || r.kind === "daily",
+    // Time-machine slices stay noindex everywhere; dated dailies are kept from Google only (leaving
+    // /daily and /daily/archive in Google's index) while Bing, DuckDuckGo and Baidu still index them.
+    noindex: !!loaderData.at,
+    googleNoindex: !loaderData.at && r.kind === "daily",
     jsonLd: loaderData.at ? undefined : newsArticleLd({ path, headline: title, description, image, datePublished: r.generatedAt, inLanguage: contentHtmlLanguage(r, locale) }),
   }, locale), feedLink(r.kind, locale)];
 }

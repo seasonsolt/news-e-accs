@@ -322,12 +322,13 @@ export interface StoryFactView {
 }
 
 /**
- * An event page stands in search once its public reports come from this many sources and it has a written
- * digest (StoryDetail.indexable, publication/scope.ts storyIndexCondition): otherwise it mostly repeats one
- * outlet's post, so it is noindex and neither the sitemap nor change notifications list it. An event that
- * stands also leaves Google its reports' own pages (2026-11-19; from 2026-11-09 two reports were enough).
+ * An event page stands in Google search (and the XML sitemap) once its public reports come from this
+ * many sources and it has a written digest (publication/scope.ts storyIndexCondition); its member
+ * articles then yield to the event page at Google. Two-source events with a digest remain indexable
+ * for other engines (STORY_DISCOVERY_MIN_SOURCES, googleNoindex: true).
  */
 export const STORY_INDEX_MIN_SOURCES = 3;
+export const STORY_DISCOVERY_MIN_SOURCES = 2;
 
 export interface StoryDetail {
   /** Approved public additions supplied by the site's modules. */
@@ -339,8 +340,10 @@ export interface StoryDetail {
   status: "active" | "watching" | "settled";
   reportCount: number;
   sourceCount: number;
-  /** Search engines may index the page (STORY_INDEX_MIN_SOURCES); the same rule the sitemap follows. */
+  /** Search engines may index the page (STORY_DISCOVERY_MIN_SOURCES); the full discovery inventory follows this. */
   indexable: boolean;
+  /** Indexable for other engines, but below Google's source floor (STORY_INDEX_MIN_SOURCES): googlebot noindex. */
+  googleNoindex?: boolean;
   firstReportAt: string | null;
   latestAt: string | null;
   digest: string | null;

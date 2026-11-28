@@ -1,6 +1,6 @@
 // Stories (events) and the hot ranking through the public read layer. The website sees heat values;
 // v1 and MCP only see ranks and counts.
-import type { HeatPoint, HotResponse, StoryDetail, StoryReportView } from "@aihot/contracts/site";
+import { STORY_DISCOVERY_MIN_SOURCES, type HeatPoint, type HotResponse, type StoryDetail, type StoryReportView } from "@aihot/contracts/site";
 import { SITE } from "@aihot/site";
 import { HEADER_SOURCE_LANGUAGE } from "./items.ts";
 import { serverModules } from "../modules.ts";
@@ -252,7 +252,10 @@ export async function loadStoryDetail(storyId: number, now = new Date()): Promis
                                   AND observed_at > ${now}::timestamptz - interval '48 hours' AND observed_at <= ${now}`
     : [{ n: 0 }];
   const [related, topics, [index]] = await Promise.all([relatedStories(storyId, now), topicsOfStory(storyId, now),
-    sql<{ indexable: boolean }[]>`SELECT ${storyIndexCondition(sql`st`, now)} AS indexable FROM stories st WHERE st.id = ${storyId}`]);
+    sql<{ google: boolean; other: boolean }[]>`
+      SELECT ${storyIndexCondition(sql`st`, now)} AS google,
+             ${storyIndexCondition(sql`st`, now, STORY_DISCOVERY_MIN_SOURCES)} AS other
+      FROM stories st WHERE st.id = ${storyId}`]);
   const latestAt = latest.at;
   const modules = Object.fromEntries(await Promise.all(serverModules().filter((m) => m.storyPage).map(async (m) => [m.name, await m.storyPage!(storyId)])));
   const shownExcerpt = excerpt ? { text: excerpt.summary!, sourceName: publicSourceName(excerpt.source_name) } : null;
@@ -265,7 +268,8 @@ export async function loadStoryDetail(storyId: number, now = new Date()): Promis
     status: storyStatusFor(latestAt, now.getTime()),
     reportCount: reports.length,
     sourceCount: new Set(reports.map((r) => r.source_id)).size,
-    indexable: index?.indexable === true,
+    indexable: index?.other === true,
+    googleNoindex: index?.other === true && index?.google !== true,
     firstReportAt: firstReportAt.toISOString(),
     latestAt: latestAt.toISOString(),
     digest: text.digest,

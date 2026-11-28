@@ -648,7 +648,7 @@ export async function loadPricing(lang: LeaderboardLanguage = "zh"): Promise<LbP
 }
 
 /** How many of the overall board's best priced models get indexable comparison pages with each other. */
-export const COMPARE_TOP = 15;
+export const COMPARE_TOP = 6;
 
 /** A priced model's row, when both its input and output convert to USD. */
 function comparable(view: RunView, slug: string): { m: ModelRow; row: LbPricingRow } | null {

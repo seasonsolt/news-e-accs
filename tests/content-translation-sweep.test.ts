@@ -6,7 +6,7 @@ import { config } from '@aihot/backend/config';
 import { sql, closeDb } from '@aihot/backend/db';
 import { upsertMaterial } from '@aihot/backend/content/materials';
 import { publishArticle } from '@aihot/backend/publication/publish';
-import { currentContent, saveTranslation, priorityContentEntries } from '@aihot/backend/publication/content-language';
+import { currentContent, exportContentBatch, saveTranslation, priorityContentEntries } from '@aihot/backend/publication/content-language';
 import { paidRequest, completeReceipt } from '@aihot/backend/providers/receipts';
 import { contentSource, type TranslationEntry } from '@aihot/backend/publication/content-source';
 import { runContentTranslationSweep, runContentTranslationLanes, translateContentPending, translateContentEntry, contentTranslationPrompt, UNUSABLE_EDITION_LIMIT } from '@aihot/backend/editorial/content-translate';
@@ -275,4 +275,52 @@ test('an edition the model keeps answering unusably stops costing calls and leav
   const skip = { ...q.deps, translate: async (x: TranslationEntry) => (x.id === 'a' ? false : q.deps.translate(x)) };
   const result = await runContentTranslationSweep('', 2, skip);
   assert.equal(result.translated, 2); assert.deepEqual(q.calls, ['b', 'c']);
+});
+
+test('a historical sweep stops cleanly when its time budget is reached and checkpoints its cursor', async () => {
+  const rows = [entry('a'), entry('b'), entry('c')];
+  const q = queue(rows);
+  let calls = 0;
+  const slow = {
+    ...q.deps,
+    translate: async (e: TranslationEntry) => {
+      calls++;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      await q.deps.translate(e);
+    },
+  };
+  const first = await runContentTranslationSweep('', 3, slow, true, 15);
+  assert.equal(first.translated, 1);
+  assert.equal(first.cursor, 'item:a');
+  assert.deepEqual(q.cursors, ['item:a']);
+  assert.equal(calls, 1);
+  const second = await runContentTranslationSweep(first.cursor, 3, q.deps, true, 60_000);
+  assert.equal(second.translated, 2);
+  assert.deepEqual(q.calls, ['a', 'b', 'c']);
+});
+
+test('batched exportContentBatch matches currentContent across item and body editions', async () => {
+  const T = tag(), source = `test-batch-${T}`;
+  await sql`INSERT INTO sources(id,name,kind,tier,participation_mode,site_fulltext,next_fetch_at) VALUES(${source},'Batch fixture','rss','T1','editorial',true,'2100-01-01')`;
+  const mat = await upsertMaterial({
+    sourceId: source, url: `https://example.com/batch-${T}`, title: 'Batch Original', language: 'en',
+    bodyText: 'First English paragraph for batched translation scan.', bodyHtml: '<p>First English paragraph for batched translation scan.</p>',
+    bodyStatus: 'ok', via: 'fetch',
+  });
+  await sql`INSERT INTO analyses(article_id,input_revision,origin,relevance,category,editorial_language,title_zh,summary_zh,score,selected)
+    VALUES(${mat.articleId},1,'rule','pass','ai-products','en','Batch English Headline','Batch English summary.',75,true)`;
+  await publishArticle(mat.articleId, { releasedAt: new Date(Date.now() - 60_000) });
+  const expectedItem = await currentContent('item', mat.articleId, 'zh');
+  const expectedBody = await currentContent('body', mat.articleId, 'zh');
+  assert.ok(expectedItem && expectedBody);
+  const bodyBatch = await exportContentBatch(`body:${mat.articleId.slice(0, -1)}`, 50, 'zh');
+  const itemBatch = await exportContentBatch(`item:${mat.articleId.slice(0, -1)}`, 50, 'zh');
+  assert.deepEqual(bodyBatch.entries.find((e) => e.kind === 'body' && e.id === mat.articleId)?.sourceHash, expectedBody.sourceHash);
+  assert.deepEqual(itemBatch.entries.find((e) => e.kind === 'item' && e.id === mat.articleId)?.sourceHash, expectedItem.sourceHash);
+  await saveTranslation({ ...expectedItem, translations: Object.fromEntries(expectedItem.segments.map((s) => [s.key, '批量中文标题'])) }, 'offline-agent', 'test-fixture', [], true);
+  const afterSave = await exportContentBatch(`item:${mat.articleId.slice(0, -1)}`, 50, 'zh');
+  assert.equal(afterSave.entries.some((e) => e.kind === 'item' && e.id === mat.articleId), false);
+  assert.ok(afterSave.alreadyComplete >= 1);
+  await sql`DELETE FROM publications WHERE source_id=${source}`;
+  await sql`DELETE FROM articles WHERE source_id=${source}`;
 });

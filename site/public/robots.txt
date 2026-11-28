@@ -4,6 +4,7 @@ Allow: /api/mcp
 Allow: /api/site/indices/cost-of-intelligence.csv
 Disallow: /api/
 Disallow: /admin/
+Disallow: /og/posters/
 Disallow: /starred
 Disallow: /feedback
 Disallow: /all?

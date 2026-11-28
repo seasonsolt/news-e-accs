@@ -6,7 +6,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { config } from "../config.ts";
-import { runCli } from "./cli.ts";
+import { cliFailureRetryable, runCli } from "./cli.ts";
 import { ProviderRejectedError } from "./receipts.ts";
 
 /**
@@ -40,7 +40,10 @@ export function agyAnswer(stdout: string): { text: string; usage: Record<string,
   }
   // Each refusal leaves the request free to be asked again, like a failed API call.
   if (!result) throw new ProviderRejectedError("agy 跑完了，但没有结果", null, false);
-  if (result.status !== "SUCCESS") throw new ProviderRejectedError(`agy 没有回答：${String(result.error ?? result.status).slice(0, 500)}`, null, false);
+  if (result.status !== "SUCCESS") {
+    const detail = String(result.error ?? result.status).slice(0, 500);
+    throw new ProviderRejectedError(`agy 没有回答：${detail}`, null, cliFailureRetryable(detail));
+  }
   if (tools.size || result.denied_actions?.length) throw new ProviderRejectedError(`agy 用了工具（${[...tools].join("、") || "被拒的操作"}），回答不可信`, null, false);
   if (!result.response?.trim()) throw new ProviderRejectedError("agy 跑完了，但回答是空的", null, false);
   return { text: result.response, usage: result.usage ?? null, conversationId: result.conversation_id ?? null };

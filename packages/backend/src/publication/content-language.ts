@@ -4,8 +4,8 @@ import { sanitizeBody } from '../content/sanitize.ts';
 import { sql, type Db } from '../db.ts';
 import { completeReceipt } from '../providers/receipts.ts';
 import { fetchItemsByIds, toItemSummary } from './items.ts';
-import { loadItemDetail, withOutline } from './detail.ts';
-import { loadStoryProse, loadStoriesProse, resolveStory, loadHotStrip, loadHot } from './stories.ts';
+import { loadItemBodiesByIds, loadItemDetail, withOutline } from './detail.ts';
+import { loadStoriesProse, resolveStory, loadHotStrip, loadHot } from './stories.ts';
 import { loadReport } from './reports.ts';
 import { loadPool } from './pool.ts';
 import { seatedCondition } from './scope.ts';
@@ -46,29 +46,80 @@ function canonicalBody(detail: { editorialLanguage?: EditionLanguage; language: 
   const complete = original || body.complete;
   return html ? { html, language, complete } : null;
 }
+const STORY_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function currentContent(kind: ContentKind, id: string, targetLanguage: EditionLanguage = 'en'): Promise<TranslationEntry | null> {
-  if (kind === 'item' || kind === 'body') {
-    const row = (await fetchItemsByIds([id])).get(id);
-    if (!row || row.visibility !== 'public' || row.source_mode !== 'editorial' || (row.selected && (!row.visible_after || row.visible_after > new Date()))) return null;
-    if (kind === 'item') {
-      if ((row.header_source_language ?? row.editorial_language ?? 'zh') === targetLanguage) return null;
-      return contentSource(kind, id, toItemSummary(row), targetLanguage);
+  return (await currentContentBatch([{ kind, id }], targetLanguage)).get(`${kind}:${id}`) ?? null;
+}
+
+/**
+ * Current canonical translation inputs for a batch of public refs: one read per content kind instead of
+ * per-row round-trips, using the exact same visibility, language and body projections as currentContent.
+ */
+async function currentContentBatch(refs: ReadonlyArray<{ kind: ContentKind; id: string }>, targetLanguage: EditionLanguage): Promise<Map<string, TranslationEntry>> {
+  const out = new Map<string, TranslationEntry>();
+  if (!refs.length) return out;
+  const now = new Date();
+  const itemIds = [...new Set(refs.filter((r) => r.kind === 'item').map((r) => r.id))];
+  const bodyIds = [...new Set(refs.filter((r) => r.kind === 'body').map((r) => r.id))];
+  const storyIds = [...new Set(refs.filter((r) => r.kind === 'story' && STORY_UUID.test(r.id)).map((r) => r.id))];
+  const reportIds = [...new Set(refs.filter((r) => r.kind === 'report').map((r) => r.id))];
+
+  const [items, bodies, storyRows] = await Promise.all([
+    itemIds.length ? fetchItemsByIds(itemIds) : Promise.resolve(new Map()),
+    bodyIds.length ? loadItemBodiesByIds(bodyIds, now) : Promise.resolve(new Map()),
+    storyIds.length
+      ? sql<{ id: number; public_id: string }[]>`SELECT id, public_id::text FROM stories WHERE public_id = ANY(${storyIds}::uuid[]) AND merged_into IS NULL`
+      : Promise.resolve([]),
+  ]);
+
+  for (const id of itemIds) {
+    const row = items.get(id);
+    if (!row || row.visibility !== 'public' || row.source_mode !== 'editorial' || (row.selected && (!row.visible_after || row.visible_after > now))) continue;
+    if ((row.header_source_language ?? row.editorial_language ?? 'zh') === targetLanguage) continue;
+    out.set(`item:${id}`, contentSource('item', id, toItemSummary(row), targetLanguage));
+  }
+
+  for (const id of bodyIds) {
+    const detail = bodies.get(id);
+    if (!detail) continue;
+    const body = canonicalBody(detail);
+    if (body && body.language !== targetLanguage) out.set(`body:${id}`, bodySource(id, body.html, body.language, targetLanguage).entry);
+  }
+
+  if (storyRows.length) {
+    const prose = await loadStoriesProse(storyRows.map((s) => Number(s.id)), now);
+    for (const row of storyRows) {
+      const dto = prose.get(Number(row.id));
+      if (!dto) continue;
+      const entry = contentSource('story', row.public_id, dto, targetLanguage);
+      if (entry.sourceLanguage !== targetLanguage) out.set(`story:${row.public_id}`, entry);
     }
-    const detail = await loadItemDetail(id);
-    if (detail.kind !== 'found') return null;
-    const body = canonicalBody(detail.detail);
-    return body && body.language !== targetLanguage ? bodySource(id, body.html, body.language, targetLanguage).entry : null;
   }
-  if (kind === 'story') {
-    const found = await resolveStory(id);
-    if (found.kind !== 'found') return null;
-    const dto = await loadStoryProse(found.storyId);
-    return dto && contentSource(kind,id,dto,targetLanguage).sourceLanguage !== targetLanguage ? contentSource(kind,id,dto,targetLanguage) : null;
+
+  for (let i = 0; i < reportIds.length; i += 10) {
+    await Promise.all(reportIds.slice(i, i + 10).map(async (id) => {
+      const [reportKind, key] = id.split(':');
+      if (!['daily', 'weekly', 'monthly'].includes(reportKind!)) return;
+      const dto = await loadReport(reportKind as 'daily' | 'weekly' | 'monthly', key!);
+      if (!dto) return;
+      const entry = contentSource('report', id, dto, targetLanguage);
+      if (entry.sourceLanguage !== targetLanguage) out.set(`report:${id}`, entry);
+    }));
   }
-  const [reportKind,key] = id.split(':');
-  if (!['daily','weekly','monthly'].includes(reportKind!)) return null;
-  const dto = await loadReport(reportKind as 'daily'|'weekly'|'monthly', key!);
-  return dto && contentSource(kind,id,dto,targetLanguage).sourceLanguage !== targetLanguage ? contentSource(kind,id,dto,targetLanguage) : null;
+
+  return out;
+}
+
+type StoredEdition = { kind: ContentKind; content_id: string; source_hash: string; source_language: string; source_segments: TranslationEntry['segments']; translations: Record<string, string> };
+
+async function storedEditions(entries: readonly TranslationEntry[], targetLanguage: EditionLanguage): Promise<Map<string, StoredEdition>> {
+  const ids = [...new Set(entries.map((e) => e.id))];
+  if (!ids.length) return new Map();
+  const rows = await sql<StoredEdition[]>`
+    SELECT kind, content_id, source_hash, source_language, source_segments, translations
+    FROM content_translations WHERE lang = ${targetLanguage} AND content_id = ANY(${ids}::text[])`;
+  return new Map(rows.map((r) => [`${r.kind}:${r.content_id}`, r]));
 }
 
 export async function saveTranslation(entry: TranslationEntry, provenance: 'provider'|'offline-agent'|'original', model: string, receiptIds: number[] = [], write = false, db: Db = sql): Promise<void> {
@@ -115,13 +166,15 @@ export async function exportContentBatch(cursor = '', limit = 50, targetLanguage
         AND EXISTS (SELECT 1 FROM facts f JOIN fact_articles fa ON fa.fact_id=f.id JOIN publications p ON p.article_id=fa.article_id JOIN sources s ON s.id=p.source_id WHERE f.story_id=st.id AND p.visibility='public' AND s.participation_mode='editorial' AND (NOT p.selected OR p.visible_after <= now()))
       UNION ALL SELECT 'report', kind || ':' || key, 'report:' || kind || ':' || key FROM reports
     ) candidates WHERE cursor COLLATE "C" > ${cursor} COLLATE "C" ORDER BY cursor COLLATE "C" LIMIT ${Math.min(1000,Math.max(1,limit))}`;
+  const resolved = await currentContentBatch(rows, targetLanguage);
+  const candidates = rows.map((row) => resolved.get(`${row.kind}:${row.id}`)).filter((e): e is TranslationEntry => !!e?.segments.length);
+  const readyMap = await storedEditions(candidates, targetLanguage);
   const entries: TranslationEntry[] = [];
   let alreadyComplete = 0;
-  for (const row of rows) {
-    const entry = await currentContent(row.kind,row.id,targetLanguage);
-    if (!entry?.segments.length) continue;
-    const [ready] = await sql<{source_hash:string;source_language:string;source_segments:TranslationEntry['segments'];translations:Record<string,string>}[]>`SELECT source_hash,source_language,source_segments,translations FROM content_translations WHERE kind=${entry.kind} AND content_id=${entry.id} AND lang=${targetLanguage}`;
-    if (ready && editionMatches(entry,ready)) alreadyComplete++; else entries.push(entry);
+  for (const entry of candidates) {
+    const ready = readyMap.get(`${entry.kind}:${entry.id}`);
+    if (ready && editionMatches(entry, ready)) alreadyComplete++;
+    else entries.push(entry);
   }
   return { schemaVersion:1 as const, targetLanguage, entries, nextCursor:rows.at(-1)?.cursor ?? null, scanned:rows.length, alreadyComplete };
 }
@@ -164,14 +217,14 @@ export async function priorityContentEntries(targetLanguage: EditionLanguage = '
   for (const entry of ranking.entries) add('story', entry.story.publicId);
   for (const item of pool.items) add('item', item.id);
   for (const item of week) add('item', item.id);
-  const entries: TranslationEntry[] = [];
-  for (const ref of refs.values()) {
-    const entry = await currentContent(ref.kind, ref.id,targetLanguage);
-    if (!entry?.segments.length) continue;
-    const [ready] = await sql<{source_hash:string;source_language:string;source_segments:TranslationEntry['segments'];translations:Record<string,string>}[]>`SELECT source_hash,source_language,source_segments,translations FROM content_translations WHERE kind=${entry.kind} AND content_id=${entry.id} AND lang=${targetLanguage}`;
-    if (!ready || !editionMatches(entry,ready)) entries.push(entry);
-  }
-  return entries;
+  const ordered = [...refs.values()];
+  const resolved = await currentContentBatch(ordered, targetLanguage);
+  const candidates = ordered.map((ref) => resolved.get(`${ref.kind}:${ref.id}`)).filter((e): e is TranslationEntry => !!e?.segments.length);
+  const readyMap = await storedEditions(candidates, targetLanguage);
+  return candidates.filter((entry) => {
+    const ready = readyMap.get(`${entry.kind}:${entry.id}`);
+    return !ready || !editionMatches(entry, ready);
+  });
 }
 
 // Readers only read stored editions after canonical visibility and licence projection.

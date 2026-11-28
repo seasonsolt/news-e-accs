@@ -7,7 +7,7 @@
 import { audit, Conflict } from "../audit.ts";
 import { sql } from "../db.ts";
 import { resumeAfterRelease } from "../jobs/content.ts";
-import { sweepUngrouped } from "../jobs/events.ts";
+import { sweepMissingDigests, sweepUngrouped } from "../jobs/events.ts";
 import { retryReleasedReceiptJobs } from "../jobs/queue.ts";
 import { markStaleDeliveries } from "../notify/deliver.ts";
 import { awaitingRelease, markStalePendingReceipts, releaseUnknownReceipt } from "../providers/receipts.ts";
@@ -60,5 +60,12 @@ export async function autoReleaseUnknownReceipts(now = Date.now()) {
 
 /** ops.recover, every 10 minutes. */
 export async function recoverStaleWork() {
-  return { receipts: await markStalePendingReceipts(), released: await autoReleaseUnknownReceipts(), jobs: await retryReleasedReceiptJobs(), grouping: await sweepUngrouped(), deliveries: await markStaleDeliveries() };
+  return {
+    receipts: await markStalePendingReceipts(),
+    released: await autoReleaseUnknownReceipts(),
+    jobs: await retryReleasedReceiptJobs(),
+    grouping: await sweepUngrouped(),
+    digests: await sweepMissingDigests(),
+    deliveries: await markStaleDeliveries(),
+  };
 }

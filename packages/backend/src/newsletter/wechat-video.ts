@@ -10,7 +10,7 @@
 import { z } from "zod";
 import { config } from "../config.ts";
 import { sql } from "../db.ts";
-import { modelFor } from "../editorial/models.ts";
+import { modelRoute } from "../editorial/models.ts";
 import { promptText, promptVersion } from "../editorial/prompts.ts";
 import { sha256, stableJson } from "../lib/ids.ts";
 import { logError } from "../lib/log-error.ts";
@@ -181,9 +181,9 @@ export async function writeWechatVideoScript(job: { date: string; request: strin
     const entries = all.slice(0, VIDEO_ENTRIES);
     if (!issue || !entries.length) throw new Error("这一天没有可以做视频的早报。");
     const others = all.slice(VIDEO_ENTRIES);
-    const model = await modelFor("wechat");
+    const route = await modelRoute("wechat");
     const res = await chatJson({
-      model, purpose: "wechat_video", promptVersion: VERSION, attemptTag: job.request,
+      ...route, purpose: "wechat_video", promptVersion: VERSION, attemptTag: job.request,
       subject: `wechat-video:${job.date}@${sha256(stableJson(all.map((e) => [e.key, e.title, e.body, e.comment])))}`,
       system: promptText("wechat-video"),
       user: [
@@ -209,7 +209,7 @@ export async function writeWechatVideoScript(job: { date: string; request: strin
     };
     const kept = await sql.begin(async (tx) => {
       const updated = await tx`
-        UPDATE wechat_videos SET status = 'done', script = ${tx.json(script as never)}, error = NULL, model = ${model}, receipt_id = ${res.receiptId},
+        UPDATE wechat_videos SET status = 'done', script = ${tx.json(script as never)}, error = NULL, model = ${res.model}, receipt_id = ${res.receiptId},
           edited_by = NULL, updated_at = now()
         WHERE ${mine}`;
       await completeReceipt(tx, res.receiptId);

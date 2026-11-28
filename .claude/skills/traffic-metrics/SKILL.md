@@ -27,7 +27,7 @@ Search Console 链接（`breakdown` 可换 `page`、`query`、`date`，`num_of_d
 以“当天的一个 User-Agent”为一个访客：
 
 - 排除：已验证爬虫、UA 带 bot/crawl/spider/headless/preview/compatible 等字样的、站长本人（拿到过后台 API 200 的浏览器，整个窗口都排除）。
-- 算作人：打开过页面，并且跑了页面代码（发过浏览信标 `/api/site/analytics`、加载过 `/assets/`，或有站内跳转 `.data`），并且当天整页加载不超过 15 次，超过的必须有站内跳转，并且超出 15 次的部分每 10 次至少 1 次跳转。
+- 算作人：打开过页面，并且加载过 `/assets/` 或有站内跳转 `.data`（只发浏览信标 `/api/site/analytics` 但既不取静态资源也不站内跳转的轮换旧版 Chrome 爬虫不算），并且当天整页加载不超过 15 次，超过的必须有站内跳转，并且超出 15 次的部分每 10 次至少 1 次跳转。
 - PV：发过信标的用信标次数，否则用整页加载加站内跳转。
 - 会话：同一访客两次浏览间隔超过 30 分钟就算新会话；只有一次浏览的会话算跳出。
 - 回访：窗口内更早某天出现过的同一 UA。窗口第一天恒为 0；浏览器升级会换 UA，所以偏低。
@@ -88,6 +88,7 @@ Search Console 链接（`breakdown` 可换 `page`、`query`、`date`，`num_of_d
 - 监控类：Chrome/94.0.4606.81 只打首页；Chrome/135.1.0 反复打一篇文章。
 - 轮换 UA 的全站抓取：10-25 凌晨起每天约 8 万次整页加载，900 多个真实浏览器 UA（各版本 iPhone Safari、Chrome/153、Firefox/153–155）轮换，全天每小时约 4,500 次、几乎不跑 JS；一半打 `/zh/all`（筛选和翻页组合），其余遍历 `/zh/story/:id` 和日报归档。脚本的逐条查询只取判定为读者的 UA，所以不再被它挤满 1 万行。
 - 未验证的 PerplexityBot：10-08 到 10-11 一周约 15.5 万次请求。
+- 轮换旧版 Windows Chrome、只发信标不取资源：2026-11 中下旬每天约 15–20 个旧版 Windows Chrome UA（Chrome/103–142），每个整页加载 4–50 次并同步发 `/api/site/analytics`，但 `/assets/` 和 `.data` 恒为 0；11-23 突然停跑曾制造约 40% UV 断崖假象。脚本要求 `assets > 0 || navs > 0` 将其归入 `disguised UAs`。
 - 扫描器：用最常见的安卓 Chrome UA 扫 `/forgot-password`、`/.env` 之类，返回 404，不计入 PV，但会和真实读者共用一个 UA。
 
 脚本已经按规则排除这些，新出现的模式会落在 `disguised UAs` 里。如果这一列突然暴涨，或者 UV 突然翻倍而 Search Console 点击没动，先怀疑新爬虫。
