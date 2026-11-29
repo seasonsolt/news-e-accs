@@ -15,26 +15,34 @@ export function SiteFooter() {
   const locale = useLocale();
   // A night page stays dark in either theme, so a theme choice there would change nothing on the page.
   const night = isNightPage(useLocation().pathname);
+  const linkClass = "transition-colors duration-150 hover:text-ink";
+  const sep = <span aria-hidden="true" className="select-none text-line-strong">·</span>;
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-ink-4">
-          {SITE.footerNote && <span>{tx(SITE.footerNote)}</span>}
-          <Link to="/terms" className="hover:text-ink-2"><Text value="使用规则" /></Link>
-          <Link to="/privacy" className="hover:text-ink-2"><Text value="隐私说明" /></Link>
-          <a href={`/feed/v2${locale === "zh" ? "/zh" : ""}/picks.xml`} className="hover:text-ink-2">RSS</a>
-          {SITE.contactEmail && <a href={`mailto:${SITE.contactEmail}`} className="hover:text-ink-2">{SITE.contactEmail}</a>}
-          {SITE.poweredBy && <a href={SITE.poweredBy.url} target="_blank" rel="noopener" className="hover:text-ink-2">{tx("由 {0} 驱动", SITE.poweredBy.name)}</a>}
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[12.5px] text-ink-4">
+          {SITE.footerNote && <><span className="text-ink-3">{tx(SITE.footerNote)}</span>{sep}</>}
+          <Link to="/terms" className={linkClass}><Text value="使用规则" /></Link>
+          {sep}
+          <Link to="/privacy" className={linkClass}><Text value="隐私说明" /></Link>
+          {sep}
+          <a href={`/feed/v2${locale === "zh" ? "/zh" : ""}/picks.xml`} className={linkClass}>RSS</a>
+          {SITE.contactEmail && <>{sep}<a href={`mailto:${SITE.contactEmail}`} className={linkClass}>{SITE.contactEmail}</a></>}
+          {SITE.poweredBy && <>{sep}<a href={SITE.poweredBy.url} target="_blank" rel="noopener" className={linkClass}>{tx("由 {0} 驱动", SITE.poweredBy.name)}</a></>}
           {SITE.icp && (
-            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" className="hover:text-ink-2">
-              {SITE.icp}
-            </a>
+            <>
+              {sep}
+              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" className={linkClass}>
+                {SITE.icp}
+              </a>
+            </>
           )}
-          <span className="font-display text-[17px] italic text-ink-3">Accelerate.</span>
+          <span aria-hidden="true" className="mx-1 hidden h-3 w-px bg-line-strong sm:inline-block" />
+          <span className="font-display text-[17px] italic tracking-[0.015em] text-ink-3">Accelerate.</span>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="site-footer-controls flex flex-wrap items-center gap-2">
           <LanguageSwitch />
-          {!night && <ThemeSwitch className="w-[124px]" />}
+          {!night && <ThemeSwitch className="w-[116px]" />}
           <MotionSwitch />
         </div>
       </div>

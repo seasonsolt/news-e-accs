@@ -22,10 +22,10 @@ export function LanguageHint() {
   }
   return (
     <div role="region" aria-label="语言" lang="zh-CN"
-      className="language-hint fixed bottom-[calc(70px+env(safe-area-inset-bottom))] left-4 right-[72px] z-30 flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pl-4 pr-1.5 text-[13px] text-ink-2 shadow-[var(--shadow-soft)] lg:bottom-6 lg:left-6 lg:right-auto">
+      className="language-hint anim-notice-in fixed bottom-[calc(70px+env(safe-area-inset-bottom))] left-4 right-[72px] z-30 flex items-center gap-2 rounded-full border border-line bg-surface/92 py-1.5 pl-4 pr-1.5 text-[13px] text-ink-2 shadow-[var(--shadow-pop)] backdrop-blur-md lg:bottom-6 lg:left-6 lg:right-auto">
       <span className="min-w-0 flex-1 truncate">本页有中文版</span>
-      <button type="button" onClick={() => choose("zh")} className="shrink-0 rounded-full bg-accent px-3 py-1.5 font-medium text-accent-contrast hover:opacity-90">切换到中文</button>
-      <button type="button" aria-label="继续看英文版" title="继续看英文版" onClick={() => choose("en")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-3 hover:text-ink">
+      <button type="button" onClick={() => choose("zh")} className="shrink-0 rounded-full bg-accent px-3 py-1.5 font-medium text-accent-contrast transition-[opacity,transform] duration-160 ease-[var(--spring-snappy)] hover:opacity-92 active:scale-[0.96]">切换到中文</button>
+      <button type="button" aria-label="继续看英文版" title="继续看英文版" onClick={() => choose("en")} className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-3 transition-[color,background-color,transform] duration-150 hover:bg-bg-sunk hover:text-ink active:scale-[0.92]">
         <IconClose size={15} />
       </button>
     </div>

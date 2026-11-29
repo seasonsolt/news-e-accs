@@ -20,7 +20,7 @@ export function NavigationProgress({ active }: { active: boolean }) {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] overflow-hidden" aria-hidden="true">
       <div
-        className="h-full origin-left bg-accent"
+        className="nav-progress-bar h-full origin-left"
         style={{
           transform: `scaleX(${visible ? 0.85 : active ? 0 : 1})`,
           opacity: visible ? 1 : 0,
@@ -47,8 +47,8 @@ export function BackToTop() {
       type="button"
       aria-label={tx("回到顶部")}
       onClick={() => window.scrollTo({ top: 0, behavior: motionAllowed ? "smooth" : "auto" })}
-      className={`fixed bottom-[calc(70px+env(safe-area-inset-bottom))] right-4 z-30 flex size-11 items-center justify-center rounded-full border border-line bg-surface text-ink-2 shadow-[var(--shadow-soft)] transition-all duration-200 hover:text-ink lg:bottom-6 lg:right-6 ${
-        shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
+      className={`fixed bottom-[calc(70px+env(safe-area-inset-bottom))] right-4 z-30 flex size-11 items-center justify-center rounded-full border border-line bg-surface/90 text-ink-2 shadow-[var(--shadow-soft)] backdrop-blur-md transition-[opacity,transform,color,border-color,box-shadow] duration-220 ease-[var(--spring-snappy)] hover:-translate-y-0.5 hover:border-line-strong hover:text-ink hover:shadow-[var(--shadow-card-hover)] active:translate-y-0 active:scale-[0.94] lg:bottom-6 lg:right-6 ${
+        shown ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-2 scale-95 opacity-0"
       }`}
     >
       <IconArrowUp size={18} />

@@ -8,9 +8,9 @@ function renderName(name: string) {
   if (slash <= 0 || slash === name.length - 1) return name;
   return (
     <>
-      <span>{name.slice(0, slash)}</span>
+      <span className="wordmark-lead">{name.slice(0, slash)}</span>
       <span className="wordmark-slash">/</span>
-      <span>{name.slice(slash + 1)}</span>
+      <span className="wordmark-tail">{name.slice(slash + 1)}</span>
     </>
   );
 }

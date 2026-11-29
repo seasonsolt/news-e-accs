@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router";
 import { useLocale } from "../../lib/i18n";
 import { hasChineseRoute, languageSwitchPath, rememberLanguage, type Locale } from "../../lib/locale";
+import { IconChevronDown } from "../icons";
 
 /**
  * Store a navigation preference, then navigate to the requested edition's stable URL. `compact` is the
@@ -23,15 +24,21 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
     </div>
   );
   return (
-    <label className="inline-flex items-center gap-1.5 text-[12px] text-ink-3">
+    <label className="inline-flex items-center gap-2 text-[12px] text-ink-3">
       {/* Phones have no room for the word; the select keeps its own accessible name. */}
       <span className="hidden lg:inline">{locale === "en" ? "Language" : "语言"}</span>
-      <select aria-label={locale === "en" ? "Edition language" : "版本语言"} value={locale}
-        onChange={(event) => choose(event.target.value as Locale)}
-        className="h-[34px] rounded-full border border-line bg-bg-sunk px-2 text-ink">
-        <option value="en">English</option>
-        <option value="zh" disabled={!chineseAvailable}>中文</option>
-      </select>
+      <span className="relative inline-flex items-center">
+        <select
+          aria-label={locale === "en" ? "Edition language" : "版本语言"}
+          value={locale}
+          onChange={(event) => choose(event.target.value as Locale)}
+          className="h-8 cursor-pointer appearance-none rounded-full border border-line bg-bg-sunk pl-3 pr-7 text-[12px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+        >
+          <option value="en">English</option>
+          <option value="zh" disabled={!chineseAvailable}>中文</option>
+        </select>
+        <IconChevronDown size={13} className="pointer-events-none absolute right-2.5 text-ink-4" />
+      </span>
     </label>
   );
 }
