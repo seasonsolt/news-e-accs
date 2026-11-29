@@ -462,12 +462,12 @@ export default function ItemPage() {
           {/* The article's way on is the issue that carries it; signing up happens there. */}
           {daily && (
             <Link viewTransition to={daily.to} data-item-daily className="group card card-hover mt-10 flex items-center justify-between gap-4 border-accent/35 px-5 py-4 hover:border-accent/70">
-              <span className="min-w-0">
+              <div className="min-w-0">
                 <span className="block text-[12px] font-semibold tracking-[0.02em] text-accent">{tx("这条收录于 {0}", daily.name)}</span>
                 <span className="mt-1 block text-[16px] font-semibold leading-relaxed text-ink transition-colors group-hover:text-accent">
                   <Text value="看这一期日报的全部内容" />
                 </span>
-              </span>
+              </div>
               <IconChevronRight size={18} className="shrink-0 text-accent transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-1" />
             </Link>
           )}
