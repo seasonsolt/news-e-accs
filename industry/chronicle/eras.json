@@ -242,8 +242,8 @@
       "from": 2017.4438,
       "title": "Transformer",
       "summary": "注意力架构让模型更高效地处理序列，成为后来语言大模型的技术基础；这时还不是大众使用的聊天助手。",
-      "art": "transformer-attention",
-      "artStyle": "当代技术主题写实插画"
+      "art": "transformer-attention-v2",
+      "artStyle": "科学编辑纸艺静物摄影"
     },
     {
       "id": "pretraining",
@@ -258,8 +258,8 @@
       "from": 2020.4044,
       "title": "规模化与少样本学习",
       "summary": "GPT-3用提示和少量例子完成多种语言任务，AlphaFold 2展示深度学习在科学研究中的突破。",
-      "art": "few-shot-learning",
-      "artStyle": "当代技术主题写实插画"
+      "art": "few-shot-learning-v2",
+      "artStyle": "纸艺积木静物摄影"
     },
     {
       "id": "ai-copilots",

@@ -153,7 +153,7 @@
     "transformer": {
       "title": "The Transformer",
       "summary": "The attention architecture lets models process sequences more efficiently and becomes the technical foundation of later large language models; it is not yet a chat assistant for the general public.",
-      "artStyle": "Contemporary realistic technology illustration"
+      "artStyle": "Scientific editorial still life in sculpted paper"
     },
     "pretraining": {
       "title": "Language Pretraining",
@@ -163,7 +163,7 @@
     "foundation-models": {
       "title": "Scaling and Few-Shot Learning",
       "summary": "GPT-3 handles many language tasks from a prompt and a few examples, and AlphaFold 2 shows deep learning's breakthrough potential in scientific research.",
-      "artStyle": "Contemporary realistic technology illustration"
+      "artStyle": "Tabletop photography of paper blocks"
     },
     "ai-copilots": {
       "title": "AI Coding Assistants",
@@ -867,7 +867,7 @@
       "title": "TCP/IP Switch-On",
       "detail": "ARPANET officially switches to TCP/IP, and the internet protocol suite takes shape.",
       "capability": "The internet",
-      "artStyle": "1980s computer-terminal illustration"
+      "artStyle": "1980s technical magazine illustration"
     },
     "backpropagation": {
       "title": "Backpropagation",
@@ -1014,7 +1014,7 @@
       "title": "App Store Opens",
       "detail": "Third-party apps install on phones with a single tap, and the mobile app ecosystem takes shape.",
       "capability": "Mobile app distribution",
-      "artStyle": "2000s skeuomorphism"
+      "artStyle": "2000s consumer technology magazine photography"
     },
     "beijing-tianjin-hsr": {
       "title": "Beijing–Tianjin Intercity Railway Opens",
@@ -1096,7 +1096,7 @@
       "title": "ResNet: Residual Networks",
       "detail": "Residual connections make very deep neural networks easier to train; a 152-layer model achieves leading results on ImageNet.",
       "capability": "Training deeper networks",
-      "artStyle": "2010s material-design illustration"
+      "artStyle": "Cutaway illustration of a scientific teaching model"
     },
     "falcon9-landing": {
       "title": "First Rocket Booster Recovery",
@@ -1174,7 +1174,7 @@
       "title": "RAG: retrieval-augmented generation",
       "detail": "Language models retrieve external documents before answering, so knowledge can come from an updatable library rather than only from what was memorized in training.",
       "capability": "Retrieval-augmented generation",
-      "artStyle": "2020s isometric illustration"
+      "artStyle": "Collage of annotated paper excerpts"
     },
     "gpt-3": {
       "title": "GPT-3",
@@ -1303,7 +1303,7 @@
       "title": "Gemini released",
       "detail": "Google launches Gemini, a natively multimodal large model.",
       "capability": "Natively multimodal models",
-      "artStyle": "Diffusion-era 3D render"
+      "artStyle": "Documentary-style illustration of a multimodal research bench"
     },
     "neuralink-human": {
       "title": "Neuralink's first human implant",
@@ -1367,7 +1367,7 @@
     "deepseek-r1": {
       "title": "DeepSeek-R1 open-sourced",
       "detail": "A frontier-level reasoning model released with open weights under the MIT license.",
-      "artStyle": "Ink-wash scroll with digital light"
+      "artStyle": "Contemporary ink and mineral pigment illustration"
     },
     "stargate": {
       "title": "Stargate: $500 billion",
@@ -1377,12 +1377,12 @@
     "claude-4": {
       "title": "Claude 4",
       "detail": "Opus 4 and Sonnet 4 launch, bringing long-running autonomous coding into production use.",
-      "artStyle": "Long-exposure interior night photography"
+      "artStyle": "Documentary-style illustration of a software review"
     },
     "imo-gold": {
       "title": "AI reaches IMO gold level",
       "detail": "Gemini Deep Think solves 5 of 6 problems at the International Mathematical Olympiad, scoring 35 points.",
-      "artStyle": "Chalkboard and stage light"
+      "artStyle": "Two-color print and gouache illustration"
     },
     "gpt-5": {
       "title": "GPT-5",
@@ -1441,7 +1441,7 @@
     "openai-astra-math": {
       "title": "Astra solves ten hard problems",
       "detail": "A new OpenAI model solves ten problems in mathematics and theoretical computer science that had stood open for more than a decade.",
-      "artStyle": "Star-chart mathematical fantasy"
+      "artStyle": "Gouache and graphite geometry illustration"
     },
     "qwen-3-8-max": {
       "title": "Qwen3.8-Max",

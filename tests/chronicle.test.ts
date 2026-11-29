@@ -83,11 +83,13 @@ if (missing.length) {
       assert.equal(eraAt(eras, era.from)?.id, era.id);
     });
   });
-  test("every plate the data names has the standard and enhanced image widths", () => {
+  test("every named plate has standard widths, enhanced widths and a depth map", () => {
     const plate = (dir: string, slug: string) => {
       assert.match(slug, /^[a-z0-9-]+$/);
-      for (const w of [800, 1600, 3840]) assert.ok(existsSync(new URL(`../apps/web/public/media/art/${dir}/${slug}-${w}.webp`, import.meta.url)), `${dir}/${slug}-${w}`);
-      for (const w of [800, 1600]) assert.ok(existsSync(new URL(`../apps/web/public/media/art/${dir}/${slug}-hd-${w}.webp`, import.meta.url)), `${dir}/${slug}-hd-${w}`);
+      for (const variant of ["800", "1600", "3840", "hd-800", "hd-1600", "depth"]) {
+        const file = `${dir}/${slug}-${variant}.webp`;
+        assert.ok(existsSync(new URL(`../apps/web/public/media/art/${file}`, import.meta.url)), file);
+      }
     };
     eras.forEach((era) => plate("epochs", era.art));
     milestones.filter((m) => m.art).forEach((m) => {

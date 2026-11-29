@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>加速史重绘 · 2026-11-29 / Chronicle redraws</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.6 system-ui, "PingFang SC", sans-serif; background: #12191d; color: #eef1e9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1280px; margin: auto; padding: 28px clamp(16px, 4vw, 48px) 60px; }
+    h1, h2 { line-height: 1.25; }
+    h1 { font-size: clamp(25px, 4vw, 38px); }
+    h2 { font-size: clamp(21px, 2.5vw, 28px); }
+    h2 span[lang] { display: block; margin-top: 8px; color: #b4c4c1; font-size: .65em; font-weight: 400; }
+    a { color: #b6e0cc; text-underline-offset: 3px; }
+    a:focus-visible { outline: 2px solid #e2b873; outline-offset: 4px; }
+    section { border-top: 1px solid #3c4e53; padding: 26px 0 36px; scroll-margin-top: 20px; }
+    .number, .key { color: #a6b5b9; font-family: ui-monospace, monospace; }
+    p { max-width: 90ch; }
+    p span[lang] { color: #b4c4c1; }
+    .index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 18px; padding: 20px 0 32px; }
+    .index a { padding: 6px 0; }
+    .index span { display: block; color: #a6b5b9; font-size: 13px; }
+    .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    figure { min-width: 0; margin: 0; }
+    figcaption { margin-bottom: 8px; color: #d4dfda; }
+    figcaption span { margin-left: 8px; font-size: 13px; color: #a6b5b9; }
+    img { display: block; width: 100%; height: auto; border-radius: 7px; }
+    .files { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 18px; }
+    .files span { font-size: 12px; }
+    @media (max-width: 650px) {
+      .index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .comparison { grid-template-columns: 1fr; }
+      section { padding-bottom: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header id="top">
+      <p><a href="../chronicle-2026-11-28/review.html">前一批工作页 / Previous review</a></p>
+      <h1>加速史重绘 · 2026-11-29<br><span lang="en">Chronicle redraws — twelve comparisons</span></h1>
+      <p>两个纪元、十个事件。点击新版插画可查看 3840 × 2560 增强图。<br><span lang="en">Two eras and ten milestones. Select a new illustration to open its 3840 × 2560 edition.</span></p>
+      <nav class="index" aria-label="重绘目录 / Redraw index">
+        <a href="#transformer-attention">Transformer：注意力 <span lang="en">Transformer / attention</span></a>
+        <a href="#few-shot-learning">少样本与上下文学习 <span lang="en">Few-shot / in-context learning</span></a>
+        <a href="#tcp-ip">TCP/IP 切换 <span lang="en">The TCP/IP transition</span></a>
+        <a href="#sidereus-nuncius">《星际信使》 <span lang="en">Sidereus Nuncius</span></a>
+        <a href="#app-store">App Store 开放 <span lang="en">The App Store opens</span></a>
+        <a href="#gemini">Gemini 发布 <span lang="en">Gemini launches</span></a>
+        <a href="#claude-4">Claude 4 <span lang="en">Claude 4</span></a>
+        <a href="#openai-astra-math">Astra 数学示意 <span lang="en">Astra mathematics illustration</span></a>
+        <a href="#rag">检索增强生成 <span lang="en">Retrieval-augmented generation</span></a>
+        <a href="#resnet">ResNet 残差连接 <span lang="en">ResNet residual connections</span></a>
+        <a href="#deepseek-r1">DeepSeek-R1 开源 <span lang="en">DeepSeek-R1 open weights</span></a>
+        <a href="#imo-gold">AI 达到 IMO 金牌水平 <span lang="en">AI reaches IMO gold-medal standard</span></a>
+      </nav>
+    </header>
+    <section id="transformer-attention" aria-labelledby="transformer-attention-title">
+      <h2 id="transformer-attention-title"><span class="number">01</span> Transformer：注意力 <span lang="en">Transformer / attention</span></h2>
+      <p class="key">epochs/transformer-attention → transformer-attention-v2</p>
+      <p>压纹纸片、不同输入与汇合连线，把关联关系放进可读的实体模型。<br><span lang="en">Embossed input tiles and converging paths give attention a tangible teaching model.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/epochs/transformer-attention-1600.webp"><img src="../../../apps/web/public/media/art/epochs/transformer-attention-1600.webp" alt="Transformer：注意力：原版 / Transformer / attention: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/epochs/transformer-attention-v2-3840.webp"><img src="../../../apps/web/public/media/art/epochs/transformer-attention-v2-hd-800.webp" alt="Transformer：注意力：本批重绘 / Transformer / attention: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="Transformer：注意力文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/epochs/transformer-attention-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/transformer-attention-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/epochs/transformer-attention-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/transformer-attention-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+    <section id="few-shot-learning" aria-labelledby="few-shot-learning-title">
+      <h2 id="few-shot-learning-title"><span class="number">02</span> 少样本与上下文学习 <span lang="en">Few-shot / in-context learning</span></h2>
+      <p class="key">epochs/few-shot-learning → few-shot-learning-v2</p>
+      <p>前三组分别用三角、圆和星形示范“从轮廓到实心”的规则，第四组用新的菱形完成推断。<br><span lang="en">A triangle, circle and star demonstrate how to turn each outline into a solid shape. A new diamond applies the same rule.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/epochs/few-shot-learning-1600.webp"><img src="../../../apps/web/public/media/art/epochs/few-shot-learning-1600.webp" alt="少样本与上下文学习：原版 / Few-shot / in-context learning: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/epochs/few-shot-learning-v2-3840.webp"><img src="../../../apps/web/public/media/art/epochs/few-shot-learning-v2-hd-800.webp" alt="少样本与上下文学习：本批重绘 / Few-shot / in-context learning: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="少样本与上下文学习文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/epochs/few-shot-learning-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/few-shot-learning-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/epochs/few-shot-learning-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/few-shot-learning-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+    <section id="tcp-ip" aria-labelledby="tcp-ip-title">
+      <h2 id="tcp-ip-title"><span class="number">03</span> TCP/IP 切换 <span lang="en">The TCP/IP transition</span></h2>
+      <p class="key">moments/tcp-ip → tcp-ip-v2</p>
+      <p>终端、机柜与实际接线属于同一间早期计算机房，技术通过人的操作出现。<br><span lang="en">A terminal, equipment racks and physical cables share an early computing room with an operator.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/tcp-ip-1600.webp"><img src="../../../apps/web/public/media/art/moments/tcp-ip-1600.webp" alt="TCP/IP 切换：原版 / The TCP/IP transition: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/tcp-ip-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/tcp-ip-v2-hd-800.webp" alt="TCP/IP 切换：本批重绘 / The TCP/IP transition: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="TCP/IP 切换文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/tcp-ip-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/tcp-ip-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/tcp-ip-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/tcp-ip-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=1983">在加速史中查看 <span lang="en">Live timeline</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+    <section id="sidereus-nuncius" aria-labelledby="sidereus-nuncius-title">
+      <h2 id="sidereus-nuncius-title"><span class="number">04</span> 《星际信使》 <span lang="en">Sidereus Nuncius</span></h2>
+      <p class="key">moments/sidereus-nuncius → sidereus-nuncius-v2</p>
+      <p>月面与木星卫星出现在纸面观测记录里；望远镜留在真实书桌中。<br><span lang="en">Lunar studies and Jupiter observations belong on the notebook, with a telescope on a real desk.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/sidereus-nuncius-1600.webp"><img src="../../../apps/web/public/media/art/moments/sidereus-nuncius-1600.webp" alt="《星际信使》：原版 / Sidereus Nuncius: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/sidereus-nuncius-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/sidereus-nuncius-v2-hd-800.webp" alt="《星际信使》：本批重绘 / Sidereus Nuncius: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="《星际信使》文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/sidereus-nuncius-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/sidereus-nuncius-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/sidereus-nuncius-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/sidereus-nuncius-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="screenshots/sidereus-nuncius-chromium-zh.webp">桌面实拍 <span lang="en">Desktop</span></a>
+        <a href="screenshots/sidereus-nuncius-webkit-en.webp">手机实拍 <span lang="en">iPhone</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=1610.1945">在加速史中查看 <span lang="en">Live timeline</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+    <section id="app-store" aria-labelledby="app-store-title">
+      <h2 id="app-store-title"><span class="number">05</span> App Store 开放 <span lang="en">The App Store opens</span></h2>
+      <p class="key">moments/app-store → app-store-v2</p>
+      <p>早期 iPhone 的实体轮廓、应用列表和手指操作共同说明安装应用的入口。<br><span lang="en">An early iPhone, a clear app list and a finger action show the installation entry point.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/app-store-1600.webp"><img src="../../../apps/web/public/media/art/moments/app-store-1600.webp" alt="App Store 开放：原版 / The App Store opens: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/app-store-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/app-store-v2-hd-800.webp" alt="App Store 开放：本批重绘 / The App Store opens: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="App Store 开放文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/app-store-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/app-store-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/app-store-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/app-store-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2008.5219">在加速史中查看 <span lang="en">Live timeline</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+    <section id="gemini" aria-labelledby="gemini-title">
+      <h2 id="gemini-title"><span class="number">06</span> Gemini 发布 <span lang="en">Gemini launches</span></h2>
+      <p class="key">moments/gemini → gemini-v2</p>
+      <p>同一音乐盒连接相机、话筒和屏幕上的图像、波形、机理图，表现多模态任务。<br><span lang="en">One music box connects the camera, microphone, image, waveform and mechanism drawing.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/gemini-1600.webp"><img src="../../../apps/web/public/media/art/moments/gemini-1600.webp" alt="Gemini 发布：原版 / Gemini launches: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/gemini-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/gemini-v2-hd-800.webp" alt="Gemini 发布：本批重绘 / Gemini launches: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="Gemini 发布文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/gemini-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/gemini-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/gemini-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/gemini-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2023.9288">在加速史中查看 <span lang="en">Live timeline</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+    <section id="claude-4" aria-labelledby="claude-4-title">
+      <h2 id="claude-4-title"><span class="number">07</span> Claude 4 <span lang="en">Claude 4</span></h2>
+      <p class="key">moments/claude-4 → claude-4-v2</p>
+      <p>代码增删、失败的集成测试和手写审查同场，持续编程仍有人的核验。<br><span lang="en">Code changes, a failed integration test and handwritten review keep human verification visible.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/claude-4-1600.webp"><img src="../../../apps/web/public/media/art/moments/claude-4-1600.webp" alt="Claude 4：原版 / Claude 4: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/claude-4-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/claude-4-v2-hd-800.webp" alt="Claude 4：本批重绘 / Claude 4: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="Claude 4文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/claude-4-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/claude-4-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/claude-4-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/claude-4-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2025.3863">在加速史中查看 <span lang="en">Live timeline</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+    <section id="openai-astra-math" aria-labelledby="openai-astra-math-title">
+      <h2 id="openai-astra-math-title"><span class="number">08</span> Astra 数学示意 <span lang="en">Astra mathematics illustration</span></h2>
+      <p class="key">moments/openai-astra-math → openai-astra-math-v2</p>
+      <p>研究者把描图纸覆在手稿上核对几何图形，桌边排开的十份校阅稿呼应事件。<br><span lang="en">A hand aligns a tracing with a geometric figure. Ten reviewed folios frame the desk.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/openai-astra-math-1600.webp"><img src="../../../apps/web/public/media/art/moments/openai-astra-math-1600.webp" alt="Astra 数学示意：原版 / Astra mathematics illustration: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/openai-astra-math-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/openai-astra-math-v2-hd-800.webp" alt="Astra 数学示意：本批重绘 / Astra mathematics illustration: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="Astra 数学示意文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/openai-astra-math-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/openai-astra-math-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/openai-astra-math-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/openai-astra-math-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2026.5808">在加速史中查看 <span lang="en">Live timeline</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+    <section id="rag" aria-labelledby="rag-title">
+      <h2 id="rag-title"><span class="number">09</span> 检索增强生成 <span lang="en">Retrieval-augmented generation</span></h2>
+      <p class="key">moments/rag → rag-v2</p>
+      <p>资料卡片、对应高亮和撰写中的纸页形成可追踪的引用关系。<br><span lang="en">Source cards, matching highlights and a draft page make the reference trail visible.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/rag-1600.webp"><img src="../../../apps/web/public/media/art/moments/rag-1600.webp" alt="检索增强生成：原版 / Retrieval-augmented generation: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/rag-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/rag-v2-hd-800.webp" alt="检索增强生成：本批重绘 / Retrieval-augmented generation: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="检索增强生成文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/rag-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/rag-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/rag-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/rag-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="screenshots/rag-chromium-zh.webp">桌面实拍 <span lang="en">Desktop</span></a>
+        <a href="screenshots/rag-webkit-en.webp">手机实拍 <span lang="en">iPhone</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2020.388">在加速史中查看 <span lang="en">Live timeline</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+    <section id="resnet" aria-labelledby="resnet-title">
+      <h2 id="resnet-title"><span class="number">10</span> ResNet 残差连接 <span lang="en">ResNet residual connections</span></h2>
+      <p class="key">moments/resnet → resnet-v2</p>
+      <p>鸟类样本、分层玻璃和绕过层堆的红色通路，让跳接在画面中可辨。<br><span lang="en">A bird sample, layered glass and a red bypass make the residual connection visible.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/resnet-1600.webp"><img src="../../../apps/web/public/media/art/moments/resnet-1600.webp" alt="ResNet 残差连接：原版 / ResNet residual connections: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/resnet-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/resnet-v2-hd-800.webp" alt="ResNet 残差连接：本批重绘 / ResNet residual connections: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="ResNet 残差连接文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/resnet-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/resnet-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/resnet-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/resnet-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2015.9397">在加速史中查看 <span lang="en">Live timeline</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+    <section id="deepseek-r1" aria-labelledby="deepseek-r1-title">
+      <h2 id="deepseek-r1-title"><span class="number">11</span> DeepSeek-R1 开源 <span lang="en">DeepSeek-R1 open weights</span></h2>
+      <p class="key">moments/deepseek-r1 → deepseek-r1-v2</p>
+      <p>以普通共享研究室中的复现和验算说明开放模型，避免发光仙侠长卷。<br><span lang="en">A shared research room presents reproduction and checking of an open model.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/deepseek-r1-1600.webp"><img src="../../../apps/web/public/media/art/moments/deepseek-r1-1600.webp" alt="DeepSeek-R1 开源：原版 / DeepSeek-R1 open weights: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/deepseek-r1-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/deepseek-r1-v2-hd-800.webp" alt="DeepSeek-R1 开源：本批重绘 / DeepSeek-R1 open weights: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="DeepSeek-R1 开源文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/deepseek-r1-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/deepseek-r1-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/deepseek-r1-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/deepseek-r1-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2025.0521">在加速史中查看 <span lang="en">Live timeline</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+    <section id="imo-gold" aria-labelledby="imo-gold-title">
+      <h2 id="imo-gold-title"><span class="number">12</span> AI 达到 IMO 金牌水平 <span lang="en">AI reaches IMO gold-medal standard</span></h2>
+      <p class="key">moments/imo-gold → imo-gold-v2</p>
+      <p>六张解题纸中五张带朱红校阅勾，整场比赛的成绩一眼可见。<br><span lang="en">Five vermilion checks on six indigo problem sheets make the result visible at a glance.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/imo-gold-1600.webp"><img src="../../../apps/web/public/media/art/moments/imo-gold-1600.webp" alt="AI 达到 IMO 金牌水平：原版 / AI reaches IMO gold-medal standard: previous" width="1600" height="1067" loading="lazy"></a>
+        </figure>
+        <figure>
+          <figcaption>本批重绘 <span lang="en">New artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/imo-gold-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/imo-gold-v2-hd-800.webp" alt="AI 达到 IMO 金牌水平：本批重绘 / AI reaches IMO gold-medal standard: redraw" width="800" height="534" loading="lazy"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="AI 达到 IMO 金牌水平文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/imo-gold-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/imo-gold-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/imo-gold-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/imo-gold-v2.txt">提示词 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2025.5507">在加速史中查看 <span lang="en">Live timeline</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

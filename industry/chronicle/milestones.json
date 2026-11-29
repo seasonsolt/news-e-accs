@@ -571,7 +571,7 @@
       "category": "human",
       "capability": "望远镜",
       "source": "https://en.wikipedia.org/wiki/Sidereus_Nuncius",
-      "art": "sidereus-nuncius",
+      "art": "sidereus-nuncius-v2",
       "artStyle": "十七世纪铜版画"
     },
     {
@@ -1376,8 +1376,8 @@
       "category": "compute",
       "capability": "互联网",
       "source": "https://en.wikipedia.org/wiki/ARPANET",
-      "art": "tcp-ip",
-      "artStyle": "1980年代终端机插画"
+      "art": "tcp-ip-v2",
+      "artStyle": "1980年代技术杂志插画"
     },
     {
       "id": "backpropagation",
@@ -1706,8 +1706,8 @@
       "category": "compute",
       "capability": "移动应用分发",
       "source": "https://en.wikipedia.org/wiki/App_Store_(Apple)",
-      "art": "app-store",
-      "artStyle": "2000年代拟物化"
+      "art": "app-store-v2",
+      "artStyle": "2000年代消费电子杂志摄影"
     },
     {
       "id": "beijing-tianjin-hsr",
@@ -1893,8 +1893,8 @@
       "category": "ai",
       "capability": "训练更深的网络",
       "source": "https://arxiv.org/abs/1512.03385",
-      "art": "resnet",
-      "artStyle": "2010年代扁平材质设计"
+      "art": "resnet-v2",
+      "artStyle": "科学展品剖面插画"
     },
     {
       "id": "falcon9-landing",
@@ -2071,8 +2071,8 @@
       "category": "ai",
       "capability": "检索增强生成",
       "source": "https://arxiv.org/abs/2005.11401",
-      "art": "rag",
-      "artStyle": "2020年代等距插画"
+      "art": "rag-v2",
+      "artStyle": "纸本摘录拼贴"
     },
     {
       "id": "gpt-3",
@@ -2364,8 +2364,8 @@
       "category": "ai",
       "capability": "原生多模态模型",
       "source": "https://en.wikipedia.org/wiki/Gemini_(language_model)",
-      "art": "gemini",
-      "artStyle": "扩散时代三维渲染"
+      "art": "gemini-v2",
+      "artStyle": "多模态研究台纪实风插画"
     },
     {
       "id": "neuralink-human",
@@ -2511,8 +2511,8 @@
       "detail": "前沿水平的推理模型以MIT许可开放权重。",
       "category": "ai",
       "source": "https://github.com/deepseek-ai/DeepSeek-R1",
-      "art": "deepseek-r1",
-      "artStyle": "水墨长卷与数字光"
+      "art": "deepseek-r1-v2",
+      "artStyle": "当代水墨与矿物色插画"
     },
     {
       "id": "stargate",
@@ -2535,8 +2535,8 @@
       "detail": "Opus 4与Sonnet 4发布，长时间自主编程进入生产使用。",
       "category": "ai",
       "source": "https://www.anthropic.com/news/claude-4",
-      "art": "claude-4",
-      "artStyle": "长曝光室内夜景摄影"
+      "art": "claude-4-v2",
+      "artStyle": "软件验收工作台纪实风插画"
     },
     {
       "id": "imo-gold",
@@ -2547,8 +2547,8 @@
       "detail": "Gemini Deep Think在国际数学奥林匹克解出6题中的5题，得35分。",
       "category": "ai",
       "source": "https://deepmind.google/discover/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/",
-      "art": "imo-gold",
-      "artStyle": "粉笔黑板与舞台光"
+      "art": "imo-gold-v2",
+      "artStyle": "双色版画与水粉"
     },
     {
       "id": "gpt-5",
@@ -2764,8 +2764,8 @@
       "detail": "OpenAI新模型解出十个悬置十年以上的数学与理论计算机问题。",
       "category": "ai",
       "source": "https://the-decoder.com/openai-announces-its-next-major-model-astra-by-dropping-ten-previously-unsolved-math-solutions/",
-      "art": "openai-astra-math",
-      "artStyle": "星图式数学幻想"
+      "art": "openai-astra-math-v2",
+      "artStyle": "纸本水粉与石墨几何插画"
     },
     {
       "id": "qwen-3-8-max",
