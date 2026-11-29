@@ -194,8 +194,8 @@
       "from": 1977.4384,
       "title": "个人电脑",
       "summary": "微处理器让电脑进入家庭和办公室，普通人也能编程、写作和处理数据。",
-      "art": "personal-computer",
-      "artStyle": "1980年代喷枪画"
+      "art": "personal-computer-v2",
+      "artStyle": "1970年代广告插画"
     },
     {
       "id": "internet",
@@ -402,8 +402,8 @@
       "from": 2080,
       "title": "迈向卡尔达肖夫 I 型（推测）",
       "summary": "推测：I型文明约需10¹⁶瓦，约为今天的500倍；按历史增速仍需数百年，此处只标示方向。",
-      "art": "kardashev-i-speculative",
-      "artStyle": "戴森结构概念图（推测）",
+      "art": "kardashev-i-speculative-v2",
+      "artStyle": "行星能源景观概念画（推测）",
       "forecast": true
     }
   ]

@@ -515,7 +515,7 @@
       "category": "human",
       "capability": "指南针",
       "source": "https://en.wikipedia.org/wiki/Shen_Kuo",
-      "art": "magnetic-compass",
+      "art": "magnetic-compass-v2",
       "artStyle": "宋代绢本工笔"
     },
     {
@@ -1199,8 +1199,8 @@
       "category": "compute",
       "capability": "集成电路",
       "source": "https://en.wikipedia.org/wiki/Invention_of_the_integrated_circuit",
-      "art": "integrated-circuit",
-      "artStyle": "1950年代实验室彩照"
+      "art": "integrated-circuit-v2",
+      "artStyle": "1950年代实验室微距彩照"
     },
     {
       "id": "mosfet",
@@ -1525,8 +1525,8 @@
       "category": "compute",
       "capability": "无线局域网",
       "source": "https://en.wikipedia.org/wiki/IEEE_802.11b-1999",
-      "art": "wifi-80211b",
-      "artStyle": "千禧年半透明糖果色"
+      "art": "wifi-80211b-v2",
+      "artStyle": "1990年代末消费电子杂志摄影"
     },
     {
       "id": "gps-sa-off",
@@ -2186,8 +2186,8 @@
       "category": "ai",
       "capability": "指令遵循与人类反馈",
       "source": "https://arxiv.org/abs/2203.02155",
-      "art": "instructgpt-paper",
-      "artStyle": "2020年代编辑油画"
+      "art": "instructgpt-paper-v2",
+      "artStyle": "人类偏好标注纪实风插画"
     },
     {
       "id": "dall-e-2",
@@ -2240,8 +2240,8 @@
       "category": "ai",
       "capability": "推理与行动协作",
       "source": "https://arxiv.org/abs/2210.03629",
-      "art": "react",
-      "artStyle": "2020年代编辑油画"
+      "art": "react-v2",
+      "artStyle": "双色水粉木刻插画"
     },
     {
       "id": "tiangong-t",
@@ -2499,8 +2499,8 @@
       "category": "ai",
       "capability": "低成本前沿模型",
       "source": "https://en.wikipedia.org/wiki/DeepSeek",
-      "art": "deepseek-v3",
-      "artStyle": "新中式水墨与冷光"
+      "art": "deepseek-v3-v2",
+      "artStyle": "稀疏路由实体剖面插画"
     },
     {
       "id": "deepseek-r1",
@@ -2670,8 +2670,8 @@
       "detail": "Anthropic披露，截至5月其合并的代码80%以上由Claude编写；它称递归自我改进尚未到来，也并非必然，但可能比多数机构准备的更快。",
       "category": "ai",
       "source": "https://www.anthropic.com/institute/recursive-self-improvement",
-      "art": "when-ai-builds-itself",
-      "artStyle": "二十世纪中期数学石版画"
+      "art": "when-ai-builds-itself-v2",
+      "artStyle": "水粉与铜版线描"
     },
     {
       "id": "claude-fable-5",
@@ -2807,8 +2807,8 @@
       "category": "ai",
       "capability": "在个人设备上运行接近前沿的开放模型",
       "source": "https://huggingface.co/Qwen/Qwen3.8-27B",
-      "art": "qwen-3-8-27b",
-      "artStyle": "微缩移轴摄影"
+      "art": "qwen-3-8-27b-v2",
+      "artStyle": "桌面多模态工作站摄影风插画"
     },
     {
       "id": "nvidia-openai-ohio",

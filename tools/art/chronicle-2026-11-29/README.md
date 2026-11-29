@@ -1,5 +1,7 @@
 # 加速史插画重绘 · 2026-11-29
 
+[下一批十项对照 / Next ten comparisons](../chronicle-2026-11-29-round2/review.html) · [第二轮制作说明](../chronicle-2026-11-29-round2/README.md)。
+
 [打开十二项新旧对照工作页 / Open the twelve-item comparison gallery](review.html)。页面可直接本地打开，不需要运行服务器或 JavaScript，手机按上下顺序对照原版与本批重绘。
 
 本批包括两个时代与十个里程碑。每项提供旧 1600 图、新 800 增强预览、完整 4K、原始 PNG 和独立提示词。选图理由直接写在各项下方。页面使用实际文件路径，不嵌入大图或副本。

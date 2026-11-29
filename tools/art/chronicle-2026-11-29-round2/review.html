@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>加速史第二轮 · 2026-11-29 / Chronicle refresh, round two</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.6 system-ui, "PingFang SC", sans-serif; background: #12191d; color: #eef1e9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1280px; margin: auto; padding: 28px clamp(16px, 4vw, 48px) 60px; }
+    h1, h2 { line-height: 1.25; }
+    h1 { font-size: clamp(25px, 4vw, 38px); }
+    h2 { font-size: clamp(21px, 2.5vw, 28px); }
+    h2 span[lang] { display: block; margin-top: 8px; color: #b4c4c1; font-size: .65em; font-weight: 400; }
+    a { color: #b6e0cc; text-underline-offset: 3px; }
+    a:focus-visible { outline: 2px solid #e2b873; outline-offset: 4px; }
+    section { border-top: 1px solid #3c4e53; padding: 26px 0 36px; scroll-margin-top: 20px; }
+    .number, .key { color: #a6b5b9; font-family: ui-monospace, monospace; }
+    p { max-width: 90ch; }
+    p span[lang] { color: #b4c4c1; }
+    .index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 18px; padding: 20px 0 32px; }
+    .index a { padding: 6px 0; }
+    .index span { display: block; color: #a6b5b9; font-size: 13px; }
+    .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    figure { min-width: 0; margin: 0; }
+    figcaption { margin-bottom: 8px; color: #d4dfda; }
+    figcaption span { margin-left: 8px; font-size: 13px; color: #a6b5b9; }
+    img { display: block; width: 100%; height: auto; border-radius: 7px; }
+    .files { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 18px; }
+    .files span { font-size: 12px; }
+    @media (max-width: 650px) {
+      .index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .comparison { grid-template-columns: 1fr; }
+      section { padding-bottom: 26px; }
+    }
+
+    .provenance { padding: 12px 16px; border-left: 2px solid #ba9661; background: #1c252a; }
+    .references { font-size: 14px; color: #b4c4c1; }
+  </style>
+</head>
+<body>
+  <main>
+    <header id="top">
+      <p><a href="../chronicle-2026-11-29/review.html">上一批十二项 / Previous twelve comparisons</a> · <a href="README.md">制作说明 / Production notes</a></p>
+      <h1>加速史第二轮 · 2026-11-29<br><span lang="en">Chronicle refresh — ten comparisons</span></h1>
+      <p>两个纪元与八个事件包含八张新绘和两张复用原画。旧公开图片地址全部保留。点击新版预览打开完整 4K。<br><span lang="en">The two eras and eight milestones include eight new originals and two reused works. All previous public image URLs remain available. Select a new preview to open the full 4K image.</span></p>
+      <p class="provenance">个人电脑沿用同卷 Apple II 原画，AI参与研究沿用年度回顾的 ai-research-feedback。原画与题材提示均已存入本批目录。Apple II 提示词出处为 <a href="../../../docs/art-prompts.md">原题材表 apple-ii 条目</a>。<br><span lang="en">The personal-computer era uses the existing Apple II original. AI-assisted research uses the year review’s ai-research-feedback. Both originals and their subject prompts are included in this batch.</span></p>
+      <nav class="index" aria-label="本批目录 / Batch index">
+        <a href="#personal-computer">个人电脑进入家庭<span lang="en">Personal computers enter the home</span></a>
+        <a href="#kardashev-i-speculative">I型文明：行星能源情景<span lang="en">Type I civilization: a planetary-energy scenario</span></a>
+        <a href="#magnetic-compass">磁针指南针<span lang="en">The magnetic needle compass</span></a>
+        <a href="#integrated-circuit">集成电路：微小原型<span lang="en">The integrated circuit: a tiny prototype</span></a>
+        <a href="#wifi-80211b">无线局域网进入日常<span lang="en">Wireless LAN enters daily life</span></a>
+        <a href="#when-ai-builds-itself">AI参与AI研究，闭环尚未完成<span lang="en">AI-assisted research, with the loop still open</span></a>
+        <a href="#instructgpt-paper">InstructGPT：示范与偏好排序<span lang="en">InstructGPT: demonstrations and preferences</span></a>
+        <a href="#deepseek-v3">DeepSeek-V3：专家路由示意<span lang="en">DeepSeek-V3: an expert-routing illustration</span></a>
+        <a href="#react">ReAct：观察结果后改道<span lang="en">ReAct: revising an action after observation</span></a>
+        <a href="#qwen-3-8-27b">Qwen：本地多模态推理<span lang="en">Qwen: local multimodal inference</span></a>
+      </nav>
+    </header>
+    <section id="personal-computer" aria-labelledby="personal-computer-title">
+      <h2 id="personal-computer-title"><span class="number">01</span> 个人电脑进入家庭<span lang="en">Personal computers enter the home</span></h2>
+      <p class="key">epochs/personal-computer → personal-computer-v2 · 复用原画 / Reused original</p>
+      <p>霓虹网格与光球换成同卷的 Apple II 家庭场景。米色电脑、磁带机与客厅对应1977年前后的个人电脑使用。<br><span lang="en">The existing Apple II home scene replaces the neon grid and glowing shapes. The beige computer, cassette recorder and living room place personal computing in its late-1970s setting.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/epochs/personal-computer-1600.webp"><img src="../../../apps/web/public/media/art/epochs/personal-computer-1600.webp" alt="个人电脑进入家庭：原版 / Personal computers enter the home: previous" width="1600" height="1067" loading="lazy" decoding="async"></a>
+        </figure>
+        <figure>
+          <figcaption>复用原画 <span lang="en">Reused original</span></figcaption>
+          <a href="../../../apps/web/public/media/art/epochs/personal-computer-v2-3840.webp"><img src="../../../apps/web/public/media/art/epochs/personal-computer-v2-hd-800.webp" alt="个人电脑进入家庭：新版 / Personal computers enter the home: new edition" width="800" height="534" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="个人电脑进入家庭文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/epochs/personal-computer-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/personal-computer-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/epochs/personal-computer-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/personal-computer-v2.txt">题材提示 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=1977.4384">中文时间轴</a>
+        <a lang="en" href="https://e-acc.ai/chronicle?t=1977.4384">English timeline</a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+      <p class="references">题材依据 / Subject reference <a href="https://www.computerhistory.org/revolution/personal-computers/17/300/1047">Apple II 馆藏 / Apple II collection</a>.</p>
+    </section>
+    <section id="kardashev-i-speculative" aria-labelledby="kardashev-i-speculative-title">
+      <h2 id="kardashev-i-speculative-title"><span class="number">02</span> I型文明：行星能源情景<span lang="en">Type I civilization: a planetary-energy scenario</span></h2>
+      <p class="key">epochs/kardashev-i-speculative → kardashev-i-speculative-v2 · 本批新绘 / New original</p>
+      <p>轨道环与卫星群换成地表采集、储能和输配电网络。曲率地平线交代行星尺度，画面仍是推测情景。<br><span lang="en">Surface collection, storage and distribution replace the orbital rings and satellites. The curved horizon conveys planetary scale in a speculative scene.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/epochs/kardashev-i-speculative-1600.webp"><img src="../../../apps/web/public/media/art/epochs/kardashev-i-speculative-1600.webp" alt="I型文明：行星能源情景：原版 / Type I civilization: a planetary-energy scenario: previous" width="1600" height="1067" loading="lazy" decoding="async"></a>
+        </figure>
+        <figure>
+          <figcaption>本批新绘 <span lang="en">New original</span></figcaption>
+          <a href="../../../apps/web/public/media/art/epochs/kardashev-i-speculative-v2-3840.webp"><img src="../../../apps/web/public/media/art/epochs/kardashev-i-speculative-v2-hd-800.webp" alt="I型文明：行星能源情景：新版 / Type I civilization: a planetary-energy scenario: new edition" width="800" height="534" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="I型文明：行星能源情景文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/epochs/kardashev-i-speculative-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/kardashev-i-speculative-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/epochs/kardashev-i-speculative-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/kardashev-i-speculative-v2.txt">题材提示 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2080">中文时间轴</a>
+        <a lang="en" href="https://e-acc.ai/chronicle?t=2080">English timeline</a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+      <p class="references">题材依据 / Subject reference <a href="https://www.nasa.gov/wp-content/uploads/2023/03/sp-4802.pdf">NASA 文明能量尺度 / NASA energy scale</a>.</p>
+    </section>
+    <section id="magnetic-compass" aria-labelledby="magnetic-compass-title">
+      <h2 id="magnetic-compass-title"><span class="number">03</span> 磁针指南针<span lang="en">The magnetic needle compass</span></h2>
+      <p class="key">moments/magnetic-compass → magnetic-compass-v2 · 本批新绘 / New original</p>
+      <p>航海风景换成案头悬针观察。丝线、蜡点、磁针与磁石清楚同框，依据《梦溪笔谈》所述方法。<br><span lang="en">The voyage scene becomes a tabletop observation. Silk thread, wax, needle and lodestone make the method described in Dream Pool Essays visible.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/magnetic-compass-1600.webp"><img src="../../../apps/web/public/media/art/moments/magnetic-compass-1600.webp" alt="磁针指南针：原版 / The magnetic needle compass: previous" width="1600" height="1067" loading="lazy" decoding="async"></a>
+        </figure>
+        <figure>
+          <figcaption>本批新绘 <span lang="en">New original</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/magnetic-compass-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/magnetic-compass-v2-hd-800.webp" alt="磁针指南针：新版 / The magnetic needle compass: new edition" width="800" height="534" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="磁针指南针文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/magnetic-compass-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/magnetic-compass-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/magnetic-compass-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/magnetic-compass-v2.txt">题材提示 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=1088">中文时间轴</a>
+        <a lang="en" href="https://e-acc.ai/chronicle?t=1088">English timeline</a>
+        <a href="screenshots/magnetic-compass-chromium-zh.webp">桌面实拍 <span lang="en">Desktop capture</span></a>
+        <a href="screenshots/magnetic-compass-webkit-en.webp">手机实拍 <span lang="en">Phone capture</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+      <p class="references">题材依据 / Subject reference <a href="https://zh.wikisource.org/zh-hant/夢溪筆談_(四部叢刊本)/卷二十四">《梦溪笔谈》卷二十四原文 / Dream Pool Essays, volume 24</a>.</p>
+    </section>
+    <section id="integrated-circuit" aria-labelledby="integrated-circuit-title">
+      <h2 id="integrated-circuit-title"><span class="number">04</span> 集成电路：微小原型<span lang="en">The integrated circuit: a tiny prototype</span></h2>
+      <p class="key">moments/integrated-circuit → integrated-circuit-v2 · 本批新绘 / New original</p>
+      <p>宽景实验台换成早期锗条原型的微距。细金线、玻璃载片、手指与探针共同交代器物和尺度。<br><span lang="en">A macro view of the early germanium prototype replaces the wide laboratory scene. Fine wires, the glass slide, a fingertip and a probe establish its material and scale.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/integrated-circuit-1600.webp"><img src="../../../apps/web/public/media/art/moments/integrated-circuit-1600.webp" alt="集成电路：微小原型：原版 / The integrated circuit: a tiny prototype: previous" width="1600" height="1067" loading="lazy" decoding="async"></a>
+        </figure>
+        <figure>
+          <figcaption>本批新绘 <span lang="en">New original</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/integrated-circuit-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/integrated-circuit-v2-hd-800.webp" alt="集成电路：微小原型：新版 / The integrated circuit: a tiny prototype: new edition" width="800" height="534" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="集成电路：微小原型文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/integrated-circuit-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/integrated-circuit-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/integrated-circuit-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/integrated-circuit-v2.txt">题材提示 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=1958.6959">中文时间轴</a>
+        <a lang="en" href="https://e-acc.ai/chronicle?t=1958.6959">English timeline</a>
+        <a href="screenshots/integrated-circuit-webkit-zh.webp">中文手机实拍 <span lang="en">Chinese iPhone capture</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+      <p class="references">题材依据 / Subject reference <a href="https://www.ti.com/en-us/about-ti/behind-chip/articles/from-idea-to-invention-the-origin-story-of-the-tiny-chip-that-changed-the-world">TI 发明回顾 / TI invention history</a>.</p>
+    </section>
+    <section id="wifi-80211b" aria-labelledby="wifi-80211b-title">
+      <h2 id="wifi-80211b-title"><span class="number">05</span> 无线局域网进入日常<span lang="en">Wireless LAN enters daily life</span></h2>
+      <p class="key">moments/wifi-80211b → wifi-80211b-v2 · 本批新绘 / New original</p>
+      <p>发光无线弧线换成同期笔记本与独立碟形基站。基站接线，笔记本无线使用，两件设备也能一起留在手机裁切里。<br><span lang="en">A period notebook and separate disc-shaped base station replace the glowing radio arcs. The station is wired and the notebook untethered, with both visible in a phone crop.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/wifi-80211b-1600.webp"><img src="../../../apps/web/public/media/art/moments/wifi-80211b-1600.webp" alt="无线局域网进入日常：原版 / Wireless LAN enters daily life: previous" width="1600" height="1067" loading="lazy" decoding="async"></a>
+        </figure>
+        <figure>
+          <figcaption>本批新绘 <span lang="en">New original</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/wifi-80211b-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/wifi-80211b-v2-hd-800.webp" alt="无线局域网进入日常：新版 / Wireless LAN enters daily life: new edition" width="800" height="534" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="无线局域网进入日常文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/wifi-80211b-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/wifi-80211b-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/wifi-80211b-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/wifi-80211b-v2.txt">题材提示 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=1999.6658">中文时间轴</a>
+        <a lang="en" href="https://e-acc.ai/chronicle?t=1999.6658">English timeline</a>
+        <a href="screenshots/wifi-80211b-chromium-zh.webp">桌面实拍 <span lang="en">Desktop capture</span></a>
+        <a href="screenshots/wifi-80211b-webkit-en.webp">手机实拍 <span lang="en">Phone capture</span></a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+      <p class="references">题材依据 / Subject reference <a href="https://standards.ieee.org/ieee/802.11b/1166/">IEEE 802.11b-1999 标准 / IEEE standard</a>.</p>
+    </section>
+    <section id="when-ai-builds-itself" aria-labelledby="when-ai-builds-itself-title">
+      <h2 id="when-ai-builds-itself-title"><span class="number">06</span> AI参与AI研究，闭环尚未完成<span lang="en">AI-assisted research, with the loop still open</span></h2>
+      <p class="key">moments/when-ai-builds-itself → when-ai-builds-itself-v2 · 复用原画 / Reused original</p>
+      <p>递进机械臂换成年度回顾中已完成的研究工作台。人仍核验结果，铜环留有缺口，呼应原文对递归自我改进尚未实现的判断。<br><span lang="en">The year review’s research workbench replaces the repeating arms. A person still checks results and the copper loop remains open, reflecting the source’s account of recursive self-improvement as unfinished.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/when-ai-builds-itself-1600.webp"><img src="../../../apps/web/public/media/art/moments/when-ai-builds-itself-1600.webp" alt="AI参与AI研究，闭环尚未完成：原版 / AI-assisted research, with the loop still open: previous" width="1600" height="1067" loading="lazy" decoding="async"></a>
+        </figure>
+        <figure>
+          <figcaption>复用原画 <span lang="en">Reused original</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/when-ai-builds-itself-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/when-ai-builds-itself-v2-hd-800.webp" alt="AI参与AI研究，闭环尚未完成：新版 / AI-assisted research, with the loop still open: new edition" width="800" height="534" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="AI参与AI研究，闭环尚未完成文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/when-ai-builds-itself-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/when-ai-builds-itself-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/when-ai-builds-itself-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/when-ai-builds-itself-v2.txt">题材提示 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2026.4219">中文时间轴</a>
+        <a lang="en" href="https://e-acc.ai/chronicle?t=2026.4219">English timeline</a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+      <p class="references">题材依据 / Subject reference <a href="https://www.anthropic.com/institute/recursive-self-improvement">Anthropic 原文 / Original essay</a>.</p>
+    </section>
+    <section id="instructgpt-paper" aria-labelledby="instructgpt-paper-title">
+      <h2 id="instructgpt-paper-title"><span class="number">07</span> InstructGPT：示范与偏好排序<span lang="en">InstructGPT: demonstrations and preferences</span></h2>
+      <p class="key">moments/instructgpt-paper → instructgpt-paper-v2 · 本批新绘 / New original</p>
+      <p>发光人形与长桌换成同题回答的比较和批注。候选回答、偏好选择与示范答案让人类反馈过程可见。<br><span lang="en">Comparing and annotating responses replaces the glowing figure and long table. Candidate answers, a preference choice and a demonstration make human feedback visible.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/instructgpt-paper-1600.webp"><img src="../../../apps/web/public/media/art/moments/instructgpt-paper-1600.webp" alt="InstructGPT：示范与偏好排序：原版 / InstructGPT: demonstrations and preferences: previous" width="1600" height="1067" loading="lazy" decoding="async"></a>
+        </figure>
+        <figure>
+          <figcaption>本批新绘 <span lang="en">New original</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/instructgpt-paper-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/instructgpt-paper-v2-hd-800.webp" alt="InstructGPT：示范与偏好排序：新版 / InstructGPT: demonstrations and preferences: new edition" width="800" height="534" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="InstructGPT：示范与偏好排序文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/instructgpt-paper-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/instructgpt-paper-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/instructgpt-paper-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/instructgpt-paper-v2.txt">题材提示 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2022.1699">中文时间轴</a>
+        <a lang="en" href="https://e-acc.ai/chronicle?t=2022.1699">English timeline</a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+      <p class="references">题材依据 / Subject reference <a href="https://arxiv.org/abs/2203.02155">InstructGPT 论文 / InstructGPT paper</a>.</p>
+    </section>
+    <section id="deepseek-v3" aria-labelledby="deepseek-v3-title">
+      <h2 id="deepseek-v3-title"><span class="number">08</span> DeepSeek-V3：专家路由示意<span lang="en">DeepSeek-V3: an expert-routing illustration</span></h2>
+      <p class="key">moments/deepseek-v3 → deepseek-v3-v2 · 本批新绘 / New original</p>
+      <p>山水亭台换成专家路由的实体示意板。八个示意模块中两条路径亮起，这个数量不代表模型规格。<br><span lang="en">A physical expert-routing model replaces the pavilion landscape. Two paths light up among eight illustrative modules. Those counts are not model specifications.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/deepseek-v3-1600.webp"><img src="../../../apps/web/public/media/art/moments/deepseek-v3-1600.webp" alt="DeepSeek-V3：专家路由示意：原版 / DeepSeek-V3: an expert-routing illustration: previous" width="1600" height="1067" loading="lazy" decoding="async"></a>
+        </figure>
+        <figure>
+          <figcaption>本批新绘 <span lang="en">New original</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/deepseek-v3-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/deepseek-v3-v2-hd-800.webp" alt="DeepSeek-V3：专家路由示意：新版 / DeepSeek-V3: an expert-routing illustration: new edition" width="800" height="534" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="DeepSeek-V3：专家路由示意文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/deepseek-v3-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/deepseek-v3-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/deepseek-v3-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/deepseek-v3-v2.txt">题材提示 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2024.9836">中文时间轴</a>
+        <a lang="en" href="https://e-acc.ai/chronicle?t=2024.9836">English timeline</a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+      <p class="references">题材依据 / Subject reference <a href="https://github.com/deepseek-ai/DeepSeek-V3">DeepSeek-V3 官方仓库 / Official repository</a>.</p>
+    </section>
+    <section id="react" aria-labelledby="react-title">
+      <h2 id="react-title"><span class="number">09</span> ReAct：观察结果后改道<span lang="en">ReAct: revising an action after observation</span></h2>
+      <p class="key">moments/react → react-v2 · 本批新绘 / New original</p>
+      <p>山水踏石换成居中的蓝色空柜、上层红杯与改道箭头。查找失败后的观察和下一步动作在手机裁切里也能完整看到。<br><span lang="en">A centered empty blue cupboard, a red mug above it and a rerouting arrow replace the stepping-stone landscape. The observation after a failed lookup and the revised action remain visible on a phone.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/react-1600.webp"><img src="../../../apps/web/public/media/art/moments/react-1600.webp" alt="ReAct：观察结果后改道：原版 / ReAct: revising an action after observation: previous" width="1600" height="1067" loading="lazy" decoding="async"></a>
+        </figure>
+        <figure>
+          <figcaption>本批新绘 <span lang="en">New original</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/react-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/react-v2-hd-800.webp" alt="ReAct：观察结果后改道：新版 / ReAct: revising an action after observation: new edition" width="800" height="534" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="ReAct：观察结果后改道文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/react-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/react-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/react-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/react-v2.txt">题材提示 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2022.7616">中文时间轴</a>
+        <a lang="en" href="https://e-acc.ai/chronicle?t=2022.7616">English timeline</a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+      <p class="references">题材依据 / Subject reference <a href="https://arxiv.org/abs/2210.03629">ReAct 论文 / ReAct paper</a>.</p>
+    </section>
+    <section id="qwen-3-8-27b" aria-labelledby="qwen-3-8-27b-title">
+      <h2 id="qwen-3-8-27b-title"><span class="number">10</span> Qwen：本地多模态推理<span lang="en">Qwen: local multimodal inference</span></h2>
+      <p class="key">moments/qwen-3-8-27b → qwen-3-8-27b-v2 · 本批新绘 / New original</p>
+      <p>瓶中机房换成桌边小车、同一小车的连续影片画格和本地小电脑。实物、视频输入与本地推理成为一个连贯场景。<br><span lang="en">The server room in a bottle becomes a model car, successive frames of that same car and a compact local computer. The scene connects a physical subject, video input and local inference.</span></p>
+      <div class="comparison">
+        <figure>
+          <figcaption>原版插画 <span lang="en">Previous artwork</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/qwen-3-8-27b-1600.webp"><img src="../../../apps/web/public/media/art/moments/qwen-3-8-27b-1600.webp" alt="Qwen：本地多模态推理：原版 / Qwen: local multimodal inference: previous" width="1600" height="1067" loading="lazy" decoding="async"></a>
+        </figure>
+        <figure>
+          <figcaption>本批新绘 <span lang="en">New original</span></figcaption>
+          <a href="../../../apps/web/public/media/art/moments/qwen-3-8-27b-v2-3840.webp"><img src="../../../apps/web/public/media/art/moments/qwen-3-8-27b-v2-hd-800.webp" alt="Qwen：本地多模态推理：新版 / Qwen: local multimodal inference: new edition" width="800" height="534" loading="lazy" decoding="async"></a>
+        </figure>
+      </div>
+      <nav class="files" aria-label="Qwen：本地多模态推理文件 / Artwork files">
+        <a href="../../../apps/web/public/media/art/moments/qwen-3-8-27b-1600.webp">旧图 1600 <span lang="en">Previous</span></a>
+        <a href="plates/qwen-3-8-27b-v2.png">原画 PNG <span lang="en">Original</span></a>
+        <a href="../../../apps/web/public/media/art/moments/qwen-3-8-27b-v2-3840.webp">完整 4K <span lang="en">Full 4K</span></a>
+        <a href="prompts/qwen-3-8-27b-v2.txt">题材提示 <span lang="en">Prompt</span></a>
+        <a href="https://e-acc.ai/zh/chronicle?t=2026.6164">中文时间轴</a>
+        <a lang="en" href="https://e-acc.ai/chronicle?t=2026.6164">English timeline</a>
+        <a href="#top">返回目录 <span lang="en">Index</span></a>
+      </nav>
+      <p class="references">题材依据 / Subject reference <a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen 官方模型卡 / Official model card</a>.</p>
+    </section>
+    <footer><p>来源和输出校验和见 <a href="../chronicle-upscale-2026-10-27/manifest.json">高清素材清单 / Enhancement manifest</a>。</p></footer>
+  </main>
+</body>
+</html>

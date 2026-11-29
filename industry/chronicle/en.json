@@ -123,7 +123,7 @@
     "personal-computer": {
       "title": "The Personal Computer",
       "summary": "The microprocessor brings computers into homes and offices, and ordinary people can program, write and process data.",
-      "artStyle": "1980s airbrush art"
+      "artStyle": "1970s advertising illustration"
     },
     "internet": {
       "title": "The Internet",
@@ -249,7 +249,7 @@
     "kardashev-i-speculative": {
       "title": "Toward Kardashev Type I (speculative)",
       "summary": "Speculative: a Type I civilization needs about 10¹⁶ watts, roughly 500 times today's level; at historical growth rates that is still centuries away, so this only marks the direction.",
-      "artStyle": "Dyson structure concept art (speculative)"
+      "artStyle": "Speculative planetary energy landscape"
     }
   },
   "milestones": {
@@ -489,7 +489,7 @@
       "title": "The Magnetic Compass",
       "detail": "Shen Kuo gave the first written description of the magnetic needle compass in his Dream Pool Essays.",
       "capability": "The compass",
-      "artStyle": "Song dynasty fine-brush painting on silk"
+      "artStyle": "Song-dynasty gongbi on silk"
     },
     "gutenberg-press": {
       "title": "The Gutenberg Press",
@@ -789,7 +789,7 @@
       "title": "The Integrated Circuit",
       "detail": "Kilby demonstrates the first integrated circuit prototype.",
       "capability": "Integrated circuits",
-      "artStyle": "1950s laboratory color photography"
+      "artStyle": "1950s laboratory macro color photography"
     },
     "mosfet": {
       "title": "The MOS Field-Effect Transistor Is Built",
@@ -933,7 +933,7 @@
       "title": "Wi-Fi Standard Established",
       "detail": "IEEE 802.11b is approved, and wireless LANs begin to enter homes and offices.",
       "capability": "Wireless LAN",
-      "artStyle": "Y2K translucent candy colours"
+      "artStyle": "Late-1990s consumer electronics magazine photography"
     },
     "gps-sa-off": {
       "title": "Full GPS Accuracy for Civilians",
@@ -1225,7 +1225,7 @@
       "title": "InstructGPT: training on human feedback",
       "detail": "A paper describes training language models on human demonstrations and preference rankings so answers better follow user instructions; the approach was later used for ChatGPT.",
       "capability": "Instruction following via human feedback",
-      "artStyle": "2020s editorial painting"
+      "artStyle": "Documentary-style illustration of human preference annotation"
     },
     "dall-e-2": {
       "title": "DALL·E 2",
@@ -1248,7 +1248,7 @@
       "title": "ReAct: reasoning and acting",
       "detail": "Models interleave reasoning with external actions and adjust their next step based on what comes back, becoming a key research path for tool-using agents.",
       "capability": "Combined reasoning and action",
-      "artStyle": "2020s editorial painting"
+      "artStyle": "Two-color gouache and woodcut illustration"
     },
     "tiangong-t": {
       "title": "Tiangong space station takes shape",
@@ -1362,7 +1362,7 @@
       "title": "DeepSeek-V3",
       "detail": "An open-source large model reaching the frontier at low training cost.",
       "capability": "Low-cost frontier models",
-      "artStyle": "New Chinese ink wash with cool light"
+      "artStyle": "Cutaway illustration of sparse routing"
     },
     "deepseek-r1": {
       "title": "DeepSeek-R1 open-sourced",
@@ -1586,7 +1586,7 @@
     "when-ai-builds-itself": {
       "title": "“When AI builds itself”",
       "detail": "Anthropic reports that as of May more than 80% of the code it merged was authored by Claude. It says recursive self-improvement has not arrived and is not inevitable, but could come sooner than most institutions are prepared for.",
-      "artStyle": "Mid-century mathematical lithograph"
+      "artStyle": "Gouache with copperplate hatching"
     },
     "memory-hardware-rally": {
       "title": "Hardware leads the S&P 500",
@@ -1597,7 +1597,7 @@
       "title": "Qwen3.8-27B",
       "detail": "Alibaba opens a compact 27-billion-parameter model under Apache 2.0, with image and video input, that runs on consumer graphics cards and high-memory Macs.",
       "capability": "Running a near-frontier open model on a personal device",
-      "artStyle": "Tilt-shift miniature photography"
+      "artStyle": "Photographic illustration of a desktop multimodal workstation"
     }
   },
   "metrics": {
