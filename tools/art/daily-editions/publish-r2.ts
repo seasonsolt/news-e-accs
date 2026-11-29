@@ -5,6 +5,7 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { DAILY_ART_BANNER_WIDTHS, DAILY_ART_THEMES, dailyArtBanner, dailyArtMail } from "@aihot/site/daily-art";
 import { getObject, objectStoreRemote, putObject } from "@aihot/backend/lib/objects";
+import { RESERVE_DAILY_ART_THEMES } from "./reserve.ts";
 
 const args = process.argv.slice(2);
 const usage = "node tools/art/daily-editions/publish-r2.ts [--root <checkout-layout directory>] [--some <id,id,...>] [--apply]";
@@ -25,8 +26,9 @@ for (let i = 0; i < args.length; i++) {
     else selected = new Set(value.split(","));
   } else throw new Error(`Unknown argument ${arg}. ${usage}`);
 }
+const themes = selected ? [...DAILY_ART_THEMES, ...RESERVE_DAILY_ART_THEMES].filter(theme => selected.has(theme.id)) : DAILY_ART_THEMES;
 for (const id of selected ?? []) {
-  if (!DAILY_ART_THEMES.some(theme => theme.id === id)) throw new Error(`Unknown daily art theme: ${id}`);
+  if (!themes.some(theme => theme.id === id)) throw new Error(`Unknown daily art theme: ${id}`);
 }
 if (!objectStoreRemote()) throw new Error("OBJECT_STORE_* is not configured. This utility requires a remote bucket.");
 
@@ -38,7 +40,7 @@ interface Asset {
   sha256: string | null;
 }
 const assets: Asset[] = [];
-for (const theme of DAILY_ART_THEMES.filter(theme => !selected || selected.has(theme.id))) {
+for (const theme of themes) {
   const files = [
     ...DAILY_ART_BANNER_WIDTHS.map(width => ({ key: `daily-editions/${theme.id}-${width}.webp`, file: path.join("apps/web/public", dailyArtBanner(theme, width)), contentType: "image/webp" })),
     { key: `daily-editions/${theme.id}-mail.jpg`, file: path.join("apps/web/public", dailyArtMail(theme)), contentType: "image/jpeg" },

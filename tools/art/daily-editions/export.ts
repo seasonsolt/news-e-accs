@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { DAILY_ART_THEMES, dailyArtBanner, dailyArtMail } from "@aihot/site/daily-art";
+import { RESERVE_DAILY_ART_THEMES } from "./reserve.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const publicDir = path.join(root, "apps/web/public");
@@ -15,7 +16,7 @@ const wordmark = await sharp(path.join(brandDir, "wordmark.svg"), { density: 300
 const shadow = Buffer.from('<svg width="510" height="260" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="s" cx="22%" cy="24%" r="74%"><stop stop-color="#10121c" stop-opacity=".76"/><stop offset="1" stop-color="#10121c" stop-opacity="0"/></radialGradient></defs><rect width="510" height="260" fill="url(#s)"/></svg>');
 
 const ids = new Set(process.argv.slice(2));
-const themes = ids.size ? DAILY_ART_THEMES.filter((theme) => ids.has(theme.id)) : DAILY_ART_THEMES;
+const themes = ids.size ? [...DAILY_ART_THEMES, ...RESERVE_DAILY_ART_THEMES].filter((theme) => ids.has(theme.id)) : DAILY_ART_THEMES;
 if (ids.size && themes.length !== ids.size) throw new Error("Unknown daily art ID in: " + [...ids].join(", "));
 
 await mkdir(path.join(publicDir, "media/art/daily-editions"), { recursive: true });

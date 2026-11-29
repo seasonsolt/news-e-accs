@@ -23,4 +23,8 @@ python3 tools/art/daily-editions/upscale.py --binary /path/to/realesrgan-ncnn-vu
 
 ## 扩充下一轮
 
+[备用风格工作页 / Reserve gallery](reserve-review.html)单独展示十组尚未排期的风格，提供中英文名称、响应式横幅与手机取景、配色、完整 4K 和邮件头图链接。数据来自 [reserve.ts](reserve.ts)，不会进入正式日期选择器。校准配色与 `focus` 后运行 `node tools/art/daily-editions/build-reserve-review.ts` 更新工作页。
+
+备用风格必须明确指定 ID 才参与工具操作，例如 `node tools/art/daily-editions/export.ts aurora-sounding` 导出 800/1600 WebP 和邮件 JPEG，`node tools/art/daily-editions/publish-r2.ts --some aurora-sounding` 只读检查五份对象（含另行生成的 3840 WebP 和私有原画）。加 `--apply` 才会写远端，仍执行不可变冲突与逐字节回读校验。不传 ID 时两项工具继续只处理正式集合。4K 由独立增强流程生成。
+
 将新图和提示词以相同的标识加入对应目录，在风格表末尾追加配色与取景位置，并向 `DAILY_ART_ROTATIONS` 追加生效日期和新的总组数。保留既有风格的顺序和已经发行的文件名、图片与配色。这样过去刊期仍会选择最初的样式。需要为旧主题出新版时使用新标识。扩充时可用 `node tools/art/daily-editions/export.ts <新风格 ID> ...` 单独导出新增组。更新工作页后，在浏览器里核对手机取景、邮件标识和正文可读性。

@@ -85,9 +85,8 @@ test("objects round-trip through a bucket, and through uploads/ without one", as
   }
 });
 
-test("daily artwork publisher stages five immutable objects, verifies bytes and refuses collisions or local fallback", async () => {
+for (const id of [DAILY_ART_THEMES[0]!.id, "aurora-sounding"]) test(`daily artwork publisher stages five immutable objects for ${id}, verifies bytes and refuses collisions or local fallback`, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "daily-art-publish-"));
-  const id = DAILY_ART_THEMES[0]!.id;
   const locations = [
     [`daily-editions/${id}-800.webp`, `apps/web/public/media/art/daily-editions/${id}-800.webp`, "image/webp"],
     [`daily-editions/${id}-1600.webp`, `apps/web/public/media/art/daily-editions/${id}-1600.webp`, "image/webp"],
@@ -120,12 +119,16 @@ test("daily artwork publisher stages five immutable objects, verifies bytes and 
     OBJECT_STORE_BUCKET: "e-acc", OBJECT_STORE_ACCESS_KEY_ID: "test-access", OBJECT_STORE_SECRET_ACCESS_KEY: "test-secret",
   };
   const tool = fileURLToPath(new URL("../tools/art/daily-editions/publish-r2.ts", import.meta.url));
-  const run = (args: string[], overrides: NodeJS.ProcessEnv = {}) => new Promise<{ failed: boolean; output: string }>(resolve => {
-    execFile(process.execPath, [tool, "--root", root, "--some", id, ...args], { env: { ...env, ...overrides } }, (error, stdout, stderr) => {
+  const run = (args: string[], overrides: NodeJS.ProcessEnv = {}, selection: string | null = id) => new Promise<{ failed: boolean; output: string }>(resolve => {
+    execFile(process.execPath, [tool, "--root", root, ...(selection ? ["--some", selection] : []), ...args], { env: { ...env, ...overrides } }, (error, stdout, stderr) => {
       resolve({ failed: !!error, output: stdout + stderr });
     });
   });
   try {
+    const defaults = await run([], {}, null);
+    assert.equal(defaults.failed, false, defaults.output);
+    assert.equal(JSON.parse(defaults.output.trim().split("\n").at(-1)!).assets, DAILY_ART_THEMES.length * locations.length);
+    assert.doesNotMatch(defaults.output, /aurora-sounding/);
     const missing = await run([]);
     assert.equal(missing.failed, false, missing.output);
     assert.match(missing.output, /"missingLocal":5/);
