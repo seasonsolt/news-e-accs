@@ -164,7 +164,7 @@ test("the walk serves the illustrated route and all three chapters in each editi
     for (const cut of ["-hd-800.webp", "-hd-1600.webp", "-3840.webp", "-portrait.webp", "-og.jpg"]) {
       assert.ok(existsSync(new URL(`../public${art}${cut}`, import.meta.url)), cut);
     }
-    assert.equal(scene.querySelector('[data-walk="manifesto"]')!.textContent!.trim(), prefix ? "读宣言里的〈小麦〉" : "Read “Wheat”");
+    assert.equal(scene.querySelector('[data-walk="manifesto"]')!.textContent!.trim(), prefix ? "读宣言里的〈火与麦〉" : "Read “Fire and wheat”");
     assert.equal(scene.querySelector('[data-walk="exit"]')!.textContent!.trim(), prefix ? "看今天的加速史" : "Today in the Chronicle");
     const guide = scene.getElementById("walk-guide");
     assert.ok(guide && scene.querySelector('a[href="#walk-guide"]'));
