@@ -10,6 +10,7 @@ import type { loader as rootLoader } from "../root";
 import { loadOr404 } from "../lib/api.server";
 import { pageMeta } from "../lib/seo";
 import { IconArrowRight, IconHourglass } from "../components/icons";
+import { scrollBehavior } from "../lib/motion";
 import { recordEngagement } from "../lib/engagement";
 import { Capabilities } from "../features/chrono/Capabilities";
 import { ChronicleAxis } from "../features/chrono/ChronicleAxis";
@@ -57,11 +58,13 @@ export default function ChroniclePage() {
   const tx = useTranslate();
   const { chronicle, now, t: initialT } = useLoaderData<typeof loader>();
   const [t, setT] = useState(initialT);
+  const [interacted, setInteracted] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const bounds = useRouteLoaderData<typeof rootLoader>("root")?.timeBounds;
   useEffect(() => { setT(moment(location.search, now)); }, [location.search, now]);
   const stage = useRef<HTMLDivElement>(null);
+  const below = useRef<HTMLDivElement>(null);
   const pictures = useMemo(() => tunnelPictures(chronicle.eras, chronicle.milestones), [chronicle]);
   // Between two pictures the deck and the tunnel show the nearer one, its plate and its text; the needle and
   // the readouts stay at t. The arrow keys, the wheel and ‹ › step on from the picture in view.
@@ -89,10 +92,14 @@ export default function ChroniclePage() {
   }, [stoppedAt]);
   const commit = (next: number) => {
     const clamped = Math.min(now + AXIS_FUTURE_YEARS, Math.max(BIG_BANG, next));
+    setInteracted(true);
     setT(clamped);
     navigate(`?t=${timeParam(clamped, now)}`, { replace: true, preventScrollReset: true });
   };
-  const move = (next: number) => setT(next);
+  const move = (next: number) => {
+    setInteracted(true);
+    setT(next);
+  };
 
   // The layer beside the deck on a desktop; on a phone its panels simply follow the deck.
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -147,6 +154,8 @@ export default function ChroniclePage() {
   const following = stepPicture(chronicle.eras, chronicle.milestones, at, 1);
   const stopTitle = (stop: number) => focusAt(chronicle.milestones, stop, now)?.title ?? eraAt(chronicle.eras, stop)?.title;
   const date = yearToDate(t);
+  const atNow = Math.abs(t - now) < 1 / 365;
+  const scrollToBelow = () => below.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   const present = !!date && !!bounds && date >= bounds.today;
   const recorded = !!date && !!bounds?.earliest && date >= bounds.earliest && date < bounds.today;
   const links = [{ to: "/", label: tx("精选") }, { to: "/hot", label: tx("热点榜") }, { to: "/daily", label: tx("日报") }];
@@ -216,7 +225,15 @@ export default function ChroniclePage() {
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
           <div className="chronometer-controls">
-            <button type="button" className="chronometer-now" onClick={() => commit(now)}><Text value="回到现在" /></button>
+            <button type="button" className="chronometer-scroll" onClick={scrollToBelow}>
+              <Text value="数据与订阅" /><span aria-hidden="true"> ↓</span>
+            </button>
+            <p className={`chronometer-hint ${interacted ? "is-quiet" : ""}`} aria-hidden="true">
+              <Text value="滚轮穿越 · 拖动定位 · ← → 逐幕切换" />
+            </p>
+            <button type="button" className="chronometer-now" data-at-now={atNow || undefined} tabIndex={atNow ? -1 : 0} onClick={() => commit(now)}>
+              <Text value="回到现在" />
+            </button>
           </div>
         </section>
       </div>
@@ -234,7 +251,7 @@ export default function ChroniclePage() {
         </div>
       </aside>
 
-      <div className="chronicle-below">
+      <div ref={below} className="chronicle-below">
         <p className="text-[11.5px] leading-relaxed text-ink-4"><Text value="数据在 industry/chronicle/，每条都附出处；指标在两个有来源的数据点之间按对数插值；预测包含机构、社区观点与注明提出者的本站情景推演，年份不是确定的实现日期。配图由 AI 按各时代的画风绘制。" /></p>
         <SubscribeCta source="chronicle_inline" sample={{ to: "/daily" }} sticky />
       </div>

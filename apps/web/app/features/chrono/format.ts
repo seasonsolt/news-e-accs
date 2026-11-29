@@ -202,8 +202,23 @@ export function tunnelPictures(eras: ChronicleEra[], milestones: ChronicleMilest
   ].sort((a, b) => a.t - b.t);
 }
 
-/** The picture the deck and the tunnel rest on at t: the nearest on the axis, so the view never hangs between two. -1 without pictures. */
+/**
+ * The picture the deck and the tunnel rest on at t: the nearest on the axis, so the view never hangs
+ * between two. Standing at or before now never snaps forward across the present into a speculative future.
+ */
 export function restingPicture(pictures: Array<{ t: number }>, t: number, now: number): number {
   const u = toAxis(t, now);
-  return pictures.reduce((best, p, i) => best < 0 || Math.abs(toAxis(p.t, now) - u) < Math.abs(toAxis(pictures[best]!.t, now) - u) ? i : best, -1);
+  const clampToPresent = t <= now && pictures.some((p) => p.t <= now);
+  let best = -1;
+  let bestDist = Infinity;
+  for (let i = 0; i < pictures.length; i++) {
+    const p = pictures[i]!;
+    if (clampToPresent && p.t > now) continue;
+    const d = Math.abs(toAxis(p.t, now) - u);
+    if (d < bestDist) {
+      best = i;
+      bestDist = d;
+    }
+  }
+  return best;
 }

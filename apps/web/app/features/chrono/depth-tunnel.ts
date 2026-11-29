@@ -21,7 +21,7 @@ const MAX_FLIGHT = 6;
 const FOLLOW = 2.4;
 /** Plates kept loaded beyond the target. */
 const AHEAD = 3;
-const DECK = 0x120e0a;
+const DECK = 0x0b0f16;
 const DUST = 1500;
 const DUST_SPAN = 140;
 
@@ -247,7 +247,7 @@ export function createTunnel(stage: HTMLElement, pictures: TunnelPicture[], onCh
   stage.addEventListener("pointerleave", onLeave);
 
   const clock = new THREE.Clock();
-  let raf = 0, visible = true;
+  let raf = 0, layoutRaf = 0, visible = true, currentFov = FOV;
   function draw(dt: number) {
     if (target === null || progress === null) return;
     if (Math.abs(target - progress) > MAX_FLIGHT) progress = target - Math.sign(target - progress) * MAX_FLIGHT;
@@ -255,6 +255,13 @@ export function createTunnel(stage: HTMLElement, pictures: TunnelPicture[], onCh
     progress += (target - progress) * Math.min(1, dt * FOLLOW);
     if (Math.abs(target - progress) < 1e-4) progress = target;
     velocity = THREE.MathUtils.lerp(velocity, Math.abs(progress - previous) / Math.max(dt, 1e-3), 0.15);
+
+    const desiredFov = FOV + clamp(velocity * 2.6, 0, 4.2);
+    if (Math.abs(desiredFov - currentFov) > 0.01) {
+      currentFov = THREE.MathUtils.lerp(currentFov, desiredFov, Math.min(1, dt * 5));
+      camera.fov = currentFov;
+      camera.updateProjectionMatrix();
+    }
 
     mouseSmooth.lerp(mouse, Math.min(1, dt * 4));
     const t = clock.elapsedTime, camZ = cameraZ(progress);
@@ -273,8 +280,8 @@ export function createTunnel(stage: HTMLElement, pictures: TunnelPicture[], onCh
       entry.mesh.visible = d > 0.5 && entry.fade > 0;
       if (d > 0.5 && entry.loaded < 2) blocked = true;
     }
-    dust.opacity = 0.12 + clamp(velocity * 0.9, 0, 0.75);
-    dust.size = 0.06 + clamp(velocity * 0.12, 0, 0.12);
+    dust.opacity = 0.14 + clamp(velocity * 0.9, 0, 0.78);
+    dust.size = 0.06 + clamp(velocity * 0.13, 0, 0.13);
     placeDust(camZ);
     renderer.render(scene, camera);
     upgradeCurrent();
@@ -288,7 +295,11 @@ export function createTunnel(stage: HTMLElement, pictures: TunnelPicture[], onCh
     if (!visible || !stage.clientWidth) return;
     draw(dt);
   }
-  const sizes = new ResizeObserver(layout);
+  const scheduleLayout = () => {
+    if (layoutRaf) return;
+    layoutRaf = requestAnimationFrame(() => { layoutRaf = 0; layout(); });
+  };
+  const sizes = new ResizeObserver(scheduleLayout);
   sizes.observe(stage);
   const view = new IntersectionObserver(([entry]) => { visible = !!entry?.isIntersecting; });
   view.observe(stage);
@@ -309,6 +320,7 @@ export function createTunnel(stage: HTMLElement, pictures: TunnelPicture[], onCh
     get ready() { return drawn; },
     dispose() {
       cancelAnimationFrame(raf);
+      if (layoutRaf) cancelAnimationFrame(layoutRaf);
       clearHigh();
       sizes.disconnect();
       view.disconnect();

@@ -4,12 +4,20 @@ import { Text, useLocale, useTranslate } from "../../lib/i18n";
 // Drag or click positions the needle, with clicks snapping to nearby milestones. Arrow keys step
 // through every era plate and illustrated milestone; PageUp/PageDown jump between eras.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { axisTicks, fromAxis, timeLabel, toAxis, type ChronicleEra, type ChronicleMilestone } from "@aihot/contracts/chronicle";
+import { axisTicks, eraAt, fromAxis, timeLabel, toAxis, type ChronicleEra, type ChronicleMilestone } from "@aihot/contracts/chronicle";
 
 import { useMotionAllowed } from "../motion/preferences";
 import { calendarTicks, compactTick, keepAxisInView, panAxisWindow, projectAxis, stepEra, stepPicture, zoomAxisWindow, type AxisWindow } from "./format";
 
 const SNAP_PX = 8;
+const PREVIEW_SNAP_PX = 14;
+
+interface AxisPreview {
+  pct: number;
+  time: string;
+  title: string;
+  forecast: boolean;
+}
 
 export function ChronicleAxis({ eras, milestones, now, t, picture, onMove, onCommit }: {
   eras: ChronicleEra[];
@@ -27,6 +35,7 @@ export function ChronicleAxis({ eras, milestones, now, t, picture, onMove, onCom
   const locale = useLocale();
   const allowed = useMotionAllowed();
   const [dragging, setDragging] = useState(false);
+  const [preview, setPreview] = useState<AxisPreview | null>(null);
   const [view, setView] = useState<AxisWindow>({ lo: 0, hi: 1 });
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startX: number; moved: boolean } | null>(null);
@@ -70,7 +79,31 @@ export function ChronicleAxis({ eras, milestones, now, t, picture, onMove, onCom
   const at = (clientX: number) => {
     const box = track.current!.getBoundingClientRect();
     const position = Math.min(1, Math.max(0, (clientX - box.left) / box.width));
-    return { u: view.lo + position * span, width: box.width };
+    return { u: view.lo + position * span, width: box.width, position };
+  };
+
+  const describeAt = (clientX: number): AxisPreview => {
+    const pos = at(clientX);
+    let nearest: { m: ChronicleMilestone; d: number } | null = null;
+    for (const m of milestones) {
+      const mu = toAxis(m.t, now);
+      if (mu < view.lo || mu > view.hi) continue;
+      const d = (Math.abs(mu - pos.u) / span) * pos.width;
+      if (d <= PREVIEW_SNAP_PX && (!nearest || d < nearest.d || (d === nearest.d && m.art && !nearest.m.art))) {
+        nearest = { m, d };
+      }
+    }
+    const targetT = nearest ? nearest.m.t : fromAxis(pos.u, now);
+    const era = eraAt(eras, targetT);
+    const time = nearest
+      ? tx(timeLabel(nearest.m.t, now, nearest.m.precision, nearest.m.date))
+      : tx(timeLabel(targetT, now));
+    return {
+      pct: Math.min(92, Math.max(8, pos.position * 100)),
+      time,
+      title: nearest ? nearest.m.title : era?.title ?? "",
+      forecast: !!(nearest?.m.forecast || era?.forecast),
+    };
   };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -78,9 +111,11 @@ export function ChronicleAxis({ eras, milestones, now, t, picture, onMove, onCom
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { startX: e.clientX, moved: false };
     setDragging(true);
+    setPreview(describeAt(e.clientX));
     onMove(fromAxis(at(e.clientX).u, now));
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "touch" || drag.current) setPreview(describeAt(e.clientX));
     if (!drag.current) return;
     if (Math.abs(e.clientX - drag.current.startX) > 3) drag.current.moved = true;
     onMove(fromAxis(at(e.clientX).u, now));
@@ -90,6 +125,7 @@ export function ChronicleAxis({ eras, milestones, now, t, picture, onMove, onCom
     const { moved } = drag.current;
     drag.current = null;
     setDragging(false);
+    if (e.pointerType === "touch") setPreview(null);
     const pos = at(e.clientX);
     let next = fromAxis(pos.u, now);
     if (!moved) {
@@ -134,10 +170,17 @@ export function ChronicleAxis({ eras, milestones, now, t, picture, onMove, onCom
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={() => { drag.current = null; setDragging(false); }}
+        onPointerLeave={() => { if (!drag.current) setPreview(null); }}
+        onPointerCancel={() => { drag.current = null; setDragging(false); setPreview(null); }}
         onKeyDown={onKeyDown}
         onDoubleClick={resetZoom}
       >
+        {preview && (
+          <div className={`chronicle-preview ${preview.forecast ? "is-forecast" : ""}`} style={{ left: `${preview.pct}%` }} aria-hidden="true">
+            <span className="chronicle-preview-time">{preview.time}</span>
+            {preview.title && <span className="chronicle-preview-title">{preview.title}</span>}
+          </div>
+        )}
         {eras.map((era, i) => {
           const from = Math.max(view.lo, toAxis(era.from, now));
           const to = Math.min(view.hi, i + 1 < eras.length ? toAxis(eras[i + 1]!.from, now) : 1);
@@ -155,7 +198,13 @@ export function ChronicleAxis({ eras, milestones, now, t, picture, onMove, onCom
           );
         })}
         {!zoomed && epochs.map((epoch) => (
-          <span key={epoch.id} className={`chronicle-epoch ${epoch.from <= u && u < epoch.to ? "is-current" : ""}`} style={{ left: `${projectAxis(epoch.from, view) * 100}%`, width: `${(epoch.to - epoch.from) / span * 100}%` }} aria-hidden="true">
+          <span
+            key={epoch.id}
+            className={`chronicle-epoch ${epoch.from <= u && u < epoch.to ? "is-current" : ""}`}
+            data-narrow={(epoch.to - epoch.from) / span < 0.085 || undefined}
+            style={{ left: `${projectAxis(epoch.from, view) * 100}%`, width: `${(epoch.to - epoch.from) / span * 100}%` }}
+            aria-hidden="true"
+          >
             {epoch.title}
           </span>
         ))}
@@ -171,7 +220,7 @@ export function ChronicleAxis({ eras, milestones, now, t, picture, onMove, onCom
           );
         })}
         {nowU >= view.lo && nowU <= view.hi && (
-          <span className="chronicle-now" style={{ left: `${projectAxis(nowU, view) * 100}%` }} aria-hidden="true">
+          <span className="chronicle-now" data-covered={Math.abs(u - nowU) / span < 0.025 || undefined} style={{ left: `${projectAxis(nowU, view) * 100}%` }} aria-hidden="true">
             <span><Text value="现在" /></span>
           </span>
         )}

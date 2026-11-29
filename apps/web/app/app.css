@@ -1638,58 +1638,76 @@ html { scrollbar-gutter: stable; }
 .time-bar-button.is-primary { border-color: transparent; background: linear-gradient(var(--brass-hi), var(--brass)); font-weight: 600; color: #2a1f16; }
 .time-bar-button.is-primary:hover { filter: brightness(1.06); color: #2a1f16; }
 
-/* The observation deck (/chronicle): a dark stage in either theme, the era's plate filling it and the
-   moment read out large over the plate; the chronometer docks under it and stays at hand. */
+/* The observation deck (/chronicle): an obsidian museum stage in either theme, the era's plate filling it
+   and the moment read out large over it; the chronometer docks along its foot as a precision brass instrument. */
+@keyframes observatory-copy-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
 .observatory {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: clamp(460px, 64vh, 640px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(500px, 68svh, 660px);
   margin-inline: -16px;
-  background: radial-gradient(ellipse at 70% 30%, #2a2016, var(--deck) 70%);
+  background: radial-gradient(ellipse at 72% 28%, #141c2b, #0b0f16 70%);
   color: var(--deck-ink);
 }
 @media (min-width: 961px) { .observatory { margin-inline: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; } }
 .observatory-plate { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; }
-.observatory-plate.is-empty { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--brass) 18%, transparent), transparent 60%); }
+.observatory-plate.is-empty { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--brass) 16%, transparent), transparent 60%); }
 /* The plate's depth parallax (DepthLayer): a canvas over the <img>, faded in once both images are ready. */
 .observatory-depth { position: absolute; inset: 0; z-index: -2; pointer-events: none; opacity: 0; transition: opacity 400ms var(--ease-out-quart); }
 .observatory-depth.is-ready { opacity: 1; }
 .observatory-depth canvas { display: block; width: 100%; height: 100%; }
-.observatory.is-forecast :is(.observatory-plate, .observatory-depth) { filter: saturate(.72) brightness(.92); }
-.observatory.is-forecast::after { content: ""; position: absolute; inset: 12px; z-index: 1; border: 1px dashed rgb(217 164 65 / .55); border-radius: 10px; pointer-events: none; }
+.observatory.is-forecast :is(.observatory-plate, .observatory-depth) { filter: saturate(.78) brightness(.93) contrast(1.03); }
 .observatory-shade {
   position: absolute; inset: 0; z-index: -1;
   background:
-    linear-gradient(to top, rgb(12 9 6 / .94) 0%, rgb(12 9 6 / .62) 34%, rgb(12 9 6 / 0) 68%),
-    linear-gradient(to right, rgb(12 9 6 / .55), rgb(12 9 6 / 0) 58%);
+    linear-gradient(to bottom, rgb(10 14 21 / .62) 0%, rgb(10 14 21 / 0) 96px),
+    linear-gradient(to top, rgb(10 14 21 / .96) 0%, rgb(10 14 21 / .76) 32%, rgb(10 14 21 / .24) 56%, rgb(10 14 21 / 0) 78%),
+    linear-gradient(to right, rgb(10 14 21 / .80) 0%, rgb(10 14 21 / .42) 38%, rgb(10 14 21 / 0) 68%);
 }
-.observatory-readout { position: absolute; inset-inline: 0; bottom: 0; z-index: 2; max-width: 44rem; padding: 0 20px 26px; }
-@media (min-width: 961px) { .observatory-readout { padding: 0 36px 34px; } }
-.observatory-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 11.5px/1 var(--font-mono); letter-spacing: .12em; color: var(--brass); }
-.observatory-forecast { padding: 3px 6px; border: 1px dashed var(--brass); border-radius: 4px; letter-spacing: .04em; }
-.observatory-chip { padding: 3px 7px; border-radius: 4px; background: rgb(217 164 65 / .18); letter-spacing: .04em; color: var(--brass-hi); }
-/* The plate's top corner, clear of the readout: brass tags for the featured product's way in (industry/products.ts)
-   and, on a desktop, the layer's panels. */
-.observatory-tools { position: absolute; top: 16px; right: 16px; z-index: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-@media (min-width: 961px) { .observatory-tools { top: 24px; right: 28px; } }
-.observatory-wallpaper, .observatory-layers { border: 1px solid rgb(217 164 65 / .38); border-radius: 999px; background: rgb(21 17 13 / .58); backdrop-filter: blur(8px); }
-.observatory-wallpaper, .observatory-layers button { padding: 6px 13px; font: 12px var(--font-mono); letter-spacing: .04em; color: var(--brass-hi); transition: background 200ms var(--ease-out-quart); }
-.observatory-layers button { border-radius: 999px; }
-.observatory-wallpaper:hover, .observatory-layers button:hover { background: rgb(217 164 65 / .16); }
-.observatory-layers button[aria-expanded="true"] { background: rgb(217 164 65 / .28); color: #fff3d6; }
-.observatory-layers { display: none; padding: 2px; }
-.observatory-time { margin-top: 10px; font-family: var(--font-display); font-weight: 400; line-height: .9; color: var(--deck-ink); text-shadow: 0 2px 30px rgb(0 0 0 / .45); }
-.observatory-time-figure { font-size: clamp(68px, 12vw, 136px); letter-spacing: -.02em; }
-.observatory-time-unit { margin-inline: .06em; font-size: clamp(26px, 4vw, 44px); color: rgb(244 236 220 / .82); }
-.observatory-era { margin-top: 14px; font-size: 21px; font-weight: 600; color: var(--deck-ink); }
-.observatory-summary { margin-top: 6px; max-width: 36rem; font-size: 14.5px; line-height: 1.75; color: rgb(244 236 220 / .8); text-wrap: pretty; }
-/* The way into the walk (modules/scenes): the deck's one call to action, where the reading of the moment ends. */
-.chronicle-walk { display: inline-flex; flex-direction: column; gap: 4px; margin-top: 18px; padding: 12px 22px 13px; border: 1px solid var(--brass); border-radius: var(--radius-card); background: rgb(21 17 13 / .6); backdrop-filter: blur(8px); box-shadow: 0 0 24px -8px rgb(217 164 65 / .55); color: var(--deck-ink); transition: background 200ms var(--ease-out-quart), border-color 200ms var(--ease-out-quart); }
-.chronicle-walk:hover { border-color: var(--brass-hi); background: rgb(217 164 65 / .18); color: var(--deck-ink); }
+.observatory-readout { position: relative; z-index: 2; max-width: 44rem; padding: 72px 20px 26px; }
+.observatory-readout-copy { animation: observatory-copy-in 280ms var(--ease-out-quart) both; }
+@media (prefers-reduced-motion: reduce) { .observatory-readout-copy { animation: none; } }
+@media (min-width: 961px) { .observatory-readout { padding: 0 36px 26px; } }
+.observatory-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font: 500 11.5px/1 var(--font-mono); letter-spacing: .12em; color: var(--brass-hi); text-shadow: 0 1px 10px rgb(0 0 0 / .7); }
+.observatory-distance { padding: 4px 0; }
+.observatory-forecast { padding: 4px 8px; border: 1px solid rgb(212 162 76 / .5); border-radius: var(--radius-mark); background: rgb(12 17 26 / .68); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); letter-spacing: .06em; color: var(--brass-hi); }
+.observatory-chip { padding: 4px 9px; border: 1px solid rgb(212 162 76 / .28); border-radius: var(--radius-mark); background: rgb(12 17 26 / .62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); letter-spacing: .04em; color: #f6e4ba; }
+/* The plate's top corner, clear of the readout: frosted obsidian controls for the drawer panels and wallpaper. */
+.observatory-tools { position: absolute; top: 14px; right: 16px; z-index: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+@media (min-width: 961px) { .observatory-tools { top: 22px; right: 28px; } }
+.observatory-layers { display: none; padding: 3px; border: 1px solid rgb(186 210 238 / .18); border-radius: 999px; background: rgb(12 17 26 / .66); -webkit-backdrop-filter: blur(14px) saturate(135%); backdrop-filter: blur(14px) saturate(135%); box-shadow: inset 0 1px 0 rgb(220 234 252 / .10), 0 8px 24px -10px rgb(0 0 0 / .6); }
+.observatory-layers button { padding: 6px 13px; border-radius: 999px; font: 500 12px var(--font-mono); letter-spacing: .04em; color: var(--deck-dim); transition: background-color 180ms var(--ease-out-quart), color 180ms ease, box-shadow 180ms ease; }
+.observatory-layers button:hover { background: rgb(228 238 250 / .08); color: var(--deck-ink); }
+.observatory-layers button[aria-expanded="true"] { background: rgb(212 162 76 / .24); box-shadow: inset 0 1px 0 rgb(255 240 200 / .22); color: #fff3d6; }
+.observatory-wallpaper { padding: 7px 13px; border: 1px solid rgb(186 210 238 / .16); border-radius: 999px; background: rgb(12 17 26 / .52); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); font: 500 11.5px var(--font-mono); letter-spacing: .04em; color: rgb(228 236 248 / .78); transition: background-color 180ms var(--ease-out-quart), border-color 180ms ease, color 180ms ease; }
+.observatory-wallpaper:hover { border-color: rgb(212 162 76 / .48); background: rgb(212 162 76 / .14); color: var(--brass-hi); }
+.observatory-time { margin-top: 10px; font-family: var(--font-display); font-weight: 400; line-height: .9; color: #f8f4ec; text-shadow: 0 4px 36px rgb(0 0 0 / .65); }
+.observatory-time-figure { font-size: clamp(64px, 11vw, 128px); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.observatory-time-unit { margin-inline: .06em; font-size: clamp(24px, 3.6vw, 42px); color: rgb(244 236 220 / .84); }
+.observatory-era { margin-top: 12px; font-size: 21px; font-weight: 600; color: var(--deck-ink); text-shadow: 0 2px 18px rgb(0 0 0 / .65); }
+.observatory-summary { margin-top: 6px; max-width: 35rem; font-size: 14.5px; line-height: 1.72; color: rgb(232 238 246 / .84); text-wrap: pretty; text-shadow: 0 1px 14px rgb(0 0 0 / .6); }
+/* The way into the walk (modules/scenes): a sleek brass-rimmed glass capsule that leaves the artwork open. */
+.chronicle-walk { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 16px; padding: 9px 16px; border: 1px solid rgb(212 162 76 / .46); border-radius: 999px; background: rgb(12 17 26 / .62); -webkit-backdrop-filter: blur(12px) saturate(135%); backdrop-filter: blur(12px) saturate(135%); box-shadow: inset 0 1px 0 rgb(255 244 214 / .14), 0 8px 26px -12px rgb(0 0 0 / .72); color: var(--deck-ink); transition: background-color 200ms var(--ease-out-quart), border-color 200ms var(--ease-out-quart), transform 200ms var(--spring-snappy), box-shadow 200ms ease; }
+.chronicle-walk:hover { border-color: var(--brass-hi); background: rgb(212 162 76 / .16); box-shadow: inset 0 1px 0 rgb(255 244 214 / .24), 0 10px 28px -10px rgb(212 162 76 / .32); color: var(--deck-ink); }
+.chronicle-walk:active { transform: translateY(1px) scale(0.985); }
 .chronicle-walk:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 3px; }
-.chronicle-walk-label { font-size: 17px; font-weight: 600; letter-spacing: .04em; color: var(--brass-hi); }
-.chronicle-walk-note { font: 12px/1.5 var(--font-mono); letter-spacing: .02em; color: var(--deck-dim); }
+.chronicle-walk-label { display: inline-flex; align-items: center; gap: 4px; font-size: 14.5px; font-weight: 600; letter-spacing: .03em; color: var(--brass-hi); }
+.chronicle-walk-label > span { display: inline-block; transition: transform 200ms var(--spring-snappy); }
+.chronicle-walk:hover .chronicle-walk-label > span { transform: translateX(3px); }
+.chronicle-walk-note { font: 11.5px/1.4 var(--font-mono); letter-spacing: .01em; color: rgb(222 230 242 / .72); }
+@media (min-width: 641px) {
+  .chronicle-walk-note { padding-left: 12px; border-left: 1px solid rgb(186 210 238 / .22); }
+}
+@media (max-width: 640px) {
+  .chronicle-walk { border-radius: var(--radius-card); padding: 10px 14px; }
+}
 
 /* The tunnel (DepthTunnel.tsx) over the plate once its first picture is drawn. */
 .observatory-tunnel { position: absolute; inset: 0; z-index: -2; display: block; width: 100%; height: 100%; opacity: 0; outline: none; transition: opacity 400ms var(--ease-out-quart); }
@@ -1698,9 +1716,8 @@ html { scrollbar-gutter: stable; }
 .chronicle-stage.has-tunnel .observatory-plate { visibility: hidden; }
 
 /* The page. On a phone the deck, the chronometer and every panel follow one another down the page. On a
-   desktop the deck, its three readouts and the chronometer fill the first screen, and the panels open one
-   at a time in a layer beside it (beside it on a wide window, over its edge on a narrower one). */
-/* It spans the window under the top bar, as the decks do; on a desktop the notes below keep the column. */
+   desktop the deck, its three readouts and the chronometer fill the exact first screen under the top bar,
+   and the panels open one at a time in a frosted obsidian drawer beside it. */
 .chronicle-page { margin-top: -16px; }
 .chronicle-stage { display: contents; }
 .chronicle-readouts { display: none; }
@@ -1708,38 +1725,39 @@ html { scrollbar-gutter: stable; }
 .chronicle-layer-head { display: none; }
 .chronicle-layer-body > * + * { margin-top: 2.5rem; }
 .chronicle-nearby { display: grid; gap: 2.5rem; }
-.chronicle-below { margin-top: 2.5rem; }
+.chronicle-below { margin-top: 2.5rem; scroll-margin-top: 24px; }
 .chronicle-below > * + * { margin-top: 2.5rem; }
 @media (min-width: 961px) {
-  .chronicle-page { --stage-height: max(560px, calc(100svh - 96px)); position: relative; margin-inline: calc(50% - var(--page-width, 100vw) / 2); display: grid; grid-template-columns: minmax(0, 1fr) 0; transition: grid-template-columns 450ms var(--ease-out-quart), column-gap 450ms var(--ease-out-quart); }
-  .chronicle-stage { grid-column: 1; grid-row: 1; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; height: var(--stage-height); background: radial-gradient(ellipse at 70% 30%, #2a2016, var(--deck) 70%); color: var(--deck-ink); }
+  .chronicle-page { --stage-height: max(580px, calc(100svh - 71px)); position: relative; margin-inline: calc(50% - var(--page-width, 100vw) / 2); display: grid; grid-template-columns: minmax(0, 1fr) 0; transition: grid-template-columns 450ms var(--ease-out-quart), column-gap 450ms var(--ease-out-quart); }
+  .chronicle-stage { grid-column: 1; grid-row: 1; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; height: var(--stage-height); background: radial-gradient(ellipse at 72% 28%, #141c2b, #0b0f16 70%); color: var(--deck-ink); }
   .chronicle-below { max-width: var(--page-max-wide); margin-inline: auto; padding-inline: 32px; }
   .chronicle-stage .observatory { position: static; isolation: auto; overflow: visible; display: flex; min-height: 0; flex-direction: column; justify-content: flex-end; margin: 0; border-radius: 0; background: none; }
-  .chronicle-stage .observatory-readout { position: relative; padding: 0 36px 22px; }
-  .chronicle-stage .observatory-shade { background: linear-gradient(to top, rgb(12 9 6 / .96) 0%, rgb(12 9 6 / .7) 34%, rgb(12 9 6 / 0) 62%), linear-gradient(to right, rgb(12 9 6 / .6), rgb(12 9 6 / 0) 58%); }
-  .chronicle-stage .chronometer { grid-column: 1 / -1; position: relative; top: auto; z-index: 1; padding: 10px 24px 14px; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(rgb(18 14 10 / 0), rgb(18 14 10 / .9) 40%); }
+  .chronicle-stage .observatory-readout { position: relative; padding: 0 36px 20px; }
+  .chronicle-stage .observatory-shade { background: linear-gradient(to bottom, rgb(10 14 21 / .58) 0%, rgb(10 14 21 / 0) 88px), linear-gradient(to top, rgb(10 14 21 / .96) 0%, rgb(10 14 21 / .74) 30%, rgb(10 14 21 / .22) 52%, rgb(10 14 21 / 0) 72%), linear-gradient(to right, rgb(10 14 21 / .78) 0%, rgb(10 14 21 / .42) 34%, rgb(10 14 21 / 0) 60%); }
+  .chronicle-stage .chronometer { grid-column: 1 / -1; position: relative; top: auto; z-index: 2; padding: 10px 28px 12px; border: 0; border-top: 1px solid rgb(186 210 238 / .10); border-radius: 0; box-shadow: none; background: linear-gradient(rgb(10 14 21 / .22), rgb(10 14 21 / .88) 38%, rgb(10 14 21 / .96) 100%); }
   .observatory-layers { display: flex; }
-  .chronicle-readouts { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; align-self: end; padding: 0 36px 26px 0; }
-  .chronicle-readouts-caption { max-width: 26rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px var(--font-mono); letter-spacing: .04em; color: rgb(240 210 138 / .55); }
-  .chronicle-readouts-row { display: flex; gap: 28px; }
-  .chronicle-readout { min-width: 112px; }
-  .chronicle-readout-label { white-space: nowrap; font: 11px var(--font-mono); letter-spacing: .06em; color: rgb(244 236 220 / .6); }
+  .chronicle-readouts { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; align-self: end; padding: 0 36px 24px 0; }
+  .chronicle-readouts-caption { max-width: 26rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px var(--font-mono); letter-spacing: .05em; color: rgb(224 202 154 / .64); text-shadow: 0 1px 10px rgb(0 0 0 / .65); }
+  .chronicle-readouts-row { display: flex; gap: 26px; padding-top: 12px; border-top: 1px solid rgb(186 210 238 / .14); }
+  .chronicle-readout { min-width: 116px; }
+  .chronicle-readout-label { white-space: nowrap; font: 11px var(--font-mono); letter-spacing: .06em; color: rgb(224 232 244 / .62); }
   .chronicle-readout-value { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; white-space: nowrap; }
-  .chronicle-readout-value .num { font-size: 24px; font-weight: 700; line-height: 1; color: var(--deck-ink); }
-  .chronicle-readout-unit { font-size: 12px; color: rgb(244 236 220 / .7); }
+  .chronicle-readout-value .num { font-size: 24px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--deck-ink); text-shadow: 0 2px 14px rgb(0 0 0 / .5); }
+  .chronicle-readout-unit { font-size: 12px; color: rgb(224 232 244 / .7); }
   .chronicle-readout-note { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11.5px var(--font-mono); color: var(--brass-hi); }
-  .chronicle-readout.is-empty .num { color: rgb(244 236 220 / .4); }
-  .chronicle-readout.is-empty .chronicle-readout-note { color: rgb(244 236 220 / .45); }
-  .chronicle-readout-bar { display: block; height: 3px; margin-top: 9px; border-radius: 9999px; background: rgb(244 236 220 / .14); }
-  .chronicle-readout-bar > span { display: block; height: 100%; border-radius: 9999px; background: var(--brass-hi); }
+  .chronicle-readout.is-empty .num { color: rgb(224 232 244 / .36); }
+  .chronicle-readout.is-empty .chronicle-readout-note { color: rgb(224 232 244 / .44); }
+  .chronicle-readout-bar { display: block; height: 2.5px; margin-top: 9px; border-radius: 9999px; background: rgb(186 210 238 / .16); overflow: hidden; }
+  .chronicle-readout-bar > span { display: block; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, var(--brass), var(--brass-hi)); transition: width 180ms var(--ease-out-quart); }
 
-  .chronicle-layer { grid-column: 2; grid-row: 1; position: absolute; top: 16px; right: 16px; z-index: 30; display: flex; width: min(400px, calc(100% - 32px)); height: calc(var(--stage-height) - 32px); flex-direction: column; overflow: hidden; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: 0 18px 40px -18px rgb(0 0 0 / .45); opacity: 0; visibility: hidden; transition: opacity 300ms var(--ease-out-quart), visibility 0s 300ms; }
-  .has-layer .chronicle-layer { opacity: 1; visibility: visible; transition: opacity 300ms var(--ease-out-quart) 100ms; }
-  .chronicle-layer-head { display: flex; align-items: center; gap: 4px; padding: 12px 12px 0 16px; border-bottom: 1px solid var(--line); }
-  .chronicle-layer-head [role="tab"] { flex: 1; min-width: 0; margin-bottom: -1px; padding: 8px 6px 10px; border-bottom: 2px solid transparent; font-size: 12px; color: var(--ink-3); }
-  .chronicle-layer-head [role="tab"][aria-selected="true"] { border-color: var(--accent); font-weight: 600; color: var(--ink); }
-  .chronicle-layer-close { width: 30px; height: 30px; margin-left: auto; border-radius: 50%; font-size: 18px; color: var(--ink-3); }
-  .chronicle-layer-close:hover { background: var(--bg-muted); }
+  .chronicle-layer { grid-column: 2; grid-row: 1; position: absolute; top: 16px; right: 16px; z-index: 30; display: flex; width: min(408px, calc(100% - 32px)); height: calc(var(--stage-height) - 32px); flex-direction: column; overflow: hidden; margin: 0; background: rgb(12 17 26 / .88); -webkit-backdrop-filter: blur(22px) saturate(140%); backdrop-filter: blur(22px) saturate(140%); border: 1px solid rgb(186 210 238 / .16); border-radius: var(--radius-panel); box-shadow: inset 0 1px 0 rgb(220 234 252 / .12), 0 24px 56px -16px rgb(0 0 0 / .72); opacity: 0; visibility: hidden; transition: opacity 280ms var(--ease-out-quart), visibility 0s 280ms; }
+  .has-layer .chronicle-layer { opacity: 1; visibility: visible; transition: opacity 280ms var(--ease-out-quart) 80ms; }
+  .chronicle-layer-head { display: flex; align-items: center; gap: 4px; padding: 12px 12px 0 16px; border-bottom: 1px solid rgb(186 210 238 / .12); }
+  .chronicle-layer-head [role="tab"] { flex: 1; min-width: 0; margin-bottom: -1px; padding: 8px 6px 10px; border-bottom: 2px solid transparent; font-size: 12px; color: var(--ink-3); transition: color 160ms ease, border-color 160ms ease; }
+  .chronicle-layer-head [role="tab"]:hover { color: var(--ink); }
+  .chronicle-layer-head [role="tab"][aria-selected="true"] { border-color: var(--brass); font-weight: 600; color: var(--ink); }
+  .chronicle-layer-close { width: 30px; height: 30px; margin-left: auto; border-radius: 50%; font-size: 18px; color: var(--ink-3); transition: background-color 160ms ease, color 160ms ease; }
+  .chronicle-layer-close:hover { background: rgb(228 238 250 / .08); color: var(--ink); }
   .chronicle-layer-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px; }
   .chronicle-layer-body > * + * { margin-top: 0; }
   .chronicle-layer:not([data-panel]) .chronicle-panel:not([data-panel="gauges"]),
@@ -1748,11 +1766,11 @@ html { scrollbar-gutter: stable; }
   .chronicle-layer[data-panel="eras"] .chronicle-panel:not([data-panel="eras"]) { display: none; }
   .chronicle-layer .chronicle-gauge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .chronicle-layer .chronicle-section-head h2 { font-size: 22px; }
-  .chronicle-below { grid-column: 1 / -1; margin-top: 24px; }
+  .chronicle-below { grid-column: 1 / -1; margin-top: 28px; }
 }
 @media (min-width: 1280px) {
-  .chronicle-page.has-layer { grid-template-columns: minmax(0, 1fr) 400px; column-gap: 16px; padding-right: 16px; }
-  .chronicle-layer { position: sticky; top: 12px; width: auto; height: calc(var(--stage-height) - 24px); margin-top: 12px; box-shadow: none; }
+  .chronicle-page.has-layer { grid-template-columns: minmax(0, 1fr) 408px; column-gap: 16px; padding-right: 16px; }
+  .chronicle-layer { position: sticky; top: 12px; width: auto; height: calc(var(--stage-height) - 24px); margin-top: 12px; box-shadow: inset 0 1px 0 rgb(220 234 252 / .10); }
 }
 
 /* The chronometer: the log axis as a brass instrument, sticky under the deck. */
@@ -1762,29 +1780,35 @@ html { scrollbar-gutter: stable; }
   margin-inline: -16px;
   padding: 24px 12px 10px;
   background: linear-gradient(var(--deck-2), var(--deck));
-  border-top: 1px solid rgb(217 164 65 / .4);
+  border-top: 1px solid rgb(186 210 238 / .16);
   box-shadow: 0 14px 28px -20px rgb(0 0 0 / .7);
   color: var(--deck-ink);
 }
-@media (min-width: 961px) { .chronometer { margin-inline: 0; padding: 26px 20px 12px; border-radius: 0 0 var(--radius-panel) var(--radius-panel); } }
-.chronicle-track { position: relative; height: 66px; cursor: ew-resize; touch-action: pan-y; border-radius: 6px; overflow: visible; }
+@media (min-width: 961px) { .chronometer { margin-inline: 0; padding: 24px 20px 12px; border-radius: 0 0 var(--radius-panel) var(--radius-panel); } }
+.chronicle-track { position: relative; height: 64px; cursor: ew-resize; touch-action: pan-y; border-radius: var(--radius-mark); overflow: visible; }
 .chronicle-track:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; }
+.chronicle-preview { position: absolute; bottom: calc(100% + 12px); z-index: 12; display: inline-flex; align-items: baseline; gap: 8px; max-width: min(300px, 78vw); padding: 6px 12px; border: 1px solid rgb(212 162 76 / .42); border-radius: 999px; background: rgb(10 14 21 / .92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 28px -8px rgb(0 0 0 / .85), inset 0 1px 0 rgb(255 244 214 / .14); transform: translateX(-50%); pointer-events: none; white-space: nowrap; }
+.chronicle-preview::after { content: ""; position: absolute; left: 50%; top: 100%; width: 8px; height: 8px; background: rgb(10 14 21 / .92); border-right: 1px solid rgb(212 162 76 / .42); border-bottom: 1px solid rgb(212 162 76 / .42); transform: translate(-50%, -4px) rotate(45deg); }
+.chronicle-preview.is-forecast { border-style: dashed; }
+.chronicle-preview-time { flex: none; font: 600 11.5px/1 var(--font-mono); letter-spacing: .04em; color: var(--brass-hi); font-variant-numeric: tabular-nums; }
+.chronicle-preview-title { overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.2; color: var(--deck-ink); }
 .chronometer > .chronicle-axis { grid-area: axis; min-width: 0; }
-.chronometer-step { display: grid; place-items: center; align-self: start; width: 44px; height: 44px; margin-top: 11px; border: 1px solid rgb(244 236 220 / .2); border-radius: 50%; background: rgb(18 14 10 / .5); color: var(--deck-ink); transition: border-color .15s; }
+.chronometer-step { display: grid; place-items: center; align-self: start; width: 42px; height: 42px; margin-top: 11px; border: 1px solid rgb(186 210 238 / .20); border-radius: 50%; background: rgb(12 17 26 / .62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--deck-ink); transition: border-color .16s ease, background-color .16s ease, color .16s ease, transform .16s var(--spring-snappy); }
 .chronometer-step.is-previous { grid-area: previous; }
 .chronometer-step.is-next { grid-area: next; }
-.chronometer-step:hover { border-color: var(--brass); }
-.chronometer-step:disabled { opacity: .3; pointer-events: none; }
-.chronicle-epoch { position: absolute; top: 5px; padding-left: 6px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-left: 1px solid rgb(244 236 220 / .2); font-size: 10.5px; line-height: 13px; color: var(--deck-faint); pointer-events: none; }
+.chronometer-step:hover { border-color: var(--brass); background: rgb(212 162 76 / .12); color: var(--brass-hi); }
+.chronometer-step:active { transform: scale(0.94); }
+.chronometer-step:disabled { opacity: .28; pointer-events: none; }
+.chronicle-epoch { position: absolute; top: 5px; padding-left: 6px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-left: 1px solid rgb(186 210 238 / .18); font-size: 10.5px; line-height: 13px; color: var(--deck-faint); pointer-events: none; }
 .chronicle-epoch.is-current { color: var(--brass-hi); }
-.chronicle-band { position: absolute; top: 0; bottom: 0; background: rgb(244 236 220 / .03); border-right: 1px solid rgb(244 236 220 / .05); }
-.chronicle-band.is-odd { background: rgb(244 236 220 / .06); }
-.chronicle-band.is-forecast { background: repeating-linear-gradient(45deg, rgb(217 164 65 / .1) 0 3px, transparent 3px 7px); }
-.chronicle-band.is-current { background: rgb(217 164 65 / .16); box-shadow: inset 0 2px 0 var(--brass); }
+.chronicle-band { position: absolute; top: 0; bottom: 0; background: rgb(228 238 250 / .028); border-right: 1px solid rgb(228 238 250 / .045); }
+.chronicle-band.is-odd { background: rgb(228 238 250 / .055); }
+.chronicle-band.is-forecast { background: repeating-linear-gradient(45deg, rgb(212 162 76 / .10) 0 3px, transparent 3px 7px); }
+.chronicle-band.is-current { background: rgb(212 162 76 / .15); box-shadow: inset 0 2px 0 var(--brass); }
 .chronicle-band-label { position: absolute; top: 5px; left: 6px; max-width: calc(100% - 10px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: var(--deck-faint); pointer-events: none; }
 .chronicle-band.is-current .chronicle-band-label { color: var(--brass-hi); }
-.chronicle-tick { position: absolute; top: 24px; height: 32px; width: 1.5px; transform: translateX(-50%); background: currentColor; opacity: .55; }
-.chronicle-tick.is-near { opacity: .95; box-shadow: 0 0 4px currentColor; }
+.chronicle-tick { position: absolute; top: 24px; height: 30px; width: 1.5px; transform: translateX(-50%); background: currentColor; opacity: .55; transition: opacity 150ms ease; }
+.chronicle-tick.is-near { opacity: .95; box-shadow: 0 0 5px currentColor; }
 .chronicle-tick.cat-cosmos { color: #9fb0d6; }
 .chronicle-tick.cat-life { color: #86c79a; }
 .chronicle-tick.cat-human { color: #e2b468; }
@@ -1794,7 +1818,8 @@ html { scrollbar-gutter: stable; }
 .chronicle-tick.cat-culture { color: #cbb99c; }
 .chronicle-tick.is-forecast { background: transparent; box-shadow: none; border-left: 1.5px dashed currentColor; }
 .chronicle-now { position: absolute; inset-block: -4px 0; border-left: 1px solid var(--brass-hi); }
-.chronicle-now span { position: absolute; top: -12px; transform: translateX(-50%); font: 600 10.5px var(--font-mono); color: var(--brass-hi); white-space: nowrap; }
+.chronicle-now span { position: absolute; top: -14px; transform: translateX(-50%); font: 600 10.5px var(--font-mono); color: var(--brass-hi); white-space: nowrap; transition: opacity 180ms ease; }
+.chronicle-now[data-covered="true"] span { opacity: 0; }
 .chronicle-needle { position: absolute; top: -6px; bottom: -2px; width: 2px; transform: translateX(-50%); background: var(--deck-ink); box-shadow: 0 0 10px rgb(240 210 138 / .85); pointer-events: none; }
 .chronicle-needle::before { content: ""; position: absolute; top: -7px; left: -7px; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--brass-hi), #a8731f); border: 2px solid var(--deck); box-shadow: 0 0 0 1px var(--brass), 0 2px 6px rgb(0 0 0 / .5); }
 .chronicle-scale { position: relative; height: 16px; margin-top: 6px; }
@@ -1805,8 +1830,10 @@ html { scrollbar-gutter: stable; }
 /* Unzoomed, every other power of ten: the full row runs together on a narrower deck. */
 @media (min-width: 641px) {
   .chronicle-scale:not([data-zoomed]) span:is([data-tick-index="1"], [data-tick-index="2"], [data-tick-index="3"], [data-tick-index="5"], [data-tick-index="7"], [data-tick-index="11"], [data-tick-index="13"], [data-tick-index="14"]) { display: none; }
+  .has-layer .chronicle-scale:not([data-zoomed]) span:is([data-tick-index="6"], [data-tick-index="15"]) { display: none; }
 }
 @media (max-width: 640px) {
+  .chronicle-epoch[data-narrow="true"] { color: transparent; }
   .chronicle-scale:not([data-zoomed]) span { display: none; }
   .chronicle-scale:not([data-zoomed]) span[data-tick-index="0"],
   .chronicle-scale:not([data-zoomed]) span[data-tick-index="8"],
@@ -1816,9 +1843,18 @@ html { scrollbar-gutter: stable; }
 @media (max-width: 900px) { .chronicle-scale:not([data-zoomed]) span[data-tick-index="15"] { display: none; } }
 .chronicle-zoom { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .chronicle-zoom > span { font: 11px var(--font-mono); color: var(--deck-faint); }
-.chronometer-controls { grid-area: controls; position: relative; display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 32px; margin-top: 6px; }
-.chronometer-controls button, .chronicle-zoom button { flex: none; height: 30px; padding: 0 12px; border: 1px solid rgb(244 236 220 / .18); border-radius: 999px; font-size: 12.5px; color: var(--deck-dim); transition: border-color .15s, color .15s; }
-.chronometer-controls button:hover, .chronicle-zoom button:hover { border-color: var(--brass); color: var(--deck-ink); }
+.chronometer-controls { grid-area: controls; position: relative; display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 30px; margin-top: 6px; }
+.chronometer-controls button, .chronicle-zoom button { flex: none; height: 28px; padding: 0 12px; border: 1px solid rgb(186 210 238 / .16); border-radius: 999px; background: rgb(12 17 26 / .5); font-size: 12px; color: var(--deck-dim); transition: border-color .16s ease, background-color .16s ease, color .16s ease, opacity .22s ease, transform .22s var(--ease-out-quart); }
+.chronometer-controls button:hover, .chronicle-zoom button:hover { border-color: var(--brass); background: rgb(212 162 76 / .10); color: var(--deck-ink); }
+.chronometer-scroll { display: none; }
+.chronometer-hint { display: none; font: 11px var(--font-mono); letter-spacing: .04em; color: rgb(186 210 238 / .48); transition: opacity 360ms ease; pointer-events: none; }
+.chronometer-hint.is-quiet { opacity: 0; }
+.chronometer-now[data-at-now="true"] { opacity: 0; pointer-events: none; transform: translateY(4px); }
+@media (min-width: 961px) {
+  .chronometer-scroll { display: inline-flex; align-items: center; position: absolute; left: 0; border-color: transparent !important; background: transparent !important; padding-inline: 4px !important; font: 11.5px var(--font-mono); color: rgb(186 210 238 / .56); }
+  .chronometer-scroll:hover { color: var(--brass-hi) !important; background: transparent !important; border-color: transparent !important; }
+  .chronometer-hint { display: block; }
+}
 @media (min-width: 641px) { .chronometer-now { position: absolute; right: 0; } }
 @media (max-width: 640px) {
   .chronometer { grid-template-areas: "axis axis axis" "previous controls next"; row-gap: 8px; }
@@ -1850,10 +1886,10 @@ html { scrollbar-gutter: stable; }
 .chronicle-trace-forecast { fill: var(--amber-soft); opacity: .3; }
 .chronicle-trace-cursor { stroke: var(--ink-4); stroke-width: 1; stroke-dasharray: 2 2; }
 .chronicle-trace-dot { fill: var(--hot); stroke: var(--surface); stroke-width: .8; }
-.chronicle-gauge.is-dial { background: linear-gradient(var(--deck-2, #1a1510), var(--deck, #120e0a)); border-color: #2c2318; color: #f4ecdc; }
-.chronicle-gauge.is-dial .chronicle-gauge-label { color: rgb(244 236 220 / .6); }
+.chronicle-gauge.is-dial { background: linear-gradient(var(--deck-2, #141a26), var(--deck, #0b0f16)); border-color: rgb(186 210 238 / .18); color: #eef2f6; }
+.chronicle-gauge.is-dial .chronicle-gauge-label { color: rgb(224 232 244 / .64); }
 .chronicle-gauge.is-dial .chronicle-gauge-value { color: #f0d28a; }
-.chronicle-gauge.is-dial .chronicle-gauge-note { color: rgb(244 236 220 / .45); }
+.chronicle-gauge.is-dial .chronicle-gauge-note { color: rgb(224 232 244 / .50); }
 .chronicle-dial { display: block; width: 100%; max-width: 200px; margin: 6px auto 0; overflow: visible; }
 .chronicle-dial-track, .chronicle-dial-fill { fill: none; stroke-width: 6; stroke-linecap: round; }
 .chronicle-dial-track { stroke: rgb(244 236 220 / .14); }

@@ -369,7 +369,12 @@ export function DepthLayer({ src, at, nearby }: { src: string; at: number; nearb
     };
     const onLeave = () => { target.x = 0; target.y = 0; };
     const onLost = () => { cancelled = true; highRequest?.abort(); highRequest = null; cancelAnimationFrame(frame); setFailed(true); };
-    const sizes = new ResizeObserver(resize);
+    let resizeFrame = 0;
+    const scheduleResize = () => {
+      if (resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; if (!cancelled) resize(); });
+    };
+    const sizes = new ResizeObserver(scheduleResize);
     const view = window.IntersectionObserver ? new IntersectionObserver(([entry]) => {
       visible = !!entry?.isIntersecting;
       if (visible) start();
@@ -389,6 +394,7 @@ export function DepthLayer({ src, at, nearby }: { src: string; at: number; nearb
       highRequest = null;
       show.current = null;
       cancelAnimationFrame(frame);
+      if (resizeFrame) cancelAnimationFrame(resizeFrame);
       sizes.disconnect();
       view?.disconnect();
       stage.removeEventListener("pointermove", onMove);

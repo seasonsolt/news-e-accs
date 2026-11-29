@@ -311,6 +311,8 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "‹ 前一天": "‹ Previous day",
   "后一天 ›": "Next day ›",
   "回到现在": "Back to now",
+  "滚轮穿越 · 拖动定位 · ← → 逐幕切换": "Scroll to travel · Drag axis · ← → step scenes",
+  "数据与订阅": "Sources & briefing",
   "版本": "Version",
   "生效日期": "Effective date",
   "运营主体": "Operator",

@@ -51,6 +51,13 @@ test("between two pictures the view rests on the nearer one, and the arrows step
   assert.equal(stepPicture(eras, milestones, pictures[restingPicture(pictures, 1823, 2026)]!.t, 1), 1900 + 1e-9);
 });
 
+test("standing at the present never snaps forward into a speculative future picture", () => {
+  const pics = [{ t: 2026.75 }, { t: 2027 }];
+  assert.equal(restingPicture(pics, 2026.91, 2026.91), 0);
+  assert.equal(restingPicture(pics, 2026.95, 2026.95), 0);
+  assert.equal(restingPicture(pics, 2027, 2026.91), 1);
+});
+
 test("of two milestones at one moment the deck shows the illustrated one, the picture in view", () => {
   const twins: ChronicleMilestone[] = [{ id: "bare", t: 2026.7 }, { id: "drawn", t: 2026.7, art: "drawn" }]
     .map((m) => ({ precision: "year", title: "Moment", detail: "", category: "compute", source: "https://example.com", ...m }));

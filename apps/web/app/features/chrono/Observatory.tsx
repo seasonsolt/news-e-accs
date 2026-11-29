@@ -45,18 +45,20 @@ export function Observatory({ era, focus, nearby, label, distance, flat, tools, 
         {featuredProduct()?.url && <Link to={featuredProduct()!.url!} className="observatory-wallpaper"><Text value="设为 4K 壁纸 →" /></Link>}
       </div>
       <header className="observatory-readout">
-        <p className="observatory-kicker">
-          <span>{distance}</span>
-          {moment && <span className="observatory-chip">{era.title}</span>}
-          {era.forecast && <span className="observatory-forecast"><Text value="推测" /></span>}
-        </p>
-        <h1 className="observatory-time">
-          {lead && <span className="observatory-time-unit">{lead}</span>}
-          <span className="observatory-time-figure">{figure}</span>
-          {tail && <span className="observatory-time-unit">{tail}</span>}
-        </h1>
-        <h2 className="observatory-era">{moment ? moment.title : era.title}</h2>
-        <p className="observatory-summary">{moment ? moment.detail : era.summary}</p>
+        <div key={plate.key} className="observatory-readout-copy">
+          <p className="observatory-kicker">
+            <span className="observatory-distance">{distance}</span>
+            {moment && <span className="observatory-chip">{era.title}</span>}
+            {era.forecast && <span className="observatory-forecast"><Text value="推测" /></span>}
+          </p>
+          <h1 className="observatory-time">
+            {lead && <span className="observatory-time-unit">{lead}</span>}
+            <span className="observatory-time-figure">{figure}</span>
+            {tail && <span className="observatory-time-unit">{tail}</span>}
+          </h1>
+          <h2 className="observatory-era">{moment ? moment.title : era.title}</h2>
+          <p className="observatory-summary">{moment ? moment.detail : era.summary}</p>
+        </div>
         {action}
       </header>
     </section>
