@@ -22,7 +22,6 @@ import { MediaThumbs, SourceLine, StarButton, readTone } from "./parts";
 import { GroupButton, GroupSourcesPanel, GroupSourcesToggle, useGroupSources } from "./ReadingGroup";
 import { QuotedLine } from "../item/QuotedPost";
 import { rememberPreview } from "../item/preview";
-import { usePhone } from "../../components/shell/screens";
 
 /** Whether a card stands above standard rows (high editorial score or 3+ converging sources). */
 export const isPeakItem = (item: Pick<FeedItemSummary, "score">, group?: GroupInfo | null, read = false) =>
@@ -49,9 +48,8 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
   const locale = useLocale();
   const language = contentHtmlLanguage(item, locale) ?? "und";
   const isX = item.channel === "x" && !!item.x;
-  // Mobile WebKit can advance history while its first native snapshot leaves the old feed on screen.
-  // Open the reader directly on phones; desktop cards retain their page transition.
-  const viewTransition = !usePhone();
+  // Native snapshots of a long feed can delay WebKit's reader commit for several seconds.
+  // The main card links navigate directly, preserving their normal history and cached return.
   const open = () => {
     rememberPreview(item);
     onOpen?.(item.id);
@@ -90,15 +88,15 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
       <ContentLanguage content={item} />
       {isX ? (
         item.summary ? <p lang={language} className={`mt-1.5 whitespace-pre-line text-[15px] leading-[1.75] line-clamp-4 lg:mt-2 lg:line-clamp-3 ${readTone(read, "text-ink")}`}>
-          <IntentLink viewTransition={viewTransition} to={`/items/${item.id}`} onClick={open} className="after:absolute after:inset-0 after:content-['']">
+          <IntentLink to={`/items/${item.id}`} onClick={open} className="after:absolute after:inset-0 after:content-['']">
             {shortAddresses(item.summary)}
           </IntentLink>
-        </p> : <IntentLink viewTransition={viewTransition} to={`/items/${item.id}`} onClick={open} aria-label={tx("查看 {0} 的帖子", item.x!.authorName)} className="absolute inset-0" />
+        </p> : <IntentLink to={`/items/${item.id}`} onClick={open} aria-label={tx("查看 {0} 的帖子", item.x!.authorName)} className="absolute inset-0" />
       ) : (
         <div className="flex gap-3 lg:gap-4">
           <div className="min-w-0 flex-1">
             <h3 lang={language} className={`mt-1.5 line-clamp-2 text-[16.5px] leading-[1.48] tracking-[-0.012em] lg:mt-2 lg:line-clamp-none lg:leading-[1.46] ${isPeak ? "font-bold lg:text-[18.5px] lg:leading-[1.4] lg:tracking-[-0.018em]" : "font-[640] lg:text-[17px]"} ${readTone(read, "text-ink")}`}>
-              <IntentLink viewTransition={viewTransition} to={`/items/${item.id}`} onClick={open} className="transition-colors duration-150 group-hover/slot:text-accent after:absolute after:inset-0 after:content-['']">
+              <IntentLink to={`/items/${item.id}`} onClick={open} className="transition-colors duration-150 group-hover/slot:text-accent after:absolute after:inset-0 after:content-['']">
                 {item.title}
               </IntentLink>
             </h3>
