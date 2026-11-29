@@ -317,11 +317,7 @@ export default function ItemPage() {
               {!item.publishedAt && <span><Text value="收录于" /></span>}
               <time dateTime={publishedIso} className="mono">{fullDateTime(publishedIso)}</time>
               <span className="empty:hidden" suppressHydrationWarning>{timeAgo(publishedIso) && `· ${tx(timeAgo(publishedIso)!)}`}</span>
-              {badge && (
-                <span className="ml-0.5 inline-flex [--bg-sunk:rgba(228,238,250,0.09)] [--ink-3:var(--deck-dim)] [--line-soft:rgba(182,206,236,0.18)] [--ok-ink:#98dcc4] [--ok-soft:rgba(104,184,155,0.18)]">
-                  {badge}
-                </span>
-              )}
+              {badge && <span className="ml-0.5 inline-flex">{badge}</span>}
             </span>
             {!fromX && item.originalTitle && item.originalTitle !== item.title && (
               <span className="mt-2 block text-[14px] leading-relaxed text-[var(--deck-dim)]/85">{item.originalTitle}</span>

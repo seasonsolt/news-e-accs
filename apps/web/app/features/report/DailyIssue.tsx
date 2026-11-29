@@ -139,7 +139,7 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
   const lead = leadStory ? keyOf(leadStory) : null;
   return (
     <section id="today" aria-labelledby="today-title" className="scroll-mt-[calc(var(--bar-h)+1.5rem)] pt-7 lg:pt-4">
-      <header className="relative flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b-2 border-ink/80 pb-3.5 after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-[5px] after:h-px after:bg-line-strong">
+      <header className="relative flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b-2 border-ink/70 pb-3.5 after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-[5px] after:h-px after:bg-line-strong dark:border-line-strong dark:after:bg-line">
         <h2 id="today-title" className="num text-[24px] font-black tracking-[-0.025em] text-ink @[880px]:text-[28px]">{tx("今天这 {0} 件事", n)}</h2>
         {figures.length > 0 && <p className="num text-[12.5px] text-ink-4">{figures.join(" · ")}</p>}
       </header>

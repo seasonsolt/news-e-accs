@@ -402,7 +402,7 @@ function FrontPage({ report, pages, leadStory, count }: { report: ReportDetail; 
 export function SectionPage({ id, no, label, children }: { id: string; no?: number; label: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-t`} className="scroll-mt-[calc(var(--bar-h)+1.5rem)] pt-12 @[880px]:pt-16">
-      <header className="flex items-baseline gap-3 border-b border-line-strong border-t-2 border-t-ink/80 pb-3 pt-3.5 @[880px]:gap-4">
+      <header className="flex items-baseline gap-3 border-b border-line-strong border-t-2 border-t-ink/70 pb-3 pt-3.5 dark:border-b-line dark:border-t-line-strong @[880px]:gap-4">
         {no !== undefined && <span className="mono text-[25px] font-black leading-none tracking-[-0.04em] text-accent @[880px]:text-[30px]">{pad(no)}</span>}
         <h2 id={`${id}-t`} className="min-w-0 text-[23px] font-black leading-[1.25] tracking-[-0.02em] text-ink @[880px]:text-[28px]">
           {label}
