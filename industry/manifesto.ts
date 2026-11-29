@@ -59,9 +59,9 @@ export const MANIFESTO_PUBLISHED = "2026-11-03";
 /** The day the current revision was approved. */
 export const MANIFESTO_UPDATED = "2026-11-29";
 export const MANIFESTO_VERSION = "2.0";
-/** The hero (twilight ridge, campfire at the base of the black monolith), under /media/art/ at 800 and 1600, and its 1200×630 card. */
-export const MANIFESTO_ART = "manifesto-monolith";
-export const MANIFESTO_CARD = "/media/art/manifesto-monolith-og.jpg";
+/** The hero (twilight ridge, campfire at the base of the black monolith), under /media/art/ at hd-800, hd-1600 and 3840, and its 1200×630 card. */
+export const MANIFESTO_ART = "walk-odyssey";
+export const MANIFESTO_CARD = "/media/art/walk-odyssey-og.jpg";
 
 const EN: Manifesto = {
   title: "The Adventist Manifesto: Humans and AI as Symbionts | e-acc.ai",

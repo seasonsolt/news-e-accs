@@ -882,7 +882,7 @@ test("the manifesto comes in two editions with the same sections and a complete 
     assert.equal(document.documentElement.lang, edition.lang);
     assert.ok(html.includes(`<title>${edition.title}</title>`), edition.path);
     assert.match(html, new RegExp(`<link rel="canonical" href="${site}${edition.path}"/>`));
-    assert.equal(document.querySelector('meta[property="og:image"]')?.getAttribute("content"), `${site}/media/art/manifesto-monolith-og.jpg`);
+    assert.equal(document.querySelector('meta[property="og:image"]')?.getAttribute("content"), `${site}/media/art/walk-odyssey-og.jpg`);
     assert.equal(alternate(document, "en")?.getAttribute("href"), `${site}/manifesto`);
     assert.equal(alternate(document, "zh-CN")?.getAttribute("href"), `${site}/zh/manifesto`);
     assert.equal(document.querySelectorAll("h1").length, 1);
@@ -1095,7 +1095,7 @@ test("daily artwork uses the configured calendar and stops HTML/data reuse at it
     assert.equal(item.querySelector(".item-deck [data-daily-art]"), null);
     assert.equal(item.querySelector(".item-deck img")?.getAttribute("src"), "/media/art/papers-research-plate-1600.webp");
     const manifesto = parseHTML(await (await fetch(fixture.origin + "/manifesto")).text()).document;
-    assert.equal(manifesto.querySelector(".manifesto-plate")?.getAttribute("src"), "/media/art/manifesto-monolith-1600.webp");
+    assert.equal(manifesto.querySelector(".manifesto-plate")?.getAttribute("src"), "/media/art/walk-odyssey-hd-1600.webp");
 
     const browser = await chromium.launch();
     try {

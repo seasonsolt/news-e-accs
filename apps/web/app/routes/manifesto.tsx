@@ -124,7 +124,7 @@ export default function ManifestoPage() {
     <div className="manifesto" lang={lang}>
       <ReadingGear />
       <section className="manifesto-hero" aria-labelledby="manifesto-title">
-        <Plate src={`/media/art/${MANIFESTO_ART}`} alt={text.imageAlt} className="manifesto-plate" />
+        <Plate src={`/media/art/${MANIFESTO_ART}`} alt={text.imageAlt} className="manifesto-plate" highResolution />
         <div className="manifesto-shade" aria-hidden="true" />
         <div className="manifesto-hero-inner">
           <div className="manifesto-kicker">{text.kicker}</div>
