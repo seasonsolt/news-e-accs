@@ -1,12 +1,12 @@
 // A daily issue as one page worth forwarding: the lead told in the deck with ways to share the issue,
 // one numbered list of the day's events to scan, and a column beside it to subscribe, share the
 // issue's card and reach the other issues. The stories in full follow the list (ReportPaper).
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { distributionUrl } from "@aihot/contracts/distribution";
 import type { ReportCitation, ReportDetail, ReportNavigationEntry } from "@aihot/contracts/site";
 import { Badge } from "../../components/ui/Badge";
 import { IntentLink } from "../../components/ui/IntentLink";
-import { IconArrowUpRight, IconChevronRight, IconImage, IconShare } from "../../components/icons";
+import { IconArrowUpRight, IconCheck, IconChevronRight, IconImage, IconShare } from "../../components/icons";
 import { Link } from "../../lib/navigation";
 import { Text, useLocale, useTranslate } from "../../lib/i18n";
 import { localePath } from "../../lib/locale";
@@ -59,19 +59,39 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
   return (
     <div className="flex flex-col gap-5">
       {leadStory && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--deck-dim)]">
-          <span className="text-[var(--deck-ink)]">{leadStory.sourceName}</span>
-          {leadStory.firstParty && <span className="rounded-full border border-ok/45 bg-ok-soft px-2 text-[12px] leading-[18px] text-ok-ink"><Text value="一手" /></span>}
-          {!!leadStory.otherSources && (leadStory.storyId
-            ? <IntentLink viewTransition to={`/story/${leadStory.storyId}`} className="underline decoration-[rgb(244_236_220/.3)] underline-offset-[3px] hover:text-[var(--deck-ink)]">{tx("另有 {0} 家信源报道", leadStory.otherSources)}</IntentLink>
-            : <span>{tx("另有 {0} 家信源报道", leadStory.otherSources)}</span>)}
-          {leadStory.itemId && <IntentLink viewTransition to={`/items/${leadStory.itemId}`} className="inline-flex items-center gap-0.5 hover:text-[var(--deck-ink)]"><Text value="阅读全文" /><IconChevronRight size={13} /></IntentLink>}
-          <a href={leadStory.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(leadStory.sourceUrl)} className="inline-flex items-center gap-0.5 hover:text-[var(--deck-ink)]"><Text value="原文" /><IconArrowUpRight size={12} /></a>
+        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[var(--deck-dim)]">
+          <span className="font-medium text-[var(--deck-ink)]">{leadStory.sourceName}</span>
+          {leadStory.firstParty && <span className="rounded-full border border-ok/45 bg-ok-soft px-2 text-[11.5px] font-medium leading-[18px] text-ok-ink"><Text value="一手" /></span>}
+          {!!leadStory.otherSources && (
+            <>
+              <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
+              {leadStory.storyId
+                ? <IntentLink viewTransition to={`/story/${leadStory.storyId}`} className="underline decoration-[rgb(244_236_220/.3)] underline-offset-[3px] transition-colors hover:text-[var(--deck-ink)]">{tx("另有 {0} 家信源报道", leadStory.otherSources)}</IntentLink>
+                : <span>{tx("另有 {0} 家信源报道", leadStory.otherSources)}</span>}
+            </>
+          )}
+          {leadStory.itemId && (
+            <>
+              <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
+              <IntentLink viewTransition to={`/items/${leadStory.itemId}`} className="group inline-flex items-center gap-0.5 transition-colors hover:text-[var(--deck-ink)]">
+                <Text value="阅读全文" />
+                <IconChevronRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
+              </IntentLink>
+            </>
+          )}
+          <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
+          <a href={leadStory.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(leadStory.sourceUrl)} className="group inline-flex items-center gap-0.5 transition-colors hover:text-[var(--deck-ink)]">
+            <Text value="原文" />
+            <IconArrowUpRight size={12} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </a>
         </p>
       )}
       <div role="group" aria-label={tx("转发这期")} className="flex flex-wrap items-center gap-2.5">
         <button type="button" className={button} onClick={async () => { if (await shareOrCopy(title, url()) === "copied") setCopied(true); }}>
-          <IconShare size={15} /><Text value="分享链接" />
+          <span key={copied ? "ok" : "share"} className={`flex ${copied ? "anim-swap-in text-[var(--brass-hi)]" : ""}`}>
+            {copied ? <IconCheck size={15} /> : <IconShare size={15} />}
+          </span>
+          <Text value="分享链接" />
         </button>
         <button
           type="button"
@@ -89,7 +109,7 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
             <IconImage size={15} /><Text value="分享图" />
           </button>
         </span>
-        <span role="status" className="text-[13px] text-[var(--brass-hi)]">{copied ? tx("链接已复制") : ""}</span>
+        <span role="status" className="text-[13px] font-medium text-[var(--brass-hi)]">{copied ? tx("链接已复制") : ""}</span>
       </div>
       {card.sheet}
     </div>
@@ -119,13 +139,16 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
   const lead = leadStory ? keyOf(leadStory) : null;
   return (
     <section id="today" aria-labelledby="today-title" className="scroll-mt-[calc(var(--bar-h)+1.5rem)] pt-7 lg:pt-4">
-      <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-line-strong pb-3">
-        <h2 id="today-title" className="text-[24px] font-black tracking-[-0.02em] text-ink @[880px]:text-[28px]">{tx("今天这 {0} 件事", n)}</h2>
+      <header className="relative flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b-2 border-ink/80 pb-3.5 after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-[5px] after:h-px after:bg-line-strong">
+        <h2 id="today-title" className="num text-[24px] font-black tracking-[-0.025em] text-ink @[880px]:text-[28px]">{tx("今天这 {0} 件事", n)}</h2>
         {figures.length > 0 && <p className="num text-[12.5px] text-ink-4">{figures.join(" · ")}</p>}
       </header>
       {groups.map((g, i) => (
-        <div key={g.label} className="pt-5">
-          <p className="pb-1 text-[12px] font-semibold tracking-[0.1em] text-accent"><span className="num">{pad(i + 1)}</span>　{g.label}</p>
+        <div key={g.label} className="pt-6">
+          <p className="flex items-center gap-2 pb-1.5 text-[11.5px] font-semibold tracking-[0.12em] uppercase text-accent">
+            <span className="mono inline-flex h-[18px] items-center rounded-mark bg-accent-soft px-1.5 text-[11px] font-bold tracking-normal text-accent">{pad(i + 1)}</span>
+            <span>{g.label}</span>
+          </p>
           <ol>
             {g.items.map(({ c, n: no }) => (
               <li key={keyOf(c)} className="border-b border-line">
@@ -137,12 +160,15 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
         </div>
       ))}
       {report.flashes.length > 0 && (
-        <div className="pt-5">
-          <p className="pb-1 text-[12px] font-semibold tracking-[0.1em] text-accent"><span className="num">{pad(groups.length + 1)}</span>　<Text value="快讯" /></p>
+        <div className="pt-6">
+          <p className="flex items-center gap-2 pb-1.5 text-[11.5px] font-semibold tracking-[0.12em] uppercase text-accent">
+            <span className="mono inline-flex h-[18px] items-center rounded-mark bg-accent-soft px-1.5 text-[11px] font-bold tracking-normal text-accent">{pad(groups.length + 1)}</span>
+            <Text value="快讯" />
+          </p>
           <ul>
             {report.flashes.map((f, i) => (
-              <li key={`${keyOf(f)}-${i}`} className="flex gap-3.5 border-b border-line py-2.5 text-[14.5px] leading-[1.6]">
-                <span className="mt-[10px] ml-[22px] size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+              <li key={`${keyOf(f)}-${i}`} className="flex gap-3.5 border-b border-line py-2.5 text-[14.5px] leading-[1.65] transition-colors lg:-mx-2.5 lg:rounded-tile lg:px-2.5 lg:hover:bg-bg-sunk/50">
+                <span className="mt-[10px] ml-[22px] size-1.5 shrink-0 rounded-full bg-accent/80" aria-hidden="true" />
                 <span className="min-w-0">
                   {!f.available ? <span className="text-ink-4 line-through">{f.title}</span>
                     : f.itemId ? <Link viewTransition to={`/items/${f.itemId}`} className="text-ink-2 transition-colors hover:text-accent">{f.title}</Link>
@@ -162,9 +188,9 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
 function Entry({ c, no, lead }: { c: ReportCitation; no: number; lead: boolean }) {
   const body = (
     <>
-      <span className={`num w-7 shrink-0 text-right text-[22px] font-black leading-[1.15] tracking-[-0.03em] ${c.available ? "text-accent" : "text-ink-4"}`}>{no}</span>
+      <span className={`mono w-7 shrink-0 pt-0.5 text-right text-[21px] font-black leading-[1.1] tracking-[-0.04em] ${c.available ? "text-accent" : "text-ink-4"}`}>{no}</span>
       <span className="min-w-0 flex-1">
-        <span className={`block text-[15.5px] font-semibold leading-[1.6] [overflow-wrap:anywhere] ${c.available ? "text-ink transition-colors group-hover:text-accent" : "text-ink-4 line-through"}`}>{c.title}</span>
+        <span className={`block text-[15.5px] font-[650] leading-[1.58] tracking-[-0.005em] [overflow-wrap:anywhere] ${c.available ? "text-ink transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-accent" : "text-ink-4 line-through"}`}>{c.title}</span>
         {c.available && (
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-4">
             {lead && <Badge tone="accent"><Text value="头条" /></Badge>}
@@ -176,7 +202,7 @@ function Entry({ c, no, lead }: { c: ReportCitation; no: number; lead: boolean }
       </span>
     </>
   );
-  const row = "group flex items-start gap-3.5 py-3";
+  const row = "group flex items-start gap-3.5 py-3.5 transition-colors lg:-mx-3 lg:rounded-tile lg:px-3 lg:hover:bg-bg-sunk/55";
   if (!c.available) return <div className={row}>{body}</div>;
   if (c.itemId) return <Link viewTransition={lead} to={lead ? `/items/${c.itemId}` : `#r-${c.itemId}`} className={row}>{body}</Link>;
   return <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(c.sourceUrl)} className={row}>{body}</a>;
@@ -191,7 +217,17 @@ export function DailyAside({ report, index, leadStory, className = "" }: { repor
   const tx = useTranslate();
   const locale = useLocale();
   const at = useAt();
-  const card = useShareCard(report, dailyHeadline(report, leadStory));
+  const headline = dailyHeadline(report, leadStory);
+  const card = useShareCard(report, headline);
+  const previewRef = useRef<HTMLImageElement>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  useEffect(() => {
+    setPreviewFailed(false);
+  }, [report.key, locale]);
+  useEffect(() => {
+    const img = previewRef.current;
+    if (img?.complete && img.naturalWidth === 0) setPreviewFailed(true);
+  }, [report.key, locale, previewFailed]);
   const others = index.filter((e) => e.key !== report.key).slice(0, 5);
   return (
     <aside aria-label={tx("订阅与往期")} className={`min-w-0 pt-7 lg:pt-4 ${className}`}>
@@ -199,26 +235,49 @@ export function DailyAside({ report, index, leadStory, className = "" }: { repor
       <div className="flex flex-col gap-7 lg:[@media(min-height:1010px)]:sticky lg:[@media(min-height:1010px)]:top-[calc(var(--bar-h)+1.5rem)]">
         <SubscribeCta source="daily_inline" place="aside" />
         <section aria-labelledby="share-card" className="hidden lg:block">
-          <h2 id="share-card" className="text-[13px] font-semibold text-ink-2"><Text value="分享图" /></h2>
-          <button type="button" onClick={card.show} className="mt-2.5 block w-full overflow-hidden rounded-card border border-line bg-bg-sunk transition-colors hover:border-accent">
-            <img src={`/og/reports/daily/${report.key}.png?lang=${locale}`} alt={tx("{0} · 分享图", dailyHeadline(report, leadStory))} width={1200} height={630} loading="lazy" decoding="async" className="block aspect-[1200/630] w-full object-cover" />
+          <h2 id="share-card" className="text-[12.5px] font-semibold tracking-[0.04em] text-ink-3"><Text value="分享图" /></h2>
+          <button type="button" onClick={card.show} className="group mt-2.5 block w-full overflow-hidden rounded-card border border-line bg-bg-sunk text-left shadow-[var(--shadow-card)] card-hover hover:border-accent/60">
+            {previewFailed ? (
+              <div className="flex aspect-[1200/630] w-full flex-col justify-between bg-[linear-gradient(145deg,var(--deck-2),var(--deck))] p-4 text-[var(--deck-ink)]">
+                <div className="flex items-center justify-between gap-2 text-[10.5px] font-medium tracking-[0.14em] uppercase text-[var(--brass-hi)]">
+                  <span className="mono">AI <Text value="日报" /> · {report.key}</span>
+                  <IconImage size={14} className="opacity-75" />
+                </div>
+                <p className="line-clamp-3 font-display text-[17px] font-bold leading-[1.35] text-[var(--deck-ink)]">{headline}</p>
+              </div>
+            ) : (
+              <img
+                ref={previewRef}
+                src={`/og/reports/daily/${report.key}.png?lang=${locale}`}
+                alt={tx("{0} · 分享图", headline)}
+                width={1200}
+                height={630}
+                loading="lazy"
+                decoding="async"
+                onError={() => setPreviewFailed(true)}
+                className="block aspect-[1200/630] w-full object-cover transition-transform duration-400 ease-[var(--spring-smooth)] group-hover:scale-[1.015]"
+              />
+            )}
           </button>
           <p className="mt-2 text-[12px] leading-relaxed text-ink-4"><Text value="手机上长按保存，发到微信群或朋友圈。" /></p>
         </section>
         {others.length > 0 && (
           <nav aria-labelledby="daily-others" className="hidden lg:block">
-            <h2 id="daily-others" className="border-b border-line-strong pb-2 text-[11.5px] font-semibold tracking-[0.3em] text-ink"><Text value="往期" /></h2>
+            <h2 id="daily-others" className="border-b-2 border-line-strong pb-2 text-[11px] font-semibold tracking-[0.28em] uppercase text-ink"><Text value="往期" /></h2>
             <ul>
               {others.map((e) => (
                 <li key={e.key}>
-                  <IntentLink to={withAt(reportPath("daily", e.key), at)} className="group flex gap-3 border-b border-line py-2.5 text-[13.5px] leading-[1.55]">
-                    <span className="num w-11 shrink-0 pt-px text-[12px] text-ink-4">{e.key.slice(5)}</span>
+                  <IntentLink to={withAt(reportPath("daily", e.key), at)} className="group flex gap-3 border-b border-line py-2.5 text-[13.5px] leading-[1.55] transition-colors lg:-mx-2 lg:rounded-tile lg:px-2 lg:hover:bg-bg-sunk/60">
+                    <span className="mono w-11 shrink-0 pt-px text-[12px] text-ink-4">{e.key.slice(5)}</span>
                     <span className="line-clamp-2 min-w-0 text-ink-2 transition-colors group-hover:text-accent">{e.title ?? e.key}</span>
                   </IntentLink>
                 </li>
               ))}
             </ul>
-            <IntentLink to={withAt("/daily/archive", at)} className="mt-3 inline-flex items-center gap-0.5 text-[13px] font-medium text-accent"><Text value="日报合订本" /><IconChevronRight size={14} /></IntentLink>
+            <IntentLink to={withAt("/daily/archive", at)} className="group mt-3 inline-flex items-center gap-0.5 text-[13px] font-medium text-accent transition-colors hover:text-accent-ink">
+              <Text value="日报合订本" />
+              <IconChevronRight size={14} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
+            </IntentLink>
           </nav>
         )}
       </div>

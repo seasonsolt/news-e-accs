@@ -25,18 +25,18 @@ export function ReportArchive({ kind, index, current }: { kind: ReportKind; inde
   const groups = archiveGroups(kind, index);
   const openId = groups.find((g) => g.entries.some((e) => e.key === current))?.id ?? groups[0]?.id;
   return (
-    <aside className="sticky top-6 hidden max-h-[calc(100dvh-48px)] w-[260px] shrink-0 flex-col rounded-panel border border-line bg-surface pl-4 pr-2 lg:flex">
+    <aside className="sticky top-6 hidden max-h-[calc(100dvh-48px)] w-[260px] shrink-0 flex-col rounded-panel border border-line bg-surface pl-4 pr-2 shadow-[var(--shadow-card)] lg:flex">
       <div className="pb-4 pt-5">
         <KindSwitch kind={kind} />
       </div>
-      <div className="border-b border-line-strong pb-2 pl-1 text-[11.5px] font-semibold tracking-[0.3em] text-ink"><Text value="往期" /></div>
+      <div className="border-b-2 border-line-strong pb-2 pl-1 text-[11px] font-semibold tracking-[0.28em] uppercase text-ink"><Text value="往期" /></div>
       <nav aria-label={tx("{0}历史", tx(KIND_LABEL[kind]))} className="scrollbar-thin -mr-3 flex-1 overflow-y-auto pb-6 pr-3">
         {groups.map((g) => (
           <ArchiveGroup key={g.id} g={g} kind={kind} current={current} initiallyOpen={g.id === openId} />
         ))}
       </nav>
       {kind === "daily" && (
-        <IntentLink to={withAt("/daily/archive", at)} className="flex h-12 shrink-0 items-center justify-between border-t border-line pl-1 pr-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:text-accent"><Text value="日报合订本" /><IconChevronRight size={14} />
+        <IntentLink to={withAt("/daily/archive", at)} className="group flex h-12 shrink-0 items-center justify-between border-t border-line pl-1 pr-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:text-accent"><Text value="日报合订本" /><IconChevronRight size={14} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
         </IntentLink>
       )}
     </aside>
@@ -80,10 +80,10 @@ function ArchiveGroup({ g, kind, current, initiallyOpen }: {
                 aria-current={on ? "page" : undefined}
                 title={e.title ?? undefined}
 
-                className={`group flex gap-3 rounded-tile py-2.5 pl-2.5 pr-2 transition-colors ${on ? "bg-accent-soft" : "hover:bg-bg-sunk"}`}
+                className={`group flex gap-3 rounded-tile py-2.5 pl-2.5 pr-2 transition-[background-color,box-shadow] duration-150 ${on ? "bg-accent-soft ring-1 ring-inset ring-accent/25" : "hover:bg-bg-sunk"}`}
               >
                 <span className="flex w-8 shrink-0 flex-col items-center">
-                  <span className={`num text-[19px] font-black leading-none tracking-[-0.03em] ${on ? "text-accent" : "text-ink"}`}>{mark(e.key).big}</span>
+                  <span className={`mono text-[19px] font-black leading-none tracking-[-0.04em] ${on ? "text-accent" : "text-ink"}`}>{mark(e.key).big}</span>
                   {mark(e.key).small && <span className="mt-1 whitespace-nowrap text-[10px] leading-none text-ink-4">{tx(mark(e.key).small ?? "")}</span>}
                 </span>
                 <span className={`line-clamp-2 min-w-0 text-[12.5px] leading-[18px] transition-colors ${on ? "font-semibold text-ink" : "text-ink-2 group-hover:text-ink"}`}>{e.title ?? `${tx(KIND_LABEL[kind])} ${e.key}`}</span>
@@ -103,7 +103,7 @@ export function ReportPhoneNav({ kind, index, current, today }: { kind: ReportKi
   const at = useAt();
   const recent = index.slice(0, 3);
   const earlier = kind === "daily" ? "/daily/archive" : "#report-history";
-  const chip = "inline-flex h-11 shrink-0 items-center rounded-full border px-4 text-[13px] transition-colors";
+  const chip = "inline-flex h-11 shrink-0 items-center rounded-full border px-4 text-[13px] transition-[background-color,border-color,color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.97]";
   if (recent.length === 0) return null;
   return (
     <div className="pt-3 lg:hidden">
@@ -113,7 +113,7 @@ export function ReportPhoneNav({ kind, index, current, today }: { kind: ReportKi
           {recent.map((e) => {
             const on = e.key === current;
             return (
-              <IntentLink key={e.key} to={withAt(reportPath(kind, e.key), at)} aria-current={on ? "page" : undefined} className={`${chip} ${on ? "border-ink bg-ink font-semibold text-bg" : "border-line-strong bg-surface text-ink-2 active:bg-bg-sunk"}`}>
+              <IntentLink key={e.key} to={withAt(reportPath(kind, e.key), at)} aria-current={on ? "page" : undefined} className={`${chip} ${on ? "border-ink bg-ink font-semibold text-bg shadow-[var(--shadow-thumb)]" : "border-line-strong bg-surface text-ink-2 active:bg-bg-sunk"}`}>
                 {tx(chipLabel(kind, e.key, index, today))}
               </IntentLink>
             );

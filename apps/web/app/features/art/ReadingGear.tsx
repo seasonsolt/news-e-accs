@@ -1,9 +1,10 @@
-// Reading progress for long pages (an item's body, a report): a brass line across the top with a small
-// gear rolling along it, turned by the distance it travels, as a pinion on a rack would be.
+// Reading progress for long pages (an item's body, a report, the manifesto): a delicate brass hairline
+// across the top with a miniature watchmaker pinion rolling along it, turned strictly by scroll distance.
 import { useEffect, useRef } from "react";
+import { reducedMotion } from "../../lib/motion";
 
-/** The gear's diameter in px: its rotation is the distance rolled over this circumference. */
-const GEAR = 20;
+/** The gear's diameter in px: compact and unobtrusive so it never competes with sticky headers or text. */
+const GEAR = 14;
 
 export function ReadingGear() {
   const ref = useRef<HTMLDivElement>(null);
@@ -15,10 +16,11 @@ export function ReadingGear() {
       if (!el) return;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      const travel = p * (window.innerWidth - GEAR);
-      el.style.setProperty("--read", String(p));
-      el.style.setProperty("--gear-x", `${travel}px`);
-      el.style.setProperty("--gear-turn", `${(travel / (Math.PI * GEAR)) * 360}deg`);
+      const travel = p * Math.max(0, window.innerWidth - GEAR);
+      const turn = reducedMotion() ? 0 : (travel / (Math.PI * GEAR)) * 360;
+      el.style.setProperty("--read", p.toFixed(4));
+      el.style.setProperty("--gear-x", `${travel.toFixed(2)}px`);
+      el.style.setProperty("--gear-turn", `${turn.toFixed(1)}deg`);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -26,20 +28,23 @@ export function ReadingGear() {
     update();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    const resized = new ResizeObserver(schedule);
+    resized.observe(document.body);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      resized.disconnect();
     };
   }, []);
   return (
     <div ref={ref} className="reading-gear" aria-hidden="true">
       <div className="reading-gear-bar" />
       <svg viewBox="0 0 24 24" className="reading-gear-wheel" style={{ width: GEAR, height: GEAR }}>
-        {/* circumference 2π·9.6 ≈ 60.3: a 3.016 dash and gap give ten even teeth (as components/Logo.tsx) */}
-        <circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" strokeWidth="3.2" strokeDasharray="3.016 3.016" />
-        <circle cx="12" cy="12" r="6.6" fill="var(--bg)" stroke="currentColor" strokeWidth="3" />
-        <circle cx="12" cy="12" r="2.4" fill="currentColor" />
+        {/* circumference 2π·9.6 ≈ 60.3: a 3.016 dash and gap give ten crisp escapement teeth */}
+        <circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeDasharray="3.016 3.016" />
+        <circle cx="12" cy="12" r="6.4" fill="var(--bg)" stroke="currentColor" strokeWidth="2.4" />
+        <circle cx="12" cy="12" r="2.1" fill="currentColor" />
       </svg>
     </div>
   );

@@ -55,6 +55,7 @@ function enhanceCode(root: HTMLElement, locale: Locale): () => void {
     const head = document.createElement("div");
     head.className = "code-block-head";
     const label = document.createElement("span");
+    label.className = "mono text-[11.5px] uppercase tracking-[0.04em]";
     label.textContent = tx("代码");
     const button = document.createElement("button");
     button.type = "button";

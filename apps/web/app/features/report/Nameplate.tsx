@@ -17,7 +17,7 @@ const NAMEPLATES = {
 export function Nameplate({ which, className = "" }: { which: keyof typeof NAMEPLATES; className?: string }) {
   const locale = useLocale();
   const n = NAMEPLATES[which];
-  if (locale === "en") return <span className={`font-display italic ${className}`}>{({ daily: "AI Daily", weekly: "AI Weekly", monthly: "AI Monthly", archive: "Daily Archive" })[which]}</span>;
+  if (locale === "en") return <span className={`font-display italic tracking-[-0.015em] text-ink ${className}`}>{({ daily: "AI Daily", weekly: "AI Weekly", monthly: "AI Monthly", archive: "Daily Archive" })[which]}</span>;
   return (
     <svg viewBox={n.viewBox} className={className} aria-hidden="true" focusable="false">
       <use href={`${n.url}#accent`} className="fill-accent" />

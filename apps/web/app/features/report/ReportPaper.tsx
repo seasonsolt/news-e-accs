@@ -55,7 +55,7 @@ export function ReportDeck({ report, index, aside, editionDate }: { report: Repo
       kicker={
         <>
           AI <Text value={KIND_LABEL[report.kind]} /> · {report.reportTimeZone ?? "Asia/Shanghai"} · <span className="num">{tx(dateLine(report.kind, report.key))}</span>
-          {issue && <><Text value="· 第" />{issue}<Text value="期" /></>}{!quiet && <><Text value="· 约" />{report.readingMinutes}<Text value="分钟读完" /></>}</>
+          {issue && <>{" "}<Text value="· 第" />{issue}<Text value="期" /></>}{!quiet && <>{" "}<Text value="· 约" />{report.readingMinutes}<Text value="分钟读完" /></>}</>
       }
       title={lead ?? tx(headline(report.kind, report.key, count))}
       titleId="report-start"
@@ -64,7 +64,7 @@ export function ReportDeck({ report, index, aside, editionDate }: { report: Repo
       compact={!!lead}
     >
       {daily ? <DailyDeckFoot report={report} leadStory={leadStory} /> : !quiet && (
-        <div className="flex flex-wrap gap-x-10 gap-y-3 border-t border-[rgb(217_164_65/.45)] pt-5">
+        <div className="flex flex-wrap gap-x-10 gap-y-3 border-y border-[rgb(217_164_65/.35)] py-4">
           {metricItems(report.metrics).map((m) => (
             <span key={m.unit} className="flex flex-col">
               <span className="deck-figure text-[44px]">{m.value}</span>
@@ -82,7 +82,7 @@ function Source({ c, size = 16 }: { c: ReportCitation; size?: number }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <SourceAvatar name={c.sourceName} iconUrl={c.sourceIconUrl} iconSrcSet={c.sourceIconSrcSet} size={size} />
-      <span className="truncate">{c.sourceName}</span>
+      <span className="truncate font-medium text-ink-2">{c.sourceName}</span>
       {c.firstParty && <Badge tone="ok"><Text value="一手" /></Badge>}
     </span>
   );
@@ -95,7 +95,7 @@ function Source({ c, size = 16 }: { c: ReportCitation; size?: number }) {
 function Original({ c, className = "" }: { c: ReportCitation; className?: string }) {
   const tx = useTranslate();
   return (
-    <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(c.sourceUrl)} aria-label={tx("阅读{0}原文：{1}（新标签页）", c.sourceName, c.title)} className={`${LINK} text-[12.5px] text-ink-3 ${className}`}><Text value="原文" /><IconArrowUpRight size={12} />
+    <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(c.sourceUrl)} aria-label={tx("阅读{0}原文：{1}（新标签页）", c.sourceName, c.title)} className={`group/orig ${LINK} text-[12.5px] text-ink-3 ${className}`}><Text value="原文" /><IconArrowUpRight size={12} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover/orig:translate-x-0.5 group-hover/orig:-translate-y-0.5" />
     </a>
   );
 }
@@ -107,10 +107,9 @@ function Original({ c, className = "" }: { c: ReportCitation; className?: string
 function Related({ items, className = "" }: { items: ReportCitation[]; className?: string }) {
   const tx = useTranslate();
   return (
-    <ul className={`space-y-1.5 ${className}`}>
+    <ul className={`space-y-1.5 border-l border-line-strong pl-3.5 ${className}`}>
       {items.map((r) => (
-        <li key={keyOf(r)} className="flex gap-2.5 text-[13.5px] leading-[1.65]">
-          <span className="mt-[9px] size-1 shrink-0 rounded-full bg-ink-4" aria-hidden="true" />
+        <li key={keyOf(r)} className="text-[13.5px] leading-[1.65]">
           <span className="min-w-0 [overflow-wrap:anywhere]">
             {r.available && r.itemId ? (
               <IntentLink viewTransition to={`/items/${r.itemId}`} className="text-ink-2 transition-colors hover:text-accent">
@@ -133,7 +132,7 @@ function Coverage({ c }: { c: ReportCitation }) {
   return (
     <>
       {!!c.otherSources && (c.storyId
-        ? <IntentLink viewTransition to={`/story/${c.storyId}`} className="shrink-0 text-ink-4 hover:text-accent">{tx("另有 {0} 家信源报道", c.otherSources)}</IntentLink>
+        ? <IntentLink viewTransition to={`/story/${c.storyId}`} className="shrink-0 text-ink-4 transition-colors hover:text-accent">{tx("另有 {0} 家信源报道", c.otherSources)}</IntentLink>
         : <span className="shrink-0 text-ink-4">{tx("另有 {0} 家信源报道", c.otherSources)}</span>)}
       {c.followUp && <Badge title={tx("{0}的日报报道过这件事，这里是新进展", monthDay(c.followUp))}><Text value="跟进" /></Badge>}
     </>
@@ -153,16 +152,16 @@ function Story({ c, slot, dated, single = false, className = "" }: { c: ReportCi
       <div className="flex items-center gap-2 text-[12px] text-ink-3">
         <Source c={c} />
         {c.available && <Coverage c={c} />}
-        {dated && c.publishedAt && <span className="num ml-auto shrink-0 text-ink-4">{shortDay(c.publishedAt)}</span>}
+        {dated && c.publishedAt && <span className="mono ml-auto shrink-0 text-ink-4">{shortDay(c.publishedAt)}</span>}
       </div>
       {c.available ? (
         <>
           {picture && (
             <Picture src={picture.url} srcSet={picture.srcSet} sizes={single ? "(min-width: 480px) 440px, calc(100vw - 32px)" : "(min-width: 1040px) 460px, (min-width: 760px) 45vw, calc(100vw - 32px)"}
               alt="" loading="lazy" decoding="async" onError={() => setPictureFailed(true)}
-              className={`mt-3 aspect-[16/9] w-full rounded-control border border-line-soft bg-bg-sunk object-cover ${single ? "max-w-[440px]" : ""}`} />
+              className={`mt-3.5 aspect-[16/9] w-full rounded-tile border border-line bg-bg-sunk object-cover shadow-[var(--shadow-card)] ${single ? "max-w-[440px]" : ""}`} />
           )}
-          <h3 className="mt-3 text-[19px] font-bold leading-[1.5] tracking-[-0.01em] text-ink [overflow-wrap:anywhere] [text-wrap:pretty] @[880px]:text-[20px]">
+          <h3 className="mt-3 text-[19px] font-[750] leading-[1.48] tracking-[-0.015em] text-ink [overflow-wrap:anywhere] [text-wrap:pretty] @[880px]:text-[20.5px]">
             {c.itemId ? (
               <IntentLink viewTransition to={`/items/${c.itemId}`} className="transition-colors hover:text-accent">
                 {c.title}
@@ -171,9 +170,9 @@ function Story({ c, slot, dated, single = false, className = "" }: { c: ReportCi
               c.title
             )}
           </h3>
-          {c.summary && <p className="mt-2 line-clamp-4 max-w-[46em] text-[15px] leading-[1.85] text-ink-2 [overflow-wrap:anywhere] @[560px]:text-justify"><Prose slot={slot} text={c.summary} /></p>}
-          {!!c.related?.length && <Related items={c.related} className="mt-3" />}
-          <div className="mt-auto pt-3">
+          {c.summary && <p className="mt-2.5 line-clamp-4 max-w-[46em] text-[15px] leading-[1.85] text-ink-2 [overflow-wrap:anywhere] @[560px]:text-justify"><Prose slot={slot} text={c.summary} /></p>}
+          {!!c.related?.length && <Related items={c.related} className="mt-3.5" />}
+          <div className="mt-auto pt-3.5">
             <Original c={c} />
           </div>
         </>
@@ -270,7 +269,7 @@ function LeadPicture({ cover, onError, priority = false, className = "" }: { cov
   const shown = ratio >= 1.25 ? Math.min(2, Math.max(1.6, ratio)) : Math.max(0.8, ratio);
   return (
     <figure className={className}>
-      <div className="overflow-hidden well rounded-panel" style={{ aspectRatio: shown }}>
+      <div className="well overflow-hidden rounded-panel border border-line shadow-[var(--shadow-card)]" style={{ aspectRatio: shown }}>
         <Picture src={cover.url} srcSet={cover.srcSet}
           sizes={priority ? "(min-width: 1700px) 780px, (min-width: 1580px) calc(100vw - 920px), (min-width: 1420px) calc(100vw - 880px), (min-width: 1176px) calc(100vw - 540px), (min-width: 1140px) calc(100vw - 600px), (min-width: 941px) calc(100vw - 260px), (min-width: 700px) calc(100vw - 144px), (min-width: 640px) 608px, calc(100vw - 32px)" :"auto, (min-width: 1180px) 300px, (min-width: 640px) 608px, calc(100vw - 32px)"}
           width={cover.width ?? undefined} height={cover.height ?? undefined}
@@ -364,8 +363,8 @@ function FrontPage({ report, pages, leadStory, count }: { report: ReportDetail; 
                 }
                 return (
                   <li key={keyOf(h)}>
-                    <Link to={to} viewTransition={to.startsWith("/")} className="group flex gap-3.5 border-b border-line py-4">
-                      <span className="num w-6 shrink-0 text-[26px] font-black leading-[0.95] tracking-[-0.03em] text-accent">{i + 1}</span>
+                    <Link to={to} viewTransition={to.startsWith("/")} className="group flex gap-3.5 border-b border-line py-4 transition-colors @[880px]:-mx-2.5 @[880px]:rounded-tile @[880px]:px-2.5 @[880px]:hover:bg-bg-sunk/55">
+                      <span className="mono w-6 shrink-0 text-[26px] font-black leading-[0.95] tracking-[-0.04em] text-accent">{i + 1}</span>
                       <span className="min-w-0">
                         <span className="block text-[15px] font-bold leading-[1.55] text-ink transition-colors group-hover:text-accent">{h.title}</span>
                         <span className="mt-1.5 block truncate text-[12px] text-ink-4">{h.sourceName}</span>
@@ -383,9 +382,10 @@ function FrontPage({ report, pages, leadStory, count }: { report: ReportDetail; 
             <ol className="mt-3">
               {index.map((p, i) => (
                 <li key={p.id}>
-                  <a href={`#${p.id}`} className="group flex items-baseline gap-2 py-1.5 text-[13.5px]">
-                    <span className="num w-7 shrink-0 text-[14px] font-bold text-ink">{pad(i + 1)}</span>
-                    <span className="min-w-0 flex-1 truncate text-ink-2 transition-colors group-hover:text-accent">{p.label}</span>
+                  <a href={`#${p.id}`} className="group flex items-baseline gap-2.5 py-2 text-[13.5px] transition-colors @[880px]:-mx-2 @[880px]:rounded-tile @[880px]:px-2 @[880px]:hover:bg-bg-sunk/55">
+                    <span className="mono w-6 shrink-0 text-[13px] font-bold text-accent">{pad(i + 1)}</span>
+                    <span className="min-w-0 truncate text-ink-2 transition-colors group-hover:text-accent">{p.label}</span>
+                    <span aria-hidden="true" className="mx-1 h-px flex-1 border-b border-dotted border-line-strong" />
                     <span className="num shrink-0 text-[12px] text-ink-4">{p.n}</span>
                   </a>
                 </li>
@@ -398,13 +398,13 @@ function FrontPage({ report, pages, leadStory, count }: { report: ReportDetail; 
   );
 }
 
-/** A page of the report: its number in the accent beside its name. */
+/** A page of the report: broadsheet top ink rule, bottom hairline, and edition section number. */
 export function SectionPage({ id, no, label, children }: { id: string; no?: number; label: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-t`} className="scroll-mt-[calc(var(--bar-h)+1.5rem)] pt-12 @[880px]:pt-16">
-      <header className="flex items-baseline gap-3 border-b border-line-strong pb-3 @[880px]:gap-4">
-        {no !== undefined && <span className="num text-[26px] font-black leading-none tracking-[-0.03em] text-accent @[880px]:text-[30px]">{pad(no)}</span>}
-        <h2 id={`${id}-t`} className="min-w-0 text-[24px] font-black leading-[1.25] tracking-[-0.02em] text-ink @[880px]:text-[28px]">
+      <header className="flex items-baseline gap-3 border-b border-line-strong border-t-2 border-t-ink/80 pb-3 pt-3.5 @[880px]:gap-4">
+        {no !== undefined && <span className="mono text-[25px] font-black leading-none tracking-[-0.04em] text-accent @[880px]:text-[30px]">{pad(no)}</span>}
+        <h2 id={`${id}-t`} className="min-w-0 text-[23px] font-black leading-[1.25] tracking-[-0.02em] text-ink @[880px]:text-[28px]">
           {label}
         </h2>
       </header>
@@ -420,14 +420,14 @@ const COLUMNS = "@[760px]:columns-2 @[760px]:gap-x-12 @[760px]:[column-rule:1px_
 function Neighbours({ report, index }: { report: ReportDetail; index: ReportNavigationEntry[] }) {
   const tx = useTranslate();
   const titleOf = (key: string) => index.find((e) => e.key === key)?.title ?? `AI ${tx(KIND_LABEL[report.kind])} · ${key}`;
-  const cell = "group flex min-w-0 flex-col py-6";
+  const cell = "group flex min-w-0 flex-col py-6 transition-colors hover:bg-bg-sunk/40";
   const title = "mt-2.5 line-clamp-2 text-[16px] font-bold leading-[1.5] text-ink transition-colors group-hover:text-accent @[880px]:text-[18px]";
   return (
-    <nav aria-label={report.kind === "daily" ? tx("前后日报") : tx("前后各期")} className="mt-16 grid grid-cols-2 border-y border-line-strong">
+    <nav aria-label={report.kind === "daily" ? tx("前后日报") : tx("前后各期")} className="mt-16 grid grid-cols-2 border-b border-line-strong border-t-2 border-t-line-strong">
       {report.prev ? (
         <Link to={reportPath(report.kind, report.prev)} className={`${cell} pr-5 @[880px]:pr-10`}>
-          <span className="inline-flex items-center gap-1 text-[12px] text-ink-4">
-            <IconArrowLeft size={13} /> {tx(neighbourLabel(report.kind, report.prev, "prev"))}
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-4">
+            <IconArrowLeft size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:-translate-x-1" /> {tx(neighbourLabel(report.kind, report.prev, "prev"))}
           </span>
           <span className={title}>{titleOf(report.prev)}</span>
         </Link>
@@ -436,8 +436,8 @@ function Neighbours({ report, index }: { report: ReportDetail; index: ReportNavi
       )}
       {report.next ? (
         <Link to={reportPath(report.kind, report.next)} className={`${cell} items-end border-l border-line pl-5 text-right @[880px]:pl-10`}>
-          <span className="inline-flex items-center gap-1 text-[12px] text-ink-4">
-            {tx(neighbourLabel(report.kind, report.next, "next"))} <IconArrowRight size={13} />
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-4">
+            {tx(neighbourLabel(report.kind, report.next, "next"))} <IconArrowRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-1" />
           </span>
           <span className={title}>{titleOf(report.next)}</span>
         </Link>
@@ -511,10 +511,12 @@ export function ReportPaper({ report, index }: { report: ReportDetail; index: Re
       {pages.map((p, i) => (
         <SectionPage key={p.id} id={p.id} no={i + 1} label={p.label}>
           {p.summary && (
-            <p className="border-b border-line py-5 pr-[max(0px,calc(100%-46em))] text-[15.5px] leading-[1.9] text-ink-2 @[560px]:text-justify">
-              <span className="mr-2 font-semibold text-accent"><Text value="本版导读" /></span>
-              <Prose slot={`page:${p.id}`} text={p.summary} />
-            </p>
+            <div className="border-b border-line py-5">
+              <p className="max-w-[46em] border-l-2 border-accent/65 pl-4 text-[15.5px] leading-[1.9] text-ink-2 @[560px]:text-justify">
+                <span className="mr-2 font-semibold text-accent"><Text value="本版导读" /></span>
+                <Prose slot={`page:${p.id}`} text={p.summary} />
+              </p>
+            </div>
           )}
           <Rows items={p.items}>{(c, cell) => <Story key={`${p.id}-${keyOf(c)}`} c={c} slot={`story:${p.id}:${keyOf(c)}`} dated className={cell} />}</Rows>
         </SectionPage>
@@ -550,9 +552,13 @@ export function ReportPaper({ report, index }: { report: ReportDetail; index: Re
 
       <Neighbours report={report} index={index} />
       <History report={report} index={index} />
-      <footer className="py-10 text-center">
-        <div className="text-[13px] font-semibold tracking-[0.6em] text-ink-4"><Text value="（本期完）" /></div>
-        <p className="mt-3 text-[12px] text-ink-4">
+      <footer className="py-12 text-center">
+        <div className="inline-flex items-center gap-4 text-[13px] font-semibold tracking-[0.6em] text-ink-4">
+          <span aria-hidden="true" className="h-px w-8 bg-line-strong" />
+          <span className="pl-[0.6em]"><Text value="（本期完）" /></span>
+          <span aria-hidden="true" className="h-px w-8 bg-line-strong" />
+        </div>
+        <p className="mt-3.5 text-[12px] text-ink-4">
           {SITE.name} <Text value={KIND_LABEL[report.kind]} /><Text value="由编辑系统根据公开来源自动" />{tx("汇总")}<Text value="，每条均附原文 ·" />{" "}
           <Link to="#report-history" className="font-medium text-ink-3 transition-colors hover:text-accent">
             {tx("往期{0}", tx(KIND_LABEL[report.kind]))}
@@ -586,24 +592,30 @@ function DailyPaper({ report, index, leadStory, pages, quiet, linked }: {
       <ReadingGear />
       <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-12 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-16">
         <div className="min-w-0">
-          {!quiet && <TodayList report={report} leadStory={leadStory} leadRelated={leadStory?.related?.length ? <Related items={leadStory.related} className="pb-3 pl-[42px]" /> : undefined} />}
+          {!quiet && <TodayList report={report} leadStory={leadStory} leadRelated={leadStory?.related?.length ? <Related items={leadStory.related} className="mb-3 ml-[42px]" /> : undefined} />}
         </div>
         <DailyAside report={report} index={index} leadStory={leadStory} className="lg:col-start-2 lg:row-span-2 lg:row-start-1" />
         <div className="min-w-0 lg:col-start-1">
           {pages.map((p) => (
             <SectionPage key={p.id} id={p.id} no={p.no} label={p.label}>
               {p.summary && (
-                <p className="border-b border-line py-5 pr-[max(0px,calc(100%-46em))] text-[15.5px] leading-[1.9] text-ink-2 @[560px]:text-justify">
-                  <span className="mr-2 font-semibold text-accent"><Text value="本版导读" /></span>
-                  <Prose slot={`page:${p.id}`} text={p.summary} />
-                </p>
+                <div className="border-b border-line py-5">
+                  <p className="max-w-[46em] border-l-2 border-accent/65 pl-4 text-[15.5px] leading-[1.9] text-ink-2 @[560px]:text-justify">
+                    <span className="mr-2 font-semibold text-accent"><Text value="本版导读" /></span>
+                    <Prose slot={`page:${p.id}`} text={p.summary} />
+                  </p>
+                </div>
               )}
               {p.items.map((c) => <Story key={`${p.id}-${keyOf(c)}`} c={c} slot={`story:${p.id}:${keyOf(c)}`} dated={false} single className="border-b border-line" />)}
             </SectionPage>
           ))}
           <footer className="pt-14 text-center">
-            <div className="text-[13px] font-semibold tracking-[0.6em] text-ink-4"><Text value="（本期完）" /></div>
-            <p className="mt-3 text-[12px] text-ink-4">
+            <div className="inline-flex items-center gap-4 text-[13px] font-semibold tracking-[0.6em] text-ink-4">
+              <span aria-hidden="true" className="h-px w-8 bg-line-strong" />
+              <span className="pl-[0.6em]"><Text value="（本期完）" /></span>
+              <span aria-hidden="true" className="h-px w-8 bg-line-strong" />
+            </div>
+            <p className="mt-3.5 text-[12px] text-ink-4">
               {SITE.name} <Text value={KIND_LABEL.daily} /><Text value="由编辑系统根据公开来源自动" />{tx("编辑")}<Text value="，每条均附原文 ·" />{" "}
               <Link to="/daily/archive" viewTransition className="font-medium text-ink-3 transition-colors hover:text-accent">{tx("日报合订本")}</Link>
             </p>

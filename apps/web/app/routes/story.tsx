@@ -81,9 +81,9 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
 }
 
 const STATUS = {
-  active: { label: "持续更新", tone: "hot" },
-  watching: { label: "观察中", tone: "amber" },
-  settled: { label: "历史事件", tone: "neutral" },
+  active: { label: "持续更新", tone: "hot", dot: "bg-[var(--heat)] shadow-[0_0_8px_var(--heat)]" },
+  watching: { label: "观察中", tone: "amber", dot: "bg-[var(--brass)]" },
+  settled: { label: "历史事件", tone: "neutral", dot: "bg-[var(--deck-faint)]" },
 } as const;
 
 // Section anchors keep the old page's ids so shared links still land in the right place.
@@ -98,12 +98,12 @@ function Panel({ id, title, sub, right, children, className = "" }: { id?: strin
     <section id={id} className={`card scroll-mt-[calc(var(--bar-h)+64px)] p-5 lg:p-6 ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-[17px] font-[650] leading-[1.5] text-ink">{title}</h2>
-          {sub && <p className="mt-0.5 text-[12.5px] text-ink-4">{sub}</p>}
+          <h2 className="text-[17px] font-[650] leading-[1.45] tracking-[-0.01em] text-ink">{title}</h2>
+          {sub && <p className="mt-0.5 text-[12.5px] leading-relaxed text-ink-4">{sub}</p>}
         </div>
         {right && <div className="shrink-0 text-[11.5px] text-ink-4">{right}</div>}
       </div>
-      <div className="mt-3.5">{children}</div>
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
@@ -113,10 +113,10 @@ function RailCard({ title, right, children, className = "" }: { title: ReactNode
   return (
     <section className={`card p-5 lg:p-[22px] ${className}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[14px] font-[650] text-ink">{title}</h2>
+        <h2 className="text-[13.5px] font-[650] tracking-[0.01em] text-ink">{title}</h2>
         {right && <span className="num text-[11.5px] text-ink-4">{right}</span>}
       </div>
-      <div className="mt-2">{children}</div>
+      <div className="mt-3">{children}</div>
     </section>
   );
 }
@@ -190,7 +190,7 @@ function SourceAnchor({ name, url, title, className = "" }: { name: string; url?
   );
 }
 
-/** One report on the story timeline: time, source and marks, title, a summary that opens on demand. */
+/** One report on the story timeline: time, chronological spine node, source and marks, title, expandable summary. */
 function TimelineRow({ r }: { r: StoryReportView }) {
   const tx = useTranslate();
   const [open, setOpen] = useState(false);
@@ -200,27 +200,38 @@ function TimelineRow({ r }: { r: StoryReportView }) {
     const el = ref.current;
     if (el && !open) setClamped(el.scrollHeight > el.clientHeight + 1);
   }, [r.summary, open]);
+  const nodeClass = r.source.firstParty
+    ? "bg-ok ring-[3px] ring-ok-soft border-[1.5px] border-surface"
+    : r.selected
+      ? "bg-accent ring-[3px] ring-accent-soft border-[1.5px] border-surface"
+      : "border-[1.5px] border-line-strong bg-surface transition-colors group-hover/row:border-accent";
   return (
-    <li className="grid gap-x-3 border-b border-line-soft py-4 last:border-b-0 lg:grid-cols-[48px_minmax(0,1fr)]">
-      <time dateTime={r.publishedAt} className="mono text-[12px] leading-[20px] text-ink-4">
+    <li className="group/row relative border-b border-line-soft py-4 last:border-b-0 lg:grid lg:grid-cols-[46px_35px_minmax(0,1fr)]">
+      <time dateTime={r.publishedAt} className="mono block text-[12px] leading-[20px] text-ink-4">
         {beijingTime(r.publishedAt)}
       </time>
+      <span
+        aria-hidden="true"
+        className={`size-[9px] rounded-full max-lg:absolute max-lg:-left-5 max-lg:top-[22px] lg:mt-[5.5px] lg:justify-self-center ${nodeClass}`}
+      />
       <div className="min-w-0">
         <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] leading-[20px] text-ink-4 lg:mt-0">
-          <SourceAnchor name={r.source.name} url={r.originalUrl} title={r.title} />
+          <SourceAnchor name={r.source.name} url={r.originalUrl} title={r.title} className={r.source.firstParty ? "font-medium text-ink-2" : ""} />
+          {r.source.firstParty && <Badge tone="ok"><Text value="一手" /></Badge>}
           {r.selected && <SelectedBadge />}
         </div>
-        <IntentLink viewTransition to={`/items/${r.id}`} className="mt-1 block text-[16px] font-[650] leading-[1.6] text-ink transition-colors hover:text-accent lg:text-[15.5px]">
+        <IntentLink viewTransition to={`/items/${r.id}`} className="mt-1 block text-[16px] font-[650] leading-[1.55] tracking-[-0.005em] text-ink transition-colors hover:text-accent lg:text-[15.5px]">
           {r.title}
         </IntentLink>
         {r.summary && (
           <>
-            <p ref={ref} className={`mt-1 text-[14px] leading-[1.75] text-ink-3 ${open ? "" : "line-clamp-2"}`}>
+            <p ref={ref} className={`mt-1.5 text-[14px] leading-[1.78] text-ink-3 ${open ? "" : "line-clamp-2"}`}>
               <MentionText runs={addressRuns(r.summary)} />
             </p>
             {(clamped || open) && (
-              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1 text-[12.5px] text-note transition-colors hover:text-accent">
+              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-note transition-colors hover:text-accent">
                 {open ? tx("收起摘要") : tx("展开摘要")}
+                <IconChevronDown size={13} className={`transition-transform duration-200 ease-[var(--spring-snappy)] ${open ? "rotate-180" : ""}`} />
               </button>
             )}
           </>
@@ -299,6 +310,8 @@ export default function StoryPage() {
     goSection("reports");
   };
 
+  const latestDevId = order === "desc" ? developments[0]?.factId : developments.at(-1)?.factId;
+
   return (
     <div className="mx-auto max-w-[var(--page-max-reading)] pb-10">
       <Deck
@@ -307,34 +320,37 @@ export default function StoryPage() {
         label={tx("事件详情")}
         kicker={
           <nav aria-label={tx("位置")} className="flex flex-wrap items-center gap-2">
-            <Link to={inNav("/hot") ? "/hot" : "/"} className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]">
-              <IconArrowLeft size={14} />{tx(inNav("/hot") ? "热点榜" : "精选")}
+            <Link to={inNav("/hot") ? "/hot" : "/"} className="group inline-flex items-center gap-1 transition-colors hover:text-[var(--heat-hi)]">
+              <IconArrowLeft size={14} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:-translate-x-0.5" />{tx(inNav("/hot") ? "热点榜" : "精选")}
             </Link>
-            <span aria-hidden="true">·</span>
-            <span><Text value="热点事件 ·" />{tx(status.label)}</span>
+            <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(227_112_74/.28)] bg-[rgb(227_112_74/.12)] px-2.5 py-0.5 text-[11.5px] font-medium tracking-[0.04em] text-[var(--heat-hi)]">
+              <span className={`size-1.5 rounded-full ${status.dot}`} aria-hidden="true" />
+              {tx(status.label)}
+            </span>
           </nav>
         }
         title={<span lang={contentHtmlLanguage(story, locale) ?? "und"}>{story.title}</span>}
         description={
-          <span className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px]">
+          <span className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px]">
             <span className="inline-flex items-center gap-1.5">
-              <IconDoc size={15} /> <b className="num font-semibold text-[var(--deck-ink)]">{story.reportCount}</b><Text value="篇报道" /></span>
+              <IconDoc size={14} className="text-[var(--deck-faint)]" /> <b className="mono font-semibold text-[var(--deck-ink)]">{story.reportCount}</b><Text value="篇报道" /></span>
             <span className="inline-flex items-center gap-1.5">
-              <IconUsers size={15} /> <b className="num font-semibold text-[var(--deck-ink)]">{story.sourceCount}</b><Text value="个报道来源" /></span>
+              <IconUsers size={14} className="text-[var(--deck-faint)]" /> <b className="mono font-semibold text-[var(--deck-ink)]">{story.sourceCount}</b><Text value="个报道来源" /></span>
             {story.firstReportAt && (
               <span className="inline-flex items-center gap-1.5">
-                <IconCalendar size={15} /> <b className="num font-semibold text-[var(--deck-ink)]"><time dateTime={story.firstReportAt}>{tx(monthDay(beijingDate(story.firstReportAt)))}</time></b><Text value="首报" /></span>
+                <IconCalendar size={14} className="text-[var(--deck-faint)]" /> <b className="mono font-semibold text-[var(--deck-ink)]"><time dateTime={story.firstReportAt}>{tx(monthDay(beijingDate(story.firstReportAt)))}</time></b><Text value="首报" /></span>
             )}
             {story.latestAt && (
               <span className="inline-flex items-center gap-1.5" suppressHydrationWarning>
-                <IconClock size={15} /> {tx("{0}更新", tx(relativeTime(story.latestAt)))}</span>
+                <IconClock size={14} className="text-[var(--deck-faint)]" /> {tx("{0}更新", tx(relativeTime(story.latestAt)))}</span>
             )}
           </span>
         }
       />
       <ContentLanguage content={story} />
 
-      <div className="sticky top-[var(--bar-h)] z-20 -mx-4 mt-5 bg-bg/90 px-4 py-2 backdrop-blur-md lg:mx-0 lg:px-0">
+      <div className="sticky top-[var(--bar-h)] z-20 -mx-4 mt-5 border-b border-line-soft/75 bg-bg/92 px-4 py-2 backdrop-blur-md lg:mx-0 lg:px-0">
         <PillTabs
           size="sm"
           layoutId="story-sections"
@@ -352,12 +368,12 @@ export default function StoryPage() {
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6 2xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* On phones the main column dissolves so the rail's cards can sit between its sections. */}
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
-          <Panel id={SECTIONS.overview} title={tx("先了解这件事")} right={overview?.label} className="order-1">
+          <Panel id={SECTIONS.overview} title={tx("先了解这件事")} right={overview?.label && <span className="rounded-mark bg-bg-sunk px-2 py-0.5 font-medium text-ink-3">{overview.label}</span>} className="order-1">
             {overview ? (
               <>
-                <p lang={contentHtmlLanguage(story, locale) ?? "und"} className="whitespace-pre-line text-[15px] leading-[1.85] text-ink-2"><MentionText runs={overviewRuns} /></p>
+                <p lang={contentHtmlLanguage(story, locale) ?? "und"} className="whitespace-pre-line text-[15px] leading-[1.88] text-ink-2 [text-wrap:pretty]"><MentionText runs={overviewRuns} /></p>
                 {overview.note && (
-                  <p className="mt-2 text-[12px] text-ink-4" suppressHydrationWarning>
+                  <p className="mt-2.5 text-[12px] text-ink-4" suppressHydrationWarning>
                     {overview.note}
                   </p>
                 )}
@@ -366,21 +382,22 @@ export default function StoryPage() {
               <p className="text-[13.5px] text-ink-4"><Text value="还没有综述，先看下面的报道时间线。" /></p>
             )}
             {story.latest && (
-              <div className="-mx-5 mt-5 border-t border-line-soft px-5 pt-4 lg:-mx-6 lg:px-6">
-                <div className="flex items-center gap-2.5 text-[12px]">
+              <div className="-mx-5 -mb-5 mt-5 rounded-b-card border-t border-line-soft bg-accent-softer/45 px-5 py-4 lg:-mx-6 lg:-mb-6 lg:px-6">
+                <div className="flex items-center gap-2 text-[12px]">
+                  <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
                   <span className="font-semibold text-ink"><Text value="最新进展" /></span>
-                  {story.latestAt && <span className="num text-ink-4">{tx(monthDayTime(story.latestAt))}</span>}
+                  {story.latestAt && <span className="mono text-ink-4">{tx(monthDayTime(story.latestAt))}</span>}
                 </div>
                 {newest ? (
-                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <Link viewTransition to={`/items/${newest.id}`} className="group inline text-[14px] leading-[1.7] text-ink-2 transition-colors hover:text-accent">
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                    <Link viewTransition to={`/items/${newest.id}`} className="group inline text-[14.5px] font-medium leading-[1.7] text-ink transition-colors hover:text-accent">
                       {story.latest}
-                      <IconChevronRight size={14} className="ml-0.5 inline -translate-y-px text-ink-4 transition-transform group-hover:translate-x-0.5" />
+                      <IconChevronRight size={14} className="ml-0.5 inline -translate-y-px text-accent transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
                     </Link>
                     {latestSource && <SourceAnchor name={latestSource.source.name} url={latestSource.originalUrl} title={latestSource.title} className="text-[12.5px] text-ink-4" />}
                   </div>
                 ) : (
-                  <p className="mt-1.5 text-[14px] leading-[1.7] text-ink-2">{story.latest}</p>
+                  <p className="mt-1.5 text-[14.5px] leading-[1.7] text-ink-2">{story.latest}</p>
                 )}
               </div>
             )}
@@ -395,22 +412,28 @@ export default function StoryPage() {
                 <option value="asc">{tx("最早在前")}</option>
               </Select>
             }>
-              <ol className="relative space-y-4 pl-5 before:absolute before:bottom-2 before:left-[3px] before:top-2 before:w-px before:bg-line">
-                {developments.map((d) => (
-                  <li key={d.factId} className="relative">
-                    <span className={`absolute -left-5 top-[7px] size-[7px] rounded-full ring-4 ring-surface ${d.factId === story.developments[0]?.factId ? "bg-accent" : "bg-line-strong"}`} aria-hidden="true" />
-                    <div className="num text-[12px] text-ink-4">
-                      {tx(monthDayTime(d.firstReportAt))} · {d.reportCount}<Text value="篇报道" />
-                    </div>
-                    <Link viewTransition to={`/items/${d.representative.id}`} className="mt-0.5 block text-[15px] font-semibold leading-snug text-ink transition-colors hover:text-accent">
-                      {d.title}
-                    </Link>
-                    <div className="mt-0.5 flex min-w-0 items-baseline gap-1 truncate text-[12.5px] text-ink-4">
-                      <SourceAnchor name={d.representative.source.name} url={d.representative.originalUrl} title={d.representative.title} />
-                      <span className="min-w-0 truncate">：{d.representative.title}</span>
-                    </div>
-                  </li>
-                ))}
+              <ol className={`relative space-y-4 pl-6 before:absolute before:bottom-3 before:left-[5px] before:top-3 before:w-px before:bg-gradient-to-b ${order === "desc" ? "before:from-accent/55 before:via-line-strong before:to-line-soft" : "before:from-line-soft before:via-line-strong before:to-accent/55"}`}>
+                {developments.map((d) => {
+                  const isLatest = d.factId === latestDevId;
+                  return (
+                    <li key={d.factId} className="group/dev relative rounded-tile transition-colors lg:-mx-2 lg:px-2 lg:py-1 lg:hover:bg-bg-sunk/55">
+                      <span
+                        className={`absolute -left-6 top-[6px] size-[11px] rounded-full lg:-left-4 lg:top-[10px] ${isLatest ? "border-2 border-surface bg-accent ring-[4px] ring-accent-soft" : "border-2 border-line-strong bg-surface transition-colors group-hover/dev:border-accent"}`}
+                        aria-hidden="true"
+                      />
+                      <div className="mono text-[11.5px] text-ink-4">
+                        {tx(monthDayTime(d.firstReportAt))} · {d.reportCount}<Text value="篇报道" />
+                      </div>
+                      <Link viewTransition to={`/items/${d.representative.id}`} className="mt-0.5 block text-[15px] font-[650] leading-[1.45] text-ink transition-colors hover:text-accent">
+                        {d.title}
+                      </Link>
+                      <div className="mt-1 flex min-w-0 items-baseline gap-1 text-[12.5px] text-ink-4">
+                        <SourceAnchor name={d.representative.source.name} url={d.representative.originalUrl} title={d.representative.title} className="max-w-[44%] shrink-0 font-medium text-ink-3" />
+                        <span className="min-w-0 truncate">：{d.representative.title}</span>
+                      </div>
+                    </li>
+                  );
+                })}
               </ol>
             </Panel>
           )}
@@ -444,8 +467,12 @@ export default function StoryPage() {
             ) : (
               days.map(({ day, rows }) => (
                 <div key={day}>
-                  <div className="pb-0.5 pt-5 text-[14px] font-semibold text-ink">{tx(monthDay(day))}</div>
-                  <ol>
+                  <div className="flex items-center gap-3 pb-1 pt-6">
+                    <span className="text-[13px] font-bold tracking-[0.02em] text-ink">{tx(monthDay(day))}</span>
+                    <span className="mono text-[11px] text-ink-4">{rows.length}</span>
+                    <span aria-hidden="true" className="h-px flex-1 bg-line-soft" />
+                  </div>
+                  <ol className="relative pl-5 before:absolute before:bottom-5 before:left-[4px] before:top-5 before:w-px before:bg-line lg:pl-0 lg:before:left-[63px]">
                     {rows.map((r) => (
                       <TimelineRow key={r.id} r={r} />
                     ))}
@@ -462,9 +489,9 @@ export default function StoryPage() {
               <details className="disclosure group mt-4 border-t border-line">
                 <summary className="flex items-center justify-between gap-3 py-3 text-[13px] text-ink-4 transition-colors hover:text-ink-2">
                   {tx("另有 {0} 篇汇总提到这件事", story.roundups.length)}
-                  <IconChevronDown size={14} className="shrink-0 transition-transform duration-200 group-open:rotate-180" />
+                  <IconChevronDown size={14} className="shrink-0 transition-transform duration-200 ease-[var(--spring-snappy)] group-open:rotate-180" />
                 </summary>
-                <ol>
+                <ol className="relative pl-5 before:absolute before:bottom-5 before:left-[4px] before:top-5 before:w-px before:bg-line lg:pl-0 lg:before:left-[63px]">
                   {story.roundups.map((r) => (
                     <TimelineRow key={r.id} r={r} />
                   ))}
@@ -488,31 +515,31 @@ export default function StoryPage() {
 
         </div>
 
-        <aside className="order-2 flex min-w-0 flex-col gap-4 lg:order-none lg:gap-5">
+        <aside className="order-2 flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--bar-h)+60px)] lg:order-none lg:gap-5 lg:self-start">
           {observed && (
             <RailCard title={tx("为什么热")}>
-              <dl className="grid grid-cols-2 gap-3 border-b border-line-soft pb-3">
-                <div>
-                  <dt className="text-[11px] text-ink-4"><Text value="48 小时参与者" /></dt>
-                  <dd className="mono mt-0.5 text-[22px] font-semibold leading-none text-ink">{story.whyHot.participants48h}</dd>
+              <dl className="grid grid-cols-2 gap-2.5">
+                <div className="well rounded-tile px-3 py-2.5">
+                  <dt className="text-[11px] font-medium text-ink-4"><Text value="48 小时参与者" /></dt>
+                  <dd className="mono mt-1.5 text-[24px] font-bold leading-none tracking-[-0.03em] text-ink">{story.whyHot.participants48h}</dd>
                 </div>
-                <div>
-                  <dt className="text-[11px] text-ink-4"><Text value="近 6 小时新增" /></dt>
-                  <dd className="mono mt-0.5 text-[22px] font-semibold leading-none text-ok-ink">+{story.whyHot.newParticipants6h}</dd>
+                <div className="well rounded-tile px-3 py-2.5">
+                  <dt className="text-[11px] font-medium text-ink-4"><Text value="近 6 小时新增" /></dt>
+                  <dd className={`mono mt-1.5 text-[24px] font-bold leading-none tracking-[-0.03em] ${story.whyHot.newParticipants6h > 0 ? "text-ok-ink" : "text-ink-3"}`}>+{story.whyHot.newParticipants6h}</dd>
                 </div>
               </dl>
               {!story.whyHot.observationComplete && <p className="mt-2.5 text-[12px] leading-relaxed text-ink-4"><Text value="部分信源观测不完整，以上仅为已观察到的参与。" /></p>}
-              <p className="mt-2.5 text-[12px] text-ink-4">
-                <span className="num">{story.whyHot.recentReports24h}</span> <Text value="篇近期报道" />
+              <p className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-line-soft pt-2.5 text-[12px] text-ink-4">
+                <span><span className="mono font-medium text-ink-2">{story.whyHot.recentReports24h}</span> <Text value="篇近期报道" /></span>
                 {story.whyHot.rank && (
                   <>
-                    <span className="mx-1">·</span>
+                    <span className="text-line-strong" aria-hidden="true">·</span>
                     {inNav("/hot") ? (
-                      <Link to="/hot" className="text-accent hover:underline">
+                      <Link to="/hot" className="font-medium text-accent transition-colors hover:text-accent-ink hover:underline">
                         <Text value="热点榜第" /> {story.whyHot.rank} <Text value="名" />
                       </Link>
                     ) : (
-                      <><Text value="热点榜第" /> {story.whyHot.rank} <Text value="名" /></>
+                      <span className="font-medium text-ink-2"><Text value="热点榜第" /> {story.whyHot.rank} <Text value="名" /></span>
                     )}
                   </>
                 )}
@@ -522,20 +549,21 @@ export default function StoryPage() {
           {story.officialReports.length > 0 && (
             <RailCard title={tx("官方一手")} right={tx("{0} 篇", counts.official || story.officialReports.length)}>
               <p className="text-[12px] text-ink-4"><Text value="直接了解当事方的说法" /></p>
-              <ul className="mt-1 divide-y divide-line-soft">
+              <ul className="mt-1.5 divide-y divide-line-soft">
                 {story.officialReports.slice(0, 5).map((r) => (
-                  <li key={r.id} className="py-3">
-                    <div className="truncate text-[11.5px] text-ink-4"><SourceAnchor name={r.source.name} url={r.originalUrl} title={r.title} /></div>
-                    <Link viewTransition to={`/items/${r.id}`} className="group mt-1 block text-[13.5px] font-semibold leading-[1.6] text-ink transition-colors hover:text-accent">
+                  <li key={r.id} className="py-2.5 transition-colors lg:-mx-2 lg:rounded-tile lg:px-2 lg:hover:bg-bg-sunk/55">
+                    <div className="truncate text-[11.5px] font-medium text-ok-ink"><SourceAnchor name={r.source.name} url={r.originalUrl} title={r.title} /></div>
+                    <Link viewTransition to={`/items/${r.id}`} className="group mt-0.5 block text-[13.5px] font-semibold leading-[1.55] text-ink transition-colors hover:text-accent">
                       {r.title}
-                      <IconChevronRight size={13} className="ml-0.5 inline -translate-y-px text-ink-4 transition-transform group-hover:translate-x-0.5" />
+                      <IconChevronRight size={13} className="ml-0.5 inline -translate-y-px text-ink-4 transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-accent" />
                     </Link>
                   </li>
                 ))}
               </ul>
               {counts.official > 0 && (
-                <button type="button" onClick={showOfficial} className="text-[12px] text-ink-4 transition-colors hover:text-accent">
+                <button type="button" onClick={showOfficial} className="group mt-2 inline-flex items-center gap-0.5 text-[12px] font-medium text-accent transition-colors hover:text-accent-ink">
                   <Text value="在时间线筛选全部官方报道" />
+                  <IconChevronRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
                 </button>
               )}
             </RailCard>

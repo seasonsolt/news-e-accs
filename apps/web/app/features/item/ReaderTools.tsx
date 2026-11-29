@@ -42,7 +42,7 @@ function useReadingDown(): boolean {
 
 function Tool({ icon, label, onClick, href, pressed }: { icon: ReactNode; label: string; onClick?: () => void; href?: string; pressed?: boolean }) {
   const tx = useTranslate();
-  const cls = `flex flex-col items-center justify-center gap-[2px] text-[10.5px] transition-colors active:opacity-50 disabled:opacity-40 ${pressed ? "font-semibold text-accent" : "text-ink-3"}`;
+  const cls = `relative flex flex-col items-center justify-center gap-[2px] text-[10.5px] transition-[color,transform,opacity] duration-150 ease-[var(--spring-snappy)] active:scale-[0.94] disabled:opacity-40 ${pressed ? "font-semibold text-accent" : "text-ink-3 hover:text-ink"}`;
   return href ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
       {icon}
@@ -52,6 +52,7 @@ function Tool({ icon, label, onClick, href, pressed }: { icon: ReactNode; label:
     <button type="button" onClick={onClick} disabled={!onClick} aria-pressed={pressed} className={cls}>
       {icon}
       {tx(label)}
+      {pressed && <span aria-hidden="true" className="absolute bottom-1 size-1 rounded-full bg-accent" />}
     </button>
   );
 }
@@ -68,25 +69,38 @@ export function ReaderToolbar({ item, originalUrl, originalLabel, onOutline, onS
   const tx = useTranslate();
   const hidden = useReadingDown();
   const star = useStar(item);
+  const [sharePulse, setSharePulse] = useState(0);
+  const handleShare = () => {
+    setSharePulse((n) => n + 1);
+    onShare();
+  };
   return (
     <nav
       aria-label={tx("阅读工具")}
-      className={`fixed inset-x-0 bottom-0 z-40 bg-surface/90 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] shadow-[0_-1px_0_var(--line)] backdrop-blur-xl backdrop-saturate-150 transition-transform duration-300 ease-[var(--ease-out-quart)] lg:hidden ${hidden ? "translate-y-full" : ""}`}
+      className={`fixed inset-x-0 bottom-0 z-40 bg-surface/92 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] shadow-[0_-1px_0_var(--line),0_-8px_24px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl backdrop-saturate-150 transition-transform duration-300 ease-[var(--spring-smooth)] lg:hidden ${hidden ? "translate-y-full" : ""}`}
     >
-      <div className={`mx-auto grid h-[50px] max-w-[640px] ${onOutline ? "grid-cols-4" : "grid-cols-3"}`}>
+      <div className={`mx-auto grid h-[52px] max-w-[640px] ${onOutline ? "grid-cols-4" : "grid-cols-3"}`}>
         <Tool
           pressed={star.on}
           onClick={star.toggle}
           label={star.on ? "已收藏" : "收藏"}
           icon={
             <span key={star.pulse} className={`flex ${star.pulse ? "anim-bump" : ""}`}>
-              <IconBookmark size={22} filled={star.on} />
+              <IconBookmark size={21} filled={star.on} />
             </span>
           }
         />
-        {onOutline && <Tool onClick={onOutline} label="目录" icon={<IconList size={22} />} />}
-        <Tool onClick={onShare} label="分享" icon={<IconShare size={22} />} />
-        {originalUrl ? <Tool href={originalUrl} label={originalLabel} icon={<IconExternal size={22} />} /> : <Tool label={originalLabel} icon={<IconExternal size={22} />} />}
+        {onOutline && <Tool onClick={onOutline} label="目录" icon={<IconList size={21} />} />}
+        <Tool
+          onClick={handleShare}
+          label="分享"
+          icon={
+            <span key={sharePulse} className={`flex ${sharePulse ? "anim-bump" : ""}`}>
+              <IconShare size={21} />
+            </span>
+          }
+        />
+        {originalUrl ? <Tool href={originalUrl} label={originalLabel} icon={<IconExternal size={21} />} /> : <Tool label={originalLabel} icon={<IconExternal size={21} />} />}
       </div>
     </nav>
   );
@@ -104,15 +118,16 @@ export interface ActionRow {
 /** The article's further actions as a sheet of rows (phones; desktop keeps its menu). */
 export function ActionsSheet({ open, onClose, rows }: { open: boolean; onClose: () => void; rows: ActionRow[] }) {
   const tx = useTranslate();
-  const row = "flex h-[52px] w-full items-center gap-3.5 rounded-tile px-3 text-left text-[16px] text-ink transition-colors active:bg-bg-sunk";
+  const row = "flex h-[54px] w-full items-center gap-3.5 rounded-tile px-3 text-left text-[15.5px] font-medium text-ink transition-[background-color,transform] duration-150 active:scale-[0.99] active:bg-bg-sunk";
+  const iconBox = "grid size-8 shrink-0 place-items-center rounded-control bg-bg-sunk text-ink-3";
   return (
     <Sheet open={open} onClose={onClose} label={tx("更多操作")}>
-      <ul className="px-2 pt-2">
+      <ul className="divide-y divide-line-soft px-2 pt-2">
         {rows.map((r) => (
-          <li key={r.key}>
+          <li key={r.key} className="py-0.5 first:pt-0 last:pb-0">
             {r.href ? (
               <a href={r.href} download={r.download} onClick={onClose} className={row}>
-                <span className="text-ink-3">{r.icon}</span>
+                <span className={iconBox}>{r.icon}</span>
                 {tx(r.label)}
               </a>
             ) : (
@@ -124,7 +139,7 @@ export function ActionsSheet({ open, onClose, rows }: { open: boolean; onClose: 
                 }}
                 className={row}
               >
-                <span className="text-ink-3">{r.icon}</span>
+                <span className={iconBox}>{r.icon}</span>
                 {tx(r.label)}
               </button>
             )}

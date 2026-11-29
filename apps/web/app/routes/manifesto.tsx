@@ -2,7 +2,7 @@
 // Chinese edition at /zh/manifesto. On the night ground of the menu pages: the slab at sunset across the
 // first screen, the nine sections beside their contents, then the closing lines. The address decides the
 // language of the text and the frame, and pageMeta names the editions as each other's hreflang alternates.
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { data, useLoaderData } from "react-router";
 import { FEATURES } from "@aihot/industry/features";
 import { MANIFESTO, MANIFESTO_ART, MANIFESTO_AUTHOR, MANIFESTO_CARD, MANIFESTO_PUBLISHED, type ManifestoBlock } from "@aihot/industry/manifesto";
@@ -15,6 +15,9 @@ import { webModules } from "../site-modules";
 import { breadcrumbLd, pageMeta, siteUrl } from "../lib/seo";
 import { Plate } from "../components/shell/Deck";
 import { shareOrCopy } from "../features/item/share";
+import { ReadingGear } from "../features/art/ReadingGear";
+import { useCurrentSection } from "../lib/motion";
+import { IconCheck } from "../components/icons";
 
 const PATH = "/manifesto";
 
@@ -89,12 +92,13 @@ function Block({ block }: { block: ManifestoBlock }) {
       return <ul className="manifesto-refusals">{block.items.map((item) => <li key={item}><span aria-hidden="true">×</span><span>{item}</span></li>)}</ul>;
     case "record":
       return (
-        <Link to={block.href} className="manifesto-record">
+        <Link to={block.href} className="manifesto-record group transition-[border-color,transform] duration-200 ease-[var(--spring-smooth)] hover:-translate-y-0.5">
           <svg viewBox="0 0 220 90" width="180" height="74" aria-hidden="true">
             <line x1="0" y1="89" x2="220" y2="89" stroke="currentColor" strokeOpacity=".25" />
-            <path d="M0 10 C60 18 100 40 140 62 C170 76 195 84 220 86" fill="none" stroke="var(--brass)" strokeWidth="2" />
+            <path d="M0 10 C60 18 100 40 140 62 C170 76 195 84 220 86" fill="none" stroke="var(--brass)" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="218" cy="86" r="3" fill="var(--brass-hi)" />
           </svg>
-          <span><span className="manifesto-label">{block.label}</span><span className="manifesto-record-text">{block.text}</span></span>
+          <span><span className="manifesto-label">{block.label}</span><span className="manifesto-record-text transition-colors group-hover:text-[var(--brass-hi)]">{block.text}</span></span>
         </Link>
       );
   }
@@ -107,12 +111,20 @@ export default function ManifestoPage() {
   const other: Locale = locale === "zh" ? "en" : "zh";
   const lang = locale === "zh" ? "zh-CN" : "en";
   const [shared, setShared] = useState(false);
+  const sectionIds = useMemo(() => text.sections.map((s) => s.id), [text.sections]);
+  const [activeSection, goSection] = useCurrentSection(sectionIds, true);
+  useEffect(() => {
+    if (!shared) return;
+    const timer = setTimeout(() => setShared(false), 2200);
+    return () => clearTimeout(timer);
+  }, [shared]);
   const share = async () => {
     const result = await shareOrCopy(text.h1, `${window.location.origin}${localePath(PATH, locale)}`);
     if (result === "copied") setShared(true);
   };
   return (
     <div className="manifesto" lang={lang}>
+      <ReadingGear />
       <section className="manifesto-hero" aria-labelledby="manifesto-title">
         <Plate src={`/media/art/${MANIFESTO_ART}`} alt={text.imageAlt} className="manifesto-plate" />
         <div className="manifesto-shade" aria-hidden="true" />
@@ -122,7 +134,18 @@ export default function ManifestoPage() {
           {text.alias && <p className="manifesto-alias" lang="en">{text.alias}</p>}
           <p className="manifesto-lead">{text.lead}</p>
           <div className="manifesto-actions">
-            <a href={`#${text.sections[0]!.id}`} className="deck-button is-primary">{text.read}</a>
+            <a
+              href={`#${text.sections[0]!.id}`}
+              onClick={(e) => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (!document.getElementById(text.sections[0]!.id)) return;
+                e.preventDefault();
+                goSection(text.sections[0]!.id);
+              }}
+              className="deck-button is-primary"
+            >
+              {text.read}
+            </a>
             <span>{text.byline}</span>
           </div>
           <p className="manifesto-mark">{text.mark}</p>
@@ -130,14 +153,34 @@ export default function ManifestoPage() {
       </section>
 
       <div className="manifesto-body">
-        <aside className="manifesto-aside">
+        <aside className="manifesto-aside lg:sticky lg:top-8 lg:self-start">
           <nav aria-label={text.contents}>
             <p className="manifesto-label">{text.contents}</p>
-            <ol>
-              {text.sections.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.numeral} · {s.short}</a></li>)}
+            <ol className="border-l border-line">
+              {text.sections.map((s) => {
+                const active = activeSection === s.id;
+                return (
+                  <li key={s.id}>
+                    <a
+                      href={`#${s.id}`}
+                      aria-current={active ? "location" : undefined}
+                      onClick={(e) => {
+                        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        if (!document.getElementById(s.id)) return;
+                        e.preventDefault();
+                        goSection(s.id);
+                      }}
+                      className={`-ml-px block rounded-r-mark border-l-2 py-1 pl-3 pr-2 transition-[color,border-color,background-color] duration-200 ${active ? "border-[var(--brass)] bg-[rgb(212_162_76/.10)] font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:text-ink"}`}
+                    >
+                      <span className="mono mr-1.5 text-[12px] opacity-75">{s.numeral}</span>
+                      {s.short}
+                    </a>
+                  </li>
+                );
+              })}
             </ol>
           </nav>
-          <p className="manifesto-explainer">{text.explainer.text} <Link to={text.explainer.href}>{text.explainer.label}</Link></p>
+          <p className="manifesto-explainer">{text.explainer.text} <Link to={text.explainer.href} className="underline decoration-accent/40 underline-offset-4 transition-colors hover:decoration-accent">{text.explainer.label}</Link></p>
         </aside>
         <article className="manifesto-article">
           <p className="manifesto-definition">{text.definition}</p>
@@ -159,7 +202,10 @@ export default function ManifestoPage() {
         <p className="manifesto-note">{text.closing.note}</p>
         <div className="manifesto-more">
           {FEATURES.timeMachine && webModules().some((m) => m.name === "scenes") && <Link to="/chronicle/walk" className="deck-button is-primary">{text.more.walk}</Link>}
-          <button type="button" className="deck-button" onClick={share}>{shared ? text.more.copied : text.more.share}</button>
+          <button type="button" className="deck-button gap-2" onClick={share}>
+            {shared && <IconCheck size={15} className="anim-swap-in text-[var(--brass-hi)]" />}
+            {shared ? text.more.copied : text.more.share}
+          </button>
           <a href={localePath(PATH, other)} hrefLang={other === "zh" ? "zh-CN" : "en"} lang={other === "zh" ? "zh-CN" : "en"} className="deck-button">{text.more.other}</a>
           <Link to="/what-is-eacc" className="deck-button">{text.more.whatIs}</Link>
         </div>
@@ -178,14 +224,17 @@ function ManifestoEssays({ essays }: { essays: EssayLink[] }) {
       <ul className="mt-4 divide-y divide-line border-y border-line">
         {essays.map((e) => (
           <li key={e.slug}>
-            <Link to={`/essays/${e.slug}`} prefetch="intent" className="group flex flex-col gap-1 py-4">
-              <span className="text-[18px] font-semibold leading-snug text-ink group-hover:text-accent">{e.title}</span>
+            <Link to={`/essays/${e.slug}`} prefetch="intent" className="group flex flex-col gap-1 py-4 transition-colors lg:-mx-3 lg:rounded-tile lg:px-3 lg:hover:bg-[rgb(228_238_250/.04)]">
+              <span className="text-[18px] font-semibold leading-snug text-ink transition-colors group-hover:text-accent">{e.title}</span>
               <span className="text-[14.5px] leading-relaxed text-ink-3">{e.dek}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <Link to="/essays" className="mt-4 inline-flex min-h-[44px] items-center text-[14.5px] text-accent">{tx("全部长文")} →</Link>
+      <Link to="/essays" className="group mt-4 inline-flex min-h-[44px] items-center gap-1 text-[14.5px] font-medium text-accent transition-colors hover:text-accent-ink">
+        <span>{tx("全部长文")}</span>
+        <span aria-hidden="true" className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-1">→</span>
+      </Link>
     </section>
   );
 }

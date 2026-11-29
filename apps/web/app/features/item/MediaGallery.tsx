@@ -8,8 +8,8 @@ import { outboundLink } from "../../lib/engagement";
 /** A round play mark over a video's still. */
 function PlayMark() {
   return (
-    <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
-      <span className="grid size-11 place-items-center rounded-full bg-black/55 text-white ring-1 ring-white/30 backdrop-blur-sm transition-transform duration-200 group-hover:scale-105">
+    <span className="absolute inset-0 grid place-items-center bg-black/10 transition-colors duration-200 group-hover:bg-black/20" aria-hidden="true">
+      <span className="grid size-12 place-items-center rounded-full bg-black/60 text-white shadow-[0_8px_24px_rgba(0,0,0,0.38)] ring-1 ring-white/35 backdrop-blur-md transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:scale-[1.08] group-active:scale-95">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="ml-0.5">
           <path d="M7 4.5v15a1 1 0 001.5.87l13-7.5a1 1 0 000-1.74l-13-7.5A1 1 0 007 4.5z" />
         </svg>
@@ -28,10 +28,10 @@ export function MediaGallery({ media, postUrl }: { media: MediaView[]; postUrl: 
   const shown = media.slice(0, 9);
   const images = shown.filter((m) => m.kind !== "video");
   const single = shown.length === 1;
-  const tile = `group relative overflow-hidden rounded-tile border border-line-soft bg-bg-sunk ${single ? "max-w-[420px]" : "aspect-[16/10]"}`;
+  const tile = `group relative overflow-hidden border border-line bg-bg-sunk shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[var(--shadow-card-hover)] ${single ? "max-w-[520px] rounded-card" : "aspect-[16/10] rounded-tile"}`;
   return (
     <>
-      <div className={`mt-5 grid gap-2 ${single ? "grid-cols-1" : shown.length === 2 || shown.length === 4 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
+      <div className={`mt-6 grid gap-2.5 ${single ? "grid-cols-1" : shown.length === 2 || shown.length === 4 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
         {shown.map((m) => {
           // A video whose still is unknown: a plain tile in the video's shape under the play mark.
           const img = m.kind === "video" && !m.poster ? (
@@ -41,13 +41,13 @@ export function MediaGallery({ media, postUrl }: { media: MediaView[]; postUrl: 
             <Picture
               src={m.poster ?? m.url}
               srcSet={m.srcSet}
-              sizes={single ? "auto, (min-width: 460px) 420px, calc(100vw - 32px)" : "auto, (min-width: 800px) 248px, (min-width: 640px) calc(33.333vw - 19px), calc(50vw - 24px)"}
+              sizes={single ? "auto, (min-width: 560px) 520px, calc(100vw - 32px)" : "auto, (min-width: 800px) 248px, (min-width: 640px) calc(33.333vw - 19px), calc(50vw - 24px)"}
               width={m.width ?? undefined}
               height={m.height ?? undefined}
               decoding="async"
               alt={m.alt ?? ""}
               loading="lazy"
-              className={`block w-full object-cover transition-transform duration-300 group-hover:scale-[1.015] ${single ? "max-h-[360px]" : "h-full"}`}
+              className={`block w-full object-cover transition-transform duration-400 ease-[var(--spring-smooth)] group-hover:scale-[1.02] ${single ? "max-h-[420px]" : "h-full"}`}
               style={single && m.width && m.height ? { aspectRatio: `${m.width} / ${m.height}` } : undefined}
             />
           );

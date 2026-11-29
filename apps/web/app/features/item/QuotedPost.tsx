@@ -3,15 +3,15 @@ import { Text } from "../../lib/i18n";
 // it. The item's own text and translation often only make sense next to it.
 import type { QuotedPostView, XPostView } from "@aihot/contracts/site";
 import { shortAddresses } from "@aihot/contracts/addresses";
-import { IconArrowUpRight } from "../../components/icons";
+import { IconArrowUpRight, IconChevronDown } from "../../components/icons";
 import { outboundLink } from "../../lib/engagement";
 
 function Author({ quoted }: { quoted: Pick<QuotedPostView, "authorName" | "handle"> }) {
   return (
     <>
-      <span className="text-ink-4"><Text value="引用" /></span>
-      <span className="font-semibold text-ink-2">{quoted.authorName || `@${quoted.handle}`}</span>
-      {quoted.authorName && quoted.handle && <span className="text-ink-4">@{quoted.handle}</span>}
+      <span className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4"><Text value="引用" /></span>
+      <span className="font-semibold text-ink">{quoted.authorName || `@${quoted.handle}`}</span>
+      {quoted.authorName && quoted.handle && <span className="mono text-[12px] text-ink-4">@{quoted.handle}</span>}
     </>
   );
 }
@@ -23,20 +23,27 @@ function Author({ quoted }: { quoted: Pick<QuotedPostView, "authorName" | "handl
 export function QuotedPost({ quoted, original = false }: { quoted: QuotedPostView; original?: boolean }) {
   const zh = original ? null : quoted.translationHtml;
   return (
-    <figure className="mt-6 rounded-tile border border-line px-4 py-3.5">
-      <figcaption className="flex flex-wrap items-baseline gap-x-1.5 text-[13px]">
+    <figure className="mt-7 rounded-card border border-line border-l-[3px] border-l-accent/55 bg-surface px-4 py-4 shadow-[var(--shadow-card)] sm:px-5">
+      <figcaption className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px]">
         <Author quoted={quoted} />
       </figcaption>
-      <blockquote className="prose prose-quote mt-2" dangerouslySetInnerHTML={{ __html: zh ?? quoted.html }} />
+      <blockquote className="prose prose-quote mt-2.5" dangerouslySetInnerHTML={{ __html: zh ?? quoted.html }} />
       {zh && (
-        <details className="mt-2 text-[13px] text-ink-4">
-          <summary className="cursor-pointer select-none hover:text-ink-3"><Text value="原文" /></summary>
-          <div className="prose prose-quote-original mt-1.5" dangerouslySetInnerHTML={{ __html: quoted.html }} />
+        <details className="disclosure group mt-3 border-t border-line-soft pt-2.5 text-[13px] text-ink-4">
+          <summary className="inline-flex items-center gap-1 select-none font-medium text-ink-3 transition-colors hover:text-ink">
+            <Text value="原文" />
+            <IconChevronDown size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-open:rotate-180" />
+          </summary>
+          <div className="prose prose-quote-original mt-2" dangerouslySetInnerHTML={{ __html: quoted.html }} />
         </details>
       )}
       {quoted.url && (
-        <a href={quoted.url} target="_blank" rel="noopener noreferrer" {...outboundLink(quoted.url)} className="mt-2 inline-flex items-center gap-0.5 text-[13px] text-accent hover:text-accent-ink"><Text value="在 X 查看被引用的帖子" /><IconArrowUpRight size={13} />
-        </a>
+        <div className="mt-3 border-t border-line-soft pt-2.5">
+          <a href={quoted.url} target="_blank" rel="noopener noreferrer" {...outboundLink(quoted.url)} className="group inline-flex items-center gap-1 text-[12.5px] font-medium text-accent transition-colors hover:text-accent-ink">
+            <Text value="在 X 查看被引用的帖子" />
+            <IconArrowUpRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </a>
+        </div>
       )}
     </figure>
   );
@@ -45,7 +52,7 @@ export function QuotedPost({ quoted, original = false }: { quoted: QuotedPostVie
 /** Feed card: who is quoted and the start of what they said, addresses short (the card itself opens the item). */
 export function QuotedLine({ quoted }: { quoted: Omit<NonNullable<XPostView["quoted"]>, "url"> }) {
   return (
-    <div className="mt-2.5 rounded-tile border border-line-soft px-3 py-2 text-[13px] leading-[1.6]">
+    <div className="mt-2.5 rounded-tile border border-line-soft border-l-2 border-l-line-strong bg-bg-sunk/45 px-3 py-2 text-[13px] leading-[1.6]">
       <div className="flex flex-wrap items-baseline gap-x-1.5">
         <Author quoted={quoted} />
       </div>

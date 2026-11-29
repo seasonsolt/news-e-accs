@@ -33,10 +33,10 @@ export default function Subscribe() {
     <div className="pt-3 lg:pt-0">
       {token ? <Onboarding token={token} /> : <SubscribePage report={report} source={subscribeSource(params.get("from")) ?? "subscribe_page"} />}
       {SITE.contactEmail && !token && (
-        <p className="text-center text-[13px] text-ink-4">
+        <div className="mx-auto max-w-6xl border-t border-line-soft pb-10 pt-6 text-center text-[13px] text-ink-4">
           <Text value="赞助日报、商务合作：" />
-          <a href={`mailto:${SITE.contactEmail}`} className="text-accent hover:underline">{SITE.contactEmail}</a>
-        </p>
+          <a href={`mailto:${SITE.contactEmail}`} className="font-medium text-accent underline decoration-accent/35 underline-offset-4 transition-colors hover:text-accent-ink hover:decoration-accent">{SITE.contactEmail}</a>
+        </div>
       )}
     </div>
   );

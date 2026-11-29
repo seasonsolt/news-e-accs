@@ -68,16 +68,17 @@ export function IssueDots({ kind, reportKey, issueNumber, index, className = "" 
         if (c.state === "pad") return;
         const p = Math.min(1, Math.max(0, t * 1.6 - (i / cells.length) * 0.6));
         if (p <= 0) return;
-        const grow = easeOutBack(p) * (i === hovered ? 1.4 : 1);
+        const isHovered = i === hovered;
+        const grow = easeOutBack(p) * (isHovered ? 1.35 : 1);
         const x = ((i % columns) + 0.5) * cw;
         const y = (Math.floor(i / columns) + 0.5) * ROW;
         const r = (c.state === "current" ? 0.26 : c.state === "issue" ? 0.17 : 0.08) * unit * grow;
-        ctx.fillStyle = c.state === "current" ? colors.accent : c.state === "issue" ? colors.ink : colors.idle;
+        ctx.fillStyle = c.state === "current" || (isHovered && c.state === "issue") ? colors.accent : c.state === "issue" ? colors.ink : colors.idle;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, TAU);
         ctx.fill();
-        if (c.state === "current") {
-          ctx.globalAlpha = 0.4;
+        if (c.state === "current" || (isHovered && c.state === "issue")) {
+          ctx.globalAlpha = c.state === "current" ? 0.42 : 0.3;
           ctx.strokeStyle = colors.accent;
           ctx.lineWidth = 1;
           ctx.beginPath();
