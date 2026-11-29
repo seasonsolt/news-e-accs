@@ -51,12 +51,23 @@ export const DAILY_ART_THEMES: readonly DailyArtTheme[] = [
   { id: "butterfly-microscope", name: "Butterfly under the microscope", nameZh: "蝶翼显微镜", focus: 82, accent: "#53519a", ink: "#2b2946", paper: "#f2edfb" },
   { id: "porcelain-orbiter", name: "Porcelain orbiter", nameZh: "青花轨道站", focus: 89, accent: "#355a91", ink: "#27354a", paper: "#f7f3e8" },
   { id: "amber-waveguide", name: "Glass waveguide", nameZh: "玻璃波导", focus: 94, accent: "#8b5b54", ink: "#3b2d2d", paper: "#faf0e9" },
+  { id: "aurora-sounding", name: "Aurora sounding", nameZh: "极光探空", focus: 90, accent: "#455d83", ink: "#232f47", paper: "#f0f3fa" },
+  { id: "terracotta-archive", name: "Terracotta archive", nameZh: "陶土档案馆", focus: 12, accent: "#9c452a", ink: "#3c2a22", paper: "#fff0e3" },
+  { id: "kelp-hydrophone", name: "Kelp hydrophone", nameZh: "海藻水听器", focus: 89, accent: "#53672a", ink: "#2d3825", paper: "#f1f5df" },
+  { id: "moire-observatory", name: "Moiré observatory", nameZh: "摩尔纹观测站", focus: 6, accent: "#9a3b30", ink: "#312e29", paper: "#fbefd7" },
+  { id: "salt-flat-heliostat", name: "Salt flat heliostat", nameZh: "盐滩定日镜", focus: 94, accent: "#74618d", ink: "#352d43", paper: "#f6eff8" },
+  { id: "nacre-antenna", name: "Nacre antenna", nameZh: "珠母天线", focus: 23, accent: "#476b62", ink: "#313d3c", paper: "#f4f1eb" },
+  { id: "ion-sail-regatta", name: "Ion sail regatta", nameZh: "离子帆赛", focus: 78, accent: "#846123", ink: "#143c3c", paper: "#faf3dd" },
+  { id: "loom-memory", name: "Loom memory", nameZh: "织机记忆", focus: 23, accent: "#934b36", ink: "#152b33", paper: "#f5ede3" },
+  { id: "cryovolcanic-plume", name: "Cryovolcanic plume", nameZh: "冰火山羽流", focus: 79, accent: "#525860", ink: "#252a31", paper: "#f2f3f4" },
+  { id: "saffron-spore-atlas", name: "Saffron spore atlas", nameZh: "藏红花孢子图谱", focus: 82, accent: "#805826", ink: "#433542", paper: "#f9f0dc" },
 ];
 
 // Keep published rotations intact when expanding the collection. Append a new effective date and pool size.
 export const DAILY_ART_ROTATIONS: ReadonlyArray<{ from: string; count: number }> = [
   { from: "2026-11-28", count: 28 },
   { from: "2026-11-29", count: 40 },
+  { from: "2026-11-30", count: 50 },
 ];
 
 function shuffledCycle(cycle: number, count: number): DailyArtTheme[] {

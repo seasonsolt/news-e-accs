@@ -128,7 +128,7 @@ for (const id of [DAILY_ART_THEMES[0]!.id, "aurora-sounding"]) test(`daily artwo
     const defaults = await run([], {}, null);
     assert.equal(defaults.failed, false, defaults.output);
     assert.equal(JSON.parse(defaults.output.trim().split("\n").at(-1)!).assets, DAILY_ART_THEMES.length * locations.length);
-    assert.doesNotMatch(defaults.output, /aurora-sounding/);
+    assert.match(defaults.output, /missing-local apps\/web\/public\/media\/art\/daily-editions\/aurora-sounding-800\.webp/);
     const missing = await run([]);
     assert.equal(missing.failed, false, missing.output);
     assert.match(missing.output, /"missingLocal":5/);

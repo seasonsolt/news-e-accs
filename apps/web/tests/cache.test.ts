@@ -1145,7 +1145,7 @@ test("daily artwork uses the configured calendar and stops HTML/data reuse at it
 
 test("dated daily art stays with its issue in both editions while report overviews follow the visit day", async () => {
   const issueDate = "2026-09-01";
-  for (const visitDate of ["2026-11-28", "2026-11-29"]) {
+  for (const visitDate of ["2026-11-28", "2026-11-29", "2026-12-01"]) {
     const now = Date.parse(`${visitDate}T12:00:00+08:00`);
     const frozen = `import { mock } from "node:test"; mock.timers.enable({ apis: ["Date"], now: ${now} });`;
     const fixture = await startWebServer(createServer(apiResponse), {

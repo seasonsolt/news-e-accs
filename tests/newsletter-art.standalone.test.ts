@@ -52,7 +52,7 @@ test("daily letters select their issue date's shared artwork in both editions an
   assert.notEqual(header(dailyIssueMail(report(addDays(key, 1), "en"), "en").html).getAttribute("src"), expected);
 });
 
-test("every daily palette uses readable inline paper, ink and link colors", () => {
+test("every theme has matching headers in both daily letters and readable inline paper, ink and link colors", () => {
   const styles = new Set<string>();
   for (let day = 0; day < DAILY_ART_THEMES.length; day++) {
     const key = addDays(DAILY_ART_ROTATIONS.at(-1)!.from, day);
@@ -60,6 +60,9 @@ test("every daily palette uses readable inline paper, ink and link colors", () =
     styles.add(theme.id);
     const mail = dailyIssueMail(report(key, "en"), "en");
     const document = parseHTML(mail.html).document;
+    const expectedHeader = siteUrl(dailyArtMail(theme));
+    assert.equal(document.querySelector("img")!.getAttribute("src"), expectedHeader, key);
+    assert.equal(header(dailyIssueMail(report(key, "zh"), "zh").html).getAttribute("src"), expectedHeader, key);
     assert.equal(document.querySelector('meta[name="color-scheme"]')!.getAttribute("content"), "light");
     assert.ok(document.body.getAttribute("style")!.includes("background:" + theme.paper));
     assert.ok(document.querySelector("h1")!.getAttribute("style")!.includes("color:" + theme.ink));
