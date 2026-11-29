@@ -46,9 +46,11 @@ export function Lightbox({ images, index, onIndex, onClose }: { images: Lightbox
     const el = img.current;
     const backdrop = dialog.current;
     if (!el || !backdrop) return;
-    el.style.transition = animate ? "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)" : "none";
-    el.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : "";
-    backdrop.style.backgroundColor = dy > 0 ? `rgba(0, 0, 0, ${Math.max(0.3, 0.85 - dy / 600)})` : "";
+    el.style.transition = animate ? "transform 260ms var(--spring-smooth)" : "none";
+    backdrop.style.transition = animate ? "background-color 240ms ease" : "none";
+    const scale = dy > 0 ? Math.max(0.88, 1 - dy / 1400) : 1;
+    el.style.transform = dx || dy ? `translate(${dx}px, ${dy}px) scale(${scale.toFixed(4)})` : "";
+    backdrop.style.backgroundColor = dy > 0 ? `rgba(0, 0, 0, ${Math.max(0.28, 0.88 - dy / 560)})` : "";
   };
   const cancelDrag = () => {
     suppressTap.current = true;
@@ -97,7 +99,7 @@ export function Lightbox({ images, index, onIndex, onClose }: { images: Lightbox
 
   const current = open ? images[index!]! : null;
   const many = images.length > 1;
-  const nav = "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20";
+  const nav = "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-white/10 text-white shadow-lg backdrop-blur-md transition-[background-color,border-color,transform] duration-200 ease-[var(--spring-snappy)] hover:border-white/30 hover:bg-white/20 active:scale-95";
   if (typeof document === "undefined") return null;
   return createPortal(
     <Presence show={open} enter="anim-fade-in" exit="anim-fade-out" duration={160}>
@@ -114,12 +116,12 @@ export function Lightbox({ images, index, onIndex, onClose }: { images: Lightbox
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onTouchCancel={cancelDrag}
-        className="fixed inset-0 z-[80] grid cursor-zoom-out touch-pinch-zoom place-items-center bg-black/85 p-4 sm:p-10"
+        className="fixed inset-0 z-[80] grid cursor-zoom-out touch-pinch-zoom place-items-center bg-black/88 p-4 backdrop-blur-md sm:p-10"
       >
         {current && (
-          <img ref={img} key={current.src} src={current.src} decoding="async" alt={current.alt ?? ""} className="lightbox-img anim-zoom-in min-h-0 min-w-0 max-h-[calc(100dvh-5rem)] max-w-full rounded-control object-contain shadow-2xl" />
+          <img ref={img} key={current.src} src={current.src} decoding="async" alt={current.alt ?? ""} className="lightbox-img anim-zoom-in min-h-0 min-w-0 max-h-[calc(100dvh-5rem)] max-w-full rounded-control object-contain shadow-2xl ring-1 ring-white/10" />
         )}
-        <button ref={closeButton} type="button" aria-label={tx("关闭")} onClick={(e) => { e.stopPropagation(); onClose(); }} className="absolute right-[max(16px,env(safe-area-inset-right))] top-[max(16px,env(safe-area-inset-top))] grid size-11 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20">
+        <button ref={closeButton} type="button" aria-label={tx("关闭")} onClick={(e) => { e.stopPropagation(); onClose(); }} className="absolute right-[max(16px,env(safe-area-inset-right))] top-[max(16px,env(safe-area-inset-top))] grid size-11 place-items-center rounded-full border border-white/15 bg-white/10 text-white shadow-lg backdrop-blur-md transition-[background-color,border-color,transform] duration-200 ease-[var(--spring-snappy)] hover:border-white/30 hover:bg-white/20 active:scale-95">
           <IconClose size={18} />
         </button>
         {many && index !== null && (
@@ -130,7 +132,7 @@ export function Lightbox({ images, index, onIndex, onClose }: { images: Lightbox
             <button type="button" aria-label={tx("下一张")} onClick={(e) => { e.stopPropagation(); onIndex((index + 1) % images.length); }} className={`${nav} right-[max(12px,env(safe-area-inset-right))] sm:right-5`}>
               <IconArrowRight size={18} />
             </button>
-            <span className="num pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-2.5 py-0.5 text-[12px] text-white/85">
+            <span className="num pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-white/12 bg-black/55 px-3 py-1 text-[12px] font-medium tracking-wider text-white/90 backdrop-blur-md">
               {index + 1} / {images.length}
             </span>
           </>

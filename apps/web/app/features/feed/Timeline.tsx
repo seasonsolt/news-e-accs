@@ -8,7 +8,7 @@ import { useLocation, useNavigation } from "react-router";
 import { Collapse } from "../../components/ui/Presence";
 import { ToggleChip } from "../../components/ui/Controls";
 import type { TimelineCard, TimelineFilters, TimelineResponse } from "@aihot/contracts/site";
-import { FeedItem } from "./FeedItem";
+import { FeedItem, isPeakItem } from "./FeedItem";
 import { IconChevronDown } from "../../components/icons";
 import { RingMark } from "@aihot/site/brand/Logo.tsx";
 import { EmptyState } from "../../components/ui/Page";
@@ -47,17 +47,23 @@ export function DayHeader({ day, today, count, collapsed, onToggle, aside, aside
   const date = day.slice(0, 4) === today.slice(0, 4) ? tx("{0}月{1}日", m, d) : `${day.slice(0, 4)} · ${tx("{0}月{1}日", m, d)}`;
   const weekday = tx(beijingWeekday(day));
   const short = weekdayShort(day);
+  const hasPhoneAside = !!aside && asideOnPhone;
   return (
-    <div className="sticky top-0 z-20 -mx-4 bg-daybar px-4 lg:mx-0 lg:bg-bg lg:px-0">
-      {/* Phones: a full-width day bar. */}
-      <div className="flex h-9 items-center gap-2 lg:hidden">
-        <span className="text-[14px] font-bold text-ink">{day === today ? tx("今天") : date}</span>
-        {day === today && <span className="text-[12.5px] text-ink-4">{date}</span>}
+    <div className="sticky top-0 z-20 -mx-4 border-b border-line-soft/80 bg-daybar/92 px-4 backdrop-blur-md lg:mx-0 lg:border-line-soft/65 lg:bg-bg/92 lg:px-0">
+      {/* Phones: a full-width day bar, hosting the first day's compact action inline to reclaim above-the-fold height. */}
+      <div className={`flex items-center gap-2 lg:hidden ${hasPhoneAside ? "h-11" : "h-9"}`}>
+        <span className="text-[14px] font-bold tracking-[-0.01em] text-ink">{day === today ? tx("今天") : date}</span>
+        {day === today && <span className="num text-[12.5px] text-ink-4">{date}</span>}
         <span className="text-[12.5px] text-ink-4"><Text value={short} /></span>
+        {hasPhoneAside ? (
+          <span className="ml-auto flex shrink-0 items-center">{aside}</span>
+        ) : (
+          count !== null && <span className="num ml-auto text-[12px] text-ink-4">{count}<Text value="条" /></span>
+        )}
       </div>
       {/* Desktop: the date ends where the times end, the fold toggle sits on the rail. */}
       <div className="hidden h-11 grid-cols-[64px_22px_minmax(0,1fr)] items-center lg:grid">
-        <button type="button" onClick={onToggle} disabled={!onToggle} className="justify-self-end whitespace-nowrap text-right text-[18px] font-semibold leading-6 text-ink">
+        <button type="button" onClick={onToggle} disabled={!onToggle} className="justify-self-end whitespace-nowrap text-right text-[15.5px] font-semibold leading-6 tracking-[-0.015em] tabular-nums text-ink transition-colors enabled:hover:text-accent">
           {date}
         </button>
         {onToggle ? (
@@ -66,20 +72,20 @@ export function DayHeader({ day, today, count, collapsed, onToggle, aside, aside
             onClick={onToggle}
             aria-expanded={!collapsed}
             aria-label={collapsed ? tx("展开{0}", date) : tx("收起{0}", date)}
-            className="grid size-6 place-items-center justify-self-center rounded-full text-ink-4 transition-colors hover:bg-bg-sunk hover:text-ink"
+            className="grid size-6 place-items-center justify-self-center rounded-full text-ink-4 transition-[color,background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-bg-sunk hover:text-ink active:scale-90"
           >
-            <IconChevronDown size={14} className={`transition-transform duration-200 ${collapsed ? "-rotate-90" : ""}`} />
+            <IconChevronDown size={14} className={`transition-transform duration-200 ease-[var(--spring-snappy)] ${collapsed ? "-rotate-90" : ""}`} />
           </button>
         ) : (
           <span />
         )}
-        <span className="flex items-baseline gap-3 text-[13px] text-ink-4">
+        <span className="flex items-baseline gap-3 text-[12.5px] text-ink-4">
           <span>
             <Text value={weekday} />
             {count !== null && (
               <>
                 {" · "}
-                <span className="num">{count}</span><Text value="条" /></>
+                <span className="num font-medium text-ink-3">{count}</span><Text value="条" /></>
             )}
           </span>
           {aside && <span className="ml-auto text-[12px]">{aside}</span>}
@@ -93,7 +99,7 @@ export function DayHeader({ day, today, count, collapsed, onToggle, aside, aside
  * One dated slot: the time, the rail (desktop) and the item. As on the original timeline, the rail is a
  * 1px line from this node's centre to the next one's, so the day reads as one continuous thread.
  */
-export function TimelineSlot({ at, children, fresh = false, arrived = false, delay = 0, dataKey }: { at: string; children: React.ReactNode; fresh?: boolean; arrived?: boolean; delay?: number; dataKey?: string }) {
+export function TimelineSlot({ at, children, fresh = false, arrived = false, delay = 0, dataKey, peak = false, read = false }: { at: string; children: React.ReactNode; fresh?: boolean; arrived?: boolean; delay?: number; dataKey?: string; peak?: boolean; read?: boolean }) {
   const ref = useRef<HTMLLIElement>(null);
   useCardArrival(ref, arrived && !fresh, delay);
   return (
@@ -104,13 +110,13 @@ export function TimelineSlot({ at, children, fresh = false, arrived = false, del
       style={fresh ? { animationDelay: `${delay}ms` } : undefined}
     >
       {/* Phones: the row without the rail (the item shows its time); a hairline between rows. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] border-b border-line-soft py-3.5 group-last/slot:border-b-0 lg:grid-cols-[64px_22px_minmax(0,1fr)] lg:border-b-0 lg:py-0 lg:pb-3 lg:group-last/slot:pb-0">
-        <time dateTime={at} className="mono hidden text-ink-3 lg:block lg:pt-[17px] lg:text-[12.5px] lg:font-semibold lg:leading-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] border-b border-line-soft py-3.5 group-last/slot:border-b-0 lg:grid-cols-[64px_22px_minmax(0,1fr)] lg:border-b-0 lg:py-0 lg:pb-3.5 lg:group-last/slot:pb-0">
+        <time dateTime={at} className={`mono hidden pr-1 text-right transition-colors duration-200 lg:block lg:pt-[17px] lg:text-[12px] lg:leading-6 ${peak ? "font-semibold text-ink-2" : read ? "text-ink-4/75" : "font-medium text-ink-4 group-hover/slot:text-ink-2"}`}>
           {beijingTime(at)}
         </time>
         <span aria-hidden="true" className="relative hidden lg:block">
-          <span className="absolute -bottom-[41px] left-[10.5px] top-[29px] w-px bg-line-strong group-last/slot:hidden" />
-          <span className="absolute left-[7.5px] top-[25.5px] size-[7px] rounded-full bg-accent shadow-[0_0_0_4px_var(--bg)] transition-transform duration-300 group-hover/slot:scale-[1.15]" />
+          <span className="absolute -bottom-[42px] left-[10.5px] top-[29px] w-px bg-line group-last/slot:hidden" />
+          <span className={`absolute rounded-full transition-[transform,background-color,border-color] duration-200 ease-[var(--spring-snappy)] ${peak ? "left-[7px] top-[25px] size-[8px] bg-accent shadow-[0_0_0_3px_var(--bg),0_0_0_6px_var(--accent-soft)] group-hover/slot:scale-[1.18]" : read ? "left-[8px] top-[26px] size-[6px] bg-line-strong/65 shadow-[0_0_0_4px_var(--bg)]" : "left-[7.5px] top-[25.5px] size-[7px] border-[1.5px] border-line-strong bg-bg shadow-[0_0_0_4px_var(--bg)] group-hover/slot:scale-[1.2] group-hover/slot:border-accent group-hover/slot:bg-accent"}`} />
         </span>
         {children}
       </div>
@@ -298,14 +304,14 @@ export function Timeline({ initial, filters, foldReasons = false }: { initial: T
 
   let order = 0;
   const unreadToggle = (
-    <ToggleChip on={unreadOnly} onToggle={() => setUnreadOnly(!unreadOnly)}>
+    <ToggleChip compact on={unreadOnly} onToggle={() => setUnreadOnly(!unreadOnly)}>
       <Text value="只看未读" />
     </ToggleChip>
   );
   return (
     <div className="relative">
-      {/* Desktop puts it on the first date row; phones, and a list the filter left empty, keep its own row. */}
-      <div className={`mb-2 flex justify-end ${days.length ? "lg:hidden" : ""}`}>{unreadToggle}</div>
+      {/* Both viewports host 只看未读 inline on the first DayHeader; fall back to its own row only when no days remain. */}
+      {days.length === 0 && <div className="mb-2 flex justify-end">{unreadToggle}</div>}
 
       {days.length === 0 && !loadingMore && (
         <div className="lg:card">
@@ -321,16 +327,18 @@ export function Timeline({ initial, filters, foldReasons = false }: { initial: T
         const count = unreadOnly ? cards.length : (state.dayCounts[day] ?? cards.length);
         return (
           <section key={day} aria-label={day} className="lg:mb-1">
-            <DayHeader day={day} today={today} count={count} collapsed={collapsed} onToggle={() => toggleDay(day)} aside={dayIndex === 0 ? unreadToggle : undefined} asideOnPhone={false} />
+            <DayHeader day={day} today={today} count={count} collapsed={collapsed} onToggle={() => toggleDay(day)} aside={dayIndex === 0 ? unreadToggle : undefined} asideOnPhone />
             <Collapse open={!collapsed}>
-                <ol className="lg:pt-1">
+                <ol className="lg:pt-2">
                   {cards.map((c) => {
                     const fresh = freshKeys.has(c.key);
                     const arrived = fresh && arrivalKind === "refresh";
                     const delay = fresh ? Math.min(order++, arrived ? 7 : 10) * (arrived ? 25 : 40) : 0;
+                    const read = readSet.has(c.item.id) && !(unreadOnly && unreadVisible(c));
+                    const peak = isPeakItem(c.item, c.group, read);
                     return (
-                      <TimelineSlot key={c.key} dataKey={c.key} at={c.anchorAt} fresh={fresh && !arrived} arrived={arrived} delay={delay}>
-                        <FeedItem item={c.item} group={c.group} filters={filters} read={readSet.has(c.item.id) && !(unreadOnly && unreadVisible(c))} onOpen={markRead} at={c.anchorAt} foldReason={foldReasons} />
+                      <TimelineSlot key={c.key} dataKey={c.key} at={c.anchorAt} fresh={fresh && !arrived} arrived={arrived} delay={delay} peak={peak} read={read}>
+                        <FeedItem item={c.item} group={c.group} filters={filters} read={read} onOpen={markRead} at={c.anchorAt} foldReason={foldReasons} showSelectedBadge={false} />
                       </TimelineSlot>
                     );
                   })}
@@ -349,18 +357,24 @@ export function Timeline({ initial, filters, foldReasons = false }: { initial: T
 /** The foot of a paged list: loading, retry, "加载更多" after a few automatic pages, or the end. */
 function FeedEnd({ loading, error, hasMore, manual, empty, onMore }: { loading: boolean; error: boolean; hasMore: boolean; manual: boolean; empty: boolean; onMore: () => void }) {
   return (
-    <div className="flex justify-center py-6">
+    <div className="flex justify-center py-7">
       {loading ? (
-        <span className="inline-flex items-center gap-2 text-[12.5px] text-ink-4">
+        <span className="inline-flex items-center gap-2 rounded-full border border-line-soft bg-surface/85 px-4 py-1.5 text-[12.5px] text-ink-3 shadow-[var(--shadow-card)]">
           <RingMark className="size-4 text-accent" spinning /><Text value="正在加载" /></span>
       ) : error ? (
-        <button type="button" onClick={onMore} className="h-9 rounded-full border border-hot/30 px-4 text-[13px] text-hot hover:bg-hot-soft"><Text value="加载失败，点此重试" /></button>
+        <button type="button" onClick={onMore} className="h-9 rounded-full border border-hot/35 bg-hot-soft/60 px-4 text-[13px] font-medium text-hot transition-[background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-hot/55 hover:bg-hot-soft active:scale-[0.97]"><Text value="加载失败，点此重试" /></button>
       ) : hasMore ? (
         manual && (
-          <button type="button" onClick={onMore} className="h-9 rounded-full border border-line-strong bg-surface px-5 text-[13px] font-medium text-ink-2 transition-colors hover:border-ink-4 hover:text-ink"><Text value="加载更多" /></button>
+          <button type="button" onClick={onMore} className="h-9 rounded-full border border-line-strong bg-surface px-5 text-[13px] font-medium text-ink-2 shadow-[var(--shadow-card)] transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-[var(--spring-snappy)] hover:border-ink-4 hover:bg-raised hover:text-ink hover:shadow-[var(--shadow-card-hover)] active:translate-y-px active:scale-[0.97]"><Text value="加载更多" /></button>
         )
       ) : (
-        !empty && <span className="text-[12px] text-ink-4"><Text value="已经到底了" /></span>
+        !empty && (
+          <span className="inline-flex items-center gap-3 text-[12px] text-ink-4">
+            <span className="h-px w-8 bg-line" aria-hidden="true" />
+            <Text value="已经到底了" />
+            <span className="h-px w-8 bg-line" aria-hidden="true" />
+          </span>
+        )
       )}
     </div>
   );

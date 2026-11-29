@@ -114,15 +114,24 @@ function HeatPanel({ e }: { e: HotEntryView }) {
   const peak = Math.max(...seen);
   const peakAt = e.spark.findIndex((v) => v === peak);
   return (
-    <div className="order-first flex aspect-[2/1] flex-col rounded-panel bg-accent-softer p-4 ring-1 ring-inset ring-line-soft xl:order-none xl:aspect-[16/10] dark:bg-accent-soft">
-      <div className="flex items-baseline justify-between text-[11.5px] text-ink-4">
-        <span className="font-semibold text-ink-3"><Text value="24 小时热度" /></span>
-        <span><Text value="峰值" /><span className="mono text-ink-2">{Math.round(peak)}</span>
+    <div className="order-first flex aspect-[2/1] flex-col rounded-panel bg-well/85 p-4 ring-1 ring-inset ring-line-soft xl:order-none xl:aspect-[16/10]">
+      <div className="flex items-baseline justify-between gap-2 text-[11.5px] text-ink-4">
+        <span className="font-semibold tracking-[0.02em] text-ink-3"><Text value="24 小时热度" /></span>
+        <span className="whitespace-nowrap">
+          <Text value="峰值" />{" "}
+          <span className="mono font-semibold text-ink-2">{Math.round(peak)}</span>
           {peakAt >= 0 && <span> · {peakAt === e.spark.length - 1 ? tx("当前") : tx("{0} 小时前", e.spark.length - 1 - peakAt)}</span>}
         </span>
       </div>
-      <Sparkline values={e.spark} area stretch className="mt-2 min-h-0 w-full flex-1 text-accent" />
-      <div className="mt-2 flex justify-between text-[11px] text-ink-4">
+      <div className="relative mt-2.5 flex min-h-0 flex-1 flex-col">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col justify-between py-1">
+          <span className="border-t border-dashed border-line/60" />
+          <span className="border-t border-dashed border-line/45" />
+          <span className="border-t border-line-soft/80" />
+        </div>
+        <Sparkline values={e.spark} area stretch className="relative min-h-0 w-full flex-1 text-accent" />
+      </div>
+      <div className="mono mt-2 flex justify-between text-[10.5px] tracking-[0.04em] text-ink-4">
         <span><Text value="24 小时前" /></span>
         <span><Text value="现在" /></span>
       </div>
@@ -134,23 +143,24 @@ function HeatPanel({ e }: { e: HotEntryView }) {
 function Lead({ e }: { e: HotEntryView }) {
   const panel = !e.cover && e.spark.filter((v) => v !== null).length >= 3;
   return (
-    <article className="card card-hover group relative flex flex-col overflow-hidden p-5 sm:p-6">
+    <article className="card card-hover group relative flex flex-col overflow-hidden p-5 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-gradient-to-r before:from-rank-1/85 before:via-amber/55 before:to-transparent sm:p-6">
       <GlareHover />
       <div className="flex items-center gap-2.5">
         <span className={`mono text-[12px] font-bold tracking-[0.16em] ${rankColor(e.rank)}`}><HotRank entry={e} prefix="NO." /></span>
+        {e.badges.length > 0 && <span className="h-3 w-px bg-line-strong/80" aria-hidden="true" />}
         <Badges e={e} />
         <Delta trend={e.trend} pct={e.trendPct} className="ml-auto" />
       </div>
-      <div className={`mt-4 grid gap-5 ${e.cover || panel ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,0.72fr)] xl:gap-7" : ""}`}>
+      <div className={`mt-4 grid gap-5 ${e.cover || panel ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,0.74fr)] xl:gap-7" : ""}`}>
         <div className="min-w-0">
-          <h2 className="text-[21px] font-bold leading-[1.4] tracking-[-0.01em] text-ink sm:text-[23px] lg:text-[25px] lg:leading-[1.38]">
+          <h2 className="text-[22px] font-bold leading-[1.36] tracking-[-0.02em] text-ink sm:text-[24px] lg:text-[26px] lg:leading-[1.32]">
             <StoryLink e={e} className="group-hover:text-accent" />
           </h2>
           {e.summary && <p className="mt-3 line-clamp-3 text-[14px] leading-[1.75] text-ink-3">{shortAddresses(e.summary)}</p>}
         </div>
         {e.cover ? (
-          <div className="order-first overflow-hidden well rounded-panel xl:order-none">
-            <Picture src={e.cover.url} srcSet={e.cover.srcSet} sizes="(min-width: 1280px) calc(28vw - 96px), (min-width: 1024px) calc(58vw - 180px), (min-width: 640px) 568px, calc(100vw - 74px)" width={e.cover.width ?? undefined} height={e.cover.height ?? undefined} alt="" loading="eager" fetchPriority="high" decoding="async" className="aspect-[16/9] size-full object-cover transition-transform duration-500 group-hover:scale-[1.02] xl:aspect-[16/10]" />
+          <div className="order-first overflow-hidden well rounded-panel ring-1 ring-inset ring-line-soft xl:order-none">
+            <Picture src={e.cover.url} srcSet={e.cover.srcSet} sizes="(min-width: 1280px) calc(28vw - 96px), (min-width: 1024px) calc(58vw - 180px), (min-width: 640px) 568px, calc(100vw - 74px)" width={e.cover.width ?? undefined} height={e.cover.height ?? undefined} alt="" loading="eager" fetchPriority="high" decoding="async" className="aspect-[16/9] size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover:scale-[1.025] xl:aspect-[16/10]" />
           </div>
         ) : (
           panel && <HeatPanel e={e} />
@@ -158,25 +168,27 @@ function Lead({ e }: { e: HotEntryView }) {
       </div>
       {/* Side by side while the card is wide enough; on a narrow card the day of heat and the index
           move under the voices, to the right, instead of squeezing them into a column. */}
-      <div className="mt-auto flex flex-wrap items-end gap-x-6 gap-y-4 pt-5">
-        <div className="min-w-0 flex-[1_1_18rem] space-y-2.5">
-          {e.latest && (
-            <p className="line-clamp-2 text-[13px] leading-[1.7] text-ink-2">
-              <span className="mr-2 text-[12px] font-semibold text-accent"><Text value="最新进展" /></span>
-              {e.latest}
-            </p>
-          )}
-          {/* The voices drop under the faces when the card is too narrow for both (small phones). */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <Faces participants={e.participants} total={e.participantCount} size={24} />
-            <Voices e={e} />
+      <div className="mt-auto pt-5">
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-4 border-t border-line-soft/75 pt-4">
+          <div className="min-w-0 flex-[1_1_18rem] space-y-2.5">
+            {e.latest && (
+              <p className="line-clamp-2 rounded-control border border-line-soft/75 bg-well/65 px-3 py-2 text-[13px] leading-[1.65] text-ink-2">
+                <span className="mr-2 text-[11.5px] font-semibold tracking-[0.02em] text-accent"><Text value="最新进展" /></span>
+                {e.latest}
+              </p>
+            )}
+            {/* The voices drop under the faces when the card is too narrow for both (small phones). */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              {e.participants.length > 0 && <Faces participants={e.participants} total={e.participantCount} size={24} />}
+              <Voices e={e} />
+            </div>
           </div>
-        </div>
-        <div className="flex w-full shrink-0 items-end justify-between gap-5 sm:ml-auto sm:w-auto sm:justify-end">
-          {!panel && <Sparkline values={e.spark} area className="h-10 w-[140px] text-accent" />}
-          <div className="text-right">
-            <div className="mono text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink"><HotHeat entry={e} /></div>
-            <div className="mt-1 text-[11.5px] text-ink-4"><Text value="热度指数" /></div>
+          <div className="flex w-full shrink-0 items-end justify-between gap-5 sm:ml-auto sm:w-auto sm:justify-end">
+            {!panel && <Sparkline values={e.spark} area className="h-10 w-[140px] text-accent" />}
+            <div className="text-right">
+              <div className="mono text-[36px] font-semibold leading-none tracking-[-0.03em] text-ink"><HotHeat entry={e} /></div>
+              <div className="mt-1 text-[11px] tracking-[0.04em] text-ink-4"><Text value="热度指数" /></div>
+            </div>
           </div>
         </div>
       </div>
@@ -186,29 +198,33 @@ function Lead({ e }: { e: HotEntryView }) {
 
 /** No. 2 and 3: the same card, smaller, without the picture. */
 function Runner({ e }: { e: HotEntryView }) {
+  const rim = e.rank === 2 ? "before:from-rank-2/80" : "before:from-rank-3/80";
   return (
-    <article className="card card-hover group relative flex flex-col overflow-hidden px-5 py-4">
+    <article className={`card card-hover group relative flex flex-col overflow-hidden px-5 py-4 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-gradient-to-r before:to-transparent ${rim}`}>
       <GlareHover />
       <div className="flex items-center gap-2.5">
         <span className={`mono text-[12px] font-bold tracking-[0.16em] ${rankColor(e.rank)}`}><HotRank entry={e} prefix="NO." /></span>
         <Badges e={e} />
         <Delta trend={e.trend} pct={e.trendPct} className="ml-auto" />
       </div>
-      <h2 className="mt-2.5 line-clamp-2 text-[16px] font-[650] leading-[1.5] text-ink">
+      <h2 className="mt-2.5 line-clamp-2 text-[16px] font-[650] leading-[1.46] tracking-[-0.012em] text-ink">
         <StoryLink e={e} className="group-hover:text-accent" />
       </h2>
-      {e.summary && <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.7] text-ink-3 lg:line-clamp-1">{shortAddresses(e.summary)}</p>}
-      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pt-3">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <Faces participants={e.participants} total={e.participantCount} size={20} />
-          <span className="text-[12px] text-ink-4">
-            <span className="whitespace-nowrap"><span className="num">{e.sourceCount}</span><Text value="个来源" /></span> ·{" "}
-            <span className="whitespace-nowrap"><span className="num">{e.participantCount}</span><Text value="位参与者" /></span>
-          </span>
-        </div>
-        <div className="flex items-end gap-3">
-          <Sparkline values={e.spark} className="h-7 w-[92px] text-accent" />
-          <span className="mono text-[24px] font-semibold leading-none tracking-[-0.02em] text-ink"><HotHeat entry={e} /></span>
+      {e.summary && <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.68] text-ink-3 lg:line-clamp-1">{shortAddresses(e.summary)}</p>}
+      <div className="mt-auto pt-3.5">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-t border-line-soft/65 pt-3">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            {e.participants.length > 0 && <Faces participants={e.participants} total={e.participantCount} size={20} />}
+            <span className="text-[12px] text-ink-4">
+              <span className="whitespace-nowrap"><span className="num font-medium text-ink-3">{e.sourceCount}</span><Text value="个来源" /></span>
+              <span className="mx-1.5 text-line-strong">·</span>
+              <span className="whitespace-nowrap"><span className="num font-medium text-ink-3">{e.participantCount}</span><Text value="位参与者" /></span>
+            </span>
+          </div>
+          <div className="flex items-end gap-3">
+            <Sparkline values={e.spark} className="h-7 w-[92px] text-accent" />
+            <span className="mono text-[25px] font-semibold leading-none tracking-[-0.025em] text-ink"><HotHeat entry={e} /></span>
+          </div>
         </div>
       </div>
     </article>
@@ -219,12 +235,12 @@ function Runner({ e }: { e: HotEntryView }) {
 function Row({ e }: { e: HotEntryView }) {
   const tx = useTranslate();
   return (
-    <li data-hot-id={e.story.publicId} className="group relative grid grid-cols-[30px_minmax(0,1fr)] items-start gap-x-3 px-4 py-3 transition-colors hover:bg-bg-sunk/70 sm:px-5 lg:grid-cols-[44px_minmax(0,1fr)_auto_104px_76px] lg:items-center lg:gap-x-6 lg:px-6 lg:py-3.5 dark:hover:bg-bg-muted/40">
+    <li data-hot-id={e.story.publicId} className="group relative grid grid-cols-[30px_minmax(0,1fr)] items-start gap-x-3 px-4 py-3.5 transition-colors duration-150 before:pointer-events-none before:absolute before:inset-y-2.5 before:left-0 before:w-[2px] before:rounded-full before:bg-accent before:opacity-0 before:transition-opacity hover:bg-bg-sunk/70 hover:before:opacity-100 sm:px-5 lg:grid-cols-[44px_minmax(0,1fr)_auto_104px_84px] lg:items-center lg:gap-x-6 lg:px-6 lg:py-3.5 dark:hover:bg-raised/45">
       <span className={`mono text-[16px] font-semibold leading-[24px] lg:text-[17px] ${rankColor(e.rank)}`} aria-label={tx("热度排名第 {0} 位", e.rank)}>
         <HotRank entry={e} />
       </span>
       <div className="min-w-0">
-        <h3 className="text-[15px] font-[650] leading-[1.55] text-ink">
+        <h3 className="text-[15px] font-[640] leading-[1.52] tracking-[-0.008em] text-ink">
           <StoryLink e={e} className="group-hover:text-accent" />
           {e.badges.length > 0 && (
             <span className="ml-2 inline-flex translate-y-[-2px] gap-1 align-middle">
@@ -234,16 +250,16 @@ function Row({ e }: { e: HotEntryView }) {
         </h3>
         {e.summary && <p className="mt-0.5 line-clamp-2 text-[13px] leading-[1.65] text-ink-4 lg:line-clamp-1">{shortAddresses(e.summary)}</p>}
         <div className="mt-2 flex items-center gap-2.5 pr-24 lg:hidden">
-          <Faces participants={e.participants} total={e.participantCount} size={20} />
+          {e.participants.length > 0 && <Faces participants={e.participants} total={e.participantCount} size={20} />}
           <span className="text-[12px] text-ink-4">
             <span className="num">{e.sourceCount}</span><Text value="个来源" /></span>
         </div>
       </div>
       <div className="hidden items-center gap-2.5 lg:flex">
-        <Faces participants={e.participants} total={e.participantCount} size={20} />
+        {e.participants.length > 0 && <Faces participants={e.participants} total={e.participantCount} size={20} />}
       </div>
       <Sparkline values={e.spark} className="hidden h-7 w-[104px] text-accent lg:block" />
-      <div className="absolute bottom-3 right-4 flex items-center gap-2 sm:right-5 lg:static lg:flex-col lg:items-end lg:gap-1">
+      <div className="absolute bottom-3.5 right-4 flex items-center gap-2 sm:right-5 lg:static lg:flex-col lg:items-end lg:gap-1">
         <span className="mono text-[17px] font-semibold leading-none tracking-[-0.02em] text-ink lg:text-[20px]"><HotHeat entry={e} /></span>
         <Delta trend={e.trend} pct={e.trendPct} />
       </div>
@@ -273,7 +289,7 @@ export default function HotPage() {
         description={tx("{0} 小时内每个独立来源只算一次，热度每 24 小时减半。排在前面的，是真正有很多人在说的 {1} 件事。", hot.windowHours, hot.entries.length || 10)}
         aside={FEATURES.timeMachine && <DeckDial bounds={root?.timeBounds ?? null} />}
       />
-      <div className="h-6" />
+      <div className="h-5" />
 
       {!at && <TelegraphTape entries={hot.entries} />}
 
@@ -301,7 +317,9 @@ export default function HotPage() {
           {others.length > 0 && (
             <section aria-label={tx("其余热点")} className="mt-6 lg:mt-7">
               <div className="mb-3 flex items-baseline justify-between px-1">
-                <h2 className="text-[15px] font-semibold text-ink"><Text value="继续看" /><span className="num font-normal text-ink-4">No.{pad(others[0]!.rank)}–{pad(others[others.length - 1]!.rank)}</span>
+                <h2 className="inline-flex items-baseline gap-2 text-[15px] font-semibold text-ink">
+                  <Text value="继续看" />
+                  <span className="mono text-[12px] font-normal tracking-[0.04em] text-ink-4">No.{pad(others[0]!.rank)}–{pad(others[others.length - 1]!.rank)}</span>
                 </h2>
                 <span className="hidden text-[12px] text-ink-4 lg:block"><Text value="参与者 · 24 小时走势 · 热度指数" /></span>
               </div>

@@ -14,6 +14,8 @@ import { pageReuse } from "../lib/page-reuse";
 import { webModules } from "../site-modules";
 import { filterParams, hasFeedFilters, listPath, organizationLd, pageMeta, readFilters, websiteLd } from "../lib/seo";
 import { Deck } from "../components/shell/Deck";
+import { IconArrowRight, IconSearch } from "../components/icons";
+import { IntentLink } from "../components/ui/IntentLink";
 import { CategoryBanner } from "../features/art/CategoryBanner";
 import { Timeline } from "../features/feed/Timeline";
 import { HomeHero, leadCard, TodayLabel, type HomeDaily } from "../features/feed/HomeHero";
@@ -108,9 +110,16 @@ export default function Home() {
           </div>
         </div>
       ) : (
-        <div className="feed-measure mt-6 flex items-center justify-between gap-4 lg:mt-8">
+        <div className="feed-measure mt-5 flex items-center justify-between gap-4 lg:mt-6">
           <FeedSwitch base="/" layoutId="home-feed" />
-          <Link to={withAt("/all", filters.at)} prefetch="intent" className="home-browse"><Text value="搜索和分类" /> →</Link>
+          <IntentLink
+            to={withAt("/all", filters.at)}
+            className="group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-transparent px-3 -mr-1 text-[13.5px] font-medium text-ink-3 transition-[color,background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-line-soft hover:bg-bg-sunk/80 hover:text-ink active:scale-[0.98] lg:min-h-9"
+          >
+            <IconSearch size={14} className="text-ink-4 transition-colors group-hover:text-accent" />
+            <Text value="搜索和分类" />
+            <IconArrowRight size={13} className="text-ink-4 transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-ink" />
+          </IntentLink>
         </div>
       )}
 
@@ -126,19 +135,27 @@ export default function Home() {
 function LatestEssays({ essays }: { essays: EssayCard[] }) {
   const tx = useTranslate();
   return (
-    <section className="feed-measure mt-6 lg:mt-8" aria-labelledby="home-essays-title">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="home-essays-title" className="font-mono text-[12px] uppercase tracking-[0.14em] text-ink-3">{tx("最新长文")}</h2>
-        <Link to="/essays" prefetch="intent" className="home-browse">{tx("全部长文")} →</Link>
+    <section className="feed-measure mt-5 lg:mt-6" aria-labelledby="home-essays-title">
+      <div className="flex items-center justify-between gap-4">
+        <h2 id="home-essays-title" className="font-mono text-[11.5px] font-medium uppercase tracking-[0.14em] text-ink-3">{tx("最新长文")}</h2>
+        <IntentLink
+          to="/essays"
+          className="group inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 -mr-2 text-[13px] font-medium text-ink-3 transition-colors hover:bg-bg-sunk/70 hover:text-ink"
+        >
+          {tx("全部长文")}
+          <span aria-hidden="true" className="inline-block text-ink-4 transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-ink">→</span>
+        </IntentLink>
       </div>
-      <ul className={`mt-2 grid gap-3 ${essays.length > 1 ? "lg:grid-cols-3" : ""}`}>
+      <ul className={`mt-2 grid gap-2.5 lg:gap-3 ${essays.length > 1 ? "lg:grid-cols-3" : ""}`}>
         {essays.map((e, i) => (
           // Phones show the newest only, so the picks stay near the top.
           <li key={e.slug} className={i > 0 ? "max-lg:hidden" : undefined}>
-            <Link to={`/essays/${e.slug}`} prefetch="intent" className="card card-hover group flex items-center gap-3.5 p-2.5">
-              <img src={e.cover.src} width={e.cover.width} height={e.cover.height} alt={e.cover.alt} loading="lazy" decoding="async" className="aspect-[4/3] w-[84px] shrink-0 rounded-control bg-bg-muted object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
-              <span className="line-clamp-2 min-w-0 text-[15px] font-semibold leading-snug text-ink transition-colors group-hover:text-accent">{e.title}</span>
-            </Link>
+            <IntentLink viewTransition to={`/essays/${e.slug}`} className="card card-hover group flex h-full items-center gap-3 p-2.5">
+              <span className="relative aspect-[4/3] w-[84px] shrink-0 overflow-hidden rounded-control bg-bg-muted ring-1 ring-inset ring-line-soft">
+                <img src={e.cover.src} width={e.cover.width} height={e.cover.height} alt={e.cover.alt} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover:scale-[1.04]" />
+              </span>
+              <span className="line-clamp-2 min-w-0 text-[14.5px] font-[620] leading-[1.42] tracking-[-0.008em] text-ink transition-colors group-hover:text-accent">{e.title}</span>
+            </IntentLink>
           </li>
         ))}
       </ul>

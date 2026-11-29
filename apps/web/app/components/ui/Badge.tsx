@@ -4,18 +4,18 @@ import type { ReactNode } from "react";
 type Tone = "selected" | "accent" | "amber" | "hot" | "ok" | "neutral";
 
 const TONES: Record<Tone, string> = {
-  selected: "bg-ok-soft text-ok-ink",
-  accent: "bg-accent-soft text-accent",
-  amber: "bg-amber-soft text-amber-ink",
-  hot: "bg-hot-soft text-hot",
-  ok: "bg-ok-soft text-ok",
-  neutral: "bg-bg-sunk text-ink-3 border border-line-soft",
+  selected: "bg-ok-soft text-ok-ink ring-ok/20",
+  accent: "bg-accent-soft text-accent ring-accent/20",
+  amber: "bg-amber-soft text-amber-ink ring-amber/25",
+  hot: "bg-hot-soft text-hot ring-hot/25",
+  ok: "bg-ok-soft text-ok ring-ok/20",
+  neutral: "bg-bg-sunk text-ink-3 ring-line-soft",
 };
 
 /** Small label next to a source or title: 精选, statuses and counts. */
 export function Badge({ tone = "neutral", dot = false, children, className = "", title }: { tone?: Tone; dot?: boolean; children: ReactNode; className?: string; title?: string }) {
   return (
-    <span title={title} className={`inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium leading-none ${TONES[tone]} ${className}`}>
+    <span title={title} className={`inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium leading-none ring-1 ring-inset ${TONES[tone]} ${className}`}>
       {dot && <span className="size-[5px] rounded-full bg-current" aria-hidden="true" />}
       {children}
     </span>

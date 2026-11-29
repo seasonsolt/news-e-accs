@@ -39,14 +39,14 @@ export function MediaThumbs({ media, className = "" }: { media: MediaView[]; cla
       {shown.map((m) => {
         const Wrapper = m.kind === "image" ? "button" : "span";
         return (
-        <Wrapper key={m.url} {...(m.kind === "image" ? { type: "button" as const, "aria-label": tx("查看图片{0}", m.alt ? `：${m.alt}` : ""), onClick: (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); setIndex(images.findIndex((image) => image.src === (m.fullUrl ?? m.url))); } } : {})} className={`relative ${m.kind === "image" ? "z-10 cursor-zoom-in" : ""} shrink-0 overflow-hidden rounded-control border border-line-soft bg-bg-sunk ${shown.length === 1 ? "max-w-[240px]" : "w-[112px]"}`}>
+        <Wrapper key={m.url} {...(m.kind === "image" ? { type: "button" as const, "aria-label": tx("查看图片{0}", m.alt ? `：${m.alt}` : ""), onClick: (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); setIndex(images.findIndex((image) => image.src === (m.fullUrl ?? m.url))); } } : {})} className={`group/thumb relative ${m.kind === "image" ? "z-10 cursor-zoom-in" : ""} shrink-0 overflow-hidden rounded-control bg-bg-sunk ring-1 ring-inset ring-line-soft ${shown.length === 1 ? "max-w-[240px]" : "w-[112px]"}`}>
           {m.kind === "video" && !m.poster ? (
             <span className={`block h-[112px] bg-gradient-to-br from-bg-sunk to-line-soft ${shown.length === 1 ? "" : "w-[112px]"}`}
               style={shown.length === 1 ? { width: m.width && m.height ? Math.min(240, Math.ceil(112 * m.width / m.height)) : 200 } : undefined} />
-          ) : <Picture src={m.poster ?? m.url} srcSet={m.srcSet} sizes={shown.length === 1 ? `${m.width && m.height ? Math.min(240, Math.ceil(112 * m.width / m.height)) : 240}px` : "112px"} width={m.width ?? undefined} height={m.height ?? undefined} alt={m.alt ?? ""} loading="lazy" decoding="async" className={`h-[112px] object-cover ${shown.length === 1 ? "w-auto max-w-[240px]" : "w-[112px]"}`} />}
+          ) : <Picture src={m.poster ?? m.url} srcSet={m.srcSet} sizes={shown.length === 1 ? `${m.width && m.height ? Math.min(240, Math.ceil(112 * m.width / m.height)) : 240}px` : "112px"} width={m.width ?? undefined} height={m.height ?? undefined} alt={m.alt ?? ""} loading="lazy" decoding="async" className={`h-[112px] object-cover transition-transform duration-300 ease-[var(--spring-smooth)] group-hover/thumb:scale-[1.03] ${shown.length === 1 ? "w-auto max-w-[240px]" : "w-[112px]"}`} />}
           {m.kind === "video" && (
             <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
-              <span className="grid size-8 place-items-center rounded-full bg-black/55 text-white">
+              <span className="grid size-8 place-items-center rounded-full bg-black/55 text-white ring-1 ring-white/20 backdrop-blur-[2px]">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="ml-px">
                   <path d="M7 4.5v15a1 1 0 001.5.87l13-7.5a1 1 0 000-1.74l-13-7.5A1 1 0 007 4.5z" />
                 </svg>
@@ -93,7 +93,7 @@ export function StarButton({ item, size, className = "size-[26px]" }: { item: St
         toggle();
       }}
       style={size ? { width: size, height: size } : undefined}
-      className={`relative z-10 inline-flex shrink-0 items-center justify-center rounded-control transition-colors duration-150 ${on ? "text-accent" : "text-ink-4 hover:bg-bg-sunk hover:text-ink-2"} ${className}`}
+      className={`relative z-10 inline-flex shrink-0 items-center justify-center rounded-control transition-[color,background-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-90 ${on ? "text-accent hover:bg-accent-softer" : "text-ink-4 hover:bg-bg-sunk hover:text-ink-2"} ${className}`}
     >
       <ClickSpark trigger={pulse} className="size-full">
         <span key={pulse} className={`flex ${pulse ? "anim-bump" : ""}`}>
@@ -117,7 +117,7 @@ export function StarPill({ item, className = "", deck = false }: { item: Starrab
       onClick={toggle}
       className={deck
         ? `deck-button min-h-10 shrink-0 gap-2 px-4 text-[14px] ${on ? "text-[var(--brass-hi)]" : ""} ${className}`
-        : `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors ${on ? "border-accent/40 bg-accent-soft text-accent" : "border-line-strong bg-surface text-ink-2 hover:border-ink-4 hover:text-ink"} ${className}`}
+        : `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-[color,background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.97] ${on ? "border-accent/40 bg-accent-soft text-accent" : "border-line-strong bg-surface text-ink-2 shadow-[var(--shadow-card)] hover:border-ink-4 hover:bg-raised hover:text-ink"} ${className}`}
     >
       <ClickSpark trigger={pulse} className="flex">
         <span key={pulse} className={`flex ${pulse ? "anim-bump" : ""}`}>

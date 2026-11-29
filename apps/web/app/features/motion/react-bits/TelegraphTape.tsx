@@ -40,20 +40,21 @@ export function TelegraphTape({ entries }: { entries: readonly HotEntryView[] })
   }, [seen, allowed]);
   if (!entries.length) return null;
   return (
-    <section ref={root} data-telegraph-tape="" aria-label={tx("热点电报")} className="my-3 min-w-0 opacity-85 transition-opacity hover:opacity-100">
-      <div className="mb-1 flex items-center justify-between px-1 text-[11px] text-ink-4">
-        <span className="mono tracking-wider"><Text value="热点电报 · 前五条" /></span>
+    <section ref={root} data-telegraph-tape="" aria-label={tx("热点电报")} className="mb-5 min-w-0 opacity-90 transition-opacity duration-200 hover:opacity-100">
+      <div className="mb-1.5 flex items-center justify-between px-1 text-[11px] text-ink-4">
+        <span className="mono tracking-[0.08em]"><Text value="热点电报 · 前五条" /></span>
         <button type="button" aria-label={tx("重播热点电报")} onClick={print}
           onPointerEnter={(event) => { if (event.pointerType !== "touch" && hasFinePointer()) print(); }}
           onFocus={() => { if (hasFinePointer()) print(); }}
-          className="min-h-7 rounded-full border border-line px-2.5 text-[11px] text-ink-3 transition-colors hover:border-line-strong hover:text-accent"><Text value="重播" /></button>
+          className="min-h-7 rounded-full border border-line bg-surface/60 px-2.5 text-[11px] text-ink-3 transition-[color,border-color,background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-line-strong hover:bg-bg-sunk hover:text-accent active:scale-95"><Text value="重播" /></button>
       </div>
-      <div className="telegraph-rollers relative min-w-0 rounded-control border border-line bg-bg-sunk/80 px-3">
-        <div onPointerDown={settle} onWheel={settle} onFocusCapture={settle} className="overflow-x-auto overscroll-x-contain py-0.5 scrollbar-thin">
-          <ol ref={tape} className="telegraph-paper flex w-max min-w-full items-center gap-7 px-4 py-3 text-[12.5px] text-ink-2">
-            {entries.slice(0, 5).map((entry) => (
-              <li key={entry.story.publicId}>
-                <Link to={`/story/${entry.story.publicId}`} prefetch="intent" className="transition-colors hover:text-accent underline decoration-line-strong/60 underline-offset-4 focus-visible:decoration-accent">{entry.story.title}</Link>
+      <div className="telegraph-rollers relative min-w-0 overflow-hidden rounded-control border border-line bg-bg-sunk/80 px-3">
+        <div onPointerDown={settle} onWheel={settle} onFocusCapture={settle} className="overflow-x-auto overscroll-x-contain py-0.5 scrollbar-none [mask-image:linear-gradient(90deg,transparent,black_18px,black_calc(100%-26px),transparent)]">
+          <ol ref={tape} className="telegraph-paper flex w-max min-w-full items-center px-4 py-2.5 text-[12.5px] text-ink-2">
+            {entries.slice(0, 5).map((entry, i) => (
+              <li key={entry.story.publicId} className="flex items-center whitespace-nowrap">
+                {i > 0 && <span aria-hidden="true" className="mx-3.5 text-line-strong/80">·</span>}
+                <Link to={`/story/${entry.story.publicId}`} prefetch="intent" className="transition-colors hover:text-accent hover:underline decoration-accent/50 underline-offset-4 focus-visible:underline focus-visible:decoration-accent">{entry.story.title}</Link>
               </li>
             ))}
           </ol>

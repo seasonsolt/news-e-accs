@@ -103,14 +103,16 @@ export default function TopicRoute() {
   return (
     <div className="pb-6">
       <Deck compact art="topics" label={topic.name} kicker={<Link to="/topics" className="hover:text-[var(--heat-hi)]"><Text value="← 全部主题" /></Link>} title={<span className="inline-flex items-center gap-3">{topic.brand && <BrandMark brand={topic.brand} size={34} />}{topic.name}</span>} description={topic.definition} />
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pb-5 pt-5">
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink-4">
+      <header className="mb-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-line-soft/80 pb-4 pt-5">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink-4">
           <span>
             <span className="num font-semibold text-ink-2">{topic.total.toLocaleString("zh-CN")}</span>{" "}<Text value={REPORTS.metricUnits.selectedCount} />
           </span>
+          <span aria-hidden="true" className="text-line-strong">·</span>
           <span>
             <Text value="近 30 天" /> <span className="num font-semibold text-ink-2">{topic.recent.toLocaleString("zh-CN")}</span><Text value="条" />
           </span>
+          <span aria-hidden="true" className="text-line-strong">·</span>
           <span>
             <Text value="共收录" /> <span className="num font-semibold text-ink-2">{topic.poolTotal.toLocaleString("zh-CN")}</span><Text value="条" />
           </span>

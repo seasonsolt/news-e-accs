@@ -9,7 +9,7 @@ import { beijingDate } from "@aihot/contracts/time";
 import { byBeijingDay } from "../../lib/format";
 import { markRead, useReadSet } from "../../lib/local-state";
 import { DayHeader, TimelineSlot } from "./Timeline";
-import { FeedItem } from "./FeedItem";
+import { FeedItem, isPeakItem } from "./FeedItem";
 
 export function DayList({ items, todayCount = null, headerAside }: { items: FeedItemSummary[]; todayCount?: number | null; headerAside?: React.ReactNode }) {
   const readSet = useReadSet();
@@ -20,12 +20,15 @@ export function DayList({ items, todayCount = null, headerAside }: { items: Feed
       {days.map(({ day, entries: list }, i) => (
         <section key={day} aria-label={day}>
           <DayHeader day={day} today={today} count={day === today ? todayCount : null} aside={i === 0 ? headerAside : undefined} />
-          <ol className="lg:pt-1">
-            {list.map((it) => (
-              <TimelineSlot key={it.id} at={it.timelineAt}>
-                <FeedItem item={it} read={readSet.has(it.id)} onOpen={markRead} showTags at={it.timelineAt} foldReason />
-              </TimelineSlot>
-            ))}
+          <ol className="lg:pt-2">
+            {list.map((it) => {
+              const read = readSet.has(it.id);
+              return (
+                <TimelineSlot key={it.id} at={it.timelineAt} peak={isPeakItem(it, null, read)} read={read}>
+                  <FeedItem item={it} read={read} onOpen={markRead} showTags at={it.timelineAt} foldReason />
+                </TimelineSlot>
+              );
+            })}
           </ol>
         </section>
       ))}
@@ -41,11 +44,11 @@ export function Pagination({ page, pageCount, href }: { page: number; pageCount:
   const tx = useTranslate();
   if (pageCount <= 1) return null;
   const pages = [...new Set([1, pageCount, page - 2, page - 1, page, page + 1, page + 2].filter((p) => p >= 1 && p <= pageCount))].sort((a, b) => a - b);
-  const btn = "inline-flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-[13px] transition-colors";
+  const btn = "inline-flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-[13px] transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.96]";
   return (
-    <nav aria-label={tx("分页")} className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:gap-1">
+    <nav aria-label={tx("分页")} className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:gap-1">
       {page > 1 && (
-        <IntentLink to={href(page - 1)} className={`${btn} h-11 border border-line-strong bg-surface px-5 text-[14px] text-ink-2 active:bg-bg-sunk lg:h-9 lg:px-3 lg:text-[13px] lg:text-ink-3 lg:hover:border-ink-4 lg:hover:text-ink`}>
+        <IntentLink to={href(page - 1)} className={`${btn} h-11 border border-line-strong bg-surface px-5 text-[14px] text-ink-2 shadow-[var(--shadow-card)] active:bg-bg-sunk lg:h-9 lg:px-3.5 lg:text-[13px] lg:text-ink-3 lg:hover:border-ink-4 lg:hover:bg-raised lg:hover:text-ink`}>
           <Text value="上一页" />
         </IntentLink>
       )}
@@ -58,14 +61,14 @@ export function Pagination({ page, pageCount, href }: { page: number; pageCount:
           <IntentLink
             to={href(p)}
             aria-current={p === page ? "page" : undefined}
-            className={`num ${btn} ${p === page ? "bg-ink font-semibold text-bg" : "text-ink-3 hover:bg-bg-sunk hover:text-ink"}`}
+            className={`num ${btn} ${p === page ? "bg-ink font-semibold text-bg shadow-[var(--shadow-thumb)]" : "text-ink-3 hover:bg-bg-sunk hover:text-ink"}`}
           >
             {p}
           </IntentLink>
         </span>
       ))}
       {page < pageCount && (
-        <IntentLink to={href(page + 1)} className={`${btn} h-11 gap-0.5 border border-line-strong bg-surface px-5 text-[14px] text-ink-2 active:bg-bg-sunk lg:h-9 lg:px-3 lg:text-[13px] lg:text-ink-3 lg:hover:border-ink-4 lg:hover:text-ink`}>
+        <IntentLink to={href(page + 1)} className={`${btn} h-11 gap-0.5 border border-line-strong bg-surface px-5 text-[14px] text-ink-2 shadow-[var(--shadow-card)] active:bg-bg-sunk lg:h-9 lg:px-3.5 lg:text-[13px] lg:text-ink-3 lg:hover:border-ink-4 lg:hover:bg-raised lg:hover:text-ink`}>
           <Text value="下一页" /> <IconChevronRight size={14} />
         </IntentLink>
       )}

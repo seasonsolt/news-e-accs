@@ -178,7 +178,7 @@ export function Sheet({ open, onClose, title, children, label, centered = false 
   return createPortal(
     <Presence show={open} enter="anim-fade-in" exit="anim-fade-out" duration={220}>
       <div className={`fixed inset-0 z-[70] flex flex-col justify-end ${centered ? "sm:items-center sm:justify-center sm:p-6" : ""}`}>
-        <button ref={backdrop} type="button" aria-label={tx("关闭")} tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default bg-[rgba(8,14,15,0.46)] backdrop-blur-[2px]" />
+        <button ref={backdrop} type="button" aria-label={tx("关闭")} tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default bg-[rgba(8,12,18,0.5)] backdrop-blur-[4px]" />
         <div
           ref={panel}
           role="dialog"
@@ -186,17 +186,17 @@ export function Sheet({ open, onClose, title, children, label, centered = false 
           aria-labelledby={title ? titleId : undefined}
           aria-label={title ? undefined : label}
           tabIndex={-1}
-          className={`sheet-panel anim-sheet-in relative mx-auto flex max-h-[88dvh] w-full max-w-[640px] flex-col rounded-t-sheet bg-surface shadow-[0_-12px_40px_rgba(0,0,0,0.16)] outline-none ${centered ? "sm:w-auto sm:min-w-[400px] sm:rounded-sheet sm:pb-2" : ""}`}
+          className={`sheet-panel anim-sheet-in relative mx-auto flex max-h-[88dvh] w-full max-w-[640px] flex-col rounded-t-sheet border-t border-line/90 bg-surface shadow-[0_-16px_48px_rgba(0,0,0,0.22)] outline-none ${centered ? "sm:w-auto sm:min-w-[400px] sm:rounded-sheet sm:border sm:border-line-strong/80 sm:pb-2 sm:shadow-[var(--shadow-pop)]" : ""}`}
         >
-          <div ref={handle} className="touch-none select-none">
-            <span aria-hidden="true" className={`mx-auto mt-[7px] block h-[5px] w-9 rounded-full bg-line-strong ${centered ? "sm:invisible" : ""}`} />
+          <div ref={handle} className="group/handle touch-none select-none">
+            <span aria-hidden="true" className={`mx-auto mt-2 block h-[4px] w-10 rounded-full bg-line-strong/85 transition-colors group-hover/handle:bg-ink-4 ${centered ? "sm:invisible" : ""}`} />
             {title && (
-              <div className="flex min-h-12 items-center gap-3 pl-5 pr-2">
-                <h2 id={titleId} className="min-w-0 flex-1 text-[17px] font-bold leading-snug text-ink">
+              <div className="flex min-h-12 items-center gap-3 border-b border-line-soft/75 pl-5 pr-2 pb-1">
+                <h2 id={titleId} className="min-w-0 flex-1 text-[16.5px] font-bold leading-snug tracking-[-0.01em] text-ink">
                   {title}
                 </h2>
-                <button type="button" aria-label={tx("关闭")} onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full text-ink-3">
-                  <span className="grid size-[30px] place-items-center rounded-full bg-bg-sunk dark:bg-bg-muted">
+                <button type="button" aria-label={tx("关闭")} onClick={onClose} className="group/close grid size-11 shrink-0 place-items-center rounded-full text-ink-3 transition-transform duration-150 ease-[var(--spring-snappy)] active:scale-95">
+                  <span className="grid size-[30px] place-items-center rounded-full bg-bg-sunk transition-colors group-hover/close:bg-bg-muted group-hover/close:text-ink dark:bg-bg-muted dark:group-hover/close:bg-raised">
                     <IconClose size={15} strokeWidth={2} />
                   </span>
                 </button>

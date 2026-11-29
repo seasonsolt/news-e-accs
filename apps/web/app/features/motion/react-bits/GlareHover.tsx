@@ -17,7 +17,8 @@ export function GlareHover() {
     const move = (event: PointerEvent) => {
       if (!hasFinePointer()) return;
       const box = card.getBoundingClientRect();
-      layer.style.backgroundPosition = `${(event.clientX - box.left) / box.width * 100}% ${(event.clientY - box.top) / box.height * 100}%`;
+      layer.style.setProperty("--glare-x", `${((event.clientX - box.left) / Math.max(1, box.width) * 100).toFixed(1)}%`);
+      layer.style.setProperty("--glare-y", `${((event.clientY - box.top) / Math.max(1, box.height) * 100).toFixed(1)}%`);
       layer.style.opacity = "1";
     };
     const leave = () => { layer.style.opacity = "0"; };
@@ -26,5 +27,5 @@ export function GlareHover() {
     return () => { card.removeEventListener("pointermove", move); card.removeEventListener("pointerleave", leave); leave(); };
   }, [allowed]);
   return <span ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300"
-    style={{ backgroundImage: "radial-gradient(ellipse, color-mix(in srgb, var(--amber) 9%, transparent), transparent 65%)", backgroundSize: "200% 200%" }} />;
+    style={{ backgroundImage: "radial-gradient(380px circle at var(--glare-x, 50%) var(--glare-y, 50%), color-mix(in srgb, var(--amber) 11%, transparent), transparent 65%)" }} />;
 }

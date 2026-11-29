@@ -77,12 +77,13 @@ function TopicCard({ t }: { t: TopicSummary }) {
               <BrandMark brand={t.brand} size={22} />
             </span>
           )}
-          {t.name}
+          <span className="min-w-0 flex-1 truncate">{t.name}</span>
+          <IconChevronRight size={14} className="hidden shrink-0 -translate-x-1 text-accent opacity-0 transition-[opacity,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0 group-hover:opacity-100 lg:block" />
         </span>
         <span className="mt-0.5 line-clamp-1 text-[12.5px] leading-[1.6] text-ink-4 lg:mt-1.5 lg:line-clamp-2 lg:flex-1 lg:text-[13px] lg:leading-[1.65] lg:text-ink-2">
           {t.latest?.title ?? t.definition}
         </span>
-        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-ink-4 lg:mt-3 lg:justify-between">
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-ink-4 lg:mt-3.5 lg:justify-between lg:border-t lg:border-line-soft/75 lg:pt-2.5">
           {t.latest && <time dateTime={t.latest.at} suppressHydrationWarning>{tx(relativeTime(t.latest.at))}</time>}
           <span>
             {t.recent > 0 ? (
@@ -112,25 +113,27 @@ export default function TopicsPage() {
         title={tx("按主题看 AI")}
         description={tx("按公司与模型、技术方向、内容形态浏览，持续汇集近期焦点与精选。")}
       />
-      {groups.map((g) => (
-        <section key={g.key} aria-labelledby={`topics-${g.key}`} className="pt-8">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h2 id={`topics-${g.key}`} className="text-[15px] font-bold text-ink">
-              {g.name}
-            </h2>
-            <p className="text-[12px] text-ink-4">{g.blurb}</p>
-          </div>
-          <ul className="mt-3 divide-y divide-line-soft overflow-hidden rounded-card border border-line bg-surface lg:mt-3.5 lg:grid lg:grid-cols-3 lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent xl:grid-cols-4">
-            {topics
-              .filter((t) => t.group === g.key)
-              .map((t) => (
+      {groups.map((g) => {
+        const list = topics.filter((t) => t.group === g.key);
+        return (
+          <section key={g.key} aria-labelledby={`topics-${g.key}`} className="pt-8">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line-soft/75 pb-2.5">
+              <h2 id={`topics-${g.key}`} className="text-[15px] font-bold tracking-[-0.01em] text-ink">
+                {g.name}
+              </h2>
+              <p className="text-[12px] text-ink-4">{g.blurb}</p>
+              <span className="mono ml-auto text-[11.5px] text-ink-4">{list.length}</span>
+            </div>
+            <ul className="mt-3 divide-y divide-line-soft overflow-hidden rounded-card border border-line bg-surface lg:mt-4 lg:grid lg:grid-cols-3 lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent xl:grid-cols-4">
+              {list.map((t) => (
                 <li key={t.slug}>
                   <TopicCard t={t} />
                 </li>
               ))}
-          </ul>
-        </section>
-      ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

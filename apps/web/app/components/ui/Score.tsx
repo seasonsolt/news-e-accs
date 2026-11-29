@@ -6,9 +6,9 @@ import { Text, useTranslate } from "../../lib/i18n";
  * (85+) carry the warm heat signal; solid picks (70+) sit in quiet brass; the rest stay neutral ink.
  */
 const TIERS = [
-  { min: 85, className: "bg-hot/10 text-hot ring-hot/25" },
-  { min: 70, className: "bg-accent-softer text-accent-ink/90 ring-line-soft" },
-  { min: 0, className: "text-ink-4 ring-line-soft" },
+  { min: 85, className: "bg-hot-soft text-hot ring-hot/30" },
+  { min: 70, className: "bg-transparent text-ink-3 ring-line" },
+  { min: 0, className: "bg-transparent text-ink-4 ring-line-soft" },
 ];
 
 /** The score readers see: none when the site keeps scores from them. */

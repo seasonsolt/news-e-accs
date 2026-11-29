@@ -10,6 +10,7 @@ import { chronicleHref } from "../chrono/TimeMachine";
 import type { ChronicleNow, CostReading } from "@aihot/contracts/chronicle";
 import { NowInstruments } from "../chrono/ChronicleNow";
 import { weekdayShort } from "../../lib/format";
+import { IconChevronRight } from "../../components/icons";
 import { GlareHover } from "../motion/react-bits/GlareHover";
 
 /** The day the page shows (the time machine's, else today), in a deck's kicker. */
@@ -39,14 +40,23 @@ function LeadStory({ card, past }: { card: TimelineCard; past: boolean }) {
   const tx = useTranslate();
   const sources = sourcesOf(card);
   return (
-    <Link viewTransition to={`/items/${card.item.id}`} className="home-lead">
+    <Link viewTransition to={`/items/${card.item.id}`} className="home-lead group">
       <GlareHover />
       <span className="home-lead-kicker">
-        <Text value={past ? "当天头条" : "今日头条"} />
-        <span>{sources > 1 && `${tx("{0} 家信源", sources)} · `}{beijingTime(card.anchorAt)}</span>
+        <span className="inline-flex items-center gap-1.5 text-inherit">
+          <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
+          <Text value={past ? "当天头条" : "今日头条"} />
+        </span>
+        <span className="num inline-flex items-center gap-0.5">
+          {sources > 1 && `${tx("{0} 家信源", sources)} · `}{beijingTime(card.anchorAt)}
+          <IconChevronRight size={13} className="opacity-70 lg:hidden" />
+        </span>
       </span>
       <span className="home-lead-title">{card.item.title}</span>
-      <span className="home-lead-go"><Text value="读这件事" /> →</span>
+      <span className="home-lead-go inline-flex items-center gap-1">
+        <Text value="读这件事" />
+        <span aria-hidden="true" className="inline-block transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-1">→</span>
+      </span>
     </Link>
   );
 }
@@ -63,14 +73,23 @@ export interface HomeDaily {
 function DailyLead({ daily }: { daily: HomeDaily }) {
   const tx = useTranslate();
   return (
-    <Link viewTransition to={`/daily/${daily.key}`} className="home-lead" data-home-daily>
+    <Link viewTransition to={`/daily/${daily.key}`} className="home-lead group" data-home-daily>
       <GlareHover />
       <span className="home-lead-kicker">
-        {daily.today ? <Text value="今日日报" /> : `${tx(reportDateLabel("daily", daily.key))} ${tx(withSubject(REPORT_NAMES.daily))}`}
-        <span>{tx("{0} 件事", daily.count)}</span>
+        <span className="inline-flex items-center gap-1.5 text-inherit">
+          <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
+          {daily.today ? <Text value="今日日报" /> : `${tx(reportDateLabel("daily", daily.key))} ${tx(withSubject(REPORT_NAMES.daily))}`}
+        </span>
+        <span className="num inline-flex items-center gap-0.5">
+          {tx("{0} 件事", daily.count)}
+          <IconChevronRight size={13} className="opacity-70 lg:hidden" />
+        </span>
       </span>
       <span className="home-lead-title">{daily.title}</span>
-      <span className="home-lead-go"><Text value="阅读这期日报" /> →</span>
+      <span className="home-lead-go inline-flex items-center gap-1">
+        <Text value="阅读这期日报" />
+        <span aria-hidden="true" className="inline-block transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-1">→</span>
+      </span>
     </Link>
   );
 }
@@ -99,7 +118,7 @@ export function HomeHero({ label, heading, day, at, lead, daily, chronicle, cost
       <div className="deck-shade" aria-hidden="true" />
       <div className="deck-inner">
         <div className="home-hero-copy">
-          <h1 className="deck-heading">{heading}</h1>
+          <h1 className="deck-heading opacity-75">{heading}</h1>
           <div className="deck-kicker"><TodayLabel at={at} /><Text value="· 智能体时代" /></div>
           <p className="home-hero-title"><Text value="降临不是一个日期，" /><br /><Text value="而是一条曲线。" /></p>
           <p className="deck-desc">{tx(line)}<span className="home-hero-desc-more">{tx("我们每天记下这条曲线走到了哪里。")}</span></p>

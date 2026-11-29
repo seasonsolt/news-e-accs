@@ -123,7 +123,7 @@ export default function AllPage() {
       {data.hot && inNav("/hot") && <div className="mb-6"><HotTopics entries={data.hot} /></div>}
 
       {f.q && (
-        <div className="mb-3 mt-3 flex flex-wrap items-center justify-between gap-2 lg:mt-0">
+        <div className="feed-measure mb-3 mt-3 flex flex-wrap items-center justify-between gap-2 lg:mt-0">
           <PillTabs
             size="xs"
             layoutId="all-search-sort"
@@ -131,7 +131,7 @@ export default function AllPage() {
             active={f.tab}
             items={(["time", "relevance"] as const).map((t) => ({ key: t, label: t === "time" ? tx("最新（标题与摘要）") : tx("全文相关"), to: searchTabHref(t) }))}
           />
-          <span className="text-[12px] text-ink-4"><Text value="找到" /><span className="num">{data.total >= 2000 ? "2000+" : data.total}</span><Text value="条 · 更新于" /><span className="num">{updated}</span>
+          <span className="text-[12px] text-ink-4"><Text value="找到" /> <span className="num font-medium text-ink-3">{data.total >= 2000 ? "2000+" : data.total}</span> <Text value="条 · 更新于" /> <span className="num">{updated}</span>
           </span>
         </div>
       )}

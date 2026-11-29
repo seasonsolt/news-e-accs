@@ -1,6 +1,6 @@
 import { Link } from "../../lib/navigation";
 import { useTranslate } from "../../lib/i18n";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import { IntentLink } from "./IntentLink";
 import { useEntrance } from "../../lib/hydration";
@@ -33,7 +33,7 @@ function Thumb({ id }: { id: string }) {
       const spring = getComputedStyle(document.documentElement).getPropertyValue("--spring-smooth").trim() || "cubic-bezier(0.22, 1, 0.36, 1)";
       animation = el.animate(
         [{ transform: `translateX(${prev.left - now.left}px)`, width: `${prev.width}px` }, { transform: "translateX(0)", width: `${now.width}px` }],
-        { duration: 340, easing: spring },
+        { duration: 300, easing: spring },
       );
     }
     return () => {
@@ -41,7 +41,7 @@ function Thumb({ id }: { id: string }) {
       thumbs.set(id, placeOf(el));
     };
   }, [id, entrance, motionAllowed]);
-  return <span ref={ref} className="absolute inset-0 rounded-full bg-surface shadow-[var(--shadow-thumb)] ring-1 ring-line dark:bg-raised" />;
+  return <span ref={ref} className="absolute inset-0 rounded-full bg-surface shadow-[var(--shadow-thumb)] ring-1 ring-line/85 dark:bg-raised dark:ring-line-strong/70" />;
 }
 
 export interface TabItem {
@@ -82,15 +82,44 @@ export function PillTabs({
   className?: string;
 }) {
   const tx = useTranslate();
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const lastActive = useRef(active);
   const links = items.some((t) => t.to);
   const Track = links ? "nav" : "div";
+
+  // Keep the chosen tab visible inside horizontally scrollable tracks after switching.
+  useEffect(() => {
+    if (lastActive.current === active) return;
+    lastActive.current = active;
+    const scroller = scrollerRef.current;
+    if (!scroller || scroller.scrollWidth <= scroller.clientWidth + 1) return;
+    const current = scroller.querySelector<HTMLElement>('[aria-current="page"], [aria-selected="true"]');
+    current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active]);
+
+  const onTabKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (links || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    if (tabs.length < 2) return;
+    const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    if (current < 0) return;
+    e.preventDefault();
+    const next = e.key === "Home" ? 0
+      : e.key === "End" ? tabs.length - 1
+        : (current + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+    const key = items[next]?.key;
+    tabs[next]?.focus();
+    if (key !== undefined && key !== active) onSelect?.(key);
+  };
+
   return (
-    <div className={`scrollbar-none max-w-full overflow-x-auto ${fill ? "w-full" : ""} ${className}`}>
+    <div ref={scrollerRef} className={`scrollbar-none max-w-full overflow-x-auto ${fill ? "w-full" : ""} ${className}`}>
       <Track
         data-pill-track=""
         aria-label={label}
         role={links ? undefined : "tablist"}
-        className={`${fill ? "grid w-full" : "inline-flex w-max"} gap-0.5 rounded-full bg-bg-sunk p-0.5 lg:p-[3px] ring-1 ring-inset ring-line-soft dark:bg-bg-muted/60`}
+        onKeyDown={onTabKeyDown}
+        className={`${fill ? "grid w-full" : "inline-flex w-max"} gap-0.5 rounded-full bg-bg-sunk p-0.5 lg:p-[3px] ring-1 ring-inset ring-line-soft dark:bg-bg-muted/65`}
         style={fill ? { gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` } : undefined}
       >
         {items.map((t) => {
@@ -104,14 +133,14 @@ export function PillTabs({
               </span>
             </>
           );
-          const cls = `relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-full font-medium outline-offset-1 transition-colors duration-150 active:scale-[0.98] ${SIZES[size]} ${on ? "text-ink" : "text-ink-3 hover:text-ink"}`;
+          const cls = `relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-full font-medium outline-offset-1 transition-[color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.97] ${SIZES[size]} ${on ? "text-ink" : "text-ink-3 hover:text-ink"}`;
           const TabLink = t.prefetch === "intent" ? IntentLink : Link;
           return t.to ? (
             <TabLink key={t.key} to={t.to} replace={t.replace} preventScrollReset={!t.resetScroll} aria-current={on ? "page" : undefined} className={cls}>
               {inner}
             </TabLink>
           ) : (
-            <button key={t.key} type="button" role="tab" aria-selected={on} onClick={() => onSelect?.(t.key)} className={cls}>
+            <button key={t.key} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => onSelect?.(t.key)} className={cls}>
               {inner}
             </button>
           );

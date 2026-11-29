@@ -76,10 +76,10 @@ function Toggle({ open, onToggle, children }: { open: boolean; onToggle: () => v
         e.stopPropagation();
         onToggle();
       }}
-      className="relative z-10 inline-flex items-center gap-0.5 text-ink-4 transition-colors hover:text-accent text-[12.5px]"
+      className={`relative z-10 inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-medium transition-[color,background-color,border-color,transform] duration-200 ease-[var(--spring-snappy)] active:scale-[0.98] ${open ? "border-accent/30 bg-accent-softer text-accent-ink" : "border-line-soft bg-bg-sunk/65 text-ink-3 hover:border-line-strong hover:bg-bg-sunk hover:text-accent-ink"}`}
     >
       {children}
-      <IconChevronDown size={13} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      <IconChevronDown size={12.5} className={`text-ink-4 transition-transform duration-200 ease-[var(--spring-snappy)] ${open ? "rotate-180 text-accent-ink" : ""}`} />
     </button>
   );
 }
@@ -87,7 +87,7 @@ function Toggle({ open, onToggle, children }: { open: boolean; onToggle: () => v
 function Panel({ open, children }: { open: boolean; children: ReactNode }) {
   return (
     <Collapse open={open} className="relative z-10">
-      <div className="mt-2 rounded-control bg-well px-3 py-2">{children}</div>
+      <div className="mt-2 rounded-tile border border-line-soft bg-well px-3.5 py-1.5">{children}</div>
     </Collapse>
   );
 }
@@ -98,18 +98,17 @@ function LoadState({ loading, error, onRetry, empty }: { loading: boolean; error
   return null;
 }
 
-/** "另外 N 家也报道了": the other reports of the fact the card stands for, behind a toggle. */
-export function GroupSources({ group, filters, parentId }: { group: GroupInfo; filters?: TimelineFilters; parentId: string }) {
-  const tx = useTranslate();
+/** Shared state for a fact's duplicate-source drawer so triggers and drawers can compose on one action strip. */
+export function useGroupSources(group: GroupInfo | null | undefined, filters: TimelineFilters | undefined, parentId: string) {
   const labelOf = useGroupLabel();
   const entry = useLocation().key;
-  const key = `${group.factId}|${parentId}`;
-  const saved = openGroups.peek(entry)?.groups[key];
+  const active = !!group && (group.additionalSourceCount > 0 || group.reportCount > 1);
+  const key = active ? `${group.factId}|${parentId}` : "";
+  const saved = active ? openGroups.peek(entry)?.groups[key] : undefined;
   const [open, setOpen] = useState(saved !== undefined);
-  const reports = useReports(reportsUrl(group.factId, filters), saved);
-  // Back in this history entry, an open group comes back open and is read once more; so after the browser
-  // reloaded the page on back/forward (never on a reader's reload, which asks for a fresh list).
+  const reports = useReports(active ? reportsUrl(group.factId, filters) : "", saved ?? null);
   useEffect(() => {
+    if (!active) return;
     const inMemory = openGroups.peek(entry)?.groups[key];
     const restored = inMemory !== undefined ? inMemory : isReload() ? undefined : openGroups.read(entry)?.groups[key];
     if (restored === undefined) return;
@@ -118,39 +117,63 @@ export function GroupSources({ group, filters, parentId }: { group: GroupInfo; f
       reports.restore(restored);
     }
     void reports.load(true);
-  }, [entry, key]);
+  }, [active, entry, key]);
   useEffect(() => {
+    if (!active) return;
     remember(entry, key, open ? reports.reports : undefined);
-  }, [entry, key, open, reports.reports]);
+  }, [active, entry, key, open, reports.reports]);
+  const toggle = () => {
+    if (!active) return;
+    setOpen(!open);
+    if (!open && !reports.reports && !reports.loading) void reports.load();
+  };
   const others = (reports.reports ?? []).filter((r) => r.id !== parentId);
+  return {
+    active,
+    open: active && open,
+    toggle,
+    label: active ? labelOf(group) : "",
+    others,
+    loading: reports.loading,
+    error: reports.error,
+    reload: () => reports.load(),
+  };
+}
+
+export function GroupSourcesToggle({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
+  return <Toggle open={open} onToggle={onToggle}>{label}</Toggle>;
+}
+
+export function GroupSourcesPanel({ open, others, loading, error, onRetry }: { open: boolean; others: GroupReport[]; loading: boolean; error: boolean; onRetry: () => void }) {
+  const tx = useTranslate();
   const read = useReadSet();
   return (
+    <Panel open={open}>
+      <ul className="divide-y divide-line-soft/80">
+        {others.map((r) => (
+          <li key={r.id} className="group/row -mx-1.5 flex items-baseline gap-2.5 rounded-control px-1.5 py-1.5 text-[13px] transition-colors hover:bg-surface/75">
+            <span className="w-[108px] shrink-0 truncate text-[12px] text-ink-4">{r.source.name}</span>
+            <Link viewTransition to={`/items/${r.id}`} className={`min-w-0 flex-1 truncate transition-colors hover:text-accent ${readTone(read.has(r.id), "text-ink-2")}`}>
+              {r.title}
+            </Link>
+            <a href={r.originalUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(r.originalUrl)} aria-label={tx("打开原文")} className="shrink-0 text-ink-4 opacity-60 transition-[color,opacity] hover:text-accent group-hover/row:opacity-100">
+              <IconArrowUpRight size={13} />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <LoadState loading={loading} error={error} empty={others.length === 0} onRetry={onRetry} />
+    </Panel>
+  );
+}
+
+/** "另外 N 家也报道了": the other reports of the fact the card stands for, behind a toggle. */
+export function GroupSources({ group, filters, parentId }: { group: GroupInfo; filters?: TimelineFilters; parentId: string }) {
+  const g = useGroupSources(group, filters, parentId);
+  return (
     <div>
-      <Toggle
-        open={open}
-        onToggle={() => {
-          setOpen(!open);
-          if (!open && !reports.reports && !reports.loading) void reports.load();
-        }}
-      >
-        {labelOf(group)}
-      </Toggle>
-      <Panel open={open}>
-        <ul className="divide-y divide-line-soft">
-          {others.map((r) => (
-            <li key={r.id} className="flex items-baseline gap-2 py-1.5 text-[13px]">
-              <span className="w-[108px] shrink-0 truncate text-ink-4">{r.source.name}</span>
-              <Link viewTransition to={`/items/${r.id}`} className={`min-w-0 flex-1 truncate hover:text-accent ${readTone(read.has(r.id), "text-ink-2")}`}>
-                {r.title}
-              </Link>
-              <a href={r.originalUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(r.originalUrl)} aria-label={tx("打开原文")} className="shrink-0 text-ink-4 hover:text-accent">
-                <IconArrowUpRight size={13} />
-              </a>
-            </li>
-          ))}
-        </ul>
-        <LoadState loading={reports.loading} error={reports.error} empty={others.length === 0} onRetry={() => reports.load()} />
-      </Panel>
+      <GroupSourcesToggle open={g.open} onToggle={g.toggle} label={g.label} />
+      <GroupSourcesPanel open={g.open} others={g.others} loading={g.loading} error={g.error} onRetry={g.reload} />
     </div>
   );
 }
@@ -172,7 +195,7 @@ export function GroupButton({ group, filters, parentId }: { group: GroupInfo; fi
         }}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="relative z-10 mt-2 flex min-h-11 w-full items-center justify-between rounded-tile bg-well px-3 py-2 text-left text-[12.5px] text-ink-4 transition-colors active:bg-bg-muted lg:hidden"
+        className="relative z-10 mt-2.5 flex min-h-11 w-full items-center justify-between rounded-tile border border-line-soft bg-well/90 px-3.5 py-2 text-left text-[12.5px] font-medium text-ink-3 transition-[background-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.99] active:bg-bg-muted lg:hidden"
       >
         {labelOf(group)}
         <IconChevronRight size={14} />

@@ -108,16 +108,16 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
             </button>
           )}
         </label>
-        <button type="submit" className={`h-11 shrink-0 rounded-full bg-accent px-5 text-[14.5px] font-semibold text-accent-contrast transition-[background-color,transform] active:scale-[0.98] ${searching ? "opacity-60" : ""}`}><Text value="搜索" /></button>
+        <button type="submit" className={`h-11 shrink-0 rounded-full bg-accent px-5 text-[14.5px] font-semibold text-accent-contrast shadow-[inset_0_1px_0_rgba(255,247,224,0.35),0_4px_12px_-4px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-accent-ink active:scale-[0.97] ${searching ? "opacity-60" : ""}`}><Text value="搜索" /></button>
       </Form>
     );
   }
 
   return (
-    <Form method="get" action={action} role="search" className="group relative w-full shrink-0 lg:w-60">
+    <Form method="get" action={action} role="search" className="group relative w-full shrink-0 lg:w-64">
       {hidden}
       <label htmlFor="site-search" className="sr-only"><Text value="搜索标题、摘要与正文" /></label>
-      <IconSearch size={16} className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${searching ? "text-accent" : "text-ink-4 group-focus-within:text-ink-3"}`} />
+      <IconSearch size={16} className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 transition-colors duration-150 ${searching ? "text-accent" : "text-ink-4 group-focus-within:text-accent"}`} />
       <input
         ref={inputRef}
         id="site-search"
@@ -127,7 +127,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
         placeholder={tx("搜索标题、摘要…")}
         maxLength={200}
         autoComplete="off"
-        className="h-[42px] w-full rounded-full bg-bg-sunk pl-10 pr-10 text-[14px] text-ink outline-none ring-1 ring-inset ring-line-soft transition-[background-color,box-shadow] placeholder:text-ink-4 hover:ring-line-strong focus:bg-surface focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:ring-accent dark:bg-bg-muted/60 dark:focus:bg-surface"
+        className="h-[42px] w-full rounded-full bg-bg-sunk pl-10 pr-10 text-[14px] text-ink shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] outline-none ring-1 ring-inset ring-line-soft transition-[background-color,box-shadow] duration-200 placeholder:text-ink-4 hover:ring-line-strong focus:bg-surface focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:ring-accent dark:bg-bg-muted/65 dark:focus:bg-surface"
       />
       {value ? (
         <button
@@ -137,12 +137,12 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
             setValue("");
             inputRef.current?.focus();
           }}
-          className="absolute right-3 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-ink-4 transition-colors hover:bg-bg-sunk hover:text-ink"
+          className="absolute right-3 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-ink-4 transition-[color,background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-bg-sunk hover:text-ink active:scale-90"
         >
           <IconClose size={13} />
         </button>
       ) : (
-        <kbd className="mono pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-mark border border-line-strong bg-surface px-1.5 text-[10.5px] leading-4 text-ink-4 lg:block">/</kbd>
+        <kbd className="mono pointer-events-none absolute right-3.5 top-1/2 hidden -translate-y-1/2 rounded-mark border border-line-strong/80 bg-surface px-1.5 text-[10.5px] leading-4 text-ink-4 shadow-[var(--shadow-card)] transition-opacity duration-150 group-focus-within:opacity-0 lg:block">/</kbd>
       )}
     </Form>
   );
@@ -152,7 +152,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
 export function SearchIconLink() {
   const tx = useTranslate();
   return (
-    <Link to="/all?search=1" aria-label={tx("搜索")} className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-bg-sunk hover:text-ink">
+    <Link to="/all?search=1" aria-label={tx("搜索")} className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink-3 transition-[color,background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-bg-sunk hover:text-ink active:scale-95">
       <IconSearch size={19} />
     </Link>
   );
