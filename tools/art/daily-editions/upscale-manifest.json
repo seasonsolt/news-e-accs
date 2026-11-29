@@ -921,6 +921,206 @@
       },
       "elapsedSeconds": 39.23,
       "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf"
+    },
+    "aurora-sounding": {
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf",
+      "source": {
+        "path": "tools/art/daily-editions/originals/aurora-sounding.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2985919,
+        "sha256": "2915be34bb5cfe170658a2f5d90c20980444431ad65a7250b87d680ac683d8cb"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/aurora-sounding-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 920890,
+        "sha256": "72de3d228fdad93f11378a976f425ddf0b120425b273535333cb3eb6ac79bbbc"
+      },
+      "elapsedSeconds": 49.99
+    },
+    "terracotta-archive": {
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf",
+      "source": {
+        "path": "tools/art/daily-editions/originals/terracotta-archive.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2573743,
+        "sha256": "ab47328ddedcc8df88fd9850470d8d93b1b343aaae9cc740a1c91f34099c80e0"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/terracotta-archive-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 584574,
+        "sha256": "bde60e46136984352169a055b2d7a0b2b0c87d50784ee43bbdba6f6bde838de5"
+      },
+      "elapsedSeconds": 54.43
+    },
+    "cryovolcanic-plume": {
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf",
+      "source": {
+        "path": "tools/art/daily-editions/originals/cryovolcanic-plume.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2652770,
+        "sha256": "890c3f8fd43dcd2bd76184ed1028a23138e5d9e23bc16e921684cff88c59eceb"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/cryovolcanic-plume-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 397100,
+        "sha256": "3f13283ddc844f58ace4c244ed7b01a9c9ad7d9781483b08d16647963a757344"
+      },
+      "elapsedSeconds": 54.62
+    },
+    "ion-sail-regatta": {
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf",
+      "source": {
+        "path": "tools/art/daily-editions/originals/ion-sail-regatta.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2007209,
+        "sha256": "4fc95a5642c79aa917310719510ec0fb4ad4ea17ccec3353b2c067442108e1ce"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/ion-sail-regatta-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 344174,
+        "sha256": "c2932746b4d573f7f015563485db03866334f02f00a74aae34303cc0a3ccf7a9"
+      },
+      "elapsedSeconds": 58.82
+    },
+    "kelp-hydrophone": {
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf",
+      "source": {
+        "path": "tools/art/daily-editions/originals/kelp-hydrophone.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2901655,
+        "sha256": "8185729ece19b033f5d722fd220a597a5a5267672ed754d2a139c8b3a2ab26ca"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/kelp-hydrophone-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 610692,
+        "sha256": "3d723a275539e222d8827b4593e0e0f4b64bd410d7b81cb593a17b135894766a"
+      },
+      "elapsedSeconds": 61.75
+    },
+    "loom-memory": {
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf",
+      "source": {
+        "path": "tools/art/daily-editions/originals/loom-memory.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 1920165,
+        "sha256": "0d4e0c1ef5f5fea42e25bda519b946b433582850f2658209aa6f8bb9b9582a16"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/loom-memory-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 249600,
+        "sha256": "5968cd4c1853e007dc254c551396b2445a49a6e9ef7301b97a92424259cf069a"
+      },
+      "elapsedSeconds": 59.7
+    },
+    "nacre-antenna": {
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf",
+      "source": {
+        "path": "tools/art/daily-editions/originals/nacre-antenna.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2430447,
+        "sha256": "a2dcd9ee14ad35cdfb28d254f47f95c079e985ed52e2688b8e6538e62147bdce"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/nacre-antenna-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 542764,
+        "sha256": "a06b75b05fefe371480f8ff9661a36a654af138f38b14b6ffc05f708bf792c42"
+      },
+      "elapsedSeconds": 63.82
+    },
+    "moire-observatory": {
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf",
+      "source": {
+        "path": "tools/art/daily-editions/originals/moire-observatory.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3102663,
+        "sha256": "d7c9d77a8e33a07928cf6272548a4fcce575d5928c2ba6e838948c66647a4c34"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/moire-observatory-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 846092,
+        "sha256": "90b2bb6d9c06a1123fac63889ca06fc8bae8948ec578cc6e2d513cbfa783ea96"
+      },
+      "elapsedSeconds": 67.14
+    },
+    "salt-flat-heliostat": {
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf",
+      "source": {
+        "path": "tools/art/daily-editions/originals/salt-flat-heliostat.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 2326638,
+        "sha256": "67c1f582247979ca7ed96028dc8fdfa605b300b0649f23f9a778165f0e8f72da"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/salt-flat-heliostat-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 401996,
+        "sha256": "c217a9ffc368a660762b1d6bf898cbe836a0ed4fd3fc4e412f690ab1571bb8e8"
+      },
+      "elapsedSeconds": 57.51
+    },
+    "saffron-spore-atlas": {
+      "profileSha256": "a16cf1b0bb1fc0feffb96a288ad46d92f80d5a290bcc6e1b4cd04801c1292eaf",
+      "source": {
+        "path": "tools/art/daily-editions/originals/saffron-spore-atlas.png",
+        "width": 2172,
+        "height": 724,
+        "bytes": 3277511,
+        "sha256": "2632fcc5c1991df308bf551430784cf4556ad9d32876f60eec86578b9b5a54e8"
+      },
+      "neuralWidth": 8688,
+      "neuralHeight": 2896,
+      "outputPath": "apps/web/public/media/art/daily-editions/saffron-spore-atlas-3840.webp",
+      "output": {
+        "width": 3840,
+        "height": 1280,
+        "bytes": 948058,
+        "sha256": "8beb394dcfb24266a6f010d6f15ac619debea59eb16fb02c6cd6af0ef8638f0f"
+      },
+      "elapsedSeconds": 63.78
     }
   },
   "profiles": {

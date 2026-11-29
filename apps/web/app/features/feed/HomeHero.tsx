@@ -120,8 +120,16 @@ export function HomeHero({ label, heading, day, at, lead, daily, chronicle, cost
         <div className="home-hero-copy">
           <h1 className="deck-heading">{heading}</h1>
           <div className="deck-kicker"><TodayLabel at={at} /><Text value="· 智能体时代" /></div>
-          <p className="home-hero-title"><Text value="降临不是一个日期，" /><br /><Text value="而是一条曲线。" /></p>
-          <p className="deck-desc">{tx(line)}<span className="home-hero-desc-more">{tx("我们每天记下这条曲线走到了哪里。")}</span></p>
+          <div className="home-hero-intro">
+            <div className="home-hero-prose">
+              <p className="home-hero-title"><Text value="降临不是一个日期，" /><br /><Text value="而是一条曲线。" /></p>
+              <p className="deck-desc">{tx(line)}<span className="home-hero-desc-more">{tx("我们每天记下这条曲线走到了哪里。")}</span></p>
+            </div>
+            {/* The walk cover's own unmarked 1:4:9 slab, isolated without its landscape. */}
+            <div className="home-monolith" aria-hidden="true">
+              <img src="/media/art/home-monolith.webp" width="475" height="1039" alt="" decoding="async" />
+            </div>
+          </div>
           <div className="home-hero-links">
             {chronicle && <Link to={chronicleHref(at ?? null)} className="home-hero-chronicle"><Text value="走进加速史 →" /></Link>}
             {FEATURES.eaccConcepts && <Link to="/manifesto" className="home-hero-manifesto"><Text value="读《降临派宣言》→" /></Link>}

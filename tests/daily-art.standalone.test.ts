@@ -31,6 +31,7 @@ test("the original four-week rotation preserves issued styles and avoids repeati
 test("the current catalogue uses every style once per cycle, including across the changeover", () => {
   const { from, count } = DAILY_ART_ROTATIONS.at(-1)!;
   const ids = new Set(DAILY_ART_THEMES.map((theme) => theme.id));
+  assert.equal(dailyArtForDate("2026-11-29").id, "infrared-array", "the issue published under the 40-theme rotation keeps its artwork");
   let previous = dailyArtForDate(addDays(from, -1)).id;
   for (let cycle = 0; cycle < 4; cycle++) {
     const seen = new Set<string>();

@@ -1316,6 +1316,30 @@ html { scrollbar-gutter: stable; }
 }
 .home-hero .deck-inner { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, .85fr); align-items: center; gap: 18px 36px; width: 100%; }
 .home-hero-copy { min-width: 0; max-width: 56rem; }
+/* A foreground cutout of the walk cover's actual slab: the daily plate stays the only landscape. */
+.home-monolith { position: absolute; z-index: -1; pointer-events: none; left: calc(50% + min(5vw, 72px)); bottom: 100px; height: calc(100% - 120px); max-height: 345px; aspect-ratio: 475 / 1039; transform: translateX(-50%); }
+.home-monolith img { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(1px 0 1px color-mix(in srgb, var(--daily-art-highlight) 45%, transparent)) drop-shadow(-8px 8px 15px rgb(0 0 0 / .25)); }
+.home-monolith::before { content: ""; position: absolute; inset: -12% -65% -6%; background: radial-gradient(ellipse at 58% 62%, color-mix(in srgb, var(--daily-art-highlight) 25%, transparent), transparent 65%); }
+.home-monolith::after { content: ""; position: absolute; left: -28%; right: -40%; bottom: -3%; height: 8%; border-radius: 50%; background: radial-gradient(ellipse, rgb(0 0 0 / .7), transparent 72%); transform: rotate(-7deg); }
+@media (min-width: 961px) {
+  .home-hero .deck-inner { grid-template-columns: minmax(0, 1.25fr) minmax(280px, .85fr); column-gap: clamp(210px, 16vw, 230px); }
+}
+@media (min-width: 641px) and (max-width: 960px) {
+  .home-hero-intro { display: grid; grid-template-columns: minmax(0, 1fr) 126px; align-items: end; gap: 28px; }
+  .home-monolith { position: relative; left: auto; bottom: auto; width: 126px; height: auto; max-height: none; margin-right: 20px; transform: none; }
+}
+@media (max-width: 640px) {
+  .home-hero-intro { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 18px; }
+  .home-hero-intro .home-monolith img { height: 100%; object-fit: contain; object-position: right bottom; }
+  .home-hero-prose { min-width: 0; }
+  .home-monolith { left: auto; right: 0; top: 10px; bottom: 0; width: 86px; height: auto; max-height: none; transform: none; }
+  .home-hero-intro:lang(zh) .home-monolith { top: -20px; }
+  .home-hero .home-hero-prose .home-hero-title, .home-hero .home-hero-prose .deck-desc { max-width: 100%; }
+  .home-hero .home-hero-title { font-size: clamp(24px, 7vw, 28px); }
+  .home-hero .home-hero-title:lang(en) { font-size: 34px; }
+  .home-hero .home-hero-desc-more { display: none; }
+  .home-hero .deck-desc { font-size: 13.5px; }
+}
 .home-hero .now-instruments { grid-column: 1 / -1; }
 .home-hero .deck-heading { font-weight: 500; color: rgb(222 232 244 / .68); }
 .home-hero .deck-kicker { color: var(--cosmos-hi); }

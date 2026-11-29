@@ -2,6 +2,7 @@
 // name a back button shows when it leads there, and whether it brings its own bottom toolbar. Also the
 // names of the pages in this tab's history, so a back button can say where it goes ("‹ 精选").
 import { useMatches } from "react-router";
+import { useSyncExternalStore } from "react";
 import { readJson, writeRaw } from "../../lib/local-state";
 import type { TabKey } from "./nav";
 
@@ -27,8 +28,31 @@ export function useScreen(): Screen {
 }
 
 /** Below the lg breakpoint (961px): the phone shell. */
+const PHONE_QUERY = "(max-width: 960px)";
+let phoneQuery: MediaQueryList | null = null;
+const phoneMedia = () => phoneQuery ??= window.matchMedia(PHONE_QUERY);
 export function isPhone(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(max-width: 960px)").matches;
+  return typeof window !== "undefined" && phoneMedia().matches;
+}
+
+// One media listener for all cards, including memoized rows, across rotation and window resizing.
+const phoneSubscribers = new Set<() => void>();
+const phoneChanged = () => { for (const notify of phoneSubscribers) notify(); };
+function subscribePhone(notify: () => void) {
+  const query = phoneMedia();
+  if (phoneSubscribers.size === 0) query.addEventListener("change", phoneChanged);
+  phoneSubscribers.add(notify);
+  return () => {
+    phoneSubscribers.delete(notify);
+    if (phoneSubscribers.size === 0) {
+      query.removeEventListener("change", phoneChanged);
+    }
+  };
+}
+
+export function usePhone(): boolean {
+  // No native snapshot during hydration; a desktop opts in once its real media query is subscribed.
+  return useSyncExternalStore(subscribePhone, isPhone, () => true);
 }
 
 /** Position of this page in the tab's history (React Router keeps it in history.state). */
