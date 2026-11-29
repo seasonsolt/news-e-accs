@@ -92,14 +92,16 @@ after(async()=>{
 
 // One engine per behaviour: WebKit for what phone readers do (iPhone Safari), Chromium for desktop-only
 // intent such as hover. The router and caches are the same code in both.
-test('SSR list and visited query variants return offline without another read',async()=>{
-  const context=await readerContext(safari,{viewport:{width:390,height:844}});
+for (const input of ['pointer','touch'] as const) test(`SSR list and visited query variants return offline without another read${input==='touch'?' after a real touch tap':''}`,async()=>{
+  const context=await readerContext(safari,{viewport:{width:390,height:844},...(input==='touch'?{hasTouch:true,isMobile:true}:{})});
   const page=await context.newPage();
   try{
     await page.goto(origin+'/?channel=firstParty');
     // This exercises client history/cache, so wait for hydration before leaving the SSR page.
     await hydrated(page.getByRole('link',{name:'性能检查文章',exact:true}));
-    await page.getByRole('link',{name:'性能检查文章',exact:true}).click();
+    const article=page.getByRole('link',{name:'性能检查文章',exact:true});
+    if(input==='touch') await article.tap();
+    else await article.click();
     await expect(page.getByText('固定正文',{exact:true})).toBeVisible();
     await context.setOffline(true);
     await page.goBack();
