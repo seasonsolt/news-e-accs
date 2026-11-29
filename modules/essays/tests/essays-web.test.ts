@@ -11,6 +11,7 @@ import { stopBoss } from "@aihot/backend/jobs/queue";
 import { buildApp } from "../../../apps/api/src/app.ts";
 import { startWebServer, type WebServer } from "../../../apps/web/tests/web-server.ts";
 import essays from "../server.ts";
+import { setSourceEssaysDir } from "../backend/source.ts";
 import type { PublishedCover, PublishedEdition } from "../backend/store.ts";
 
 process.env.COLLECT_ENABLED = "false";
@@ -41,6 +42,7 @@ async function publication(slug: string, status: "live" | "withdrawn", published
 }
 
 before(async () => {
+  setSourceEssaysDir(null);
   await app.ready();
   web = await startWebServer(createServer(async (req, res) => {
     // Readers only read: anything but a GET reaching the api from a page load fails the test.
@@ -51,6 +53,7 @@ before(async () => {
   }), { COLLECT_ENABLED: "false", MODEL_CALLS_ENABLED: "false" });
 });
 after(async () => {
+  setSourceEssaysDir(undefined);
   await web?.stop();
   await app.close();
   await stopBoss();
@@ -193,5 +196,22 @@ test("a withdrawn essay answers 410 and is kept out of search; an unknown one 40
   }
   for (const path of ["/essays/no-such-essay", "/zh/essays/no-such-essay", "/essays/Not_A_Slug"]) {
     assert.equal((await fetch(`${web.origin}${path}`)).status, 404, path);
+  }
+});
+
+test("git-backed source essays under site/essays render in both editions with complete structured data", async () => {
+  setSourceEssaysDir(undefined);
+  try {
+    for (const [prefix, slug] of [["", "when-intelligence-stops-speaking-human"], ["/zh", "when-intelligence-stops-speaking-human"]] as const) {
+      const path = `${prefix}/essays/${slug}`;
+      const response = await fetch(`${web.origin}${path}`);
+      assert.equal(response.status, 200, path);
+      const html = await response.text();
+      assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/cover.jpg"), `${path}: cover media`);
+      assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/figure-3-faithfulness.png"), `${path}: figure media`);
+      checkTypedNodes(html, path);
+    }
+  } finally {
+    setSourceEssaysDir(null);
   }
 });

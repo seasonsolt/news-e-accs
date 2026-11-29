@@ -6,12 +6,14 @@ import type { LetterFeature, SitemapEntry } from "@aihot/backend/modules";
 import { MANIFESTO_AUTHOR } from "@aihot/industry/manifesto";
 import { SITE } from "@aihot/site";
 import { ESSAY_MEDIA, ESSAYS_PATH, essayFeedPath, essayPath, type EssayLanguage, type PublicEssay, type PublicEssayList, type PublicEssaySummary } from "../contracts.ts";
+import { sourceEssayRows } from "./source.ts";
 import type { PublishedCover, PublishedEdition } from "./store.ts";
 
 interface LiveRow {
   slug: string;
   editions: Record<EssayLanguage, PublishedEdition>;
   cover: PublishedCover;
+  mediaBase?: string;
   first_published_at: Date;
   published_at: Date;
 }
@@ -20,16 +22,26 @@ const AUTHOR_PATH = "/about";
 
 function summary(row: LiveRow, language: EssayLanguage): PublicEssaySummary {
   const e = row.editions[language];
+  const media = row.mediaBase ?? ESSAY_MEDIA;
   return {
     slug: row.slug, path: essayPath(row.slug, language), title: e.title, dek: e.dek,
-    cover: { src: `${ESSAY_MEDIA}/${row.cover.file}`, width: row.cover.width, height: row.cover.height, alt: row.cover.alt[language], credit: row.cover.credit },
+    cover: { src: `${media}/${row.cover.file}`, width: row.cover.width, height: row.cover.height, alt: row.cover.alt[language], credit: row.cover.credit },
     publishedAt: row.first_published_at.toISOString(), modifiedAt: row.published_at.toISOString(),
   };
 }
 
 async function liveRows(limit = 200): Promise<LiveRow[]> {
-  return sql<LiveRow[]>`SELECT slug, editions, cover, first_published_at, published_at FROM essay_publications WHERE status = 'live'
+  const dbRows = await sql<LiveRow[]>`SELECT slug, editions, cover, first_published_at, published_at FROM essay_publications WHERE status = 'live'
     ORDER BY first_published_at DESC, id DESC LIMIT ${limit}`;
+  const seen = new Set<string>();
+  const merged: LiveRow[] = [];
+  for (const row of [...sourceEssayRows(), ...dbRows]) {
+    if (seen.has(row.slug)) continue;
+    seen.add(row.slug);
+    merged.push(row);
+  }
+  merged.sort((a, b) => b.first_published_at.getTime() - a.first_published_at.getTime());
+  return merged.slice(0, limit);
 }
 
 export async function essayList(language: EssayLanguage, limit = 200): Promise<PublicEssayList> {
@@ -39,6 +51,18 @@ export async function essayList(language: EssayLanguage, limit = 200): Promise<P
 export type EssayLookup = { kind: "found"; essay: PublicEssay } | { kind: "withdrawn" } | { kind: "not_found" };
 
 export async function essayBySlug(slug: string, language: EssayLanguage): Promise<EssayLookup> {
+  const source = sourceEssayRows().find((r) => r.slug === slug);
+  if (source) {
+    const e = source.editions[language];
+    return {
+      kind: "found",
+      essay: {
+        ...summary(source, language), language, description: e.description, html: e.html, wordCount: e.wordCount,
+        author: { name: MANIFESTO_AUTHOR, path: AUTHOR_PATH }, card: `${source.mediaBase}/${source.cover.card}`,
+        alternate: essayPath(source.slug, language === "en" ? "zh" : "en"),
+      },
+    };
+  }
   const [row] = await sql<(LiveRow & { status: string })[]>`
     SELECT slug, status, editions, cover, first_published_at, published_at FROM essay_publications WHERE slug = ${slug}
     ORDER BY status = 'live' DESC, id DESC LIMIT 1`;
@@ -125,8 +149,10 @@ export async function essayLlmsLines(): Promise<string[]> {
 /** Essays first published after `since`, for the daily letter in `language`. */
 export async function essaysSince(since: Date, language: EssayLanguage): Promise<LetterFeature[]> {
   // A republished essay keeps its first date, so it is told once.
-  const rows = await sql<LiveRow[]>`SELECT slug, editions, cover, first_published_at, published_at FROM essay_publications
-    WHERE status = 'live' AND first_published_at > ${since} ORDER BY first_published_at LIMIT 3`;
+  const rows = (await liveRows(50))
+    .filter((r) => r.first_published_at > since)
+    .sort((a, b) => a.first_published_at.getTime() - b.first_published_at.getTime())
+    .slice(0, 3);
   return rows.map((r) => ({ kicker: language === "zh" ? "新长文" : "New essay", title: r.editions[language].title, dek: r.editions[language].dek,
     url: siteUrl(essayPath(r.slug, language)) }));
 }
