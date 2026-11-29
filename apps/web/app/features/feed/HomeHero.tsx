@@ -118,7 +118,7 @@ export function HomeHero({ label, heading, day, at, lead, daily, chronicle, cost
       <div className="deck-shade" aria-hidden="true" />
       <div className="deck-inner">
         <div className="home-hero-copy">
-          <h1 className="deck-heading opacity-75">{heading}</h1>
+          <h1 className="deck-heading">{heading}</h1>
           <div className="deck-kicker"><TodayLabel at={at} /><Text value="· 智能体时代" /></div>
           <p className="home-hero-title"><Text value="降临不是一个日期，" /><br /><Text value="而是一条曲线。" /></p>
           <p className="deck-desc">{tx(line)}<span className="home-hero-desc-more">{tx("我们每天记下这条曲线走到了哪里。")}</span></p>
