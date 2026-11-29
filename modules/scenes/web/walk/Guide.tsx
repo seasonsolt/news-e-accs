@@ -64,7 +64,7 @@ export function WalkGuide({ tx }: { tx: (s: string) => string }) {
       </article>)}
       <nav className="walk-guide-reading" aria-label={tx("继续阅读")}>
         <Link className="walk-guide-link" to={localePath("/chronicle", locale)}>{tx("回到加速史")}</Link>
-        {FEATURES.eaccConcepts && <Link className="walk-guide-link" to={localePath("/manifesto#wheat", locale)}>{tx("读宣言里的〈小麦〉")}</Link>}
+        {FEATURES.eaccConcepts && <Link className="walk-guide-link" to={localePath("/manifesto#wheat", locale)}>{tx("读宣言里的〈火与麦〉")}</Link>}
       </nav>
     </div>
   </section>;

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { data, useLoaderData } from "react-router";
 import { FEATURES } from "@aihot/industry/features";
-import { MANIFESTO, MANIFESTO_ART, MANIFESTO_AUTHOR, MANIFESTO_CARD, MANIFESTO_PUBLISHED, type ManifestoBlock } from "@aihot/industry/manifesto";
+import { MANIFESTO, MANIFESTO_ART, MANIFESTO_AUTHOR, MANIFESTO_CARD, MANIFESTO_PUBLISHED, MANIFESTO_UPDATED, type ManifestoBlock } from "@aihot/industry/manifesto";
 import { SITE } from "@aihot/site";
 import { Link } from "../lib/navigation";
 import { localeFromMatches, useLocale, useTranslate } from "../lib/i18n";
@@ -51,7 +51,7 @@ function structuredData(locale: Locale) {
       inLanguage: locale === "zh" ? "zh-CN" : "en",
       image: `${base}${MANIFESTO_CARD}`,
       datePublished: MANIFESTO_PUBLISHED,
-      dateModified: MANIFESTO_PUBLISHED,
+      dateModified: MANIFESTO_UPDATED,
       author: { "@type": "Person", name: MANIFESTO_AUTHOR, url: `${base}${localePath("/about", locale)}` },
       publisher: { "@type": "Organization", name: SITE.organization.name, url: base, logo: `${base}/icon.png` },
     },
@@ -62,7 +62,7 @@ function structuredData(locale: Locale) {
 export function meta({ matches }: { matches?: Array<{ id: string; data?: unknown }> } = {}) {
   const locale = localeFromMatches(matches ?? []);
   const text = MANIFESTO[locale];
-  return pageMeta({ title: text.title, rawTitle: true, description: text.description, path: PATH, type: "article", publishedTime: MANIFESTO_PUBLISHED, image: MANIFESTO_CARD, jsonLd: structuredData(locale) }, locale);
+  return pageMeta({ title: text.title, rawTitle: true, description: text.description, path: PATH, type: "article", publishedTime: MANIFESTO_PUBLISHED, modifiedTime: MANIFESTO_UPDATED, image: MANIFESTO_CARD, jsonLd: structuredData(locale) }, locale);
 }
 
 function Block({ block }: { block: ManifestoBlock }) {
@@ -88,8 +88,6 @@ function Block({ block }: { block: ManifestoBlock }) {
           {block.items.map((item, i) => <li key={item}><span className="manifesto-tenet-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span><p>{item}</p></li>)}
         </ol>
       );
-    case "refusals":
-      return <ul className="manifesto-refusals">{block.items.map((item) => <li key={item}><span aria-hidden="true">×</span><span>{item}</span></li>)}</ul>;
     case "record":
       return (
         <Link to={block.href} className="manifesto-record group transition-[border-color,transform] duration-200 ease-[var(--spring-smooth)] hover:-translate-y-0.5">

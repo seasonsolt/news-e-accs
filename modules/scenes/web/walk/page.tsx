@@ -166,7 +166,7 @@ function Walk({ interrupted, onContextLost }: { interrupted: boolean; onContextL
           </h1>
           <p className="walk-lede" data-walk="cover-text">{tx("给火添柴，为来年留一把麦种。走过粮仓和工房，听见今天机房里的风扇。")}</p>
           <div className="walk-actions">
-            {FEATURES.eaccConcepts && <Link className="walk-exit" data-walk="manifesto" to={localePath("/manifesto#wheat", locale)} hidden>{tx("读宣言里的〈小麦〉")}</Link>}
+            {FEATURES.eaccConcepts && <Link className="walk-exit" data-walk="manifesto" to={localePath("/manifesto#wheat", locale)} hidden>{tx("读宣言里的〈火与麦〉")}</Link>}
             <Link className="walk-exit" data-walk="exit" to={localePath("/chronicle", locale)} hidden>{tx("看今天的加速史")}</Link>
             <button type="button" className="walk-start" data-walk="start" ref={startButton}
               disabled={!ready} aria-busy={loading} aria-disabled={stage ? true : undefined} onClick={() => void enter()}>

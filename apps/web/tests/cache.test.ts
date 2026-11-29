@@ -902,7 +902,7 @@ test("the manifesto comes in two editions with the same sections and a complete 
     assert.ok(publisher.name && publisher.url && publisher.logo);
     assert.equal((await fetch(`${origin}${edition.path}.data`)).status, 200);
   }
-  assert.equal(sections[0]!.length, 9);
+  assert.equal(sections[0]!.length, 6);
   assert.deepEqual(sections[1], sections[0], "the editions keep the same anchors");
 });
 

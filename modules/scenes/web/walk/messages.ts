@@ -50,7 +50,7 @@ export const messages = { en: {
   "AI 读过人写的程序。如今，写程序的人也会停下来，读它续上的下一行。": "We trained AI on code people wrote. Now we pause to read the next line it suggests.",
   "返回加速史": "Back to the chronicle",
   "看今天的加速史": "Today in the Chronicle",
-  "分享这条路": "Share this road", "链接已复制": "Link copied", "读宣言里的〈小麦〉": "Read “Wheat”",
+  "分享这条路": "Share this road", "链接已复制": "Link copied", "读宣言里的〈火与麦〉": "Read “Fire and wheat”",
   // The way in on the chronicle and the manifesto (apps/web/app/routes/chronicle.tsx, manifesto.tsx).
   "走进去": "Step inside", "守火、种麦，走到今天的 AI 机房 · 约两分钟": "Tend a fire, sow wheat and walk to an AI data center · about two minutes",
   "走一遍这条路 →": "Walk the road →",
