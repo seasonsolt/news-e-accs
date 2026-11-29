@@ -1250,7 +1250,8 @@
    width does not change as pages grow long enough to scroll. */
 html { scrollbar-gutter: stable; }
 .deck { position: relative; isolation: isolate; overflow: hidden; margin-inline: calc(50% - var(--page-width, 100vw) / 2); margin-top: -16px; padding: 56px 0 40px; background: var(--deck); color: var(--deck-ink); }
-/* Dark observatory decks keep crisp dark-mode semantic tokens even on light parchment pages (e.g. badges on /items/*). */
+/* Dark observatory decks keep crisp dark-mode semantic tokens even on light parchment pages (e.g. badges on /items/*).
+   Re-declare Tailwind v4 --color-* aliases here too so utilities like text-ok-ink / bg-ok-soft resolve locally instead of inheriting :root's light values. */
 .deck:not(.is-daily-art) {
   --ok: #68b89b;
   --ok-ink: #84ccb2;
@@ -1271,6 +1272,25 @@ html { scrollbar-gutter: stable; }
   --line: rgba(186, 210, 238, 0.16);
   --line-soft: rgba(186, 210, 238, 0.10);
   --line-strong: rgba(186, 210, 238, 0.28);
+  --color-ok: var(--ok);
+  --color-ok-ink: var(--ok-ink);
+  --color-ok-soft: var(--ok-soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-amber: var(--amber);
+  --color-amber-ink: var(--amber-ink);
+  --color-amber-soft: var(--amber-soft);
+  --color-hot: var(--hot);
+  --color-hot-soft: var(--hot-soft);
+  --color-bg-sunk: var(--bg-sunk);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
 }
 :root:not([data-theme="dark"]):not(:has(.night-page)) .deck:not(.is-daily-art) {
   box-shadow: inset 0 -1px 0 rgb(206 224 246 / .10), 0 12px 28px -18px rgb(42 31 22 / .44);
@@ -1297,7 +1317,7 @@ html { scrollbar-gutter: stable; }
 .home-hero .deck-inner { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, .85fr); align-items: center; gap: 18px 36px; width: 100%; }
 .home-hero-copy { min-width: 0; max-width: 56rem; }
 .home-hero .now-instruments { grid-column: 1 / -1; }
-.home-hero .deck-heading { color: rgb(222 232 244 / .88); }
+.home-hero .deck-heading { font-weight: 500; color: rgb(222 232 244 / .68); }
 .home-hero .deck-kicker { color: var(--cosmos-hi); }
 .home-hero-title { margin-top: 12px; font-family: var(--font-display); font-size: clamp(40px, 4.1vw, 60px); font-weight: 700; line-height: 1.08; letter-spacing: .02em; color: #f7f9fc; text-shadow: 0 2px 28px rgb(4 8 16 / .55); text-wrap: balance; }
 .home-hero-title:lang(en) { font-weight: 400; font-style: italic; letter-spacing: -.01em; }
@@ -1938,6 +1958,7 @@ html { scrollbar-gutter: stable; }
 .category-banner.is-daily-art .category-banner-shade {
   background: linear-gradient(90deg, var(--daily-art-surface), color-mix(in srgb, var(--daily-art-surface) 90%, transparent) 30%, transparent 76%);
 }
+.home-hero.is-daily-art .deck-heading { font-weight: 500; color: color-mix(in srgb, var(--daily-art-text) 64%, transparent); }
 .home-hero.is-daily-art .home-hero-title { color: var(--deck-ink); text-shadow: none; }
 .home-hero.is-daily-art .home-hero-chronicle {
   background: linear-gradient(180deg, color-mix(in srgb, var(--daily-art-highlight) 92%, #ffffff), var(--daily-art-highlight));
