@@ -1,6 +1,7 @@
-// An essay at /essays/<slug> and its Chinese edition at /zh/essays/<slug>: title, dek, byline, cover, the
-// body the api renders (backend/render.ts, sanitized there), the fixed closing line and the way to the other
-// edition. A withdrawn essay answers 410 with a page saying so; the api reads only live publications.
+// An essay at /essays/<slug> and its Chinese edition at /zh/essays/<slug>: manifesto-grade full-bleed
+// hero, sticky section contents with ReadingGear progress, 720px reading sanctuary, and closing stage.
+// A withdrawn essay answers 410 with a page saying so; the api reads only live publications.
+import { useEffect, useMemo, useState } from "react";
 import { data, useLoaderData, type MetaArgs } from "react-router";
 import { FEATURES } from "@aihot/industry/features";
 import { SITE } from "@aihot/site";
@@ -9,6 +10,10 @@ import { localeFromMatches, translate, useLocale, useTranslate } from "@aihot/we
 import { htmlLanguage, type Locale } from "@aihot/web/lib/locale";
 import { Link } from "@aihot/web/lib/navigation";
 import { breadcrumbLd, pageMeta, siteUrl } from "@aihot/web/lib/seo";
+import { scrollBehavior, useCurrentSection } from "@aihot/web/lib/motion";
+import { ReadingGear } from "@aihot/web/features/art/ReadingGear";
+import { shareOrCopy } from "@aihot/web/features/item/share";
+import { IconCheck } from "@aihot/web/components/icons";
 import { ESSAYS_PATH, type PublicEssay } from "../../contracts.ts";
 import { creditHost, essayDate } from "../format.ts";
 import styles from "../essays.css?url";
@@ -76,13 +81,40 @@ export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
   }, locale);
 }
 
+interface Heading {
+  id: string;
+  numeral: string;
+  label: string;
+}
+
+const stripTags = (s: string) => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").trim();
+
+/** Injects stable section anchors on <h2> headings without altering anything before the first <h2>. */
+function prepareBody(rawHtml: string): { html: string; headings: Heading[] } {
+  const headings: Heading[] = [];
+  let n = 0;
+  const html = rawHtml.replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/gi, (_match, attrs: string | undefined, inner: string) => {
+    n += 1;
+    const existing = attrs && /\bid="([^"]+)"/i.exec(attrs)?.[1];
+    const id = existing || `sec-${n}`;
+    const numeral = String(n).padStart(2, "0");
+    headings.push({ id, numeral, label: stripTags(inner) });
+    return existing ? `<h2${attrs}>${inner}</h2>` : `<h2 id="${id}"${attrs ?? ""}>${inner}</h2>`;
+  });
+  return { html, headings };
+}
+
+function readingMinutes(wordCount: number, locale: Locale): number {
+  return Math.max(1, Math.round(wordCount / (locale === "zh" ? 360 : 220)));
+}
+
 function Withdrawn() {
   const tx = useTranslate();
   return (
-    <div className="essay">
+    <div className="essay-withdrawn">
       <p className="essay-kicker"><Link to={ESSAYS_PATH}>{tx("长文")}</Link></p>
-      <h1 className="essay-title">{tx("这篇长文已撤下")}</h1>
-      <p className="essay-dek">{tx("作者撤下了这篇文章，它不再公开。")}</p>
+      <h1 className="essay-withdrawn-title">{tx("这篇长文已撤下")}</h1>
+      <p className="essay-withdrawn-dek">{tx("作者撤下了这篇文章，它不再公开。")}</p>
       <nav className="essay-more"><Link to={ESSAYS_PATH}>{tx("全部长文")} →</Link></nav>
     </div>
   );
@@ -92,36 +124,145 @@ export default function EssayPage() {
   const { essay } = useLoaderData<typeof loader>();
   const tx = useTranslate();
   const locale = useLocale();
+  const { html, headings } = useMemo(() => (essay ? prepareBody(essay.html) : { html: "", headings: [] }), [essay]);
+  const sectionIds = useMemo(() => headings.map((h) => h.id), [headings]);
+  const [activeSection, goSection] = useCurrentSection(sectionIds, headings.length > 0);
+  const [shared, setShared] = useState(false);
+  useEffect(() => {
+    if (!shared) return;
+    const timer = setTimeout(() => setShared(false), 2200);
+    return () => clearTimeout(timer);
+  }, [shared]);
+
   if (!essay) return <Withdrawn />;
   const other: Locale = locale === "zh" ? "en" : "zh";
   const published = essayDate(essay.publishedAt, locale);
   const modified = essayDate(essay.modifiedAt, locale);
+  const mins = readingMinutes(essay.wordCount, locale);
+  const readLabel = locale === "zh" ? `约 ${mins} 分钟` : `${mins} min read`;
+  const startLabel = locale === "zh" ? "开始阅读" : "Read essay";
+  const contentsLabel = locale === "zh" ? "目录" : "Contents";
+  const shareLabel = locale === "zh" ? "分享长文" : "Share essay";
+  const copiedLabel = locale === "zh" ? "链接已复制" : "Link copied";
+
+  const share = async () => {
+    const result = await shareOrCopy(essay.title, window.location.href);
+    if (result === "copied") setShared(true);
+  };
+
   return (
-    <article className="essay" lang={htmlLanguage(locale)}>
-      <header>
-        <p className="essay-kicker"><Link to={ESSAYS_PATH}>{tx("长文")}</Link></p>
-        <h1 className="essay-title">{essay.title}</h1>
-        <p className="essay-dek">{essay.dek}</p>
-        <p className="essay-byline">
-          <span>{tx("essays.byline")} <Link to={essay.author.path} rel="author">{essay.author.name}</Link></span>
-          <time dateTime={essay.publishedAt}>{published}</time>
-          {modified !== published && <span>{tx("更新于 {0}", modified)}</span>}
-        </p>
-      </header>
-      <figure className="essay-cover">
-        <img src={essay.cover.src} width={essay.cover.width} height={essay.cover.height} alt={essay.cover.alt} fetchPriority="high" decoding="async" />
-        {essay.cover.credit && (
-          <figcaption>{tx("图片来源：")}<a href={essay.cover.credit} rel="noopener">{creditHost(essay.cover.credit)}</a></figcaption>
+    <div className="essay-page" lang={htmlLanguage(locale)}>
+      <ReadingGear />
+      <section className="essay-hero" aria-labelledby="essay-title">
+        <img
+          src={essay.cover.src}
+          width={essay.cover.width}
+          height={essay.cover.height}
+          alt={essay.cover.alt}
+          fetchPriority="high"
+          decoding="async"
+          className="essay-hero-plate"
+        />
+        <div className="essay-hero-shade" aria-hidden="true" />
+        <div className="essay-hero-inner">
+          <p className="essay-hero-kicker">
+            <Link to={ESSAYS_PATH}>{tx("长文")}</Link>
+            <span aria-hidden="true"> · </span>
+            <time dateTime={essay.publishedAt}>{published}</time>
+            {modified !== published && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <span>{tx("更新于 {0}", modified)}</span>
+              </>
+            )}
+          </p>
+          <h1 id="essay-title" className="essay-hero-title">{essay.title}</h1>
+          <p className="essay-hero-dek">{essay.dek}</p>
+          <div className="essay-hero-actions">
+            <a
+              href="#essay-content"
+              onClick={(e) => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                const el = document.getElementById("essay-content");
+                if (!el) return;
+                e.preventDefault();
+                el.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+              }}
+              className="deck-button is-primary"
+            >
+              {startLabel}
+            </a>
+            <span className="essay-hero-byline">
+              {tx("essays.byline")} <Link to={essay.author.path} rel="author">{essay.author.name}</Link>
+              <span aria-hidden="true"> · </span>
+              {readLabel}
+            </span>
+          </div>
+          {essay.cover.credit && (
+            <p className="essay-hero-credit">
+              {tx("图片来源：")}<a href={essay.cover.credit} rel="noopener">{creditHost(essay.cover.credit)}</a>
+            </p>
+          )}
+        </div>
+      </section>
+
+      <div id="essay-content" className="essay-layout">
+        {headings.length > 0 && (
+          <aside className="essay-aside lg:sticky lg:top-8 lg:self-start">
+            <nav aria-label={contentsLabel}>
+              <p className="essay-aside-label">{contentsLabel}</p>
+              <ol className="border-l border-line">
+                {headings.map((h) => {
+                  const active = activeSection === h.id;
+                  return (
+                    <li key={h.id}>
+                      <a
+                        href={`#${h.id}`}
+                        aria-current={active ? "location" : undefined}
+                        onClick={(e) => {
+                          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                          if (!document.getElementById(h.id)) return;
+                          e.preventDefault();
+                          goSection(h.id);
+                        }}
+                        className={`-ml-px block rounded-r-mark border-l-2 py-1 pl-3 pr-2 transition-[color,border-color,background-color] duration-200 ${active ? "border-[var(--brass)] bg-[rgb(212_162_76/.10)] font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:text-ink"}`}
+                      >
+                        <span className="mono mr-1.5 text-[12px] opacity-75">{h.numeral}</span>
+                        {h.label}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+            <p className="essay-aside-note">
+              <a href={essay.alternate} hrefLang={htmlLanguage(other)} lang={htmlLanguage(other)} className="underline decoration-accent/40 underline-offset-4 transition-colors hover:decoration-accent">
+                {other === "zh" ? "阅读中文版 →" : "Read in English →"}
+              </a>
+            </p>
+          </aside>
         )}
-      </figure>
-      <div className="essay-body" dangerouslySetInnerHTML={{ __html: essay.html }} />
-      <p className="essay-disclosure">{tx("根据作者笔记由 AI 起草，作者修改并审定。")}</p>
-      <nav className="essay-more" aria-label={tx("长文")}>
-        {/* The other edition is another page in another language: a full load, so the frame follows. */}
-        <a href={essay.alternate} hrefLang={htmlLanguage(other)} lang={htmlLanguage(other)}>{other === "zh" ? "中文版" : "English edition"} →</a>
-        <Link to={ESSAYS_PATH}>{tx("全部长文")} →</Link>
-        {FEATURES.eaccConcepts && <Link to="/manifesto">{tx("降临派宣言")} →</Link>}
-      </nav>
-    </article>
+
+        <article className="essay-article">
+          <div className="essay-body" dangerouslySetInnerHTML={{ __html: html }} />
+        </article>
+      </div>
+
+      <section className="essay-closing" aria-label={essay.title}>
+        <p className="essay-closing-signature">—— {essay.author.name}</p>
+        <p className="essay-disclosure">{tx("根据作者笔记由 AI 起草，作者修改并审定。")}</p>
+        <nav className="essay-closing-actions" aria-label={tx("长文")}>
+          <button type="button" className="essay-action-btn gap-2" onClick={share}>
+            {shared && <IconCheck size={15} className="anim-swap-in text-[var(--brass-hi)]" />}
+            {shared ? copiedLabel : shareLabel}
+          </button>
+          <a href={essay.alternate} hrefLang={htmlLanguage(other)} lang={htmlLanguage(other)} className="essay-action-btn">
+            {other === "zh" ? "中文版" : "English edition"} →
+          </a>
+          <Link to={ESSAYS_PATH} className="essay-action-btn">{tx("全部长文")} →</Link>
+          {FEATURES.eaccConcepts && <Link to="/manifesto" className="essay-action-btn">{tx("降临派宣言")} →</Link>}
+        </nav>
+      </section>
+    </div>
   );
 }
