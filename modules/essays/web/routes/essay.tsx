@@ -1,7 +1,7 @@
 // An essay at /essays/<slug> and its Chinese edition at /zh/essays/<slug>: manifesto-grade full-bleed
 // hero, sticky section contents with ReadingGear progress, 720px reading sanctuary, and closing stage.
 // A withdrawn essay answers 410 with a page saying so; the api reads only live publications.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { data, useLoaderData, type MetaArgs } from "react-router";
 import { FEATURES } from "@aihot/industry/features";
 import { SITE } from "@aihot/site";
@@ -89,19 +89,18 @@ interface Heading {
 
 const stripTags = (s: string) => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").trim();
 
-/** Injects stable section anchors on <h2> headings without altering anything before the first <h2>. */
-function prepareBody(rawHtml: string): { html: string; headings: Heading[] } {
+/** Extracts section headings from <h2> elements without mutating the published HTML. */
+function extractHeadings(rawHtml: string): Heading[] {
   const headings: Heading[] = [];
   let n = 0;
-  const html = rawHtml.replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/gi, (_match, attrs: string | undefined, inner: string) => {
+  for (const match of rawHtml.matchAll(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/gi)) {
     n += 1;
+    const attrs = match[1];
+    const inner = match[2] ?? "";
     const existing = attrs && /\bid="([^"]+)"/i.exec(attrs)?.[1];
-    const id = existing || `sec-${n}`;
-    const numeral = String(n).padStart(2, "0");
-    headings.push({ id, numeral, label: stripTags(inner) });
-    return existing ? `<h2${attrs}>${inner}</h2>` : `<h2 id="${id}"${attrs ?? ""}>${inner}</h2>`;
-  });
-  return { html, headings };
+    headings.push({ id: existing || `sec-${n}`, numeral: String(n).padStart(2, "0"), label: stripTags(inner) });
+  }
+  return headings;
 }
 
 function readingMinutes(wordCount: number, locale: Locale): number {
@@ -124,8 +123,16 @@ export default function EssayPage() {
   const { essay } = useLoaderData<typeof loader>();
   const tx = useTranslate();
   const locale = useLocale();
-  const { html, headings } = useMemo(() => (essay ? prepareBody(essay.html) : { html: "", headings: [] }), [essay]);
+  const proseRef = useRef<HTMLDivElement>(null);
+  const headings = useMemo(() => (essay ? extractHeadings(essay.html) : []), [essay]);
   const sectionIds = useMemo(() => headings.map((h) => h.id), [headings]);
+  useEffect(() => {
+    const root = proseRef.current;
+    if (!root) return;
+    root.querySelectorAll("h2").forEach((el, i) => {
+      if (!el.id) el.id = `sec-${i + 1}`;
+    });
+  }, [essay?.html]);
   const [activeSection, goSection] = useCurrentSection(sectionIds, headings.length > 0);
   const [shared, setShared] = useState(false);
   useEffect(() => {
@@ -244,7 +251,7 @@ export default function EssayPage() {
         )}
 
         <article className="essay-article">
-          <div className="essay-body" dangerouslySetInnerHTML={{ __html: html }} />
+          <div ref={proseRef} className="essay-body" dangerouslySetInnerHTML={{ __html: essay.html }} />
         </article>
       </div>
 
