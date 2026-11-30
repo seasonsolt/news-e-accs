@@ -21,12 +21,12 @@
       "epoch": "Life",
       "title": "Origin of Life on Earth",
       "summary": "Single-celled life persists for about 3 billion years; photosynthesis brings oxygen to the atmosphere, and eukaryotic cells appear.",
-      "artStyle": "Hand-drawn microscope scientific illustration"
+      "artStyle": "Natural-history watercolor paleoenvironmental reconstruction"
     },
     "cambrian-explosion": {
       "title": "The Cambrian Explosion",
       "summary": "Complex animals proliferate, plants and animals move onto land in turn, and life begins to reshape the entire planet.",
-      "artStyle": "19th-century natural history lithograph"
+      "artStyle": "Natural-history chromolithographic ecosystem reconstruction"
     },
     "dinosaurs-mammals": {
       "title": "Dinosaurs and Mammals",
@@ -87,7 +87,7 @@
     "scientific-revolution": {
       "title": "The Scientific Revolution",
       "summary": "Heliocentrism, the telescope and Newtonian mechanics establish the method of experiment plus mathematics, and nature becomes predictable.",
-      "artStyle": "Copperplate engraving"
+      "artStyle": "Early-seventeenth-century copperplate engraving"
     },
     "steam-age": {
       "epoch": "Machines and minds",
@@ -551,7 +551,7 @@
       "title": "The Voltaic Pile",
       "detail": "The first battery able to supply a continuous electric current.",
       "capability": "The battery",
-      "artStyle": "Napoleonic-era copperplate engraving"
+      "artStyle": "Early-1800s hand-tinted scientific copperplate engraving"
     },
     "jacquard-loom": {
       "title": "The Jacquard Mechanism Becomes Practical",
@@ -578,7 +578,7 @@
       "title": "Electromagnetic Induction",
       "detail": "Faraday discovered that a changing magnetic field produces an electric current, the principle behind the generator.",
       "capability": "Electric power generation",
-      "artStyle": "Victorian laboratory copperplate engraving"
+      "artStyle": "1830s hand-tinted scientific copperplate engraving"
     },
     "daguerreotype": {
       "title": "Photography Unveiled",
@@ -703,7 +703,7 @@
       "title": "Penicillin",
       "detail": "Fleming discovered penicillin, ushering in the age of antibiotics.",
       "capability": "Antibiotics",
-      "artStyle": "1920s microbiology lab illustration"
+      "artStyle": "1920s scientific-magazine gouache illustration"
     },
     "hubble-law": {
       "title": "The Expanding Universe",
@@ -1350,7 +1350,7 @@
       "title": "Launch tower catches a booster",
       "detail": "On Starship's fifth flight test, the Super Heavy booster returns to the launch tower and is caught by its mechanical arms.",
       "capability": "Tower-caught rocket recovery",
-      "artStyle": "2020s telephoto photography"
+      "artStyle": "Morning-light aerospace engineering editorial illustration"
     },
     "computer-use": {
       "title": "AI learns to use a computer",
@@ -1571,7 +1571,7 @@
     "seedance-2": {
       "title": "Seedance 2.0",
       "detail": "ByteDance releases a joint audio-video generation model that takes text, image, audio and video inputs together and directs performance, lighting and camera movement.",
-      "artStyle": "Cinematic film still"
+      "artStyle": "Gouache and copperplate-hatched multimodal creation apparatus"
     },
     "openclaw-install-queue": {
       "title": "Queueing to install the \"lobster\"",
@@ -1581,7 +1581,7 @@
     "sora-app-shutdown": {
       "title": "OpenAI says goodbye to Sora",
       "detail": "Less than six months after the app launched, OpenAI decides to discontinue Sora in its consumer app and API, and Disney's planned $1 billion investment falls away.",
-      "artStyle": "1970s colour reversal film"
+      "artStyle": "Gouache and copperplate-hatched screening room"
     },
     "when-ai-builds-itself": {
       "title": "“When AI builds itself”",
@@ -1591,7 +1591,7 @@
     "memory-hardware-rally": {
       "title": "Hardware leads the S&P 500",
       "detail": "Every one of the S&P 500's top 20 stocks at least doubled in the first half of 2026, most of them chip and computer hardware makers, with SanDisk up about 764% as AI data centres left memory and drives in short supply.",
-      "artStyle": "Dutch Golden Age still-life oil"
+      "artStyle": "Contemporary electronics supply-chain editorial photography"
     },
     "qwen-3-8-27b": {
       "title": "Qwen3.8-27B",

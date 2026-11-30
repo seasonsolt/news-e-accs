@@ -656,8 +656,8 @@
       "category": "energy",
       "capability": "电池",
       "source": "https://en.wikipedia.org/wiki/Voltaic_pile",
-      "art": "voltaic-pile",
-      "artStyle": "拿破仑时期铜版画"
+      "art": "voltaic-pile-v2",
+      "artStyle": "1800年代手工着色科学铜版画"
     },
     {
       "id": "jacquard-loom",
@@ -717,8 +717,8 @@
       "category": "energy",
       "capability": "发电",
       "source": "https://en.wikipedia.org/wiki/Faraday%27s_law_of_induction",
-      "art": "electromagnetic-induction",
-      "artStyle": "维多利亚实验室铜版画"
+      "art": "electromagnetic-induction-v2",
+      "artStyle": "1830年代手工着色科学铜版画"
     },
     {
       "id": "daguerreotype",
@@ -1001,8 +1001,8 @@
       "category": "human",
       "capability": "抗生素",
       "source": "https://en.wikipedia.org/wiki/Penicillin",
-      "art": "penicillin",
-      "artStyle": "1920年代微生物实验室插画"
+      "art": "penicillin-v2",
+      "artStyle": "1920年代科学杂志水粉插画"
     },
     {
       "id": "hubble-law",
@@ -2473,8 +2473,8 @@
       "category": "cosmos",
       "capability": "塔架回收火箭",
       "source": "https://en.wikipedia.org/wiki/Starship_flight_test_5",
-      "art": "starship-catch",
-      "artStyle": "2020年代长焦摄影"
+      "art": "starship-catch-v2",
+      "artStyle": "晨光航天工程新闻插画"
     },
     {
       "id": "computer-use",
@@ -2612,8 +2612,8 @@
       "detail": "字节发布音视频联合生成模型，可同时接受文本、图像、音频和视频输入，并控制表演、光影和运镜。",
       "category": "ai",
       "source": "https://seed.bytedance.com/en/seedance2_0",
-      "art": "seedance-2",
-      "artStyle": "电影剧照"
+      "art": "seedance-2-v2",
+      "artStyle": "水粉与铜版线描的多模态创作装置"
     },
     {
       "id": "openclaw-install-queue",
@@ -2636,8 +2636,8 @@
       "detail": "应用上线不足半年，OpenAI决定停止Sora消费端应用和API，迪士尼10亿美元的投资计划随之取消。",
       "category": "ai",
       "source": "https://www.engadget.com/ai/openai-is-shutting-down-its-sora-video-generation-app-211023358.html",
-      "art": "sora-app-shutdown",
-      "artStyle": "1970年代彩色反转片"
+      "art": "sora-app-shutdown-v2",
+      "artStyle": "水粉与铜版线描的停映室"
     },
     {
       "id": "artemis-ii-record",
@@ -2712,8 +2712,8 @@
       "detail": "2026上半年标普500涨幅前20名全部涨超一倍，半导体和计算机硬件占据多数，闪迪涨幅约764%；AI数据中心让内存和硬盘供不应求。",
       "category": "compute",
       "source": "https://www.itiger.com/news/2647558439",
-      "art": "memory-hardware-rally",
-      "artStyle": "荷兰黄金时代静物油画"
+      "art": "memory-hardware-rally-v2",
+      "artStyle": "现代电子供应链编辑摄影"
     },
     {
       "id": "grok-4-5",

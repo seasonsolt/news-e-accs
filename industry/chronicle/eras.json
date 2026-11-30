@@ -32,16 +32,16 @@
       "from": -3500000000,
       "title": "地球生命起源",
       "summary": "单细胞生命延续了约30亿年；光合作用让大气有了氧气，真核细胞出现。",
-      "art": "origin-of-life",
-      "artStyle": "显微镜手绘科学插图"
+      "art": "origin-of-life-v2",
+      "artStyle": "自然史水彩古生态复原"
     },
     {
       "id": "cambrian-explosion",
       "from": -538800000,
       "title": "寒武纪大爆发",
       "summary": "复杂动物大量涌现，植物和动物先后登上陆地，生命开始改造整个星球。",
-      "art": "cambrian-explosion",
-      "artStyle": "十九世纪博物学石版画"
+      "art": "cambrian-explosion-v2",
+      "artStyle": "博物学彩色石版生态复原"
     },
     {
       "id": "dinosaurs-mammals",
@@ -137,8 +137,8 @@
       "from": 1543,
       "title": "科学革命",
       "summary": "日心说、望远镜和牛顿力学确立了实验加数学的方法，自然变得可预测。",
-      "art": "scientific-revolution",
-      "artStyle": "铜版雕刻"
+      "art": "scientific-revolution-v2",
+      "artStyle": "十七世纪早期铜版雕刻"
     },
     {
       "id": "steam-age",
