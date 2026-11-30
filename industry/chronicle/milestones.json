@@ -385,8 +385,8 @@
       "category": "culture",
       "capability": "字母",
       "source": "https://en.wikipedia.org/wiki/Phoenician_alphabet",
-      "art": "phoenician-alphabet",
-      "artStyle": "古代地中海壁画"
+      "art": "phoenician-alphabet-v2",
+      "artStyle": "考古图版干刻插画（符号示意，非逐字摹本）"
     },
     {
       "id": "coinage",
@@ -397,8 +397,8 @@
       "category": "culture",
       "capability": "货币",
       "source": "https://en.wikipedia.org/wiki/Coin",
-      "art": "coinage",
-      "artStyle": "古希腊红绘陶"
+      "art": "coinage-v2",
+      "artStyle": "钱币微距摄影风格复原画"
     },
     {
       "id": "euclid-elements",
@@ -988,8 +988,8 @@
       "category": "culture",
       "capability": "电视",
       "source": "https://en.wikipedia.org/wiki/John_Logie_Baird",
-      "art": "television",
-      "artStyle": "1920年代装饰艺术"
+      "art": "television-v2",
+      "artStyle": "双色石版画风格的机械扫描示意"
     },
     {
       "id": "penicillin",
@@ -1906,8 +1906,8 @@
       "category": "cosmos",
       "capability": "可回收火箭",
       "source": "https://en.wikipedia.org/wiki/Falcon_9_flight_20",
-      "art": "falcon9-landing",
-      "artStyle": "2010年代长曝光夜景摄影"
+      "art": "falcon9-landing-v2",
+      "artStyle": "航天纪实摄影风格复原画"
     },
     {
       "id": "alphago",
@@ -2094,8 +2094,8 @@
       "category": "ai",
       "capability": "扩散式图像生成",
       "source": "https://arxiv.org/abs/2006.11239",
-      "art": "ddpm",
-      "artStyle": "生成艺术版画"
+      "art": "ddpm-v2",
+      "artStyle": "网点丝网与水粉去噪图解"
     },
     {
       "id": "beidou-3",
@@ -2523,8 +2523,8 @@
       "detail": "软银、OpenAI、甲骨文和MGX承诺四年投入5000亿美元建设美国AI数据中心。",
       "category": "ai",
       "source": "https://openai.com/index/announcing-the-stargate-project/",
-      "art": "stargate",
-      "artStyle": "2020年代纪实摄影"
+      "art": "stargate-v2",
+      "artStyle": "水彩与石墨建筑规划插画"
     },
     {
       "id": "claude-4",
@@ -2624,8 +2624,8 @@
       "detail": "近千人来到深圳腾讯大厦楼下排队，请腾讯云工程师免费安装OpenClaw，“养龙虾”成了全民话题：闲鱼上有人收费上门代装，也有门店的Mac mini卖断货。",
       "category": "ai",
       "source": "https://www.nbd.com.cn/articles/2026-03-07/4283117.html",
-      "art": "openclaw-personal-agent",
-      "artStyle": "纪实街拍摄影"
+      "art": "openclaw-personal-agent-v2",
+      "artStyle": "现场纪实风格插画"
     },
     {
       "id": "sora-app-shutdown",

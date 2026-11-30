@@ -15,7 +15,7 @@
     "solar-system": {
       "title": "Formation of the Solar System",
       "summary": "The Sun and planets are born from a molecular cloud; Earth and the Moon form in turn, their primordial surfaces scorching and barren.",
-      "artStyle": "18th-century copperplate star chart"
+      "artStyle": "Hand-coloured astronomical copperplate engraving"
     },
     "origin-of-life": {
       "epoch": "Life",
@@ -47,7 +47,7 @@
     "sapiens-language": {
       "title": "Homo sapiens and Language",
       "summary": "Homo sapiens emerges in Africa; language and social cooperation gradually develop, though people still live as small bands of hunter-gatherers.",
-      "artStyle": "African rock engraving patterns"
+      "artStyle": "Mineral-pigment natural-history reconstruction"
     },
     "cognitive-revolution": {
       "title": "Cognitive Revolution and Cave Art",
@@ -77,7 +77,7 @@
     "medieval-silk-road": {
       "title": "The Middle Ages and the Silk Road",
       "summary": "The Silk Road links Europe and Asia, and technologies such as paper, gunpowder, the compass and movable type spread between civilizations.",
-      "artStyle": "Illuminated manuscript"
+      "artStyle": "Persian miniature in mineral pigments and shell gold"
     },
     "printing": {
       "title": "The Printing Press",
@@ -429,13 +429,13 @@
       "title": "The Phoenician Alphabet",
       "detail": "A handful of letters could record speech sounds; it later gave rise to the Greek, Latin and other alphabets.",
       "capability": "The alphabet",
-      "artStyle": "Ancient Mediterranean fresco"
+      "artStyle": "Archaeological drypoint illustration (schematic signs, not a literal transcription)"
     },
     "coinage": {
       "title": "Coinage",
       "detail": "Around 600 BC, electrum coins appeared in Lydia, while China was already casting bronze spade money.",
       "capability": "Money",
-      "artStyle": "Ancient Greek red-figure pottery"
+      "artStyle": "Coin reconstruction in macro-photographic style"
     },
     "euclid-elements": {
       "title": "Euclid's Elements",
@@ -697,7 +697,7 @@
       "title": "Television",
       "detail": "Baird demonstrated the world's first mechanical television system in London.",
       "capability": "Television",
-      "artStyle": "1920s Art Deco"
+      "artStyle": "Mechanical scanning illustrated in two-colour lithographic style"
     },
     "penicillin": {
       "title": "Penicillin",
@@ -1102,7 +1102,7 @@
       "title": "First Rocket Booster Recovery",
       "detail": "A Falcon 9 first stage lands vertically after an orbital launch, making reusable rockets a reality.",
       "capability": "Reusable rockets",
-      "artStyle": "2010s long-exposure night photography"
+      "artStyle": "Aerospace reconstruction in documentary-photographic style"
     },
     "alphago": {
       "title": "AlphaGo Beats Lee Sedol",
@@ -1184,7 +1184,7 @@
       "title": "A breakthrough for diffusion models",
       "detail": "DDPM generates high-quality images by gradually removing noise, laying key groundwork for later diffusion-based image tools.",
       "capability": "Diffusion image generation",
-      "artStyle": "Generative-art print"
+      "artStyle": "Stippled screenprint and gouache denoising illustration"
     },
     "beidou-3": {
       "title": "BeiDou-3 goes global",
@@ -1372,7 +1372,7 @@
     "stargate": {
       "title": "Stargate: $500 billion",
       "detail": "SoftBank, OpenAI, Oracle and MGX pledge $500 billion over four years to build AI data centers in the US.",
-      "artStyle": "2020s documentary photography"
+      "artStyle": "Watercolor and graphite infrastructure planning illustration"
     },
     "claude-4": {
       "title": "Claude 4",
@@ -1576,7 +1576,7 @@
     "openclaw-install-queue": {
       "title": "Queueing to install the \"lobster\"",
       "detail": "Nearly a thousand people lined up outside Tencent's Shenzhen headquarters for Tencent Cloud engineers to install OpenClaw for free. \"Raising a lobster\" became a national craze: sellers offered paid home installs, and some shops sold out of Mac minis.",
-      "artStyle": "Documentary street photography"
+      "artStyle": "Documentary-style illustration"
     },
     "sora-app-shutdown": {
       "title": "OpenAI says goodbye to Sora",

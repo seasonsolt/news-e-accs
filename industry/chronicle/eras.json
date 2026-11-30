@@ -23,8 +23,8 @@
       "from": -4568000000,
       "title": "太阳系形成",
       "summary": "太阳和行星从分子云中诞生，地球与月球相继形成，原始地表炽热而荒凉。",
-      "art": "solar-system",
-      "artStyle": "十八世纪天文铜版星图"
+      "art": "solar-system-v2",
+      "artStyle": "手工着色天文铜版雕刻"
     },
     {
       "id": "origin-of-life",
@@ -73,8 +73,8 @@
       "from": -313050,
       "title": "智人与语言",
       "summary": "智人在非洲出现，语言与社会协作逐步发展，但仍以小群体狩猎采集为生。",
-      "art": "sapiens-language",
-      "artStyle": "非洲岩刻纹样"
+      "art": "sapiens-language-v2",
+      "artStyle": "矿物颜料自然史复原画"
     },
     {
       "id": "cognitive-revolution",
@@ -121,8 +121,8 @@
       "from": 500,
       "title": "中世纪与丝路",
       "summary": "丝绸之路连接欧亚，造纸、火药、指南针和活字等技术在各文明之间传播。",
-      "art": "medieval-silk-road",
-      "artStyle": "泥金装饰手抄本"
+      "art": "medieval-silk-road-v2",
+      "artStyle": "矿物颜料与泥金波斯细密画"
     },
     {
       "id": "printing",
