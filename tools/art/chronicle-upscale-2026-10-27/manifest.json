@@ -1684,30 +1684,30 @@
     },
     {
       "group": "moments",
-      "art": "assembly-line",
-      "currentSha256": "60710f646de159d00bb18ca85b6db141869565075c8ed53664473624d90c517d",
+      "art": "assembly-line-v2",
+      "currentSha256": "71b0a4fd2c013489894231b648fb4e047e2f54c297c2a3c2584675feac07d6c7",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/assembly-line.png",
-        "sha256": "6f19c873603203401421216c6a702442d85a48c4bf799afdb30a9788ec238206"
+        "path": "tools/art/chronicle-2026-11-30-round6/plates/assembly-line-v2.png",
+        "sha256": "2ad09363a6d577eadbd1db3eddc180d6ae1e67c8c383e1be8bcc3e8f6098502d"
       },
       "outputs": {
-        "3840": {
-          "width": 3840,
-          "height": 2560,
-          "sha256": "20b6c02de63acea0c92f3c48614f7a23a2806b3d9afa5ff543d8299752c8cea1",
-          "bytes": 736348
-        },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "602125fcd034c7238f3228038e3a6f6889682b0109929b418e650c756a878cb7",
-          "bytes": 88580
+          "sha256": "203f98821b641c7ac492f397f9a0b632044e1a99aebcbfcf0c2c3fc09550ceb4",
+          "bytes": 77276
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "54eeb5988b793d0015eafaf9a03ecb4deac6e62ec4a422e811ed533ac6793f97",
-          "bytes": 249218
+          "sha256": "dd526cb2fc04186d3a944ee6afd17dd5a4f63b11ce10792dd12009671e4f4215",
+          "bytes": 242678
+        },
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "2850041a352189150439bcf4e8a4745cd29681ed98884a44e94bc0f6be6883ac",
+          "bytes": 870078
         }
       }
     },
@@ -2090,30 +2090,30 @@
     },
     {
       "group": "moments",
-      "art": "daguerreotype",
-      "currentSha256": "123c59e4e7a2cac7c766abdb6268786c4fe69139f00f952096f24091a4831dd0",
+      "art": "daguerreotype-v2",
+      "currentSha256": "0dbab76a776124b7e838375e61f3426a57a4c4c353ed52ad1a7bf0eac1479016",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/daguerreotype.png",
-        "sha256": "2c604792f69e22df4193dd55b6bc16f670dd7f9a586d263f03f7d654887f8fb2"
+        "path": "tools/art/chronicle-2026-11-30-round6/plates/daguerreotype-v2.png",
+        "sha256": "dd210233fe55bc697bbfa803977052fdef2b1d909bcf09da08245e2da2f5cdba"
       },
       "outputs": {
-        "3840": {
-          "width": 3840,
-          "height": 2560,
-          "sha256": "7eedf04ee80cbed7c9ad7aebfbb077acfae22c0486f95b5ca49c1f6c4883cdde",
-          "bytes": 662244
-        },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "520e3dbdca1c9f5bf998e75080510477def81f6fb09fe25ec7be54acb3acd182",
-          "bytes": 56510
+          "sha256": "666fb74ff469ca88a630cd2e5625eb73ca27eaf09d8db89e888816512783bae7",
+          "bytes": 31568
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "afde92a58d53932d6ed4fbade7f01640c2ac85562ffd7219a1d5262fcd59826f",
-          "bytes": 179734
+          "sha256": "443716290aff267eeb5066f830f64ce31ec4c9720b0bee90215546f5eea90a93",
+          "bytes": 130152
+        },
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "7d10f30f2979335a96adabb25252bb60a52bb9d559c88ad0b22d95549515180f",
+          "bytes": 608428
         }
       }
     },
@@ -2380,30 +2380,30 @@
     },
     {
       "group": "moments",
-      "art": "eniac",
-      "currentSha256": "347328e86748879b82bcfb054038a8025755d767a2b668c113519714adc889a1",
+      "art": "eniac-v2",
+      "currentSha256": "1efe3cc653c4dab9d9b7d6117a65e923813ddb9d44e8494bddcf26406efbd00a",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/eniac.png",
-        "sha256": "b2f8ba26486f409257f45055da808485c056e271759977e6d4bbd6b21c52468f"
+        "path": "tools/art/chronicle-2026-11-30-round6/plates/eniac-v2.png",
+        "sha256": "0d1aa47078a25405650f9e41a3ea02c8eff2b1ff0a06139111e501efbecde592"
       },
       "outputs": {
-        "3840": {
-          "width": 3840,
-          "height": 2560,
-          "sha256": "e6d2331d7bbfbbebfe42dcc3b3e5223c2dfecd9757c3de6a2a42b0dbe33efd56",
-          "bytes": 798004
-        },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "27f5397382baf6c4c77812de66de8496cc925305f27c11b9f50ac0afb92bfa5d",
-          "bytes": 84076
+          "sha256": "9d5071427a43e61243a500378a198b6e1c0adb3254402e21676887718902914e",
+          "bytes": 52012
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "1229db00a261b94881b2a00e954f2ede4c09d7cf12442102851e25641acb4b54",
-          "bytes": 257784
+          "sha256": "f4676d80b9073719956ffdbc2a92556cbdc94eb6d254d981da1ecc8e82f020dd",
+          "bytes": 163340
+        },
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "132741a66fd1ce67255932a9bcfafb7d433069ee021e35aacc0c9da439730f52",
+          "bytes": 587422
         }
       }
     },
@@ -2438,30 +2438,30 @@
     },
     {
       "group": "moments",
-      "art": "first-mobile-call",
-      "currentSha256": "bdbf3598f7ac0bf5ad730a05bfc1bbc20b85dbf631b6d9c3d689df94c0c1d2b0",
+      "art": "first-mobile-call-v2",
+      "currentSha256": "fc59043b644ecd26978145c960a3b18af668c135cd1d5eef10e2573a3d9300ff",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/first-mobile-call.png",
-        "sha256": "48e829c4261dcf08f938e62b9331b6aac856a13023862bc4c469b25191c24c8c"
+        "path": "tools/art/chronicle-2026-11-30-round6/plates/first-mobile-call-v2.png",
+        "sha256": "2dc8c4d8e2595a3909ff2044d2f40bed7f39ea76ab5d509e58c8b34e0d39d439"
       },
       "outputs": {
-        "3840": {
-          "width": 3840,
-          "height": 2560,
-          "sha256": "6bbf12079a3bf09b50c73a344b1029ff80c08924e8b4f811ae8cb487258fac26",
-          "bytes": 412540
-        },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "8b08dc224ee823d8812c0f9afad036b79e79885c37e0c1a5a474977037c22886",
-          "bytes": 45098
+          "sha256": "01ed491870ab4a4e3cafbcada9c374e8fa6beb502440ac557fe425a741a37461",
+          "bytes": 88282
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "d865c1a6e82fd00b67a294e8a5a0089000c7aed58c90f396a388393f404d6083",
-          "bytes": 124092
+          "sha256": "1a71dd0622c9fc2e9da63937c4aef7e9e97a07da2a23e4b0f65d8e3daa9ef34a",
+          "bytes": 334160
+        },
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "4f7e2d83c4fec17fcc90118fdee4d44e3a6d5b5b34a22870600b0a4485c0ff4e",
+          "bytes": 1545306
         }
       }
     },
@@ -2699,30 +2699,30 @@
     },
     {
       "group": "moments",
-      "art": "google",
-      "currentSha256": "32a9ab2da60567d455c1f902a90c5b2162bcd1063f27527562d48e62af50c209",
+      "art": "google-v2",
+      "currentSha256": "97d21cff1f7a6cbdbf95f6b9a8db4da54f4cc8c0f532ef0aa96f557d9b3931a7",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/google.png",
-        "sha256": "cb1028f61ead22ea90a9e0ea3af6cf7da405805589dbcd5d526dafdc51903226"
+        "path": "tools/art/chronicle-2026-11-30-round6/plates/google-v2.png",
+        "sha256": "d4f51832c0e904854c5456f509a006ef1a842ae13f1217418bb8d23a555f0d04"
       },
       "outputs": {
-        "3840": {
-          "width": 3840,
-          "height": 2560,
-          "sha256": "9f947d5fea3a0f0bfa6795b906d9deeb5a625ef35bf30f246187980f23785e1c",
-          "bytes": 426450
-        },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "e42f79ea2c92e41818996666bf3150be4371f83793faf248479fbe812d9c24ee",
-          "bytes": 50954
+          "sha256": "5ec6e732604a99f45853932d5d904e4cf48a3378fb2035e50ddee00f82bca8fe",
+          "bytes": 43980
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "1bc233323eac1d5b4faac6806c249e0109ae98fd1c80c58c9004fb4de336b874",
-          "bytes": 138914
+          "sha256": "1d6742e28039a97b558788ecfa6bfc18a1b119d69cb89aeb73927b8f99d0d137",
+          "bytes": 171462
+        },
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "6d1c5c2ad32dc89ddc7701c35ff95c6632700401374808c5bb6d806f7b9d356b",
+          "bytes": 825320
         }
       }
     },
@@ -3134,59 +3134,59 @@
     },
     {
       "group": "moments",
-      "art": "light-bulb",
-      "currentSha256": "8ffdf741d7d0eac1b2ab756010383e965f8eaaf1201a68b4e5c8c3355b309362",
+      "art": "light-bulb-v2",
+      "currentSha256": "e711b7ff821249720b38c761cd46e38edaa6e21de2e9e46f467bc5ce9a784675",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/light-bulb.png",
-        "sha256": "9b8453c50b9b80b4b0ec319c150cc3a71e71c7f958546eff16b85329ca5a4b15"
+        "path": "tools/art/chronicle-2026-11-30-round6/plates/light-bulb-v2.png",
+        "sha256": "e1c31f4eeec4a2b8038928c306cbe1724c8f07a34087e20f0f00f6fe06103dd9"
       },
       "outputs": {
-        "3840": {
-          "width": 3840,
-          "height": 2560,
-          "sha256": "a1f4e94d33655c05f99407887071b958bc6dccb4cf5470b5662d21eff4a82025",
-          "bytes": 1560274
-        },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "3bd14725c323fa236fe27b7d6e0977d4f07ab8b78a8066ac9f740840827789a5",
-          "bytes": 114880
+          "sha256": "14209ec5181c368ae6158ae7bd9e73fa9951ed2fdc0afed034631f7ece88c9bc",
+          "bytes": 21190
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "d1fe8562bb06bfca43cd9ac999f0b401eaa7a0685837eb01e8c356ece80ed6e5",
-          "bytes": 423426
+          "sha256": "524036b4e13e20d9f4becf882e69384fb3a9812530561fb92cbbd1e3f6b81733",
+          "bytes": 66710
+        },
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "c63c98a57261117893e34671372c6ebd0480ee1eb99865c0998c41d1a49f7093",
+          "bytes": 239988
         }
       }
     },
     {
       "group": "moments",
-      "art": "linux",
-      "currentSha256": "4efc5a717474971ee385c0f2615e1bc23e7dfe37001eec8d2379a7ddd0e9509a",
+      "art": "linux-v2",
+      "currentSha256": "6a23f8ddf3e072e71b05c1caabba1e25633110c5d66649cfea04b3394db5beec",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/linux.png",
-        "sha256": "3e478d57530f548d51018b7a57114d249018c4bcb37ecb59a38b5a37eb382441"
+        "path": "tools/art/chronicle-2026-11-30-round6/plates/linux-v2.png",
+        "sha256": "69379b747cb6924832d180982ab6db51053f95a6ec024764004095946e820227"
       },
       "outputs": {
-        "3840": {
-          "width": 3840,
-          "height": 2560,
-          "sha256": "a038682a77c08442cd4668d90c0039e7f07c1f643bb871778d13bc427faa6f24",
-          "bytes": 505172
-        },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "f52dd93d184e66c8f33e080a4c54777e2eb6366a84f26ac3cc8bfec07270f1b1",
-          "bytes": 51578
+          "sha256": "82a820dbd427c47b7b42b8d6cc435ef88228ff27758c7b7af73bba66f7d000a3",
+          "bytes": 45010
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "596c2718d44da7145b690ae74bdac09c124d82c36cf9d341b53889b5ad3d2d94",
-          "bytes": 151162
+          "sha256": "9ef8d0a173a369185b1c525c99df81f865a105b992a79f1eaa4b7f2f8a402cbc",
+          "bytes": 167444
+        },
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "857c8e59d6f45542c30d3741cea33bc0c68f67dd60cf9046f4147bdf8f89869e",
+          "bytes": 772580
         }
       }
     },
@@ -3308,30 +3308,30 @@
     },
     {
       "group": "moments",
-      "art": "marconi-transatlantic",
-      "currentSha256": "5ee924fa62389e57495b3df9ae5af78a8bec6c2bff274a20d7735fa34b157781",
+      "art": "marconi-transatlantic-v2",
+      "currentSha256": "27ea2406669d13c3e6259b7119d00d834d814aca773b3e91cd2678e5be7670b6",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/marconi-transatlantic.png",
-        "sha256": "f6784b6e45d462e72f378130b77be4e55674c2b037ed772f3d9e7b9dcd875897"
+        "path": "tools/art/chronicle-2026-11-30-round6/plates/marconi-transatlantic-v2.png",
+        "sha256": "a3c180662e45d9474f1c7dace4c09351d61528d8a2d03cbbef64f0011eaede86"
       },
       "outputs": {
-        "3840": {
-          "width": 3840,
-          "height": 2560,
-          "sha256": "63e84aba1b2075079694486392d31eb0be4f06e50217fcd66275488743a3aeed",
-          "bytes": 649140
-        },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "ac3907b6d885ce686d6a91546523e35478924c38120ba9e7921c039674e0c575",
-          "bytes": 63248
+          "sha256": "52d1d52ce066d4df653fdc093f3f79e3d8854d48cdf0b2b80fac39f15a8c1613",
+          "bytes": 40952
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "bb6e1d911861f0f6709dc9a09a2a9cc95fe94c94ac4e0f15384d71e742413b95",
-          "bytes": 187882
+          "sha256": "ee210b4299d08384420f6fb7b09f2b00b5eabf558dc2f1d5fd25e5bf7565600d",
+          "bytes": 153560
+        },
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "19cdef1a87f4d86cdb65dfaf146ab3741beaefa8277aab1a2ad12c41b22afc01",
+          "bytes": 684184
         }
       }
     },
@@ -3714,30 +3714,30 @@
     },
     {
       "group": "moments",
-      "art": "papermaking",
-      "currentSha256": "9b5c995a1bf7f310d01391320a797ce5829ba1d185031ff86886f7a4755a3a49",
+      "art": "papermaking-v2",
+      "currentSha256": "356837a3c27434aa46bee3dfee286728ad9c74c1f6137ea9fad579f453d1de2a",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/papermaking.png",
-        "sha256": "c98039e41cb378795889c337260013695d4d5beac9debd879425a5bc80ab7d60"
+        "path": "tools/art/chronicle-2026-11-30-round6/plates/papermaking-v2.png",
+        "sha256": "eb3dae28ad18fa108f046bbcf335215290112c059e3313455bc6f51a592f6af9"
       },
       "outputs": {
-        "3840": {
-          "width": 3840,
-          "height": 2560,
-          "sha256": "6e3e745faaf285ce923761471019520543d22e16bd0ba12139eb7f9fd5b3615b",
-          "bytes": 1084428
-        },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "1c81a4400a6e991e5dfd8be30188119182a4c58f906d1f8defcfca227ef9f681",
-          "bytes": 82074
+          "sha256": "dcac180288d1c4a927e01f7446660d8747e777ed4f82bae35f00cfc50cd15b93",
+          "bytes": 55576
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "6153dbe26df6b51f68979a799a551c6c9a1d1c026515348b97ce0a2fa602ee87",
-          "bytes": 293914
+          "sha256": "990ce6367f0e62bc1d2a1f0de85765815fcdf1ad107c7b4c2bb9c041c58e6f19",
+          "bytes": 189920
+        },
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "f67e9ab1ec539eb67102dcd9924daa75f76cc67477549f336a8bc255abe886b6",
+          "bytes": 738746
         }
       }
     },
@@ -4439,30 +4439,30 @@
     },
     {
       "group": "moments",
-      "art": "watermill",
-      "currentSha256": "0077ef9fba23f3374edd8bacc34533211f6fd1375321a8fdc44f97a7fb95c34d",
+      "art": "watermill-v2",
+      "currentSha256": "3249a6f1305b59731266f2bce7caed174199c9c4f7fe7ab4716d42d5f9706bb8",
       "source": {
-        "path": "~/Desktop/eacc-art/moments/watermill.png",
-        "sha256": "886957ea122859dd07e9367eed601de7f52956aefbe7ef511e0ee15f6e27cb01"
+        "path": "tools/art/chronicle-2026-11-30-round6/plates/watermill-v2.png",
+        "sha256": "2aa5f617163a17bbee886d50908c7c01407ab7416684b56807fcf146da154205"
       },
       "outputs": {
-        "3840": {
-          "width": 3840,
-          "height": 2560,
-          "sha256": "3ba28fc1f04295cbcaff8f4c0b663f4d30256c5dee94781ce88a45138da990d9",
-          "bytes": 912150
-        },
         "hd-800": {
           "width": 800,
           "height": 534,
-          "sha256": "6cab1e5e150fc598f852922c5fbeaa5919e37f0ebe236f74161ec522db4ad8fc",
-          "bytes": 112802
+          "sha256": "753872ef82fa6b0f8ead11b76b3d60d05facee563af02a796699859a12bcc0e8",
+          "bytes": 105924
         },
         "hd-1600": {
           "width": 1600,
           "height": 1067,
-          "sha256": "35df4f214fec7ff2dc26588392e2c8d58a0d96de3e5697d70abb677d9c048eec",
-          "bytes": 321912
+          "sha256": "f30017bed112d9ef540bf8499b3c6a4abf4b8420609911493c7d8197dc27c681",
+          "bytes": 317566
+        },
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "01cb0496ce560da8ca54230b015c86388ff697e97c08b67ca05146b384ccdab0",
+          "bytes": 906706
         }
       }
     },

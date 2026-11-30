@@ -445,7 +445,7 @@
       "title": "The Waterwheel",
       "detail": "Water-driven wheels appear in the writings of the Greek engineer Philo, around the 3rd century BC.",
       "capability": "Water power",
-      "artStyle": "Ancient Greek red-figure pottery"
+      "artStyle": "Waterpower study in Greek black-figure style"
     },
     "antikythera-mechanism": {
       "title": "The Antikythera Mechanism",
@@ -455,7 +455,7 @@
       "title": "Cai Lun Improves Papermaking",
       "detail": "In the Eastern Han, Cai Lun improved papermaking using tree bark, hemp scraps and rags, making writing material cheap.",
       "capability": "Papermaking",
-      "artStyle": "Han dynasty ink on silk"
+      "artStyle": "Ink and mineral-color papermaking reconstruction on silk"
     },
     "zero": {
       "title": "Rules for Computing with Zero",
@@ -584,7 +584,7 @@
       "title": "Photography Unveiled",
       "detail": "The French Academy of Sciences announced Daguerre's daguerreotype process.",
       "capability": "Photography",
-      "artStyle": "1839 daguerreotype"
+      "artStyle": "Silver-gray and sepia lithographic camera reconstruction"
     },
     "ada-lovelace-program": {
       "title": "The First Computer Program",
@@ -633,7 +633,7 @@
       "title": "The Practical Light Bulb",
       "detail": "Edison's team developed a long-lasting carbon-filament incandescent lamp.",
       "capability": "Electric light",
-      "artStyle": "1880s gaslight-era engraving"
+      "artStyle": "Carbon-filament lamp reconstruction in oil on a dark ground"
     },
     "koch-tuberculosis": {
       "title": "The Tuberculosis Bacillus Discovered",
@@ -663,7 +663,7 @@
       "title": "Transatlantic Radio",
       "detail": "Marconi received in Newfoundland a radio signal sent from England.",
       "capability": "Radio",
-      "artStyle": "Edwardian postcard"
+      "artStyle": "Edwardian watercolor and graphite instrument reconstruction"
     },
     "wright-flyer": {
       "title": "Powered Flight",
@@ -685,7 +685,7 @@
       "title": "The Moving Assembly Line",
       "detail": "Ford adopted the moving assembly line, turning the car into a mass-market product.",
       "capability": "The assembly line",
-      "artStyle": "1910s Ford factory photograph"
+      "artStyle": "Graphite and light-sepia industrial documentary reconstruction"
     },
     "kdka-broadcast": {
       "title": "Commercial Broadcasting",
@@ -732,7 +732,7 @@
       "title": "ENIAC Unveiled",
       "detail": "ENIAC, a general-purpose electronic computer, is publicly unveiled at the University of Pennsylvania.",
       "capability": "Electronic computers",
-      "artStyle": "1940s black-and-white news photography"
+      "artStyle": "Charcoal and silver-gray gouache computing-history reconstruction"
     },
     "transistor": {
       "title": "The Transistor",
@@ -843,7 +843,7 @@
       "title": "First Mobile Phone Call",
       "detail": "Motorola's Martin Cooper makes the first public call on a handheld mobile phone.",
       "capability": "Mobile phones",
-      "artStyle": "1970s color street photography"
+      "artStyle": "1970s colored-pencil and warm-watercolor street close-up"
     },
     "apple-ii": {
       "title": "Apple II Goes on Sale",
@@ -894,7 +894,7 @@
       "title": "Linux Is Born",
       "detail": "Torvalds announces his kernel project, which becomes the open-source foundation of servers and Android.",
       "capability": "Open-source operating systems",
-      "artStyle": "Early-1990s film photography"
+      "artStyle": "Cool blue-grey ink and gouache early-PC work scene"
     },
     "china-internet": {
       "title": "China Connects to the Internet",
@@ -922,7 +922,7 @@
       "title": "Google Founded",
       "detail": "The PageRank algorithm makes the vast web efficiently searchable.",
       "capability": "Search engines",
-      "artStyle": "Late-1990s web-era pixel art"
+      "artStyle": "Late-1990s cut-paper collage startup workspace"
     },
     "oicq": {
       "title": "OICQ Released",

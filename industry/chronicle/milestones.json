@@ -418,8 +418,8 @@
       "category": "energy",
       "capability": "水力",
       "source": "https://en.wikipedia.org/wiki/Watermill",
-      "art": "watermill",
-      "artStyle": "古希腊红绘陶"
+      "art": "watermill-v2",
+      "artStyle": "仿古希腊黑绘陶的水力原理示意"
     },
     {
       "id": "antikythera-mechanism",
@@ -440,8 +440,8 @@
       "category": "culture",
       "capability": "造纸",
       "source": "https://en.wikipedia.org/wiki/Cai_Lun",
-      "art": "papermaking",
-      "artStyle": "汉代绢本水墨"
+      "art": "papermaking-v2",
+      "artStyle": "绢本水墨设色工艺示意"
     },
     {
       "id": "zero",
@@ -730,8 +730,8 @@
       "category": "culture",
       "capability": "摄影",
       "source": "https://en.wikipedia.org/wiki/Daguerreotype",
-      "art": "daguerreotype",
-      "artStyle": "1839年银版摄影"
+      "art": "daguerreotype-v2",
+      "artStyle": "银灰棕褐石版画风格器物复原"
     },
     {
       "id": "ada-lovelace-program",
@@ -844,8 +844,8 @@
       "category": "energy",
       "capability": "电灯",
       "source": "https://en.wikipedia.org/wiki/Incandescent_light_bulb",
-      "art": "light-bulb",
-      "artStyle": "1880年代煤气灯时代版画"
+      "art": "light-bulb-v2",
+      "artStyle": "深色底油画碳丝灯复原"
     },
     {
       "id": "koch-tuberculosis",
@@ -913,8 +913,8 @@
       "category": "compute",
       "capability": "无线电",
       "source": "https://en.wikipedia.org/wiki/Guglielmo_Marconi",
-      "art": "marconi-transatlantic",
-      "artStyle": "爱德华时代明信片"
+      "art": "marconi-transatlantic-v2",
+      "artStyle": "爱德华时代水彩与石墨仪器复原"
     },
     {
       "id": "wright-flyer",
@@ -949,8 +949,8 @@
       "category": "energy",
       "capability": "流水线",
       "source": "https://en.wikipedia.org/wiki/Assembly_line",
-      "art": "assembly-line",
-      "artStyle": "1910年代福特工厂照片"
+      "art": "assembly-line-v2",
+      "artStyle": "石墨与淡褐水彩工业纪实复原"
     },
     {
       "id": "haber-bosch",
@@ -1069,8 +1069,8 @@
       "category": "compute",
       "capability": "电子计算机",
       "source": "https://en.wikipedia.org/wiki/ENIAC",
-      "art": "eniac",
-      "artStyle": "1940年代黑白新闻照片"
+      "art": "eniac-v2",
+      "artStyle": "炭笔与银灰水粉计算史复原"
     },
     {
       "id": "transistor",
@@ -1320,8 +1320,8 @@
       "category": "compute",
       "capability": "移动电话",
       "source": "https://en.wikipedia.org/wiki/Martin_Cooper_(inventor)",
-      "art": "first-mobile-call",
-      "artStyle": "1970年代街头彩照"
+      "art": "first-mobile-call-v2",
+      "artStyle": "七十年代彩铅与暖色水彩街头特写"
     },
     {
       "id": "apple-ii",
@@ -1436,8 +1436,8 @@
       "category": "compute",
       "capability": "开源操作系统",
       "source": "https://en.wikipedia.org/wiki/History_of_Linux",
-      "art": "linux",
-      "artStyle": "1990年代初胶片摄影"
+      "art": "linux-v2",
+      "artStyle": "冷蓝灰钢笔与水粉早期电脑工作场景"
     },
     {
       "id": "china-internet",
@@ -1501,8 +1501,8 @@
       "category": "compute",
       "capability": "搜索引擎",
       "source": "https://en.wikipedia.org/wiki/Google",
-      "art": "google",
-      "artStyle": "1990年代末网页时代像素风"
+      "art": "google-v2",
+      "artStyle": "九十年代末纸张拼贴创业工作间"
     },
     {
       "id": "oicq",
