@@ -37,12 +37,12 @@
       "epoch": "Humans",
       "title": "Homo and Stone Tools",
       "summary": "Hominins walk upright and knap stone tools, and Homo erectus leaves Africa. Tools begin to extend the body, but there is still no reliable energy source.",
-      "artStyle": "Archaeological line drawing"
+      "artStyle": "Archaeological graphite and earth-watercolor toolmaking scene"
     },
     "taming-fire": {
       "title": "Taming Fire",
       "summary": "Fire lets people cook, keep warm, ward off animals and light the night: the first energy source humans mastered outside their own bodies.",
-      "artStyle": "Prehistoric rock-art silhouette"
+      "artStyle": "Charcoal and red-ochre gouache hearth-care scene"
     },
     "sapiens-language": {
       "title": "Homo sapiens and Language",
@@ -57,7 +57,7 @@
     "agricultural-revolution": {
       "title": "The Agricultural Revolution",
       "summary": "With domesticated crops and livestock, people settle in villages and populations grow; food surpluses make specialization and cities possible.",
-      "artStyle": "Neolithic painted pottery"
+      "artStyle": "Earth-tone gouache and clay-textured settled-village scene"
     },
     "cities-writing": {
       "title": "Cities and Writing",
@@ -82,7 +82,7 @@
     "printing": {
       "title": "The Printing Press",
       "summary": "The printing press makes books cheap to mass-produce and knowledge spreads far faster; the Age of Discovery binds the continents together.",
-      "artStyle": "Renaissance woodcut"
+      "artStyle": "Renaissance woodcut with vermilion and indigo hand-colored book circulation"
     },
     "scientific-revolution": {
       "title": "The Scientific Revolution",
@@ -93,27 +93,27 @@
       "epoch": "Machines and minds",
       "title": "The Age of Steam",
       "summary": "Coal and the steam engine bring the first large-scale use of fossil energy, and factories and railways transform production and distance.",
-      "artStyle": "Victorian engineering engraving"
+      "artStyle": "Victorian engraving and blue-grey watercolor factory-power scene"
     },
     "electric-age": {
       "title": "The Electrical Age",
       "summary": "Generators, power grids, electric light and the telephone spread, and energy and information can travel instantly along wires.",
-      "artStyle": "Art Nouveau poster"
+      "artStyle": "Art Nouveau color lithograph of urban electric light and telephony"
     },
     "combustion-flight": {
       "title": "Internal Combustion and Flight",
       "summary": "Cars, airplanes and synthetic ammonia transform travel and the food supply, and oil becomes the main energy source.",
-      "artStyle": "Art Deco"
+      "artStyle": "Navy and gold travel lithograph"
     },
     "atomic-age": {
       "title": "The Atomic Age",
       "summary": "Nuclear fission releases atomic energy; nuclear weapons and nuclear power arrive together, and humanity for the first time holds power enough to destroy civilization.",
-      "artStyle": "1950s Atomic Age illustration"
+      "artStyle": "Midcentury lithograph of an atomic exhibit"
     },
     "transistor-computer": {
       "title": "The Transistor and the Computer",
       "summary": "Electronic computers and the transistor appear, information theory and artificial intelligence are proposed, and computation begins to be automated.",
-      "artStyle": "Swiss modernist print"
+      "artStyle": "Primary-color print of a computer operator"
     },
     "space-age": {
       "title": "The Space Age",
@@ -279,7 +279,8 @@
     },
     "moon-forms": {
       "title": "The Moon Forms",
-      "detail": "The leading hypothesis holds that a Mars-sized body struck the early Earth, and the debris coalesced into the Moon."
+      "detail": "The leading hypothesis holds that a Mars-sized body struck the early Earth, and the debris coalesced into the Moon.",
+      "artStyle": "Planetary illustration of the early Earth and a debris disk"
     },
     "earliest-life": {
       "title": "Earliest Evidence of Life",
@@ -295,7 +296,8 @@
     },
     "ediacaran-biota": {
       "title": "The Ediacaran Biota",
-      "detail": "About 575 million years ago, early large multicellular organisms diversified on the seafloor."
+      "detail": "About 575 million years ago, early large multicellular organisms diversified on the seafloor.",
+      "artStyle": "Natural-history painting of an Ediacaran seafloor"
     },
     "cambrian-explosion": {
       "title": "The Cambrian Explosion",
@@ -307,7 +309,8 @@
     },
     "tiktaalik": {
       "title": "Fish Move onto Land",
-      "detail": "Tiktaalik combined features of fish and tetrapods, showing vertebrates evolving toward life on land."
+      "detail": "Tiktaalik combined features of fish and tetrapods, showing vertebrates evolving toward life on land.",
+      "artStyle": "Paleoart watercolor of Tiktaalik in shallow water"
     },
     "permian-extinction": {
       "title": "The End-Permian Extinction",
@@ -413,11 +416,13 @@
     },
     "great-pyramid": {
       "title": "The Great Pyramid of Giza",
-      "detail": "Completed around 2560 BC, it remained the tallest human-made structure for more than 3,700 years."
+      "detail": "Completed around 2560 BC, it remained the tallest human-made structure for more than 3,700 years.",
+      "artStyle": "Mineral gouache and architectural-pencil pyramid reconstruction"
     },
     "code-of-hammurabi": {
       "title": "The Code of Hammurabi",
-      "detail": "A written Babylonian law code carved on a stone stele, around 1753 BC."
+      "detail": "A written Babylonian law code carved on a stone stele, around 1753 BC.",
+      "artStyle": "Mineral-gray gouache and engraved-line law stele"
     },
     "iron-age": {
       "title": "The Iron Age",
@@ -439,7 +444,8 @@
     },
     "euclid-elements": {
       "title": "Euclid's Elements",
-      "detail": "Euclid derived theorems from axioms, setting the model for deductive reasoning."
+      "detail": "Euclid derived theorems from axioms, setting the model for deductive reasoning.",
+      "artStyle": "Tempera and graphite papyrus geometry study"
     },
     "watermill": {
       "title": "The Waterwheel",
@@ -449,7 +455,8 @@
     },
     "antikythera-mechanism": {
       "title": "The Antikythera Mechanism",
-      "detail": "A geared device from the 2nd century BC that predicted celestial events; it is the oldest known analog computer."
+      "detail": "A geared device from the 2nd century BC that predicted celestial events; it is the oldest known analog computer.",
+      "artStyle": "Mineral watercolor and graphite study of a geared fragment"
     },
     "papermaking": {
       "title": "Cai Lun Improves Papermaking",
@@ -459,7 +466,8 @@
     },
     "zero": {
       "title": "Rules for Computing with Zero",
-      "detail": "The Indian mathematician Brahmagupta set out rules for arithmetic involving zero."
+      "detail": "The Indian mathematician Brahmagupta set out rules for arithmetic involving zero.",
+      "artStyle": "Indian mineral-watercolor manuscript study of zero"
     },
     "windmill": {
       "title": "The Windmill",
@@ -471,13 +479,13 @@
       "title": "The Woodblock-Printed Diamond Sutra",
       "detail": "Dated 11 May 868, this Diamond Sutra is the earliest surviving complete printed book with an explicit date. It demonstrates mature woodblock reproduction of words and images, rather than the invention of printing.",
       "capability": "Woodblock printing",
-      "artStyle": "Tang-dynasty woodblock print"
+      "artStyle": "Tang-inspired mineral-color woodcut printing scene"
     },
     "gunpowder-warfare": {
       "title": "Gunpowder in Warfare",
       "detail": "Invented by Chinese Taoist alchemists, gunpowder was first used in warfare around 904.",
       "capability": "Gunpowder",
-      "artStyle": "Song dynasty fine-brush painting on silk"
+      "artStyle": "Ink-and-color landscape with a city gate"
     },
     "movable-type": {
       "title": "Movable Type",
@@ -557,7 +565,7 @@
       "title": "The Jacquard Mechanism Becomes Practical",
       "detail": "After demonstrating his mechanism in 1801, Jacquard brought punched-card-controlled weaving into practical use around 1804. Changing the card chain changed the pattern, providing a precedent for programmable machines.",
       "capability": "Punched-card program control",
-      "artStyle": "Early-19th-century mechanical copperplate engraving"
+      "artStyle": "Hand-colored engineering-engraving loom reconstruction"
     },
     "first-locomotive": {
       "title": "The First Locomotive-Hauled Train",
@@ -566,7 +574,7 @@
     "difference-engine": {
       "title": "The Difference Engine",
       "detail": "Babbage proposed a machine to compute mathematical tables automatically.",
-      "artStyle": "Victorian engineering copperplate engraving"
+      "artStyle": "Regency-style aquatint study of mechanical calculation"
     },
     "liverpool-manchester-railway": {
       "title": "The First Intercity Railway",
@@ -589,7 +597,7 @@
     "ada-lovelace-program": {
       "title": "The First Computer Program",
       "detail": "Lovelace wrote an algorithm for the Analytical Engine to compute Bernoulli numbers.",
-      "artStyle": "1840s Victorian steel engraving"
+      "artStyle": "Victorian hand-tinted steel-engraving algorithm study"
     },
     "morse-telegraph": {
       "title": "The Telegraph Line Opens",
@@ -617,7 +625,8 @@
     },
     "transatlantic-cable": {
       "title": "Transatlantic Telegraph",
-      "detail": "A permanent undersea cable entered service, under the slogan \"From two weeks to two minutes.\""
+      "detail": "A permanent undersea cable entered service, under the slogan \"From two weeks to two minutes.\"",
+      "artStyle": "Hand-tinted maritime engraving of cable laying"
     },
     "periodic-table": {
       "title": "The Periodic Table",
@@ -653,11 +662,13 @@
     },
     "hollerith-tabulator": {
       "title": "The Punched-Card Tabulator",
-      "detail": "The US Census processed its data with Hollerith's tabulating machines."
+      "detail": "The US Census processed its data with Hollerith's tabulating machines.",
+      "artStyle": "Tinted engraving of a census tabulator"
     },
     "x-rays": {
       "title": "X-Rays",
-      "detail": "Röntgen discovered X-rays, letting doctors see inside the human body for the first time."
+      "detail": "Röntgen discovered X-rays, letting doctors see inside the human body for the first time.",
+      "artStyle": "A hand radiograph in the style of a glass plate"
     },
     "marconi-transatlantic": {
       "title": "Transatlantic Radio",
@@ -679,7 +690,7 @@
       "title": "Industrial Ammonia Synthesis",
       "detail": "The Haber process went into production at BASF's Oppau plant, making large-scale nitrogen fertilizer possible.",
       "capability": "Ammonia synthesis",
-      "artStyle": "1910s industrial lithograph"
+      "artStyle": "Industrial lithograph of a fertilizer shipment"
     },
     "assembly-line": {
       "title": "The Moving Assembly Line",
@@ -712,7 +723,7 @@
     "turing-machine": {
       "title": "The Turing Machine",
       "detail": "Turing proposes a mathematical model of computability, laying the foundation of computer science.",
-      "artStyle": "1930s academic photographic style with an ink diagram"
+      "artStyle": "Charcoal and ink paper-tape mathematical study"
     },
     "nuclear-fission": {
       "title": "Nuclear Fission Discovered",
@@ -748,7 +759,7 @@
       "title": "The First Electronic Stored Program Runs",
       "detail": "The University of Manchester's experimental Baby computer successfully ran a program held in electronic memory, demonstrating a computing approach in which both instructions and data reside in the machine.",
       "capability": "Electronic stored programs",
-      "artStyle": "1940s black-and-white laboratory photography"
+      "artStyle": "Silver-gray gouache and charcoal electronic-memory reconstruction"
     },
     "turing-test": {
       "title": "The Turing Test",
@@ -757,7 +768,7 @@
     "dna-double-helix": {
       "title": "The DNA Double Helix",
       "detail": "Watson and Crick publish the molecular structure of DNA in Nature.",
-      "artStyle": "1950s science magazine gouache"
+      "artStyle": "Gouache of a double-helix model"
     },
     "silicon-solar-cell": {
       "title": "Practical Solar Cell",
@@ -769,7 +780,7 @@
       "title": "Nuclear Power Plant Online",
       "detail": "The Soviet Obninsk plant goes online, the first to feed nuclear power into an electricity grid.",
       "capability": "Nuclear power",
-      "artStyle": "1950s Soviet propaganda art"
+      "artStyle": "Two-color lithograph of a control-room meter"
     },
     "dartmouth-workshop": {
       "title": "\"Artificial Intelligence\" Is Born",
@@ -795,7 +806,7 @@
       "title": "The MOS Field-Effect Transistor Is Built",
       "detail": "Atalla and Kahng at Bell Labs built a working metal-oxide-semiconductor field-effect transistor in 1959 and publicly demonstrated it in 1960. MOS fabrication later became the basis of high-density chips.",
       "capability": "MOS field-effect transistors",
-      "artStyle": "1950s semiconductor laboratory scientific illustration"
+      "artStyle": "Museum still life of an experimental field-effect device"
     },
     "laser": {
       "title": "The Laser",
@@ -849,7 +860,7 @@
       "title": "Apple II Goes on Sale",
       "detail": "Ready-made personal computers for the general public begin to spread.",
       "capability": "Personal computers",
-      "artStyle": "1970s advertising illustration"
+      "artStyle": "Warm screenprint of a home computer"
     },
     "smallpox-eradicated": {
       "title": "Smallpox Eradicated",
@@ -911,7 +922,8 @@
     },
     "deep-blue": {
       "title": "Deep Blue Beats Kasparov",
-      "detail": "IBM's Deep Blue defeats the world chess champion in a regulation match."
+      "detail": "IBM's Deep Blue defeats the world chess champion in a regulation match.",
+      "artStyle": "Blue-and-amber gouache of a chess match"
     },
     "prius": {
       "title": "Prius Hybrid",
@@ -943,7 +955,8 @@
     "iss-crew": {
       "title": "Permanent Crew in Space",
       "detail": "The first crew moves into the International Space Station; humans have been continuously present in low Earth orbit ever since.",
-      "capability": "Long-duration life in space"
+      "capability": "Long-duration life in space",
+      "artStyle": "Turn-of-the-millennium documentary pencil and transparent-watercolor cabin scene"
     },
     "wikipedia": {
       "title": "Wikipedia Launches",
@@ -1090,7 +1103,8 @@
     },
     "gravitational-waves": {
       "title": "Gravitational Waves Detected",
-      "detail": "LIGO makes the first direct detection of gravitational waves, produced by a binary black hole merger."
+      "detail": "LIGO makes the first direct detection of gravitational waves, produced by a binary black hole merger.",
+      "artStyle": "Science-atlas pen and mineral-watercolor interferometer aerial"
     },
     "resnet": {
       "title": "ResNet: Residual Networks",
@@ -1126,7 +1140,8 @@
     "fast": {
       "title": "FAST Telescope Completed",
       "detail": "The Five-hundred-meter Aperture Spherical Telescope is completed, the world's largest single-dish radio telescope.",
-      "capability": "Large-aperture radio astronomy"
+      "capability": "Large-aperture radio astronomy",
+      "artStyle": "Mountain-survey gouache and graphite radio-observatory scene"
     },
     "transformer": {
       "title": "Transformer",
@@ -1204,12 +1219,14 @@
     "change-5": {
       "title": "Chang'e 5 returns lunar soil",
       "detail": "China's first lunar sample-return mission brings back 1,731 grams of lunar soil.",
-      "capability": "Extraterrestrial sample return"
+      "capability": "Extraterrestrial sample return",
+      "artStyle": "Cold-night colored-pencil and watercolor capsule-recovery scene"
     },
     "zhurong": {
       "title": "Zhurong lands on Mars",
       "detail": "The Tianwen-1 lander soft-lands on Mars carrying the Zhurong rover.",
-      "capability": "Mars landing and roving"
+      "capability": "Mars landing and roving",
+      "artStyle": "Scientific acrylic and colored-pencil Mars landing-platform scene"
     },
     "github-copilot": {
       "title": "Copilot preview",
@@ -1219,7 +1236,7 @@
     "jwst-launch": {
       "title": "James Webb Space Telescope launches",
       "detail": "An infrared space telescope lifts off to observe the early universe.",
-      "artStyle": "Contemporary aerospace concept painting"
+      "artStyle": "Gouache of a tropical launch at Kourou"
     },
     "instructgpt-paper": {
       "title": "InstructGPT: training on human feedback",
@@ -1561,7 +1578,7 @@
       "title": "Dawn of a Software Openness Era",
       "detail": "REA connects reverse-engineering tools to coding agents. An October hands-on test used Opus 5.5 with REA to rebuild an app’s keep-awake feature. We see falling barriers to understanding and reconstruction as the dawn of a software openness era; the original software has not thereby become open source or openly licensed.",
       "capability": "AI-assisted software feature reconstruction",
-      "artStyle": "Contemporary computational cutaway concept art"
+      "artStyle": "Tabletop still life with two model enclosures"
     },
     "openclaw-personal-agent": {
       "title": "OpenClaw gets its name",

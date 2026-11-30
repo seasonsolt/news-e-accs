@@ -57,16 +57,16 @@
       "from": -3300000,
       "title": "人属与石器",
       "summary": "人族直立行走并打制石器，直立人走出非洲。工具开始延伸身体，但还没有稳定的能源。",
-      "art": "homo-stone-tools",
-      "artStyle": "考古线描图"
+      "art": "homo-stone-tools-v2",
+      "artStyle": "考古石墨与土褐水彩工具协作场景"
     },
     {
       "id": "taming-fire",
       "from": -1000000,
       "title": "火的驯服",
       "summary": "用火让人能烹饪、取暖、驱兽、照亮夜晚，这是人类在身体之外掌握的第一种能源。",
-      "art": "taming-fire",
-      "artStyle": "史前岩画剪影"
+      "art": "taming-fire-v2",
+      "artStyle": "炭笔与赤赭水粉炉边照料场景"
     },
     {
       "id": "sapiens-language",
@@ -89,8 +89,8 @@
       "from": -9999,
       "title": "农业革命",
       "summary": "驯化作物和牲畜后人类定居成村，人口增长；粮食盈余为分工和城市创造条件。",
-      "art": "agricultural-revolution",
-      "artStyle": "新石器彩陶"
+      "art": "agricultural-revolution-v2",
+      "artStyle": "土色水粉与彩陶肌理定居村落场景"
     },
     {
       "id": "cities-writing",
@@ -129,8 +129,8 @@
       "from": 1440,
       "title": "印刷术",
       "summary": "印刷机让书籍廉价量产，知识传播速度跃升；大航海把各大洲连成一体。",
-      "art": "printing",
-      "artStyle": "文艺复兴木刻"
+      "art": "printing-v2",
+      "artStyle": "文艺复兴木刻与朱红靛蓝手工着色书籍流通场景"
     },
     {
       "id": "scientific-revolution",
@@ -146,40 +146,40 @@
       "from": 1769,
       "title": "蒸汽时代",
       "summary": "煤和蒸汽机让人类第一次大规模使用化石能源，工厂和铁路改变了生产与距离。",
-      "art": "steam-age",
-      "artStyle": "维多利亚工程版画"
+      "art": "steam-age-v2",
+      "artStyle": "维多利亚蚀刻与蓝灰水彩工厂传动场景"
     },
     {
       "id": "electric-age",
       "from": 1879,
       "title": "电气时代",
       "summary": "发电机、电网、电灯和电话普及，能量和信息可以沿导线即时传送。",
-      "art": "electric-age",
-      "artStyle": "新艺术运动海报"
+      "art": "electric-age-v2",
+      "artStyle": "新艺术彩色石印城市照明与电话生活场景"
     },
     {
       "id": "combustion-flight",
       "from": 1903.9589,
       "title": "内燃机与航空",
       "summary": "汽车、飞机和合成氨改变了出行与粮食供给，石油成为主要能源。",
-      "art": "combustion-flight",
-      "artStyle": "装饰艺术"
+      "art": "combustion-flight-v2",
+      "artStyle": "蓝金双色旅行石版画"
     },
     {
       "id": "atomic-age",
       "from": 1942.9178,
       "title": "原子时代",
       "summary": "核裂变释放原子能，核武器与核电同时出现，人类第一次掌握足以毁灭文明的力量。",
-      "art": "atomic-age",
-      "artStyle": "1950年代原子时代插画"
+      "art": "atomic-age-v2",
+      "artStyle": "原子展厅的世纪中叶彩色石版画"
     },
     {
       "id": "transistor-computer",
       "from": 1946.1233,
       "title": "晶体管与计算机",
       "summary": "电子计算机和晶体管出现，信息论与人工智能被提出，计算开始自动化。",
-      "art": "transistor-computer",
-      "artStyle": "瑞士现代主义印刷"
+      "art": "transistor-computer-v2",
+      "artStyle": "原色几何版画中的计算机操作员"
     },
     {
       "id": "space-age",

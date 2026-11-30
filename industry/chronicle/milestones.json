@@ -62,7 +62,9 @@
       "title": "月球形成",
       "detail": "主流假说认为，一颗火星大小的天体撞击原始地球，碎片聚合成月球。",
       "category": "cosmos",
-      "source": "https://en.wikipedia.org/wiki/Giant-impact_hypothesis"
+      "source": "https://en.wikipedia.org/wiki/Giant-impact_hypothesis",
+      "art": "moon-forms",
+      "artStyle": "早期地球与碎屑盘的行星科学插画"
     },
     {
       "id": "earliest-life",
@@ -98,7 +100,9 @@
       "title": "埃迪卡拉生物群",
       "detail": "约5.75亿年前，早期大型多细胞生物在海底辐射演化。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Ediacaran_biota"
+      "source": "https://en.wikipedia.org/wiki/Ediacaran_biota",
+      "art": "ediacaran-biota",
+      "artStyle": "埃迪卡拉海床的自然史复原画"
     },
     {
       "id": "cambrian-explosion",
@@ -125,7 +129,9 @@
       "title": "鱼类走向陆地",
       "detail": "提塔利克鱼兼具鱼和四足动物特征，显示脊椎动物正向陆地演化。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Tiktaalik"
+      "source": "https://en.wikipedia.org/wiki/Tiktaalik",
+      "art": "tiktaalik",
+      "artStyle": "泥盆纪浅水中的提塔利克鱼水彩复原"
     },
     {
       "id": "permian-extinction",
@@ -353,7 +359,9 @@
       "title": "吉萨大金字塔",
       "detail": "约公元前2560年建成，此后3700多年都是最高的人造建筑。",
       "category": "culture",
-      "source": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"
+      "source": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza",
+      "art": "great-pyramid",
+      "artStyle": "矿物水粉与建筑铅笔石灰岩金字塔复原"
     },
     {
       "id": "code-of-hammurabi",
@@ -362,7 +370,9 @@
       "title": "汉谟拉比法典",
       "detail": "古巴比伦刻在石碑上的成文法典，约公元前1753年。",
       "category": "culture",
-      "source": "https://en.wikipedia.org/wiki/Code_of_Hammurabi"
+      "source": "https://en.wikipedia.org/wiki/Code_of_Hammurabi",
+      "art": "code-of-hammurabi",
+      "artStyle": "矿物灰水粉与铜版线描法典石碑"
     },
     {
       "id": "iron-age",
@@ -407,7 +417,9 @@
       "title": "《几何原本》",
       "detail": "欧几里得从公理出发推导定理，成为演绎推理的范本。",
       "category": "culture",
-      "source": "https://en.wikipedia.org/wiki/Euclid%27s_Elements"
+      "source": "https://en.wikipedia.org/wiki/Euclid%27s_Elements",
+      "art": "euclid-elements",
+      "artStyle": "蛋彩与石墨纸草几何推演示意"
     },
     {
       "id": "watermill",
@@ -428,7 +440,9 @@
       "title": "安提基特拉机械",
       "detail": "公元前2世纪的齿轮装置，可预测天象，是已知最古老的模拟计算机。",
       "category": "compute",
-      "source": "https://en.wikipedia.org/wiki/Antikythera_mechanism"
+      "source": "https://en.wikipedia.org/wiki/Antikythera_mechanism",
+      "art": "antikythera-mechanism",
+      "artStyle": "矿物水彩与石墨齿轮残片研究"
     },
     {
       "id": "papermaking",
@@ -451,7 +465,9 @@
       "title": "零的运算规则",
       "detail": "印度数学家婆罗摩笈多给出以零参与运算的规则。",
       "category": "compute",
-      "source": "https://en.wikipedia.org/wiki/Brahmagupta"
+      "source": "https://en.wikipedia.org/wiki/Brahmagupta",
+      "art": "zero",
+      "artStyle": "印度矿物水彩手稿与零运算示意"
     },
     {
       "id": "windmill",
@@ -476,8 +492,8 @@
       "category": "culture",
       "capability": "雕版印刷",
       "source": "https://idp.bl.uk/discover/learning/buddhism-on-the-silk-roads/articles/buddhism-on-the-ground/buddhist-texts-the-diamond-sutra/",
-      "art": "diamond-sutra",
-      "artStyle": "唐代雕版木刻"
+      "art": "diamond-sutra-v2",
+      "artStyle": "唐代设色木版线描刷印场景"
     },
     {
       "id": "gunpowder-warfare",
@@ -489,8 +505,8 @@
       "category": "energy",
       "capability": "火药",
       "source": "https://en.wikipedia.org/wiki/Gunpowder",
-      "art": "gunpowder-warfare",
-      "artStyle": "宋代绢本工笔"
+      "art": "gunpowder-warfare-v2",
+      "artStyle": "绢本山水中的城门与烟柱"
     },
     {
       "id": "movable-type",
@@ -669,8 +685,8 @@
       "category": "compute",
       "capability": "穿孔卡程序控制",
       "source": "https://collection.sciencemuseumgroup.org.uk/objects/co44888/model-of-a-jacquard-loom-with-shuttle-and-components",
-      "art": "jacquard-loom",
-      "artStyle": "十九世纪初机械铜版画"
+      "art": "jacquard-loom-v2",
+      "artStyle": "手工设色工程铜版画风提花机复原"
     },
     {
       "id": "first-locomotive",
@@ -691,8 +707,8 @@
       "detail": "巴贝奇提出自动计算数表的机械。",
       "category": "compute",
       "source": "https://en.wikipedia.org/wiki/Difference_engine",
-      "art": "difference-engine",
-      "artStyle": "维多利亚工程铜版画"
+      "art": "difference-engine-v2",
+      "artStyle": "摄政时期着色凹版风格机械计算设计示意"
     },
     {
       "id": "liverpool-manchester-railway",
@@ -742,8 +758,8 @@
       "detail": "洛夫莱斯为分析机写出计算伯努利数的算法。",
       "category": "compute",
       "source": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-      "art": "ada-lovelace-program",
-      "artStyle": "1840年代维多利亚钢版蚀刻"
+      "art": "ada-lovelace-program-v2",
+      "artStyle": "维多利亚设色钢版蚀刻算法笔记场景"
     },
     {
       "id": "morse-telegraph",
@@ -809,7 +825,9 @@
       "title": "跨大西洋电报",
       "detail": "永久性海底电缆投入使用，口号是“从两周到两分钟”。",
       "category": "compute",
-      "source": "https://en.wikipedia.org/wiki/Transatlantic_telegraph_cable"
+      "source": "https://en.wikipedia.org/wiki/Transatlantic_telegraph_cable",
+      "art": "transatlantic-cable",
+      "artStyle": "海缆船尾的手工着色海事版画"
     },
     {
       "id": "periodic-table",
@@ -891,7 +909,9 @@
       "title": "打孔卡制表机",
       "detail": "美国人口普查用霍尔瑞斯制表机处理数据。",
       "category": "compute",
-      "source": "https://en.wikipedia.org/wiki/Tabulating_machine"
+      "source": "https://en.wikipedia.org/wiki/Tabulating_machine",
+      "art": "hollerith-tabulator",
+      "artStyle": "描绘人口普查制表机的着色版画"
     },
     {
       "id": "x-rays",
@@ -901,7 +921,9 @@
       "title": "X射线",
       "detail": "伦琴发现X射线，医生第一次能看到人体内部。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/X-ray"
+      "source": "https://en.wikipedia.org/wiki/X-ray",
+      "art": "x-rays",
+      "artStyle": "玻璃底片质感的手部放射影像"
     },
     {
       "id": "marconi-transatlantic",
@@ -962,8 +984,8 @@
       "category": "energy",
       "capability": "合成氨",
       "source": "https://en.wikipedia.org/wiki/Haber_process",
-      "art": "haber-bosch",
-      "artStyle": "1910年代工业石版画"
+      "art": "haber-bosch-v2",
+      "artStyle": "早期工业石版画中的装运工"
     },
     {
       "id": "kdka-broadcast",
@@ -1023,8 +1045,8 @@
       "detail": "图灵提出可计算性的数学模型，奠定计算机科学基础。",
       "category": "compute",
       "source": "https://en.wikipedia.org/wiki/Turing_machine",
-      "art": "turing-machine",
-      "artStyle": "1930年代学术摄影风格与墨线示意"
+      "art": "turing-machine-v2",
+      "artStyle": "炭笔与墨线纸带数学模型示意"
     },
     {
       "id": "nuclear-fission",
@@ -1105,8 +1127,8 @@
       "category": "compute",
       "capability": "电子存储程序",
       "source": "https://www.manchester.ac.uk/about/news/how-a-70-year-old-baby-changed-the-face-of-modern-computing/",
-      "art": "manchester-baby",
-      "artStyle": "1940年代黑白实验室摄影"
+      "art": "manchester-baby-v2",
+      "artStyle": "银灰水粉与炭笔电子存储实验复原"
     },
     {
       "id": "turing-test",
@@ -1127,8 +1149,8 @@
       "detail": "沃森和克里克在《自然》发表DNA分子结构。",
       "category": "human",
       "source": "https://en.wikipedia.org/wiki/Molecular_Structure_of_Nucleic_Acids:_A_Structure_for_Deoxyribose_Nucleic_Acid",
-      "art": "dna-double-helix",
-      "artStyle": "1950年代科学杂志水粉画"
+      "art": "dna-double-helix-v2",
+      "artStyle": "模型台上的双螺旋水粉画"
     },
     {
       "id": "silicon-solar-cell",
@@ -1153,8 +1175,8 @@
       "category": "energy",
       "capability": "核电",
       "source": "https://en.wikipedia.org/wiki/Obninsk_Nuclear_Power_Plant",
-      "art": "obninsk",
-      "artStyle": "1950年代苏联宣传画风"
+      "art": "obninsk-v2",
+      "artStyle": "控制室电表的双色石版画"
     },
     {
       "id": "dartmouth-workshop",
@@ -1212,8 +1234,8 @@
       "category": "compute",
       "capability": "MOS场效应晶体管",
       "source": "https://www.computerhistory.org/siliconengine/metal-oxide-semiconductor-mos-transistor-demonstrated/",
-      "art": "mosfet",
-      "artStyle": "1950年代半导体实验室科学插画"
+      "art": "mosfet-v2",
+      "artStyle": "早期场效应器件的博物馆静物画"
     },
     {
       "id": "laser",
@@ -1333,8 +1355,8 @@
       "category": "compute",
       "capability": "个人电脑",
       "source": "https://en.wikipedia.org/wiki/Apple_II",
-      "art": "apple-ii",
-      "artStyle": "1970年代广告插画"
+      "art": "apple-ii-v2",
+      "artStyle": "暖色丝网印刷风的家庭电脑"
     },
     {
       "id": "smallpox-eradicated",
@@ -1478,7 +1500,9 @@
       "title": "深蓝胜卡斯帕罗夫",
       "detail": "IBM深蓝在正式对局中击败国际象棋世界冠军。",
       "category": "ai",
-      "source": "https://en.wikipedia.org/wiki/Deep_Blue_versus_Garry_Kasparov"
+      "source": "https://en.wikipedia.org/wiki/Deep_Blue_versus_Garry_Kasparov",
+      "art": "deep-blue",
+      "artStyle": "蓝橙色调的国际象棋赛场水粉画"
     },
     {
       "id": "prius",
@@ -1548,7 +1572,9 @@
       "detail": "首批乘组进驻国际空间站，人类此后从未离开近地轨道。",
       "category": "cosmos",
       "capability": "长期驻留太空",
-      "source": "https://en.wikipedia.org/wiki/Expedition_1"
+      "source": "https://en.wikipedia.org/wiki/Expedition_1",
+      "art": "iss-crew",
+      "artStyle": "千禧年前后纪实钢笔与透明水彩舱内生活图"
     },
     {
       "id": "wikipedia",
@@ -1881,7 +1907,9 @@
       "title": "探测到引力波",
       "detail": "LIGO首次直接探测到双黑洞并合产生的引力波。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/First_observation_of_gravitational_waves"
+      "source": "https://en.wikipedia.org/wiki/First_observation_of_gravitational_waves",
+      "art": "gravitational-waves",
+      "artStyle": "科学地图钢笔与矿物水彩干涉仪鸟瞰"
     },
     {
       "id": "resnet",
@@ -1961,7 +1989,9 @@
       "detail": "500米口径射电望远镜落成，世界最大单口径射电望远镜。",
       "category": "cosmos",
       "capability": "大口径射电观测",
-      "source": "https://en.wikipedia.org/wiki/Five-hundred-meter_Aperture_Spherical_Telescope"
+      "source": "https://en.wikipedia.org/wiki/Five-hundred-meter_Aperture_Spherical_Telescope",
+      "art": "fast",
+      "artStyle": "山地测绘水粉与石墨射电设施图"
     },
     {
       "id": "transformer",
@@ -2140,7 +2170,9 @@
       "detail": "中国首次月球采样返回，带回1731克月壤。",
       "category": "cosmos",
       "capability": "地外采样返回",
-      "source": "https://en.wikipedia.org/wiki/Chang%27e_5"
+      "source": "https://en.wikipedia.org/wiki/Chang%27e_5",
+      "art": "change-5",
+      "artStyle": "冷夜彩铅与水彩返回器回收场景"
     },
     {
       "id": "zhurong",
@@ -2151,7 +2183,9 @@
       "detail": "天问一号着陆器携祝融号火星车软着陆火星。",
       "category": "cosmos",
       "capability": "火星着陆巡视",
-      "source": "https://en.wikipedia.org/wiki/Zhurong_(rover)"
+      "source": "https://en.wikipedia.org/wiki/Zhurong_(rover)",
+      "art": "zhurong",
+      "artStyle": "火星科研丙烯与彩铅着陆平台图"
     },
     {
       "id": "github-copilot",
@@ -2173,8 +2207,8 @@
       "detail": "红外空间望远镜升空，用于观测早期宇宙。",
       "category": "human",
       "source": "https://en.wikipedia.org/wiki/James_Webb_Space_Telescope",
-      "art": "jwst-launch",
-      "artStyle": "当代航天工程概念画"
+      "art": "jwst-launch-v2",
+      "artStyle": "库鲁发射场的热带晨光水粉画"
     },
     {
       "id": "instructgpt-paper",
@@ -2884,8 +2918,8 @@
       "category": "compute",
       "capability": "AI 辅助软件功能重建",
       "source": "https://korben.info/en/rea-ai-agent-reverse-engineering-test.html",
-      "art": "rea-software-reconstruction",
-      "artStyle": "当代计算结构剖视概念画"
+      "art": "rea-software-reconstruction-v2",
+      "artStyle": "不透明与透明模型的桌面静物"
     },
     {
       "id": "forecast-agent-teams-speculative",
