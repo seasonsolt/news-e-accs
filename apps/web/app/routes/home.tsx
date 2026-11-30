@@ -7,20 +7,21 @@ import type { Route } from "./+types/home";
 import type { ReportDetail, ReportIndexResponse, TimelineResponse } from "@aihot/contracts/site";
 import { beijingDate } from "@aihot/contracts/time";
 import { dailyEventCount } from "../features/report/format";
-import type { ChronicleResponse } from "@aihot/contracts/chronicle";
+import type { ChronicleResponse, CostReading } from "@aihot/contracts/chronicle";
 import { FEATURES } from "@aihot/industry/features";
 import { apiGet, cachedPage, loadOr404 } from "../lib/api.server";
 import { pageReuse } from "../lib/page-reuse";
 import { webModules } from "../site-modules";
 import { filterParams, hasFeedFilters, listPath, organizationLd, pageMeta, readFilters, websiteLd } from "../lib/seo";
 import { Deck } from "../components/shell/Deck";
-import { IconArrowRight, IconSearch } from "../components/icons";
+import { IconArrowRight, IconChevronRight, IconSearch } from "../components/icons";
 import { IntentLink } from "../components/ui/IntentLink";
 import { CategoryBanner } from "../features/art/CategoryBanner";
 import { Timeline } from "../features/feed/Timeline";
 import { HomeHero, leadCard, TodayLabel, type HomeDaily } from "../features/feed/HomeHero";
 import { chronicleNow, costReading, type CostIndex } from "@aihot/contracts/chronicle";
 import { CategoryTabs, FeedSwitch, SearchField, SearchIconLink } from "../features/feed/Filters";
+import { SubscribeCta } from "../features/subscribe/SubscribeCta";
 import { requestAt, withAt } from "../features/chrono/at";
 
 export { pageHeaders as headers } from "../lib/api.server";
@@ -83,6 +84,7 @@ export default function Home() {
   const { data, filters, day, chronicle, cost, essays, daily } = useLoaderData<typeof loader>();
   // Old links and the switch from /all can still narrow the picks; those pages keep the full filter row.
   const narrowed = !!filters.tag || !!filters.category || filters.channel !== "all";
+  const hasEssays = !narrowed && !!essays && essays.length > 0;
   return (
     <div className="home-page pb-6">
       {narrowed ? (
@@ -91,10 +93,8 @@ export default function Home() {
         <HomeHero label={tx("精选")} heading={tx(SITE.homeHeading)} day={day} at={filters.at} lead={leadCard(data.cards)} daily={daily} chronicle={chronicle} cost={cost} />
       )}
 
-      {!narrowed && essays && essays.length > 0 && <LatestEssays essays={essays} />}
-
-      {narrowed ? (
-        <div className="feed-measure">
+      {narrowed && (
+        <>
           <div className="mt-6 hidden items-center justify-between gap-4 lg:mt-8 lg:flex">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <FeedSwitch base="/" layoutId="home-feed-desk" />
@@ -108,34 +108,52 @@ export default function Home() {
             <CategoryTabs base="/" category={filters.category} channel={filters.channel} layoutId="home-cat-mobile" size="sm" className="min-w-0 flex-1" />
             <SearchIconLink />
           </div>
-        </div>
-      ) : (
-        <div className="feed-measure mt-5 flex items-center justify-between gap-4 lg:mt-6">
-          <FeedSwitch base="/" layoutId="home-feed" />
-          <IntentLink
-            to={withAt("/all", filters.at)}
-            className="group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-transparent px-3 -mr-1 text-[13.5px] font-medium text-ink-3 transition-[color,background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-line-soft hover:bg-bg-sunk/80 hover:text-ink active:scale-[0.98] lg:min-h-9"
-          >
-            <IconSearch size={14} className="text-ink-4 transition-colors group-hover:text-accent" />
-            <Text value="搜索和分类" />
-            <IconArrowRight size={13} className="text-ink-4 transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-ink" />
-          </IntentLink>
-        </div>
+        </>
       )}
 
-      <div className="feed-measure">
-        <CategoryBanner category={filters.category} channel={filters.channel} />
-        <Timeline initial={data} filters={data.filters} foldReasons />
+      {/* Shares the exact --page-max-wide two-column rail with AI Daily: feed locked to the left masthead
+          edge at comfortable reading width, essays and briefing companion locked to the right edge. */}
+      <div className="mt-5 grid lg:mt-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-x-12 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-16">
+        <aside className={`order-1 lg:order-2 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-6 ${hasEssays ? "mb-5 lg:mb-0" : "hidden lg:block"}`}>
+          <div className="flex flex-col gap-6">
+            {hasEssays && <LatestEssays essays={essays} />}
+            <div className="hidden lg:block">
+              <SubscribeCta source="home_button" place="aside" />
+            </div>
+            <HomeObservatoryLinks at={filters.at} cost={cost} />
+          </div>
+        </aside>
+
+        <div className="order-2 min-w-0 lg:order-1 lg:col-start-1 lg:row-start-1">
+          {!narrowed && (
+            <div className="flex items-center justify-between gap-4">
+              <FeedSwitch base="/" layoutId="home-feed" />
+              <IntentLink
+                to={withAt("/all", filters.at)}
+                className="group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-transparent px-3 -mr-1 text-[13.5px] font-medium text-ink-3 transition-[color,background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-line-soft hover:bg-bg-sunk/80 hover:text-ink active:scale-[0.98] lg:min-h-9"
+              >
+                <IconSearch size={14} className="text-ink-4 transition-colors group-hover:text-accent" />
+                <Text value="搜索和分类" />
+                <IconArrowRight size={13} className="text-ink-4 transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-ink" />
+              </IntentLink>
+            </div>
+          )}
+          <CategoryBanner category={filters.category} channel={filters.channel} />
+          <Timeline initial={data} filters={data.filters} foldReasons />
+        </div>
       </div>
     </div>
   );
 }
 
-/** The latest signed essays, one compact visual card each (the newest only on phones), between the hero and the picks. */
+/**
+ * The latest signed essays: on phones one compact horizontal card sits directly above the picks; on desktop
+ * they anchor the top of the right rail with a 16:9 lead feature card matching the site's broadsheet grid.
+ */
 function LatestEssays({ essays }: { essays: EssayCard[] }) {
   const tx = useTranslate();
   return (
-    <section className="feed-measure mt-5 lg:mt-6" aria-labelledby="home-essays-title">
+    <section aria-labelledby="home-essays-title">
       <div className="flex items-center justify-between gap-4">
         <h2 id="home-essays-title" className="font-mono text-[11.5px] font-medium uppercase tracking-[0.14em] text-ink-3">{tx("最新长文")}</h2>
         <IntentLink
@@ -146,19 +164,61 @@ function LatestEssays({ essays }: { essays: EssayCard[] }) {
           <span aria-hidden="true" className="inline-block text-ink-4 transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-ink">→</span>
         </IntentLink>
       </div>
-      <ul className={`mt-2 grid gap-2.5 lg:gap-3 ${essays.length > 1 ? "lg:grid-cols-3" : ""}`}>
+      <ul className="mt-2.5 flex flex-col gap-3">
         {essays.map((e, i) => (
           // Phones show the newest only, so the picks stay near the top.
           <li key={e.slug} className={i > 0 ? "max-lg:hidden" : undefined}>
-            <IntentLink viewTransition to={`/essays/${e.slug}`} className="card card-hover group flex h-full items-center gap-3 p-2.5">
-              <span className="relative aspect-[4/3] w-[84px] shrink-0 overflow-hidden rounded-control bg-bg-muted ring-1 ring-inset ring-line-soft">
-                <img src={e.cover.src} width={e.cover.width} height={e.cover.height} alt={e.cover.alt} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover:scale-[1.04]" />
-              </span>
-              <span className="line-clamp-2 min-w-0 text-[14.5px] font-[620] leading-[1.42] tracking-[-0.008em] text-ink transition-colors group-hover:text-accent">{e.title}</span>
-            </IntentLink>
+            {i === 0 ? (
+              <IntentLink viewTransition to={`/essays/${e.slug}`} className="card card-hover group flex items-center gap-3 p-2.5 lg:block lg:overflow-hidden lg:p-0">
+                <span className="relative aspect-[4/3] w-[84px] shrink-0 overflow-hidden rounded-control bg-bg-muted ring-1 ring-inset ring-line-soft lg:block lg:aspect-[16/9] lg:w-full lg:rounded-none lg:ring-0">
+                  <img src={e.cover.src} width={e.cover.width} height={e.cover.height} alt={e.cover.alt} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover:scale-[1.03]" />
+                </span>
+                <span className="min-w-0 flex-1 lg:block lg:p-4">
+                  <span className="line-clamp-2 block text-[14.5px] font-[640] leading-[1.42] tracking-[-0.01em] text-ink transition-colors group-hover:text-accent lg:text-[16px] lg:leading-[1.38]">{e.title}</span>
+                  {e.dek && <span className="mt-1.5 hidden line-clamp-2 text-[13px] leading-[1.6] text-ink-3 lg:block">{e.dek}</span>}
+                </span>
+              </IntentLink>
+            ) : (
+              <IntentLink viewTransition to={`/essays/${e.slug}`} className="card card-hover group flex items-center gap-3 p-2.5">
+                <span className="relative aspect-[4/3] w-[76px] shrink-0 overflow-hidden rounded-control bg-bg-muted ring-1 ring-inset ring-line-soft">
+                  <img src={e.cover.src} width={e.cover.width} height={e.cover.height} alt={e.cover.alt} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover:scale-[1.04]" />
+                </span>
+                <span className="line-clamp-2 min-w-0 text-[14px] font-[620] leading-[1.42] tracking-[-0.008em] text-ink transition-colors group-hover:text-accent">{e.title}</span>
+              </IntentLink>
+            )}
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Quiet desktop directory at the foot of the home rail: trending, frontier, and live intelligence cost. */
+function HomeObservatoryLinks({ at, cost }: { at: string | null; cost: CostReading | null }) {
+  const tx = useTranslate();
+  const hasIndices = webModules().some((m) => m.name === "indices");
+  const hasLeaderboard = webModules().some((m) => m.name === "leaderboard");
+  const links: Array<{ to: string; label: string; meta?: string }> = [
+    { to: withAt("/hot", at), label: tx("热点榜") },
+    ...(hasLeaderboard ? [{ to: "/frontier", label: tx("前沿榜单") }] : []),
+    ...(hasIndices ? [{ to: "/index/cost-of-intelligence", label: tx("智能成本指数"), meta: cost ? `${cost.ratio}×` : undefined }] : []),
+  ];
+  return (
+    <nav aria-label={tx("观测站")} className="hidden lg:block">
+      <h2 className="border-b border-line-strong pb-2 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-ink-3">{tx("观测站")}</h2>
+      <ul>
+        {links.map((item) => (
+          <li key={item.to}>
+            <IntentLink to={item.to} className="group flex items-center justify-between gap-3 border-b border-line py-2.5 text-[13.5px] font-medium text-ink-2 transition-colors hover:text-accent">
+              <span className="truncate">{item.label}</span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-ink-4">
+                {item.meta && <span className="mono text-[12px] text-[var(--brass-hi)]">{item.meta}</span>}
+                <IconChevronRight size={14} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-accent" />
+              </span>
+            </IntentLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

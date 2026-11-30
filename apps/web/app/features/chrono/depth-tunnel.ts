@@ -265,9 +265,11 @@ export function createTunnel(stage: HTMLElement, pictures: TunnelPicture[], onCh
 
     mouseSmooth.lerp(mouse, Math.min(1, dt * 4));
     const t = clock.elapsedTime, camZ = cameraZ(progress);
-    camera.position.set(mouseSmooth.x * 1.6 + Math.sin(t * 0.3) * 0.15, mouseSmooth.y * 0.9 + Math.cos(t * 0.23) * 0.1, camZ);
+    // On ultra-wide viewports (aspect > 1.5), shift framing gently upward so tall subjects clear the top nav instead of cropping into empty lower foreground.
+    const framingY = clamp((PLANE_H - PLANE_W / Math.max(camera.aspect, 0.5)) * 0.25, 0, 1.15);
+    camera.position.set(mouseSmooth.x * 1.6 + Math.sin(t * 0.3) * 0.15, framingY + mouseSmooth.y * 0.9 + Math.cos(t * 0.23) * 0.1, camZ);
     const ahead = clamp(Math.floor((0.5 - camZ) / GAP) + 1, 0, N - 1);   // the first plate still in front
-    camera.lookAt(-mouseSmooth.x * 0.6, -mouseSmooth.y * 0.4, zOf(ahead));
+    camera.lookAt(-mouseSmooth.x * 0.6, framingY - mouseSmooth.y * 0.4, zOf(ahead));
 
     const lo = Math.max(0, Math.floor(Math.min(progress, target)) - 1), hi = Math.min(N - 1, Math.ceil(Math.max(progress, target)) + AHEAD);
     for (const i of [...live.keys()]) if (i < lo || i > hi) drop(i);
