@@ -1,6 +1,6 @@
 > **news.e-accs.com** — e/acc 加速日报，基于 [AIHOT](https://github.com/KKKKhazix/AIHOT) 开源框架（`upstream` 远程），换成了蒸汽朋克外观：
 > 首页是精选，信息流上的「精选 / 全部」切换进入全部动态；「加速史」（`/chronicle`）是独立的完整时光机。
-> 首页和公共栏目的上层横幅每天轮换风格，当期中英文日报邮件使用同组画面和配色。[每日风格工作页](tools/art/daily-editions/review.html)可本地打开，预览桌面、手机与邮件。「加速史」插画按事件年代选画风，见[首批重绘记录](tools/art/chronicle-2026-11-28/review.html)和[最新 40 项插画的新旧对照与手机裁切](tools/art/chronicle-2026-11-30-round8/review.html)。
+> 首页和公共栏目的上层横幅每天轮换风格，当期中英文日报邮件使用同组画面和配色。[每日风格工作页](tools/art/daily-editions/review.html)可本地打开，预览桌面、手机与邮件。「加速史」插画按事件年代选画风，见[首批重绘记录](tools/art/chronicle-2026-11-28/review.html)和[第九批 40 个事件的首次配图与手机裁切](tools/art/chronicle-2026-11-30-round9/review.html)。
 > 配色在 `apps/web/app/app.css` 的主题变量里，
 > 站名等在 `site/site.ts`。部署见 [`deploy/README.md`](deploy/README.md)（DMIT + Cloudflare Tunnel）。同步上游：`git fetch upstream && git merge upstream/main`。
 > 以下是 AIHOT 原文档。

@@ -17,7 +17,9 @@
       "title": "宇宙变透明",
       "detail": "大爆炸后约38万年，原子形成，光开始自由传播，留下宇宙微波背景。",
       "category": "cosmos",
-      "source": "https://en.wikipedia.org/wiki/Cosmic_microwave_background"
+      "source": "https://en.wikipedia.org/wiki/Cosmic_microwave_background",
+      "art": "cosmic-microwave-background",
+      "artStyle": "粉彩与漫射光场宇宙示意"
     },
     {
       "id": "first-stars",
@@ -35,7 +37,9 @@
       "title": "银河系开始形成",
       "detail": "银河系的种子在约136亿年前出现，最古老的恒星由此诞生。",
       "category": "cosmos",
-      "source": "https://en.wikipedia.org/wiki/Milky_Way"
+      "source": "https://en.wikipedia.org/wiki/Milky_Way",
+      "art": "milky-way-forms",
+      "artStyle": "群青水粉原星系团块复原"
     },
     {
       "id": "solar-system-forms",
@@ -53,7 +57,9 @@
       "title": "地球形成",
       "detail": "地球由原行星盘中的物质吸积而成，年龄约45.4亿年。",
       "category": "cosmos",
-      "source": "https://en.wikipedia.org/wiki/Age_of_Earth"
+      "source": "https://en.wikipedia.org/wiki/Age_of_Earth",
+      "art": "earth-forms",
+      "artStyle": "油性粉彩与蚀刻岩石肌理行星复原"
     },
     {
       "id": "moon-forms",
@@ -82,7 +88,9 @@
       "title": "大氧化事件",
       "detail": "蓝细菌的光合作用让大气中首次积累起游离氧。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Great_Oxidation_Event"
+      "source": "https://en.wikipedia.org/wiki/Great_Oxidation_Event",
+      "art": "great-oxidation-event",
+      "artStyle": "矿物水彩浅水微生物席复原"
     },
     {
       "id": "eukaryotes",
@@ -120,7 +128,9 @@
       "title": "植物登陆",
       "detail": "奥陶纪中期出现陆生植物的孢子化石，陆地开始变绿。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Evolutionary_history_of_plants"
+      "source": "https://en.wikipedia.org/wiki/Evolutionary_history_of_plants",
+      "art": "land-plants",
+      "artStyle": "植物蚀刻与透明水彩早期陆地复原"
     },
     {
       "id": "tiktaalik",
@@ -140,7 +150,9 @@
       "title": "二叠纪末大灭绝",
       "detail": "地球史上最严重的生物大灭绝，大多数海洋物种消失。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Permian%E2%80%93Triassic_extinction_event"
+      "source": "https://en.wikipedia.org/wiki/Permian%E2%80%93Triassic_extinction_event",
+      "art": "permian-extinction",
+      "artStyle": "灰紫矿物水粉海底生态衰退示意"
     },
     {
       "id": "first-dinosaurs",
@@ -167,7 +179,9 @@
       "title": "白垩纪末大灭绝",
       "detail": "小行星撞击后非鸟恐龙灭绝，哺乳动物随后繁盛。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_extinction_event"
+      "source": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_extinction_event",
+      "art": "k-pg-extinction",
+      "artStyle": "自然史油画风晚白垩纪与来袭天体"
     },
     {
       "id": "early-primates",
@@ -176,7 +190,9 @@
       "title": "早期灵长类",
       "detail": "已知最早的灵长类化石之一来自约5700万年前的非洲。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Primate"
+      "source": "https://en.wikipedia.org/wiki/Primate",
+      "art": "early-primates",
+      "artStyle": "彩铅水彩早期树栖灵长类型复原"
     },
     {
       "id": "sahelanthropus",
@@ -206,7 +222,9 @@
       "title": "露西",
       "detail": "南方古猿阿法种化石“露西”显示早期人族已能直立行走。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Lucy_(hominid)"
+      "source": "https://en.wikipedia.org/wiki/Lucy_(hominid)",
+      "art": "lucy",
+      "artStyle": "考古石墨与棕褐水彩骨架复原"
     },
     {
       "id": "oldowan",
@@ -233,7 +251,9 @@
       "title": "阿舍利手斧",
       "detail": "约176万年前出现对称的双面手斧，石器开始讲究设计。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Acheulean"
+      "source": "https://en.wikipedia.org/wiki/Acheulean",
+      "art": "acheulean",
+      "artStyle": "矿物水粉与考古石墨双面手斧"
     },
     {
       "id": "control-of-fire",
@@ -284,7 +304,9 @@
       "title": "肖维岩洞壁画",
       "detail": "法国肖维岩洞绘有大量动物，多数约3.7万至3.35万年前。",
       "category": "culture",
-      "source": "https://en.wikipedia.org/wiki/Chauvet_Cave"
+      "source": "https://en.wikipedia.org/wiki/Chauvet_Cave",
+      "art": "chauvet-cave",
+      "artStyle": "炭黑与石灰岩肌理洞狮轮廓示意"
     },
     {
       "id": "agriculture",
@@ -305,7 +327,9 @@
       "title": "哥贝克力石阵",
       "detail": "约公元前9500年建成的巨石建筑群，位于今土耳其。",
       "category": "culture",
-      "source": "https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe"
+      "source": "https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe",
+      "art": "gobekli-tepe",
+      "artStyle": "矿物水粉与建筑墨线巨石围合复原"
     },
     {
       "id": "catalhoyuk",
@@ -314,7 +338,9 @@
       "title": "加泰土丘",
       "detail": "约公元前7100年起，安纳托利亚出现大型新石器聚落。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/%C3%87atalh%C3%B6y%C3%BCk"
+      "source": "https://en.wikipedia.org/wiki/%C3%87atalh%C3%B6y%C3%BCk",
+      "art": "catalhoyuk",
+      "artStyle": "土色建筑模型风新石器聚落复原"
     },
     {
       "id": "wheel",
@@ -565,7 +591,9 @@
       "title": "首次环球航行",
       "detail": "麦哲伦船队余部在埃尔卡诺带领下返回西班牙，完成环球航行。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Magellan_expedition"
+      "source": "https://en.wikipedia.org/wiki/Magellan_expedition",
+      "art": "circumnavigation",
+      "artStyle": "航海墨线与蓝绿赭色水彩"
     },
     {
       "id": "copernicus",
@@ -598,7 +626,9 @@
       "title": "《自然哲学的数学原理》",
       "detail": "牛顿提出运动定律和万有引力，天上地下用同一套数学描述。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Philosophi%C3%A6_Naturalis_Principia_Mathematica"
+      "source": "https://en.wikipedia.org/wiki/Philosophi%C3%A6_Naturalis_Principia_Mathematica",
+      "art": "newton-principia",
+      "artStyle": "铜版线刻与灰褐色透明水彩"
     },
     {
       "id": "coke-smelting",
@@ -634,7 +664,9 @@
       "title": "《百科全书》",
       "detail": "狄德罗等人开始出版《百科全书》，系统汇编当时的知识。",
       "category": "culture",
-      "source": "https://en.wikipedia.org/wiki/Encyclop%C3%A9die"
+      "source": "https://en.wikipedia.org/wiki/Encyclop%C3%A9die",
+      "art": "encyclopedie",
+      "artStyle": "十八世纪蚀刻与冷灰红褐水彩"
     },
     {
       "id": "watt-engine",
@@ -696,7 +728,9 @@
       "title": "第一次机车牵引",
       "detail": "特里维西克的蒸汽机车在威尔士的轨道上拉动列车。",
       "category": "energy",
-      "source": "https://en.wikipedia.org/wiki/Richard_Trevithick"
+      "source": "https://en.wikipedia.org/wiki/Richard_Trevithick",
+      "art": "first-locomotive",
+      "artStyle": "工业考古铅笔与烟褐水粉"
     },
     {
       "id": "difference-engine",
@@ -805,7 +839,9 @@
       "title": "《物种起源》",
       "detail": "达尔文提出以自然选择解释物种演化。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/On_the_Origin_of_Species"
+      "source": "https://en.wikipedia.org/wiki/On_the_Origin_of_Species",
+      "art": "origin-of-species",
+      "artStyle": "自然史点刻与植物学淡彩"
     },
     {
       "id": "maxwell-equations",
@@ -815,7 +851,9 @@
       "title": "电磁场理论",
       "detail": "麦克斯韦把电、磁、光统一起来，并预言了电磁波。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/A_Dynamical_Theory_of_the_Electromagnetic_Field"
+      "source": "https://en.wikipedia.org/wiki/A_Dynamical_Theory_of_the_Electromagnetic_Field",
+      "art": "maxwell-equations",
+      "artStyle": "维多利亚科学线刻与棕金水彩"
     },
     {
       "id": "transatlantic-cable",
@@ -837,7 +875,9 @@
       "title": "元素周期表",
       "detail": "门捷列夫向俄国化学会提交周期表，并预言了未知元素。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Dmitri_Mendeleev"
+      "source": "https://en.wikipedia.org/wiki/Dmitri_Mendeleev",
+      "art": "periodic-table",
+      "artStyle": "羊皮纸色蚀刻与矿物淡彩"
     },
     {
       "id": "telephone",
@@ -959,7 +999,9 @@
       "title": "狭义相对论",
       "detail": "爱因斯坦提出狭义相对论与质能关系。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Annus_mirabilis_papers"
+      "source": "https://en.wikipedia.org/wiki/Annus_mirabilis_papers",
+      "art": "special-relativity",
+      "artStyle": "车站建筑铅笔与蓝灰水彩"
     },
     {
       "id": "assembly-line",
@@ -1034,7 +1076,9 @@
       "title": "宇宙在膨胀",
       "detail": "哈勃发表星系退行速度与距离成正比的观测结果。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Hubble%27s_law"
+      "source": "https://en.wikipedia.org/wiki/Hubble%27s_law",
+      "art": "hubble-law",
+      "artStyle": "银盐摄影感炭笔与深蓝水粉"
     },
     {
       "id": "turing-machine",
@@ -1115,7 +1159,9 @@
       "title": "信息论",
       "detail": "香农发表《通信的数学理论》，信息可以被度量。",
       "category": "compute",
-      "source": "https://en.wikipedia.org/wiki/A_Mathematical_Theory_of_Communication"
+      "source": "https://en.wikipedia.org/wiki/A_Mathematical_Theory_of_Communication",
+      "art": "information-theory",
+      "artStyle": "黑白工业半色调与琥珀水彩"
     },
     {
       "id": "manchester-baby",
@@ -1186,7 +1232,9 @@
       "title": "“人工智能”诞生",
       "detail": "达特茅斯夏季研讨会召开，人工智能成为一个研究领域。",
       "category": "ai",
-      "source": "https://en.wikipedia.org/wiki/Dartmouth_workshop"
+      "source": "https://en.wikipedia.org/wiki/Dartmouth_workshop",
+      "art": "dartmouth-workshop",
+      "artStyle": "1950年代酪蛋白与石墨研究讨论画"
     },
     {
       "id": "sputnik",
@@ -1209,7 +1257,9 @@
       "title": "感知机",
       "detail": "罗森布拉特提出能从数据中学习的感知机。",
       "category": "ai",
-      "source": "https://en.wikipedia.org/wiki/Perceptron"
+      "source": "https://en.wikipedia.org/wiki/Perceptron",
+      "art": "perceptron",
+      "artStyle": "点描墨线与浅青水彩光学学习实验"
     },
     {
       "id": "integrated-circuit",
@@ -1281,7 +1331,9 @@
       "title": "ELIZA",
       "detail": "魏岑鲍姆发布早期聊天程序ELIZA。",
       "category": "ai",
-      "source": "https://en.wikipedia.org/wiki/ELIZA"
+      "source": "https://en.wikipedia.org/wiki/ELIZA",
+      "art": "eliza",
+      "artStyle": "炭笔与冷灰绿水彩纸面终端画"
     },
     {
       "id": "green-revolution",
@@ -1291,7 +1343,9 @@
       "title": "“绿色革命”",
       "detail": "高产品种、化肥与灌溉推广，这一年“绿色革命”一词首次使用。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Green_Revolution"
+      "source": "https://en.wikipedia.org/wiki/Green_Revolution",
+      "art": "green-revolution",
+      "artStyle": "农业推广彩色石版与田野水粉"
     },
     {
       "id": "apollo-11",
@@ -1386,7 +1440,9 @@
       "title": "IBM PC",
       "detail": "IBM个人电脑发布，其兼容机成为事实标准。",
       "category": "compute",
-      "source": "https://en.wikipedia.org/wiki/IBM_Personal_Computer"
+      "source": "https://en.wikipedia.org/wiki/IBM_Personal_Computer",
+      "art": "ibm-pc",
+      "artStyle": "1981年马克笔与喷绘产品插画"
     },
     {
       "id": "tcp-ip",
@@ -1433,7 +1489,9 @@
       "detail": "索尼推出商用锂离子电池，手机、笔记本和电动车有了轻便电源。",
       "category": "energy",
       "capability": "可充电锂电池",
-      "source": "https://en.wikipedia.org/wiki/Lithium-ion_battery"
+      "source": "https://en.wikipedia.org/wiki/Lithium-ion_battery",
+      "art": "lithium-ion-battery",
+      "artStyle": "九十年代产品手册彩铅与冷灰水彩"
     },
     {
       "id": "world-wide-web",
@@ -1513,7 +1571,9 @@
       "detail": "丰田在日本推出首款量产混合动力轿车，显著降低油耗。",
       "category": "energy",
       "capability": "量产混合动力车",
-      "source": "https://en.wikipedia.org/wiki/Toyota_Prius_(XW10)"
+      "source": "https://en.wikipedia.org/wiki/Toyota_Prius_(XW10)",
+      "art": "prius",
+      "artStyle": "汽车设计铅笔与银灰淡彩"
     },
     {
       "id": "google",
@@ -1584,7 +1644,9 @@
       "title": "维基百科上线",
       "detail": "人人可编辑的百科全书。",
       "category": "culture",
-      "source": "https://en.wikipedia.org/wiki/Wikipedia"
+      "source": "https://en.wikipedia.org/wiki/Wikipedia",
+      "art": "wikipedia",
+      "artStyle": "剪纸与铅笔协作编辑插画"
     },
     {
       "id": "human-genome",
@@ -1616,7 +1678,9 @@
       "detail": "杨利伟进入太空，中国成为第三个独立载人航天的国家。",
       "category": "cosmos",
       "capability": "载人航天",
-      "source": "https://zh.wikipedia.org/wiki/神舟五号"
+      "source": "https://zh.wikipedia.org/wiki/神舟五号",
+      "art": "shenzhou-5",
+      "artStyle": "彩铅与哑光油彩载人飞行复原"
     },
     {
       "id": "alipay",
@@ -1744,7 +1808,9 @@
       "detail": "中国首条时速350公里高铁，京津半小时直达。",
       "category": "energy",
       "capability": "高速铁路",
-      "source": "https://zh.wikipedia.org/wiki/京津城际铁路"
+      "source": "https://zh.wikipedia.org/wiki/京津城际铁路",
+      "art": "beijing-tianjin-hsr",
+      "artStyle": "钴蓝水彩与交通喷绘插画"
     },
     {
       "id": "android",
@@ -1765,7 +1831,9 @@
       "title": "ImageNet",
       "detail": "李飞飞团队发布大规模标注图像数据集。",
       "category": "ai",
-      "source": "https://en.wikipedia.org/wiki/ImageNet"
+      "source": "https://en.wikipedia.org/wiki/ImageNet",
+      "art": "imagenet",
+      "artStyle": "彩铅与水彩数据整理工作图"
     },
     {
       "id": "bitcoin",
@@ -1945,7 +2013,9 @@
       "title": "AlphaGo 胜李世石",
       "detail": "AlphaGo以4比1击败世界顶尖围棋棋手。",
       "category": "ai",
-      "source": "https://en.wikipedia.org/wiki/AlphaGo_versus_Lee_Sedol"
+      "source": "https://en.wikipedia.org/wiki/AlphaGo_versus_Lee_Sedol",
+      "art": "alphago",
+      "artStyle": "纪实质感围棋对局复原"
     },
     {
       "id": "mobike",
@@ -1967,7 +2037,9 @@
       "detail": "全球首颗量子科学实验卫星升空，实现星地量子密钥分发。",
       "category": "compute",
       "capability": "星地量子通信",
-      "source": "https://en.wikipedia.org/wiki/Micius_(satellite)"
+      "source": "https://en.wikipedia.org/wiki/Micius_(satellite)",
+      "art": "micius",
+      "artStyle": "科学水粉与银尖笔量子卫星轨道图"
     },
     {
       "id": "douyin",
@@ -2078,7 +2150,9 @@
       "title": "量子优越性",
       "detail": "谷歌Sycamore处理器在特定采样任务上超过经典超算。",
       "category": "compute",
-      "source": "https://www.nature.com/articles/s41586-019-1666-5"
+      "source": "https://www.nature.com/articles/s41586-019-1666-5",
+      "art": "quantum-supremacy",
+      "artStyle": "银尖笔与靛蓝水粉量子实验微距图"
     },
     {
       "id": "china-5g",
@@ -2286,7 +2360,9 @@
       "detail": "梦天舱转位完成，中国空间站T字基本构型在轨组装完成。",
       "category": "cosmos",
       "capability": "自建空间站",
-      "source": "https://en.wikipedia.org/wiki/Mengtian"
+      "source": "https://en.wikipedia.org/wiki/Mengtian",
+      "art": "tiangong-t",
+      "artStyle": "丙烯与冷石墨三舱空间站示意"
     },
     {
       "id": "chatgpt",
@@ -2452,7 +2528,9 @@
       "detail": "人类首次从月球背面带回样品。",
       "category": "cosmos",
       "capability": "月背采样返回",
-      "source": "https://en.wikipedia.org/wiki/Chang%27e_6"
+      "source": "https://en.wikipedia.org/wiki/Chang%27e_6",
+      "art": "change-6",
+      "artStyle": "水彩与炭笔月背样品返回现场图"
     },
     {
       "id": "eu-ai-act",
@@ -2635,7 +2713,9 @@
       "detail": "彼得·施泰因贝格尔2025年11月开源的个人智能体在1月底定名OpenClaw，3月初已获24.7万GitHub星；第三方技能的数据外泄风险也随之暴露。",
       "category": "ai",
       "capability": "在自己的电脑上常驻一个能代办事务的 AI",
-      "source": "https://en.wikipedia.org/wiki/OpenClaw"
+      "source": "https://en.wikipedia.org/wiki/OpenClaw",
+      "art": "openclaw-naming",
+      "artStyle": "水粉与铜版刻线个人代理概念画"
     },
     {
       "id": "seedance-2",

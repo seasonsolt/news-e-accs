@@ -259,7 +259,8 @@
     },
     "cosmic-microwave-background": {
       "title": "The Universe Becomes Transparent",
-      "detail": "About 380,000 years after the Big Bang, atoms formed and light began to travel freely, leaving behind the cosmic microwave background."
+      "detail": "About 380,000 years after the Big Bang, atoms formed and light began to travel freely, leaving behind the cosmic microwave background.",
+      "artStyle": "Pastel visualization of diffuse primordial radiation"
     },
     "first-stars": {
       "title": "The First Stars Ignite",
@@ -267,7 +268,8 @@
     },
     "milky-way-forms": {
       "title": "The Milky Way Begins to Form",
-      "detail": "The seeds of the Milky Way appeared about 13.6 billion years ago, giving birth to its oldest stars."
+      "detail": "The seeds of the Milky Way appeared about 13.6 billion years ago, giving birth to its oldest stars.",
+      "artStyle": "Ultramarine gouache reconstruction of proto-galactic clumps"
     },
     "solar-system-forms": {
       "title": "The Solar System Forms",
@@ -275,7 +277,8 @@
     },
     "earth-forms": {
       "title": "Earth Forms",
-      "detail": "Earth accreted from material in the protoplanetary disk and is about 4.54 billion years old."
+      "detail": "Earth accreted from material in the protoplanetary disk and is about 4.54 billion years old.",
+      "artStyle": "Oil-pastel and etched-rock reconstruction of planetary accretion"
     },
     "moon-forms": {
       "title": "The Moon Forms",
@@ -288,7 +291,8 @@
     },
     "great-oxidation-event": {
       "title": "The Great Oxidation Event",
-      "detail": "Photosynthesis by cyanobacteria let free oxygen accumulate in the atmosphere for the first time."
+      "detail": "Photosynthesis by cyanobacteria let free oxygen accumulate in the atmosphere for the first time.",
+      "artStyle": "Mineral-watercolor reconstruction of shallow microbial mats"
     },
     "eukaryotes": {
       "title": "Eukaryotic Cells Appear",
@@ -305,7 +309,8 @@
     },
     "land-plants": {
       "title": "Plants Colonize Land",
-      "detail": "Spore fossils of land plants appear in the Middle Ordovician, and the land begins to turn green."
+      "detail": "Spore fossils of land plants appear in the Middle Ordovician, and the land begins to turn green.",
+      "artStyle": "Botanical drypoint and transparent-watercolor land-colonization scene"
     },
     "tiktaalik": {
       "title": "Fish Move onto Land",
@@ -314,7 +319,8 @@
     },
     "permian-extinction": {
       "title": "The End-Permian Extinction",
-      "detail": "The most severe mass extinction in Earth's history wiped out most marine species."
+      "detail": "The most severe mass extinction in Earth's history wiped out most marine species.",
+      "artStyle": "Gray-violet gouache visualization of marine ecological loss"
     },
     "first-dinosaurs": {
       "title": "Dinosaurs Appear",
@@ -326,11 +332,13 @@
     },
     "k-pg-extinction": {
       "title": "The End-Cretaceous Extinction",
-      "detail": "After an asteroid impact, the non-avian dinosaurs died out and mammals went on to flourish."
+      "detail": "After an asteroid impact, the non-avian dinosaurs died out and mammals went on to flourish.",
+      "artStyle": "Natural-history painting of Late Cretaceous life and an incoming body"
     },
     "early-primates": {
       "title": "Early Primates",
-      "detail": "One of the earliest known primate fossils comes from Africa, about 57 million years ago."
+      "detail": "One of the earliest known primate fossils comes from Africa, about 57 million years ago.",
+      "artStyle": "Colored-pencil and watercolor early-arboreal-primate reconstruction"
     },
     "sahelanthropus": {
       "title": "Humans and Chimpanzees Diverge",
@@ -344,7 +352,8 @@
     },
     "lucy": {
       "title": "Lucy",
-      "detail": "The Australopithecus afarensis fossil known as \"Lucy\" shows that early hominins already walked upright."
+      "detail": "The Australopithecus afarensis fossil known as \"Lucy\" shows that early hominins already walked upright.",
+      "artStyle": "Archaeological graphite and sepia skeletal reconstruction"
     },
     "oldowan": {
       "title": "Oldowan Tools",
@@ -356,7 +365,8 @@
     },
     "acheulean": {
       "title": "Acheulean Hand Axes",
-      "detail": "Symmetrical bifacial hand axes appeared about 1.76 million years ago, as toolmaking turned to deliberate design."
+      "detail": "Symmetrical bifacial hand axes appeared about 1.76 million years ago, as toolmaking turned to deliberate design.",
+      "artStyle": "Mineral gouache and archaeological graphite bifacial handaxe study"
     },
     "control-of-fire": {
       "title": "Control of Fire",
@@ -380,7 +390,8 @@
     },
     "chauvet-cave": {
       "title": "Chauvet Cave Paintings",
-      "detail": "France's Chauvet Cave holds a wealth of animal paintings, most dating to about 37,000 to 33,500 years ago."
+      "detail": "France's Chauvet Cave holds a wealth of animal paintings, most dating to about 37,000 to 33,500 years ago.",
+      "artStyle": "Charcoal cave-lion profiles on textured limestone"
     },
     "agriculture": {
       "title": "The Origins of Agriculture",
@@ -390,11 +401,13 @@
     },
     "gobekli-tepe": {
       "title": "Göbekli Tepe",
-      "detail": "A megalithic complex in present-day Turkey, built around 9500 BC."
+      "detail": "A megalithic complex in present-day Turkey, built around 9500 BC.",
+      "artStyle": "Mineral gouache and architectural-ink megalithic reconstruction"
     },
     "catalhoyuk": {
       "title": "Çatalhöyük",
-      "detail": "From about 7100 BC, a large Neolithic settlement grew up in Anatolia."
+      "detail": "From about 7100 BC, a large Neolithic settlement grew up in Anatolia.",
+      "artStyle": "Earthen architectural-model reconstruction of a Neolithic settlement"
     },
     "wheel": {
       "title": "The Wheel",
@@ -511,7 +524,8 @@
     },
     "circumnavigation": {
       "title": "The First Circumnavigation",
-      "detail": "The remnants of Magellan's fleet, led by Elcano, returned to Spain, completing the first voyage around the world."
+      "detail": "The remnants of Magellan's fleet, led by Elcano, returned to Spain, completing the first voyage around the world.",
+      "artStyle": "Maritime ink and blue-green ochre watercolor"
     },
     "copernicus": {
       "title": "Heliocentrism",
@@ -525,7 +539,8 @@
     },
     "newton-principia": {
       "title": "Principia Mathematica",
-      "detail": "Newton set out the laws of motion and universal gravitation, describing heaven and Earth with the same mathematics."
+      "detail": "Newton set out the laws of motion and universal gravitation, describing heaven and Earth with the same mathematics.",
+      "artStyle": "Copperplate linework and grey-brown watercolor"
     },
     "coke-smelting": {
       "title": "Coke Smelting of Iron",
@@ -541,7 +556,8 @@
     },
     "encyclopedie": {
       "title": "The Encyclopédie",
-      "detail": "Diderot and his collaborators began publishing the Encyclopédie, a systematic compendium of the knowledge of the age."
+      "detail": "Diderot and his collaborators began publishing the Encyclopédie, a systematic compendium of the knowledge of the age.",
+      "artStyle": "Eighteenth-century etching and slate/umber watercolor"
     },
     "watt-engine": {
       "title": "Watt's Separate Condenser",
@@ -569,7 +585,8 @@
     },
     "first-locomotive": {
       "title": "The First Locomotive-Hauled Train",
-      "detail": "Trevithick's steam locomotive pulled a train along a tramway in Wales."
+      "detail": "Trevithick's steam locomotive pulled a train along a tramway in Wales.",
+      "artStyle": "Industrial-archaeology pencil and smoky gouache"
     },
     "difference-engine": {
       "title": "The Difference Engine",
@@ -617,11 +634,13 @@
     },
     "origin-of-species": {
       "title": "On the Origin of Species",
-      "detail": "Darwin proposed natural selection to explain the evolution of species."
+      "detail": "Darwin proposed natural selection to explain the evolution of species.",
+      "artStyle": "Natural-history stipple and botanical watercolor"
     },
     "maxwell-equations": {
       "title": "Electromagnetic Field Theory",
-      "detail": "Maxwell unified electricity, magnetism and light, and predicted electromagnetic waves."
+      "detail": "Maxwell unified electricity, magnetism and light, and predicted electromagnetic waves.",
+      "artStyle": "Victorian scientific engraving and umber-gold watercolor"
     },
     "transatlantic-cable": {
       "title": "Transatlantic Telegraph",
@@ -630,7 +649,8 @@
     },
     "periodic-table": {
       "title": "The Periodic Table",
-      "detail": "Mendeleev presented his periodic table to the Russian Chemical Society and predicted undiscovered elements."
+      "detail": "Mendeleev presented his periodic table to the Russian Chemical Society and predicted undiscovered elements.",
+      "artStyle": "Parchment etching and mineral watercolor"
     },
     "telephone": {
       "title": "The Telephone",
@@ -684,7 +704,8 @@
     },
     "special-relativity": {
       "title": "Special Relativity",
-      "detail": "Einstein proposed special relativity and mass–energy equivalence."
+      "detail": "Einstein proposed special relativity and mass–energy equivalence.",
+      "artStyle": "Station architectural pencil and blue-grey watercolor"
     },
     "haber-bosch": {
       "title": "Industrial Ammonia Synthesis",
@@ -718,7 +739,8 @@
     },
     "hubble-law": {
       "title": "The Expanding Universe",
-      "detail": "Hubble publishes observations showing that galaxies recede at speeds proportional to their distance."
+      "detail": "Hubble publishes observations showing that galaxies recede at speeds proportional to their distance.",
+      "artStyle": "Silver-gelatin-inspired charcoal and deep-blue gouache"
     },
     "turing-machine": {
       "title": "The Turing Machine",
@@ -753,7 +775,8 @@
     },
     "information-theory": {
       "title": "Information Theory",
-      "detail": "Shannon publishes \"A Mathematical Theory of Communication\": information becomes measurable."
+      "detail": "Shannon publishes \"A Mathematical Theory of Communication\": information becomes measurable.",
+      "artStyle": "Black-and-ivory industrial halftone with amber wash"
     },
     "manchester-baby": {
       "title": "The First Electronic Stored Program Runs",
@@ -784,7 +807,8 @@
     },
     "dartmouth-workshop": {
       "title": "\"Artificial Intelligence\" Is Born",
-      "detail": "The Dartmouth Summer Research Project convenes, and artificial intelligence becomes a field of research."
+      "detail": "The Dartmouth Summer Research Project convenes, and artificial intelligence becomes a field of research.",
+      "artStyle": "1950s casein and graphite research-discussion painting"
     },
     "sputnik": {
       "title": "First Artificial Satellite",
@@ -794,7 +818,8 @@
     },
     "perceptron": {
       "title": "The Perceptron",
-      "detail": "Rosenblatt proposes the perceptron, a machine that learns from data."
+      "detail": "Rosenblatt proposes the perceptron, a machine that learns from data.",
+      "artStyle": "Stippled ink and pale-cyan watercolor optical-learning experiment"
     },
     "integrated-circuit": {
       "title": "The Integrated Circuit",
@@ -826,11 +851,13 @@
     },
     "eliza": {
       "title": "ELIZA",
-      "detail": "Weizenbaum releases ELIZA, an early chatbot."
+      "detail": "Weizenbaum releases ELIZA, an early chatbot.",
+      "artStyle": "Charcoal and cool sage wash paper-terminal scene"
     },
     "green-revolution": {
       "title": "The \"Green Revolution\"",
-      "detail": "High-yield crop varieties, fertilizers and irrigation spread; the term \"Green Revolution\" is coined this year."
+      "detail": "High-yield crop varieties, fertilizers and irrigation spread; the term \"Green Revolution\" is coined this year.",
+      "artStyle": "Agricultural-extension color lithography and field gouache"
     },
     "apollo-11": {
       "title": "Moon Landing",
@@ -872,7 +899,8 @@
     },
     "ibm-pc": {
       "title": "IBM PC",
-      "detail": "IBM launches its Personal Computer, and its compatibles become the de facto standard."
+      "detail": "IBM launches its Personal Computer, and its compatibles become the de facto standard.",
+      "artStyle": "1981 marker and airbrush product illustration"
     },
     "tcp-ip": {
       "title": "TCP/IP Switch-On",
@@ -893,7 +921,8 @@
     "lithium-ion-battery": {
       "title": "Lithium-Ion Batteries Commercialized",
       "detail": "Sony introduces the commercial lithium-ion battery, giving phones, laptops and electric cars a lightweight power source.",
-      "capability": "Rechargeable lithium batteries"
+      "capability": "Rechargeable lithium batteries",
+      "artStyle": "1990s product-manual pencil and cool-grey watercolor"
     },
     "world-wide-web": {
       "title": "The World Wide Web Goes Public",
@@ -928,7 +957,8 @@
     "prius": {
       "title": "Prius Hybrid",
       "detail": "Toyota launches the first mass-produced hybrid car in Japan, sharply cutting fuel consumption.",
-      "capability": "Mass-produced hybrid cars"
+      "capability": "Mass-produced hybrid cars",
+      "artStyle": "Automotive design pencil and silver-grey watercolor"
     },
     "google": {
       "title": "Google Founded",
@@ -960,7 +990,8 @@
     },
     "wikipedia": {
       "title": "Wikipedia Launches",
-      "detail": "An encyclopedia that anyone can edit."
+      "detail": "An encyclopedia that anyone can edit.",
+      "artStyle": "Cut-paper and pencil collaborative-editing illustration"
     },
     "human-genome": {
       "title": "Human Genome Project Completed",
@@ -974,7 +1005,8 @@
     "shenzhou-5": {
       "title": "Shenzhou 5 Crewed Flight",
       "detail": "Yang Liwei goes to space, making China the third country to achieve independent human spaceflight.",
-      "capability": "Human spaceflight"
+      "capability": "Human spaceflight",
+      "artStyle": "Colored-pencil and matte-oil crewed-flight reconstruction"
     },
     "alipay": {
       "title": "Alipay Launches",
@@ -1032,7 +1064,8 @@
     "beijing-tianjin-hsr": {
       "title": "Beijing–Tianjin Intercity Railway Opens",
       "detail": "China's first 350 km/h high-speed line links Beijing and Tianjin in half an hour.",
-      "capability": "High-speed rail"
+      "capability": "High-speed rail",
+      "artStyle": "Cobalt watercolor and transport airbrush illustration"
     },
     "android": {
       "title": "First Android Phone",
@@ -1041,7 +1074,8 @@
     },
     "imagenet": {
       "title": "ImageNet",
-      "detail": "Fei-Fei Li's team releases a large-scale labeled image dataset."
+      "detail": "Fei-Fei Li's team releases a large-scale labeled image dataset.",
+      "artStyle": "Colored-pencil and watercolor data-curation scene"
     },
     "bitcoin": {
       "title": "Bitcoin Genesis Block",
@@ -1120,7 +1154,8 @@
     },
     "alphago": {
       "title": "AlphaGo Beats Lee Sedol",
-      "detail": "AlphaGo defeats one of the world's top Go players 4–1."
+      "detail": "AlphaGo defeats one of the world's top Go players 4–1.",
+      "artStyle": "Documentary-style Go-match reconstruction"
     },
     "mobike": {
       "title": "Bike Sharing Launches",
@@ -1130,7 +1165,8 @@
     "micius": {
       "title": "Micius Quantum Satellite",
       "detail": "The world's first quantum science satellite launches and achieves satellite-to-ground quantum key distribution.",
-      "capability": "Satellite-to-ground quantum communication"
+      "capability": "Satellite-to-ground quantum communication",
+      "artStyle": "Scientific gouache and silverpoint quantum-satellite plate"
     },
     "douyin": {
       "title": "Douyin Launches",
@@ -1178,7 +1214,8 @@
     },
     "quantum-supremacy": {
       "title": "Quantum Supremacy",
-      "detail": "Google's Sycamore processor outperforms classical supercomputers on a specific sampling task."
+      "detail": "Google's Sycamore processor outperforms classical supercomputers on a specific sampling task.",
+      "artStyle": "Silverpoint and indigo-gouache quantum-laboratory macro"
     },
     "china-5g": {
       "title": "5G goes commercial in China",
@@ -1270,7 +1307,8 @@
     "tiangong-t": {
       "title": "Tiangong space station takes shape",
       "detail": "With the Mengtian module repositioned, China's space station completes its basic T-shaped configuration in orbit.",
-      "capability": "Self-built space station"
+      "capability": "Self-built space station",
+      "artStyle": "Acrylic and cool-graphite three-module station illustration"
     },
     "chatgpt": {
       "title": "ChatGPT launches",
@@ -1343,7 +1381,8 @@
     "change-6": {
       "title": "Chang'e 6 samples the far side",
       "detail": "Humanity's first samples returned from the far side of the Moon.",
-      "capability": "Far-side lunar sample return"
+      "capability": "Far-side lunar sample return",
+      "artStyle": "Watercolor and charcoal far-side-sample recovery scene"
     },
     "eu-ai-act": {
       "title": "EU AI Act takes effect",
@@ -1583,7 +1622,8 @@
     "openclaw-personal-agent": {
       "title": "OpenClaw gets its name",
       "detail": "Peter Steinberger's open-source personal agent, first released in November 2025, took the name OpenClaw in late January and passed 247,000 GitHub stars by early March; the data-exfiltration risk of third-party skills surfaced alongside it.",
-      "capability": "A resident AI on your own computer that handles tasks for you"
+      "capability": "A resident AI on your own computer that handles tasks for you",
+      "artStyle": "Gouache and copperplate-hatching personal-agent concept"
     },
     "seedance-2": {
       "title": "Seedance 2.0",
