@@ -190,8 +190,8 @@
       "category": "human",
       "capability": "石器",
       "source": "https://en.wikipedia.org/wiki/Lomekwi",
-      "art": "lomekwi-tools",
-      "artStyle": "考古线描图"
+      "art": "lomekwi-tools-v2",
+      "artStyle": "矿物色水粉与石器考古素描"
     },
     {
       "id": "lucy",
@@ -238,8 +238,8 @@
       "category": "energy",
       "capability": "火",
       "source": "https://en.wikipedia.org/wiki/Control_of_fire_by_early_humans",
-      "art": "control-of-fire",
-      "artStyle": "旧石器岩画剪影"
+      "art": "control-of-fire-v2",
+      "artStyle": "暗纸炭笔与暖色粉彩用火场景"
     },
     {
       "id": "homo-sapiens",
@@ -268,8 +268,8 @@
       "category": "culture",
       "capability": "绘画",
       "source": "https://en.wikipedia.org/wiki/Karampuang_cave",
-      "art": "oldest-figurative-art",
-      "artStyle": "旧石器洞穴壁画"
+      "art": "oldest-figurative-art-v2",
+      "artStyle": "赭红矿物色岩壁叙事示意"
     },
     {
       "id": "chauvet-cave",
@@ -289,8 +289,8 @@
       "category": "human",
       "capability": "农业",
       "source": "https://en.wikipedia.org/wiki/Neolithic_Revolution",
-      "art": "agriculture",
-      "artStyle": "新石器彩陶"
+      "art": "agriculture-v2",
+      "artStyle": "土色蛋彩与干笔早期农耕复原"
     },
     {
       "id": "gobekli-tepe",
@@ -319,8 +319,8 @@
       "category": "human",
       "capability": "轮子",
       "source": "https://en.wikipedia.org/wiki/Wheel",
-      "art": "wheel",
-      "artStyle": "苏美尔泥板浮雕"
+      "art": "wheel-v2",
+      "artStyle": "陶土浅浮雕风格实心木轮复原"
     },
     {
       "id": "bronze-age",
@@ -331,8 +331,8 @@
       "category": "human",
       "capability": "青铜",
       "source": "https://en.wikipedia.org/wiki/Bronze_Age",
-      "art": "bronze-age",
-      "artStyle": "近东青铜时代浮雕"
+      "art": "bronze-age-v2",
+      "artStyle": "铜褐与矿物绿水粉日用金属工艺复原"
     },
     {
       "id": "cuneiform",
@@ -528,8 +528,8 @@
       "category": "culture",
       "capability": "印刷",
       "source": "https://en.wikipedia.org/wiki/Printing_press",
-      "art": "gutenberg-press",
-      "artStyle": "文艺复兴木刻"
+      "art": "gutenberg-press-v2",
+      "artStyle": "手工着色晚期中世纪木刻"
     },
     {
       "id": "columbus",
@@ -594,8 +594,8 @@
       "category": "energy",
       "capability": "煤炭冶金",
       "source": "https://en.wikipedia.org/wiki/Abraham_Darby_I",
-      "art": "coke-smelting",
-      "artStyle": "十八世纪工业铜版画"
+      "art": "coke-smelting-v2",
+      "artStyle": "手工着色铜版画风的科尔布鲁克代尔炉口"
     },
     {
       "id": "newcomen-engine",
@@ -607,8 +607,8 @@
       "category": "energy",
       "capability": "蒸汽机",
       "source": "https://en.wikipedia.org/wiki/Newcomen_atmospheric_engine",
-      "art": "newcomen-engine",
-      "artStyle": "十八世纪工业铜版画"
+      "art": "newcomen-engine-v2",
+      "artStyle": "手工着色早期工程铜版雕刻"
     },
     {
       "id": "encyclopedie",
@@ -630,8 +630,8 @@
       "category": "energy",
       "capability": "高效蒸汽机",
       "source": "https://en.wikipedia.org/wiki/Watt_steam_engine",
-      "art": "watt-engine",
-      "artStyle": "乔治亚时代工程版画"
+      "art": "watt-engine-v2",
+      "artStyle": "乔治时代手工着色工程蚀刻"
     },
     {
       "id": "smallpox-vaccination",
@@ -704,8 +704,8 @@
       "category": "energy",
       "capability": "铁路",
       "source": "https://en.wikipedia.org/wiki/Liverpool_and_Manchester_Railway",
-      "art": "liverpool-manchester-railway",
-      "artStyle": "维多利亚工程版画"
+      "art": "liverpool-manchester-railway-v2",
+      "artStyle": "十九世纪早期手工着色凹版风景画"
     },
     {
       "id": "electromagnetic-induction",
@@ -778,8 +778,8 @@
       "category": "energy",
       "capability": "石油",
       "source": "https://en.wikipedia.org/wiki/Drake_Well",
-      "art": "drake-well",
-      "artStyle": "1860年代黑白湿版照片"
+      "art": "drake-well-v2",
+      "artStyle": "十九世纪淡褐墨线与灰水彩纪实复原"
     },
     {
       "id": "origin-of-species",
@@ -867,8 +867,8 @@
       "category": "energy",
       "capability": "电网",
       "source": "https://en.wikipedia.org/wiki/Pearl_Street_Station",
-      "art": "pearl-street-station",
-      "artStyle": "1880年代城市版画"
+      "art": "pearl-street-station-v2",
+      "artStyle": "暖色手工着色技术木口木刻"
     },
     {
       "id": "benz-motorwagen",
@@ -880,8 +880,8 @@
       "category": "energy",
       "capability": "汽车",
       "source": "https://en.wikipedia.org/wiki/Benz_Patent-Motorwagen",
-      "art": "benz-motorwagen",
-      "artStyle": "1880年代工程版画"
+      "art": "benz-motorwagen-v2",
+      "artStyle": "十九世纪钢笔蚀刻与蓝灰水彩汽车物件图"
     },
     {
       "id": "hollerith-tabulator",
@@ -926,8 +926,8 @@
       "category": "energy",
       "capability": "飞行",
       "source": "https://en.wikipedia.org/wiki/Wright_Flyer",
-      "art": "wright-flyer",
-      "artStyle": "1900年代棕褐色照片"
+      "art": "wright-flyer-v2",
+      "artStyle": "早期航空浅蓝石印与铅笔线描"
     },
     {
       "id": "special-relativity",
@@ -975,8 +975,8 @@
       "category": "culture",
       "capability": "广播",
       "source": "https://en.wikipedia.org/wiki/KDKA_(AM)",
-      "art": "kdka-broadcast",
-      "artStyle": "1920年代装饰艺术版画"
+      "art": "kdka-broadcast-v2",
+      "artStyle": "二十年代深青与赭色手工木刻广播场景"
     },
     {
       "id": "television",
@@ -1281,8 +1281,8 @@
       "category": "human",
       "capability": "登月",
       "source": "https://en.wikipedia.org/wiki/Apollo_11",
-      "art": "apollo-11",
-      "artStyle": "1960年代胶片杂志"
+      "art": "apollo-11-v2",
+      "artStyle": "六十年代石印与水粉月面操作场景"
     },
     {
       "id": "arpanet-first-message",
@@ -1399,8 +1399,8 @@
       "category": "cosmos",
       "capability": "太空光学观测",
       "source": "https://en.wikipedia.org/wiki/Hubble_Space_Telescope",
-      "art": "hubble-launch",
-      "artStyle": "1990年代航天胶片"
+      "art": "hubble-launch-v2",
+      "artStyle": "九十年代航天喷绘与石墨部署场景"
     },
     {
       "id": "lithium-ion-battery",
@@ -2128,8 +2128,8 @@
       "category": "human",
       "capability": "mRNA疫苗",
       "source": "https://en.wikipedia.org/wiki/Pfizer%E2%80%93BioNTech_COVID-19_vaccine",
-      "art": "mrna-vaccine",
-      "artStyle": "2020年代新闻摄影"
+      "art": "mrna-vaccine-v2",
+      "artStyle": "英国诊所的粉彩人物画"
     },
     {
       "id": "change-5",
@@ -2648,8 +2648,8 @@
       "detail": "四名宇航员绕月飞行，打破阿波罗13号保持的人类最远飞行纪录。",
       "category": "human",
       "source": "https://www.nasa.gov/news-release/nasas-artemis-ii-crew-eclipses-record-for-farthest-human-spaceflight/",
-      "art": "artemis-ii-record",
-      "artStyle": "舷窗实拍感航天摄影"
+      "art": "artemis-ii-record-v2",
+      "artStyle": "水粉画风的猎户座飞越月缘"
     },
     {
       "id": "gpt-5-5",

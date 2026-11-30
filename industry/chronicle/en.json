@@ -337,7 +337,7 @@
       "title": "The Earliest Stone Tools",
       "detail": "Knapped stone tools about 3.3 million years old were unearthed at Lomekwi, Kenya.",
       "capability": "Stone tools",
-      "artStyle": "Archaeological line drawing"
+      "artStyle": "Archaeological graphite and mineral-pigment gouache"
     },
     "lucy": {
       "title": "Lucy",
@@ -359,7 +359,7 @@
       "title": "Control of Fire",
       "detail": "Evidence from Wonderwerk Cave in South Africa shows that the genus Homo was using fire at least about 1 million years ago.",
       "capability": "Fire",
-      "artStyle": "Paleolithic rock-art silhouettes"
+      "artStyle": "Charcoal and warm chalk pastel on dark paper"
     },
     "homo-sapiens": {
       "title": "Homo sapiens Emerges",
@@ -373,7 +373,7 @@
       "title": "The Oldest Narrative Painting",
       "detail": "A cave scene of humans and a wild pig in Sulawesi is at least 51,200 years old.",
       "capability": "Painting",
-      "artStyle": "Paleolithic cave painting"
+      "artStyle": "Red-ochre narrative illustration on a limestone wall"
     },
     "chauvet-cave": {
       "title": "Chauvet Cave Paintings",
@@ -383,7 +383,7 @@
       "title": "The Origins of Agriculture",
       "detail": "Crops were domesticated in the Fertile Crescent around 10,000 to 8000 BC, and people gradually settled down.",
       "capability": "Agriculture",
-      "artStyle": "Neolithic painted pottery"
+      "artStyle": "Earth-pigment tempera and dry-brush early-farming reconstruction"
     },
     "gobekli-tepe": {
       "title": "Göbekli Tepe",
@@ -397,13 +397,13 @@
       "title": "The Wheel",
       "detail": "By around 3500 BC, wheels were recorded in use in Sumer.",
       "capability": "The wheel",
-      "artStyle": "Sumerian clay-tablet relief"
+      "artStyle": "Terracotta-relief reconstruction of a solid wooden disk wheel"
     },
     "bronze-age": {
       "title": "The Bronze Age",
       "detail": "Around 3300 BC, the Near East entered the Bronze Age, bringing harder tools and weapons.",
       "capability": "Bronze",
-      "artStyle": "Near Eastern Bronze Age relief"
+      "artStyle": "Copper-brown and mineral-green gouache metalcraft reconstruction"
     },
     "cuneiform": {
       "title": "Cuneiform",
@@ -495,7 +495,7 @@
       "title": "The Gutenberg Press",
       "detail": "Around 1440, Gutenberg invented the printing press, and books began to be reproduced at scale.",
       "capability": "Printing",
-      "artStyle": "Renaissance woodcut"
+      "artStyle": "Hand-tinted late-medieval woodcut"
     },
     "columbus": {
       "title": "Columbus Reaches the Americas",
@@ -523,13 +523,13 @@
       "title": "Coke Smelting of Iron",
       "detail": "Abraham Darby smelted iron in a coke-fired blast furnace, and coal began to replace charcoal.",
       "capability": "Coal-based metallurgy",
-      "artStyle": "18th-century industrial copperplate engraving"
+      "artStyle": "Hand-colored aquatint of a Coalbrookdale casting arch"
     },
     "newcomen-engine": {
       "title": "The Newcomen Steam Engine",
       "detail": "The first practical steam engine, used to pump water from mines.",
       "capability": "The steam engine",
-      "artStyle": "18th-century industrial copperplate engraving"
+      "artStyle": "Hand-coloured early engineering copperplate engraving"
     },
     "encyclopedie": {
       "title": "The Encyclopédie",
@@ -539,7 +539,7 @@
       "title": "Watt's Separate Condenser",
       "detail": "Watt received a patent that greatly improved steam-engine efficiency; the engine later came to power factories.",
       "capability": "The efficient steam engine",
-      "artStyle": "Georgian engineering engraving"
+      "artStyle": "Hand-coloured Georgian engineering etching"
     },
     "smallpox-vaccination": {
       "title": "Cowpox Inoculation",
@@ -572,7 +572,7 @@
       "title": "The First Intercity Railway",
       "detail": "The Liverpool and Manchester Railway opened, running entirely on steam locomotives to a timetable.",
       "capability": "The railway",
-      "artStyle": "Victorian engineering engraving"
+      "artStyle": "Early-nineteenth-century hand-coloured aquatint"
     },
     "electromagnetic-induction": {
       "title": "Electromagnetic Induction",
@@ -605,7 +605,7 @@
       "title": "The Drake Well",
       "detail": "A well drilled in Pennsylvania struck oil, launching the modern petroleum industry.",
       "capability": "Petroleum",
-      "artStyle": "1860s black-and-white wet-plate photograph"
+      "artStyle": "Nineteenth-century sepia ink and gray watercolor reconstruction"
     },
     "origin-of-species": {
       "title": "On the Origin of Species",
@@ -643,13 +643,13 @@
       "title": "The First Commercial Power Station",
       "detail": "Edison's Pearl Street Station began supplying electricity to customers in Manhattan.",
       "capability": "The power grid",
-      "artStyle": "1880s cityscape engraving"
+      "artStyle": "Warm hand-coloured technical wood engraving"
     },
     "benz-motorwagen": {
       "title": "The Automobile",
       "detail": "Karl Benz patented a three-wheeled car powered by an internal combustion engine.",
       "capability": "The automobile",
-      "artStyle": "1880s engineering engraving"
+      "artStyle": "19th-century pen engraving and blue-grey watercolor vehicle study"
     },
     "hollerith-tabulator": {
       "title": "The Punched-Card Tabulator",
@@ -669,7 +669,7 @@
       "title": "Powered Flight",
       "detail": "The Wright brothers achieved the first powered, controlled, crewed flight.",
       "capability": "Flight",
-      "artStyle": "1900s sepia photograph"
+      "artStyle": "Early aviation pale-blue lithograph and pencil drawing"
     },
     "special-relativity": {
       "title": "Special Relativity",
@@ -691,7 +691,7 @@
       "title": "Commercial Broadcasting",
       "detail": "Pittsburgh's KDKA broadcast the results of the US presidential election.",
       "capability": "Broadcasting",
-      "artStyle": "1920s Art Deco print"
+      "artStyle": "1920s dark-teal and ochre hand-cut broadcast linocut"
     },
     "television": {
       "title": "Television",
@@ -825,7 +825,7 @@
       "title": "Moon Landing",
       "detail": "Apollo 11 astronauts Armstrong and Aldrin walk on the lunar surface.",
       "capability": "Lunar landing",
-      "artStyle": "1960s film-stock magazine photography"
+      "artStyle": "1960s lithograph and gouache lunar surface scene"
     },
     "arpanet-first-message": {
       "title": "First ARPANET Message",
@@ -877,7 +877,7 @@
       "title": "Hubble Space Telescope Launched",
       "detail": "Orbiting above the atmosphere, the telescope delivers sharp images of deep space and measures the expansion rate of the universe.",
       "capability": "Space-based optical astronomy",
-      "artStyle": "1990s space-agency film"
+      "artStyle": "1990s aerospace airbrush and graphite deployment scene"
     },
     "lithium-ion-battery": {
       "title": "Lithium-Ion Batteries Commercialized",
@@ -1199,7 +1199,7 @@
       "title": "mRNA vaccine approved",
       "detail": "The UK authorizes the Pfizer-BioNTech COVID-19 vaccine, the first mRNA vaccine approved for use.",
       "capability": "mRNA vaccines",
-      "artStyle": "2020s news photography"
+      "artStyle": "Pastel portrait in a UK clinic"
     },
     "change-5": {
       "title": "Chang'e 5 returns lunar soil",
@@ -1404,7 +1404,7 @@
     "artemis-ii-record": {
       "title": "Artemis II sets a record",
       "detail": "Four astronauts fly around the Moon, breaking Apollo 13's record for the farthest humans have traveled.",
-      "artStyle": "Through-the-window spaceflight photography"
+      "artStyle": "Orbital gouache of Orion above the lunar limb"
     },
     "gpt-5-5": {
       "title": "GPT-5.5",
