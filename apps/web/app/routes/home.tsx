@@ -111,10 +111,9 @@ export default function Home() {
         </>
       )}
 
-      {/* Shares the exact --page-max-wide two-column rail with AI Daily: feed locked to the left masthead
-          edge at comfortable reading width, essays and briefing companion locked to the right edge. */}
-      <div className="mt-5 grid lg:mt-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-x-12 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-16">
-        <aside className={`order-1 lg:order-2 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-6 ${hasEssays ? "mb-5 lg:mb-0" : "hidden lg:block"}`}>
+      {/* Shares the exact --page-max-wide two-column rail with AI Daily on desktop while staying plain block flow on phones. */}
+      <div className="mt-5 lg:mt-7 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-x-12 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-16">
+        <aside className={`lg:col-start-2 lg:row-start-1 lg:sticky lg:top-6 ${hasEssays ? "mb-5 lg:mb-0" : "hidden lg:block"}`}>
           <div className="flex flex-col gap-6">
             {hasEssays && <LatestEssays essays={essays} />}
             <div className="hidden lg:block">
@@ -124,7 +123,7 @@ export default function Home() {
           </div>
         </aside>
 
-        <div className="order-2 min-w-0 lg:order-1 lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           {!narrowed && (
             <div className="flex items-center justify-between gap-4">
               <FeedSwitch base="/" layoutId="home-feed" />
