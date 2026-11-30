@@ -15,8 +15,8 @@
       "from": -13687000000,
       "title": "第一代恒星与星系",
       "summary": "第一批恒星点亮并锻造出重元素，星系逐渐聚集，银河系开始成形。",
-      "art": "first-stars-galaxies",
-      "artStyle": "哈勃深场天文摄影"
+      "art": "first-stars-galaxies-v2",
+      "artStyle": "原初恒星科学想象图"
     },
     {
       "id": "solar-system",
@@ -81,8 +81,8 @@
       "from": -58050,
       "title": "认知革命与洞穴艺术",
       "summary": "现代人走出非洲遍布各大洲，留下壁画和象征物，想象与故事开始代代相传。",
-      "art": "cognitive-revolution",
-      "artStyle": "旧石器洞穴壁画"
+      "art": "cognitive-revolution-v2",
+      "artStyle": "赭石与炭笔洞穴壁画复原"
     },
     {
       "id": "agricultural-revolution",
@@ -113,8 +113,8 @@
       "from": -799,
       "title": "轴心时代",
       "summary": "希腊、中国、印度等地哲学与科学兴起，几何和法律成形，但动力仍靠人力、畜力和水力。",
-      "art": "axial-age",
-      "artStyle": "古希腊红绘陶"
+      "art": "axial-age-v2",
+      "artStyle": "古希腊红绘陶对话场景"
     },
     {
       "id": "medieval-silk-road",

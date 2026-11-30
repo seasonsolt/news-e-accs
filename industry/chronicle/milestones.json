@@ -463,8 +463,8 @@
       "category": "energy",
       "capability": "风力",
       "source": "https://en.wikipedia.org/wiki/Windmill",
-      "art": "windmill",
-      "artStyle": "波斯泥金细密画"
+      "art": "windmill-v2",
+      "artStyle": "矿物颜料建筑剖面插画"
     },
     {
       "id": "diamond-sutra",
@@ -755,8 +755,8 @@
       "category": "compute",
       "capability": "电报",
       "source": "https://en.wikipedia.org/wiki/Samuel_Morse",
-      "art": "morse-telegraph",
-      "artStyle": "1840年代石版画"
+      "art": "morse-telegraph-v2",
+      "artStyle": "1840年代石版画风格器物插画"
     },
     {
       "id": "boolean-logic",
@@ -831,8 +831,8 @@
       "category": "compute",
       "capability": "电话",
       "source": "https://en.wikipedia.org/wiki/Invention_of_the_telephone",
-      "art": "telephone",
-      "artStyle": "1870年代木口版画"
+      "art": "telephone-v2",
+      "artStyle": "1870年代木口版画风格原理示意"
     },
     {
       "id": "light-bulb",
@@ -1046,8 +1046,8 @@
       "category": "energy",
       "capability": "核能",
       "source": "https://en.wikipedia.org/wiki/Chicago_Pile-1",
-      "art": "chicago-pile-1",
-      "artStyle": "1940年代黑白新闻照片"
+      "art": "chicago-pile-1-v2",
+      "artStyle": "炭笔与银灰水粉历史场景"
     },
     {
       "id": "trinity-test",
@@ -1082,8 +1082,8 @@
       "category": "compute",
       "capability": "晶体管",
       "source": "https://en.wikipedia.org/wiki/Transistor",
-      "art": "transistor",
-      "artStyle": "1940年代实验室照片"
+      "art": "transistor-v2",
+      "artStyle": "石墨与浅褐水彩实验器件近景"
     },
     {
       "id": "information-theory",
@@ -1176,8 +1176,8 @@
       "category": "human",
       "capability": "人造卫星",
       "source": "https://en.wikipedia.org/wiki/Sputnik_1",
-      "art": "sputnik",
-      "artStyle": "1950年代太空时代海报"
+      "art": "sputnik-v2",
+      "artStyle": "五十年代科学水粉与喷绘插画"
     },
     {
       "id": "perceptron",
@@ -1294,8 +1294,8 @@
       "category": "compute",
       "capability": "计算机网络",
       "source": "https://en.wikipedia.org/wiki/ARPANET",
-      "art": "arpanet-first-message",
-      "artStyle": "1960年代计算机室照片"
+      "art": "arpanet-first-message-v2",
+      "artStyle": "六十年代彩铅与水粉机房操作近景"
     },
     {
       "id": "intel-4004",

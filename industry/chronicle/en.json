@@ -10,7 +10,7 @@
     "first-stars-galaxies": {
       "title": "First Stars and Galaxies",
       "summary": "The first stars ignite and forge heavy elements; galaxies gradually assemble, and the Milky Way begins to take shape.",
-      "artStyle": "Hubble Deep Field astrophotography"
+      "artStyle": "Scientific artist’s impression of primordial stars"
     },
     "solar-system": {
       "title": "Formation of the Solar System",
@@ -52,7 +52,7 @@
     "cognitive-revolution": {
       "title": "Cognitive Revolution and Cave Art",
       "summary": "Modern humans leave Africa and spread across every continent, leaving murals and symbolic objects; imagination and stories begin to pass down the generations.",
-      "artStyle": "Paleolithic cave painting"
+      "artStyle": "Reconstructed cave painting in ochre and charcoal"
     },
     "agricultural-revolution": {
       "title": "The Agricultural Revolution",
@@ -72,7 +72,7 @@
     "axial-age": {
       "title": "The Axial Age",
       "summary": "Philosophy and science flourish in Greece, China, India and elsewhere, and geometry and law take shape, but power still comes from human, animal and water power.",
-      "artStyle": "Ancient Greek red-figure pottery"
+      "artStyle": "Dialogue scene in ancient Greek red-figure ceramic style"
     },
     "medieval-silk-road": {
       "title": "The Middle Ages and the Silk Road",
@@ -465,7 +465,7 @@
       "title": "The Windmill",
       "detail": "Around the 9th century, horizontal windmills appeared in Persia, used to grind grain and lift water.",
       "capability": "Wind power",
-      "artStyle": "Persian gold-illuminated miniature"
+      "artStyle": "Architectural cutaway in mineral-pigment gouache"
     },
     "diamond-sutra": {
       "title": "The Woodblock-Printed Diamond Sutra",
@@ -595,7 +595,7 @@
       "title": "The Telegraph Line Opens",
       "detail": "Morse sent a message from Washington to Baltimore: \"What hath God wrought!\"",
       "capability": "The telegraph",
-      "artStyle": "1840s lithograph"
+      "artStyle": "Instrument illustration in an 1840s lithographic style"
     },
     "boolean-logic": {
       "title": "Boolean Algebra",
@@ -627,7 +627,7 @@
       "title": "The Telephone",
       "detail": "Bell transmitted speech by telephone for the first time.",
       "capability": "The telephone",
-      "artStyle": "1870s wood engraving"
+      "artStyle": "Liquid-transmitter illustration in an 1870s wood-engraving style"
     },
     "light-bulb": {
       "title": "The Practical Light Bulb",
@@ -722,7 +722,7 @@
       "title": "First Nuclear Reactor",
       "detail": "Chicago Pile-1 achieves the first man-made self-sustaining chain reaction.",
       "capability": "Nuclear energy",
-      "artStyle": "1940s black-and-white news photography"
+      "artStyle": "Charcoal and silver-grey gouache historical scene"
     },
     "trinity-test": {
       "title": "First Nuclear Test",
@@ -738,7 +738,7 @@
       "title": "The Transistor",
       "detail": "Bardeen and Brattain at Bell Labs build the point-contact transistor.",
       "capability": "Transistors",
-      "artStyle": "1940s laboratory photography"
+      "artStyle": "Graphite and light-sepia experimental-device close-up"
     },
     "information-theory": {
       "title": "Information Theory",
@@ -779,7 +779,7 @@
       "title": "First Artificial Satellite",
       "detail": "The Soviet Union launches Sputnik 1.",
       "capability": "Artificial satellites",
-      "artStyle": "1950s Space Age poster"
+      "artStyle": "1950s scientific gouache and airbrush illustration"
     },
     "perceptron": {
       "title": "The Perceptron",
@@ -831,7 +831,7 @@
       "title": "First ARPANET Message",
       "detail": "UCLA sends the first network message to the Stanford Research Institute.",
       "capability": "Computer networking",
-      "artStyle": "1960s computer-room photography"
+      "artStyle": "1960s colored-pencil and gouache terminal-operation close-up"
     },
     "intel-4004": {
       "title": "The Microprocessor",
