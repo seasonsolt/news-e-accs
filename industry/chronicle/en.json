@@ -255,7 +255,8 @@
   "milestones": {
     "big-bang": {
       "title": "The Big Bang",
-      "detail": "The universe began expanding from an extremely hot, dense state about 13.787 billion years ago."
+      "detail": "The universe began expanding from an extremely hot, dense state about 13.787 billion years ago.",
+      "artStyle": "Monotype and translucent lithographic cosmic-expansion study"
     },
     "cosmic-microwave-background": {
       "title": "The Universe Becomes Transparent",
@@ -264,7 +265,8 @@
     },
     "first-stars": {
       "title": "The First Stars Ignite",
-      "detail": "About 100 million years after the Big Bang, the first stars formed and forged heavier elements."
+      "detail": "About 100 million years after the Big Bang, the first stars formed and forged heavier elements.",
+      "artStyle": "Silverpoint and pale-cyan gouache primordial-star plate"
     },
     "milky-way-forms": {
       "title": "The Milky Way Begins to Form",
@@ -273,7 +275,8 @@
     },
     "solar-system-forms": {
       "title": "The Solar System Forms",
-      "detail": "About 4.568 billion years ago, a molecular cloud collapsed into the Sun and the disk of planets around it."
+      "detail": "About 4.568 billion years ago, a molecular cloud collapsed into the Sun and the disk of planets around it.",
+      "artStyle": "Scientific pastel and matte-airbrush protoplanetary disk"
     },
     "earth-forms": {
       "title": "Earth Forms",
@@ -287,7 +290,8 @@
     },
     "earliest-life": {
       "title": "Earliest Evidence of Life",
-      "detail": "Stromatolites and other fossils show that life on Earth had appeared at least 3.5 billion years ago."
+      "detail": "Stromatolites and other fossils show that life on Earth had appeared at least 3.5 billion years ago.",
+      "artStyle": "Stippled graphite and ochre-silver watercolor fossil study"
     },
     "great-oxidation-event": {
       "title": "The Great Oxidation Event",
@@ -296,7 +300,8 @@
     },
     "eukaryotes": {
       "title": "Eukaryotic Cells Appear",
-      "detail": "Complex cells with a nucleus emerged; the earliest likely fossils date to about 1.8 to 1.6 billion years ago."
+      "detail": "Complex cells with a nucleus emerged; the earliest likely fossils date to about 1.8 to 1.6 billion years ago.",
+      "artStyle": "Scientific watercolor and engraved-stipple eukaryotic-cell study"
     },
     "ediacaran-biota": {
       "title": "The Ediacaran Biota",
@@ -305,7 +310,8 @@
     },
     "cambrian-explosion": {
       "title": "The Cambrian Explosion",
-      "detail": "Most modern animal phyla appeared within a geologically brief span of time."
+      "detail": "Most modern animal phyla appeared within a geologically brief span of time.",
+      "artStyle": "Gouache and graphite Cambrian benthic reconstruction"
     },
     "land-plants": {
       "title": "Plants Colonize Land",
@@ -324,11 +330,13 @@
     },
     "first-dinosaurs": {
       "title": "Dinosaurs Appear",
-      "detail": "Dinosaurs arose in the Late Triassic and went on to dominate the land for more than 100 million years."
+      "detail": "Dinosaurs arose in the Late Triassic and went on to dominate the land for more than 100 million years.",
+      "artStyle": "Natural-history gouache and lithographic early-dinosaur reconstruction"
     },
     "first-mammals": {
       "title": "Mammals Appear",
-      "detail": "Mammals evolved from cynodonts, with origins tracing back to the Late Triassic."
+      "detail": "Mammals evolved from cynodonts, with origins tracing back to the Late Triassic.",
+      "artStyle": "Fine watercolor and drybrush early-mammalian reconstruction"
     },
     "k-pg-extinction": {
       "title": "The End-Cretaceous Extinction",
@@ -342,7 +350,8 @@
     },
     "sahelanthropus": {
       "title": "Humans and Chimpanzees Diverge",
-      "detail": "Sahelanthropus tchadensis lived about 7 million years ago, near the start of the human lineage."
+      "detail": "Sahelanthropus tchadensis lived about 7 million years ago, near the start of the human lineage.",
+      "artStyle": "Ochre ink and graphite early-hominin cranium study"
     },
     "lomekwi-tools": {
       "title": "The Earliest Stone Tools",
@@ -357,11 +366,13 @@
     },
     "oldowan": {
       "title": "Oldowan Tools",
-      "detail": "The earliest systematic stone-tool tradition, beginning about 2.9 million years ago."
+      "detail": "The earliest systematic stone-tool tradition, beginning about 2.9 million years ago.",
+      "artStyle": "Archaeological ink and flint-gray watercolor knapping scene"
     },
     "homo-erectus": {
       "title": "Homo erectus",
-      "detail": "Homo erectus had body proportions close to modern humans and is generally regarded as the first hominin to leave Africa."
+      "detail": "Homo erectus had body proportions close to modern humans and is generally regarded as the first hominin to leave Africa.",
+      "artStyle": "Gouache and graphite Homo erectus body-proportion reconstruction"
     },
     "acheulean": {
       "title": "Acheulean Hand Axes",
@@ -380,7 +391,8 @@
     },
     "out-of-africa": {
       "title": "Out of Africa",
-      "detail": "About 70,000 to 50,000 years ago, modern humans spread from Africa across the world."
+      "detail": "About 70,000 to 50,000 years ago, modern humans spread from Africa across the world.",
+      "artStyle": "Earth-pigment wash and fine-pencil dispersal scene"
     },
     "oldest-figurative-art": {
       "title": "The Oldest Narrative Painting",
@@ -520,7 +532,8 @@
     },
     "columbus": {
       "title": "Columbus Reaches the Americas",
-      "detail": "A transatlantic route opened, beginning sustained contact between the Old World and the New."
+      "detail": "A transatlantic route opened, beginning sustained contact between the Old World and the New.",
+      "artStyle": "Maritime woodcut with turquoise and umber watercolor"
     },
     "circumnavigation": {
       "title": "The First Circumnavigation",
@@ -529,7 +542,8 @@
     },
     "copernicus": {
       "title": "Heliocentrism",
-      "detail": "Copernicus published On the Revolutions of the Heavenly Spheres, placing the Sun rather than Earth at the center."
+      "detail": "Copernicus published On the Revolutions of the Heavenly Spheres, placing the Sun rather than Earth at the center.",
+      "artStyle": "Copperplate linework and cool parchment tempera"
     },
     "sidereus-nuncius": {
       "title": "Galileo Turns a Telescope to the Sky",
@@ -624,7 +638,8 @@
     },
     "boolean-logic": {
       "title": "Boolean Algebra",
-      "detail": "Boole published The Laws of Thought, showing that logical reasoning can be carried out with algebra."
+      "detail": "Boole published The Laws of Thought, showing that logical reasoning can be carried out with algebra.",
+      "artStyle": "Nineteenth-century steel engraving and sage watercolor"
     },
     "drake-well": {
       "title": "The Drake Well",
@@ -786,7 +801,8 @@
     },
     "turing-test": {
       "title": "The Turing Test",
-      "detail": "Turing publishes \"Computing Machinery and Intelligence\", proposing the \"imitation game\"."
+      "detail": "Turing publishes \"Computing Machinery and Intelligence\", proposing the \"imitation game\".",
+      "artStyle": "Slate-blue and ivory mid-century lithography"
     },
     "dna-double-helix": {
       "title": "The DNA Double Helix",
@@ -847,7 +863,8 @@
     },
     "moores-law": {
       "title": "Moore's Law",
-      "detail": "Moore predicts that the number of components on a chip will double at a regular interval."
+      "detail": "Moore predicts that the number of components on a chip will double at a regular interval.",
+      "artStyle": "Technical graphite and pale-cyan gouache object study"
     },
     "eliza": {
       "title": "ELIZA",
@@ -891,7 +908,8 @@
     },
     "smallpox-eradicated": {
       "title": "Smallpox Eradicated",
-      "detail": "The World Health Organization certifies the global eradication of smallpox."
+      "detail": "The World Health Organization certifies the global eradication of smallpox.",
+      "artStyle": "Warm-ochre and blue-gray documentary oil wash"
     },
     "xcon": {
       "title": "Expert Systems Enter Industry",
@@ -910,7 +928,8 @@
     },
     "backpropagation": {
       "title": "Backpropagation",
-      "detail": "Rumelhart, Hinton and Williams publish a method for training multilayer networks in Nature."
+      "detail": "Rumelhart, Hinton and Williams publish a method for training multilayer networks in Nature.",
+      "artStyle": "Graphite and crimson-pencil research study"
     },
     "hubble-launch": {
       "title": "Hubble Space Telescope Launched",
@@ -939,15 +958,18 @@
     "china-internet": {
       "title": "China Connects to the Internet",
       "detail": "China gains full-function access to the global internet via a 64K leased line.",
-      "capability": "Full-function internet access"
+      "capability": "Full-function internet access",
+      "artStyle": "Gray-green watercolor and documentary colored-pencil computer room"
     },
     "dolly": {
       "title": "Dolly the Sheep",
-      "detail": "The first mammal cloned from an adult somatic cell is born."
+      "detail": "The first mammal cloned from an adult somatic cell is born.",
+      "artStyle": "Natural-history pastel and softly glazed wool textures"
     },
     "lstm": {
       "title": "LSTM",
-      "detail": "Long short-term memory networks let recurrent neural networks remember much longer sequences."
+      "detail": "Long short-term memory networks let recurrent neural networks remember much longer sequences.",
+      "artStyle": "Translucent-material and moss-green pencil memory-flow model"
     },
     "deep-blue": {
       "title": "Deep Blue Beats Kasparov",
@@ -980,7 +1002,8 @@
     "gps-sa-off": {
       "title": "Full GPS Accuracy for Civilians",
       "detail": "The US turns off Selective Availability, improving civilian positioning accuracy to about ten meters.",
-      "capability": "High-precision civilian positioning"
+      "capability": "High-precision civilian positioning",
+      "artStyle": "Blue-gray maritime gouache with textured paper"
     },
     "iss-crew": {
       "title": "Permanent Crew in Space",
@@ -995,7 +1018,8 @@
     },
     "human-genome": {
       "title": "Human Genome Project Completed",
-      "detail": "The sequence of the human genome is essentially complete."
+      "detail": "The sequence of the human genome is essentially complete.",
+      "artStyle": "Graphite pastel and periwinkle-green workstation watercolor"
     },
     "taobao": {
       "title": "Taobao Launches",
@@ -1021,7 +1045,8 @@
     "youtube": {
       "title": "First YouTube Video",
       "detail": "Anyone can upload videos and watch them online.",
-      "capability": "Online video sharing"
+      "capability": "Online video sharing",
+      "artStyle": "2000s documentary pencil and zoo watercolor"
     },
     "amazon-s3": {
       "title": "Cloud Computing",
@@ -1036,7 +1061,8 @@
     "ipsc": {
       "title": "Induced Pluripotent Stem Cells",
       "detail": "Shinya Yamanaka uses four genes to reprogram adult cells into pluripotent stem cells.",
-      "capability": "Cell reprogramming"
+      "capability": "Cell reprogramming",
+      "artStyle": "Phase-contrast-inspired lilac watercolor and pearlescent linework"
     },
     "iphone": {
       "title": "iPhone Unveiled",
@@ -1053,7 +1079,8 @@
     "kindle": {
       "title": "Kindle Released",
       "detail": "An e-ink reader with wireless downloads holds hundreds or thousands of books at once.",
-      "capability": "E-book reading"
+      "capability": "E-book reading",
+      "artStyle": "First-generation product-design pencil and cream gouache"
     },
     "app-store": {
       "title": "App Store Opens",
@@ -1070,7 +1097,8 @@
     "android": {
       "title": "First Android Phone",
       "detail": "The HTC Dream, the first Android phone, is released; an open-source system brings smartphones to mass-market prices.",
-      "capability": "Open smartphone platform"
+      "capability": "Open smartphone platform",
+      "artStyle": "2008 industrial-design marker and jade watercolor"
     },
     "imagenet": {
       "title": "ImageNet",
@@ -1079,7 +1107,8 @@
     },
     "bitcoin": {
       "title": "Bitcoin Genesis Block",
-      "detail": "The first decentralized cryptocurrency network goes live."
+      "detail": "The first decentralized cryptocurrency network goes live.",
+      "artStyle": "Grey-blue linocut and copper peer-ledger model"
     },
     "china-3g": {
       "title": "China Issues 3G Licenses",
@@ -1093,7 +1122,8 @@
     },
     "watson-jeopardy": {
       "title": "Watson Wins Jeopardy!",
-      "detail": "IBM's Watson defeats human champions on the TV quiz show."
+      "detail": "IBM's Watson defeats human champions on the TV quiz show.",
+      "artStyle": "TV-documentary gouache and blue-violet stage scene"
     },
     "crispr": {
       "title": "CRISPR Gene Editing",
@@ -1108,7 +1138,8 @@
     },
     "higgs-boson": {
       "title": "The Higgs Boson",
-      "detail": "CERN announces the discovery of the Higgs boson."
+      "detail": "CERN announces the discovery of the Higgs boson.",
+      "artStyle": "Scientific graphite and rust-red/navy gouache cutaway"
     },
     "three-gorges": {
       "title": "Three Gorges Dam Fully Operational",
@@ -1133,7 +1164,8 @@
     },
     "gan": {
       "title": "Generative Adversarial Networks",
-      "detail": "Goodfellow and colleagues propose GANs, and machines begin generating realistic images."
+      "detail": "Goodfellow and colleagues propose GANs, and machines begin generating realistic images.",
+      "artStyle": "Scientific screenprint and teal-coral feedback loop"
     },
     "gravitational-waves": {
       "title": "Gravitational Waves Detected",
@@ -1181,12 +1213,14 @@
     },
     "transformer": {
       "title": "Transformer",
-      "detail": "The paper \"Attention Is All You Need\" introduces the Transformer architecture."
+      "detail": "The paper \"Attention Is All You Need\" introduces the Transformer architecture.",
+      "artStyle": "Cyanotype technical paper and vermilion attention links"
     },
     "falcon-heavy": {
       "title": "Falcon Heavy Maiden Flight",
       "detail": "The most powerful operational rocket makes its first flight, and its two side boosters land in sync.",
-      "capability": "Heavy-lift launch"
+      "capability": "Heavy-lift launch",
+      "artStyle": "Colored pencil and pale-gold gouache launch scene"
     },
     "gpt-1": {
       "title": "GPT-1",
@@ -1241,11 +1275,13 @@
     "beidou-3": {
       "title": "BeiDou-3 goes global",
       "detail": "The BeiDou satellite navigation system begins providing worldwide service.",
-      "capability": "Global satellite navigation"
+      "capability": "Global satellite navigation",
+      "artStyle": "Cobalt and amber aerospace gouache with ink linework"
     },
     "alphafold-2": {
       "title": "AlphaFold 2",
-      "detail": "Predicts protein structures with near-experimental accuracy at CASP14."
+      "detail": "Predicts protein structures with near-experimental accuracy at CASP14.",
+      "artStyle": "Scientific gouache and silverpoint protein-structure comparison"
     },
     "mrna-vaccine": {
       "title": "mRNA vaccine approved",
@@ -1268,7 +1304,8 @@
     "github-copilot": {
       "title": "Copilot preview",
       "detail": "AI completes code in the editor from context, giving programmers a coding assistant.",
-      "capability": "AI coding assistants"
+      "capability": "AI coding assistants",
+      "artStyle": "Jade ink and ochre coding-work illustration"
     },
     "jwst-launch": {
       "title": "James Webb Space Telescope launches",
@@ -1283,7 +1320,8 @@
     },
     "dall-e-2": {
       "title": "DALL·E 2",
-      "detail": "Text-to-image generation reaches the mainstream."
+      "detail": "Text-to-image generation reaches the mainstream.",
+      "artStyle": "Peach-mint pencil and concept-variation study"
     },
     "eacc-born": {
       "title": "e/acc is born",
@@ -1296,7 +1334,8 @@
     },
     "stable-diffusion": {
       "title": "Stable Diffusion",
-      "detail": "An image generation model released with open weights that runs on personal computers."
+      "detail": "An image generation model released with open weights that runs on personal computers.",
+      "artStyle": "Cobalt graphite and rust personal-computer illustration"
     },
     "react": {
       "title": "ReAct: reasoning and acting",
@@ -1368,7 +1407,8 @@
     "sora": {
       "title": "Sora first shown",
       "detail": "OpenAI previews a text-to-video model that generates minute-long HD video.",
-      "capability": "Text-to-video"
+      "capability": "Text-to-video",
+      "artStyle": "Rainwater blue-green watercolor and silver-pencil sequential frames"
     },
     "claude-3": {
       "title": "Claude 3",

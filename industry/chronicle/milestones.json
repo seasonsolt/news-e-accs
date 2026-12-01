@@ -8,7 +8,9 @@
       "title": "大爆炸",
       "detail": "宇宙从极热极密的状态开始膨胀，距今约137.87亿年。",
       "category": "cosmos",
-      "source": "https://en.wikipedia.org/wiki/Age_of_the_universe"
+      "source": "https://en.wikipedia.org/wiki/Age_of_the_universe",
+      "art": "big-bang-expansion",
+      "artStyle": "单版画与透明石印空间扩张示意"
     },
     {
       "id": "cosmic-microwave-background",
@@ -28,7 +30,9 @@
       "title": "第一代恒星点亮",
       "detail": "大爆炸后约1亿年，第一批恒星开始形成，并锻造出更重的元素。",
       "category": "cosmos",
-      "source": "https://en.wikipedia.org/wiki/Stellar_population"
+      "source": "https://en.wikipedia.org/wiki/Stellar_population",
+      "art": "first-stars",
+      "artStyle": "银尖笔与浅青水粉原初恒星图"
     },
     {
       "id": "milky-way-forms",
@@ -48,7 +52,9 @@
       "title": "太阳系形成",
       "detail": "一团分子云坍缩，形成太阳和环绕它的行星盘，距今约45.68亿年。",
       "category": "cosmos",
-      "source": "https://en.wikipedia.org/wiki/Formation_and_evolution_of_the_Solar_System"
+      "source": "https://en.wikipedia.org/wiki/Formation_and_evolution_of_the_Solar_System",
+      "art": "solar-system-forms",
+      "artStyle": "科学粉彩与哑光喷绘原行星盘"
     },
     {
       "id": "earth-forms",
@@ -79,7 +85,9 @@
       "title": "最早的生命证据",
       "detail": "叠层石等化石表明，地球生命至少在35亿年前已经出现。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Earliest_known_life_forms"
+      "source": "https://en.wikipedia.org/wiki/Earliest_known_life_forms",
+      "art": "earliest-life",
+      "artStyle": "石墨点描与赭银水彩化石标本画"
     },
     {
       "id": "great-oxidation-event",
@@ -99,7 +107,9 @@
       "title": "真核细胞出现",
       "detail": "带细胞核的复杂细胞出现，可能的最早化石约18亿至16亿年前。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Eukaryote"
+      "source": "https://en.wikipedia.org/wiki/Eukaryote",
+      "art": "eukaryotes",
+      "artStyle": "科学水彩与刻线点描真核细胞图"
     },
     {
       "id": "ediacaran-biota",
@@ -119,7 +129,9 @@
       "title": "寒武纪大爆发",
       "detail": "大多数现代动物门类在较短的地质时间内相继出现。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Cambrian_explosion"
+      "source": "https://en.wikipedia.org/wiki/Cambrian_explosion",
+      "art": "cambrian-explosion",
+      "artStyle": "水粉与石墨寒武纪底栖复原"
     },
     {
       "id": "land-plants",
@@ -161,7 +173,9 @@
       "title": "恐龙出现",
       "detail": "晚三叠世恐龙出现，此后在陆地上占据优势一亿多年。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Dinosaur"
+      "source": "https://en.wikipedia.org/wiki/Dinosaur",
+      "art": "first-dinosaurs",
+      "artStyle": "博物学水粉与石印纹理早期恐龙画"
     },
     {
       "id": "first-mammals",
@@ -170,7 +184,9 @@
       "title": "哺乳动物出现",
       "detail": "哺乳动物由犬齿兽类演化而来，最早可追溯到晚三叠世。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Mammal"
+      "source": "https://en.wikipedia.org/wiki/Mammal",
+      "art": "first-mammals",
+      "artStyle": "细笔水彩与干刷夜行小兽复原"
     },
     {
       "id": "k-pg-extinction",
@@ -201,7 +217,9 @@
       "title": "人与黑猩猩分道",
       "detail": "乍得沙赫人生活在约700万年前，接近人类支系的起点。",
       "category": "life",
-      "source": "https://en.wikipedia.org/wiki/Sahelanthropus"
+      "source": "https://en.wikipedia.org/wiki/Sahelanthropus",
+      "art": "sahelanthropus",
+      "artStyle": "赭墨与石墨古人类颅骨标本画"
     },
     {
       "id": "lomekwi-tools",
@@ -233,7 +251,9 @@
       "title": "奥杜威石器",
       "detail": "最早成体系的石器传统，始于约290万年前。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Oldowan"
+      "source": "https://en.wikipedia.org/wiki/Oldowan",
+      "art": "oldowan",
+      "artStyle": "考古墨线与燧石灰水彩打片图"
     },
     {
       "id": "homo-erectus",
@@ -242,7 +262,9 @@
       "title": "直立人",
       "detail": "直立人身体比例接近现代人，通常被认为是最早走出非洲的人族。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Homo_erectus"
+      "source": "https://en.wikipedia.org/wiki/Homo_erectus",
+      "art": "homo-erectus",
+      "artStyle": "水粉与石墨直立人体态复原"
     },
     {
       "id": "acheulean",
@@ -283,7 +305,9 @@
       "title": "走出非洲",
       "detail": "约7万至5万年前，现代人从非洲扩散到世界各地。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Recent_African_origin_of_modern_humans"
+      "source": "https://en.wikipedia.org/wiki/Recent_African_origin_of_modern_humans",
+      "art": "out-of-africa",
+      "artStyle": "土色颜料与细铅笔迁徙场景"
     },
     {
       "id": "oldest-figurative-art",
@@ -581,7 +605,9 @@
       "title": "哥伦布抵达美洲",
       "detail": "跨大西洋航线打通，新旧大陆开始持续交流。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Voyages_of_Christopher_Columbus"
+      "source": "https://en.wikipedia.org/wiki/Voyages_of_Christopher_Columbus",
+      "art": "columbus",
+      "artStyle": "航海木刻与青绿赭色水彩"
     },
     {
       "id": "circumnavigation",
@@ -603,7 +629,9 @@
       "title": "日心说",
       "detail": "哥白尼出版《天体运行论》，太阳取代地球成为中心。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/De_revolutionibus_orbium_coelestium"
+      "source": "https://en.wikipedia.org/wiki/De_revolutionibus_orbium_coelestium",
+      "art": "copernicus",
+      "artStyle": "铜版线描与冷色羊皮纸蛋彩"
     },
     {
       "id": "sidereus-nuncius",
@@ -816,7 +844,9 @@
       "title": "布尔代数",
       "detail": "布尔出版《思维规律》，逻辑推理可以用代数运算。",
       "category": "compute",
-      "source": "https://en.wikipedia.org/wiki/The_Laws_of_Thought"
+      "source": "https://en.wikipedia.org/wiki/The_Laws_of_Thought",
+      "art": "boolean-logic",
+      "artStyle": "十九世纪钢版线描与鼠尾草绿淡彩"
     },
     {
       "id": "drake-well",
@@ -1184,7 +1214,9 @@
       "title": "图灵测试",
       "detail": "图灵发表《计算机器与智能》，提出“模仿游戏”。",
       "category": "ai",
-      "source": "https://en.wikipedia.org/wiki/Computing_Machinery_and_Intelligence"
+      "source": "https://en.wikipedia.org/wiki/Computing_Machinery_and_Intelligence",
+      "art": "turing-test",
+      "artStyle": "蓝灰与象牙色二十世纪中叶石版画"
     },
     {
       "id": "dna-double-helix",
@@ -1321,7 +1353,9 @@
       "title": "摩尔定律",
       "detail": "摩尔预测芯片上的元件数量会按固定周期成倍增长。",
       "category": "compute",
-      "source": "https://en.wikipedia.org/wiki/Moore%27s_law"
+      "source": "https://en.wikipedia.org/wiki/Moore%27s_law",
+      "art": "moores-law",
+      "artStyle": "技术石墨与浅青水粉器物研究"
     },
     {
       "id": "eliza",
@@ -1420,7 +1454,9 @@
       "title": "消灭天花",
       "detail": "世界卫生组织确认天花在全球被根除。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Smallpox"
+      "source": "https://en.wikipedia.org/wiki/Smallpox",
+      "art": "smallpox-eradicated",
+      "artStyle": "暖赭与蓝灰纪实油画淡彩"
     },
     {
       "id": "xcon",
@@ -1465,7 +1501,9 @@
       "title": "反向传播",
       "detail": "鲁梅尔哈特、辛顿、威廉姆斯在《自然》发表多层网络训练方法。",
       "category": "ai",
-      "source": "https://www.nature.com/articles/323533a0"
+      "source": "https://www.nature.com/articles/323533a0",
+      "art": "backpropagation",
+      "artStyle": "石墨与暗红铅笔研究手稿图"
     },
     {
       "id": "hubble-launch",
@@ -1528,7 +1566,9 @@
       "detail": "中国通过64K专线全功能接入国际互联网。",
       "category": "compute",
       "capability": "全功能互联网接入",
-      "source": "https://www.cnnic.com.cn/IDR/hlwfzdsj/201306/t20130628_40563.htm"
+      "source": "https://www.cnnic.com.cn/IDR/hlwfzdsj/201306/t20130628_40563.htm",
+      "art": "china-internet",
+      "artStyle": "灰绿水彩与纪实彩铅机房"
     },
     {
       "id": "dolly",
@@ -1538,7 +1578,9 @@
       "title": "克隆羊多莉",
       "detail": "第一只由成年体细胞克隆的哺乳动物诞生。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Dolly_(sheep)"
+      "source": "https://en.wikipedia.org/wiki/Dolly_(sheep)",
+      "art": "dolly",
+      "artStyle": "自然史粉彩与柔和油画羊毛肌理"
     },
     {
       "id": "lstm",
@@ -1548,7 +1590,9 @@
       "title": "LSTM",
       "detail": "长短期记忆网络让循环神经网络能记住更长的序列。",
       "category": "ai",
-      "source": "https://en.wikipedia.org/wiki/Long_short-term_memory"
+      "source": "https://en.wikipedia.org/wiki/Long_short-term_memory",
+      "art": "lstm",
+      "artStyle": "半透明材料与苔绿彩铅记忆流模型"
     },
     {
       "id": "deep-blue",
@@ -1621,7 +1665,9 @@
       "detail": "美国关闭选择可用性干扰，民用定位精度提升到约十米级。",
       "category": "compute",
       "capability": "高精度民用定位",
-      "source": "https://en.wikipedia.org/wiki/Global_Positioning_System"
+      "source": "https://en.wikipedia.org/wiki/Global_Positioning_System",
+      "art": "gps-sa-off",
+      "artStyle": "蓝灰海事水粉与纸张肌理"
     },
     {
       "id": "iss-crew",
@@ -1656,7 +1702,9 @@
       "title": "人类基因组计划完成",
       "detail": "人类基因组序列基本测定完成。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Human_Genome_Project"
+      "source": "https://en.wikipedia.org/wiki/Human_Genome_Project",
+      "art": "human-genome",
+      "artStyle": "石墨粉彩与淡紫绿水彩工作站"
     },
     {
       "id": "taobao",
@@ -1713,7 +1761,9 @@
       "detail": "任何人都能上传并在线观看视频。",
       "category": "culture",
       "capability": "在线视频分享",
-      "source": "https://en.wikipedia.org/wiki/Me_at_the_zoo"
+      "source": "https://en.wikipedia.org/wiki/Me_at_the_zoo",
+      "art": "youtube",
+      "artStyle": "2000年代纪实彩铅与动物园淡彩"
     },
     {
       "id": "amazon-s3",
@@ -1747,7 +1797,9 @@
       "detail": "山中伸弥用四个基因把成体细胞重编程为多能干细胞。",
       "category": "life",
       "capability": "细胞重编程",
-      "source": "https://en.wikipedia.org/wiki/Induced_pluripotent_stem_cell"
+      "source": "https://en.wikipedia.org/wiki/Induced_pluripotent_stem_cell",
+      "art": "ipsc",
+      "artStyle": "相差显微风淡紫水彩与珍珠色线描"
     },
     {
       "id": "iphone",
@@ -1784,7 +1836,9 @@
       "detail": "电子墨水阅读器配合无线下载，一次装下成百上千本书。",
       "category": "culture",
       "capability": "电子书阅读",
-      "source": "https://en.wikipedia.org/wiki/Amazon_Kindle"
+      "source": "https://en.wikipedia.org/wiki/Amazon_Kindle",
+      "art": "kindle",
+      "artStyle": "初代产品设计铅笔与奶油色水粉"
     },
     {
       "id": "app-store",
@@ -1821,7 +1875,9 @@
       "detail": "首款安卓手机 HTC Dream 发布，开源系统让智能手机走向大众价位。",
       "category": "compute",
       "capability": "开放智能手机平台",
-      "source": "https://en.wikipedia.org/wiki/HTC_Dream"
+      "source": "https://en.wikipedia.org/wiki/HTC_Dream",
+      "art": "android",
+      "artStyle": "2008年工业设计马克笔与翡翠淡彩"
     },
     {
       "id": "imagenet",
@@ -1843,7 +1899,9 @@
       "title": "比特币创世区块",
       "detail": "第一个去中心化加密货币网络开始运行。",
       "category": "compute",
-      "source": "https://en.wikipedia.org/wiki/Bitcoin"
+      "source": "https://en.wikipedia.org/wiki/Bitcoin",
+      "art": "bitcoin",
+      "artStyle": "灰蓝版画与铜色点对点账本模型"
     },
     {
       "id": "china-3g",
@@ -1875,7 +1933,9 @@
       "title": "沃森赢下《危险边缘》",
       "detail": "IBM沃森在电视问答节目中击败人类冠军。",
       "category": "ai",
-      "source": "https://en.wikipedia.org/wiki/IBM_Watson"
+      "source": "https://en.wikipedia.org/wiki/IBM_Watson",
+      "art": "watson-jeopardy",
+      "artStyle": "电视纪实水粉与蓝紫舞台图"
     },
     {
       "id": "crispr",
@@ -1909,7 +1969,9 @@
       "title": "希格斯玻色子",
       "detail": "欧洲核子研究中心宣布发现希格斯玻色子。",
       "category": "human",
-      "source": "https://en.wikipedia.org/wiki/Higgs_boson"
+      "source": "https://en.wikipedia.org/wiki/Higgs_boson",
+      "art": "higgs-boson",
+      "artStyle": "科学石墨与锈红藏蓝水粉剖面"
     },
     {
       "id": "three-gorges",
@@ -1965,7 +2027,9 @@
       "title": "生成对抗网络",
       "detail": "古德费洛等提出GAN，机器开始生成逼真图像。",
       "category": "ai",
-      "source": "https://arxiv.org/abs/1406.2661"
+      "source": "https://arxiv.org/abs/1406.2661",
+      "art": "gan",
+      "artStyle": "科学丝网印刷与青珊瑚色反馈回路"
     },
     {
       "id": "gravitational-waves",
@@ -2073,7 +2137,9 @@
       "title": "Transformer",
       "detail": "论文《注意力就是你所需要的》提出Transformer架构。",
       "category": "ai",
-      "source": "https://arxiv.org/abs/1706.03762"
+      "source": "https://arxiv.org/abs/1706.03762",
+      "art": "transformer",
+      "artStyle": "蓝晒技术纸与朱红注意力连线"
     },
     {
       "id": "falcon-heavy",
@@ -2084,7 +2150,9 @@
       "detail": "现役运力最大的火箭首飞，两枚助推器同步回收着陆。",
       "category": "cosmos",
       "capability": "重型运载",
-      "source": "https://en.wikipedia.org/wiki/Falcon_Heavy_test_flight"
+      "source": "https://en.wikipedia.org/wiki/Falcon_Heavy_test_flight",
+      "art": "falcon-heavy",
+      "artStyle": "彩铅与浅金水粉发射场景"
     },
     {
       "id": "gpt-1",
@@ -2210,7 +2278,9 @@
       "detail": "北斗卫星导航系统开始提供全球服务。",
       "category": "compute",
       "capability": "全球卫星导航",
-      "source": "https://en.wikipedia.org/wiki/BeiDou"
+      "source": "https://en.wikipedia.org/wiki/BeiDou",
+      "art": "beidou-3",
+      "artStyle": "钴蓝与琥珀航空航天水粉线描"
     },
     {
       "id": "alphafold-2",
@@ -2220,7 +2290,9 @@
       "title": "AlphaFold 2",
       "detail": "在CASP14中以接近实验的精度预测蛋白质结构。",
       "category": "ai",
-      "source": "https://en.wikipedia.org/wiki/AlphaFold"
+      "source": "https://en.wikipedia.org/wiki/AlphaFold",
+      "art": "alphafold-2",
+      "artStyle": "科学水粉与银尖笔蛋白质结构对照"
     },
     {
       "id": "mrna-vaccine",
@@ -2270,7 +2342,9 @@
       "detail": "AI 在编辑器里按上下文补全代码，程序员有了编程助手。",
       "category": "ai",
       "capability": "AI 编程助手",
-      "source": "https://en.wikipedia.org/wiki/GitHub_Copilot"
+      "source": "https://en.wikipedia.org/wiki/GitHub_Copilot",
+      "art": "github-copilot",
+      "artStyle": "翡翠墨线与赭色编程工作图"
     },
     {
       "id": "jwst-launch",
@@ -2305,7 +2379,9 @@
       "title": "DALL·E 2",
       "detail": "用文字生成图像进入大众视野。",
       "category": "ai",
-      "source": "https://openai.com/index/dall-e-2/"
+      "source": "https://openai.com/index/dall-e-2/",
+      "art": "dall-e-2",
+      "artStyle": "桃薄荷色彩铅与概念变体工作图"
     },
     {
       "id": "eacc-born",
@@ -2336,7 +2412,9 @@
       "title": "Stable Diffusion",
       "detail": "图像生成模型公开权重，可在个人电脑上运行。",
       "category": "ai",
-      "source": "https://stability.ai/news/stable-diffusion-public-release"
+      "source": "https://stability.ai/news/stable-diffusion-public-release",
+      "art": "stable-diffusion",
+      "artStyle": "钴蓝石墨与铁锈色个人电脑图"
     },
     {
       "id": "react",
@@ -2497,7 +2575,9 @@
       "detail": "OpenAI 展示可生成一分钟高清视频的文生视频模型。",
       "category": "ai",
       "capability": "文生视频",
-      "source": "https://en.wikipedia.org/wiki/Sora_(text-to-video_model)"
+      "source": "https://en.wikipedia.org/wiki/Sora_(text-to-video_model)",
+      "art": "sora",
+      "artStyle": "雨水蓝绿水彩与银铅笔连续影格"
     },
     {
       "id": "claude-3",
