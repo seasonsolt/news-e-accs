@@ -389,10 +389,10 @@ test('a card sends no click sparks with the page and makes them on the first sav
       await star.click();
       await expect(star).toHaveAttribute('aria-pressed','true');
       await expect(sparks).toHaveCount(8);
-      // One score pill per card: phones see the number, desktops the label too.
+      // One score per card, as the number alone at every width.
       const score=page.locator('[data-item-id="navigation-fixture"] [aria-label^="AI score"]');
       await expect(score).toHaveCount(1);
-      await expect(score.getByText('AI score',{exact:true})).toBeVisible({visible:viewport.width>=961});
+      await expect(score).toHaveText(/^\d+$/);
     }finally{await context.close();}
   }
 });

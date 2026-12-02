@@ -16,12 +16,15 @@ import { CATEGORY_LABELS } from "@aihot/contracts/taxonomy";
 import { ITEM_COPY } from "@aihot/site";
 import { IconChevronDown } from "../../components/icons";
 import { SameEventBadge, SelectedBadge } from "../../components/ui/Badge";
-import { ScoreLabel } from "../../components/ui/Score";
+import { ScoreLabel, shownScore, WARM_SCORE } from "../../components/ui/Score";
 import { beijingTime } from "@aihot/contracts/time";
 import { MediaThumbs, SourceLine, StarButton, readTone } from "./parts";
 import { GroupButton, GroupSourcesPanel, GroupSourcesToggle, useGroupSources } from "./ReadingGroup";
 import { QuotedLine } from "../item/QuotedPost";
 import { rememberPreview } from "../item/preview";
+
+/** Whether an item's score earns the warm ink (readers see none when the site keeps scores from them). */
+export const isWarmItem = (item: Pick<FeedItemSummary, "score">, read = false) => !read && (shownScore(item.score) ?? 0) >= WARM_SCORE;
 
 /** Whether a card stands above standard rows (high editorial score or 3+ converging sources). */
 export const isPeakItem = (item: Pick<FeedItemSummary, "score">, group?: GroupInfo | null, read = false) =>
@@ -66,7 +69,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
       className={`relative min-w-0 ${
         isPeak
           ? "lg:card lg:card-hover lg:feed-card-peak lg:my-4 lg:px-5 lg:py-5"
-          : "lg:rounded-card lg:px-5 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,box-shadow] lg:duration-200 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:hover:shadow-none lg:group-last/slot:shadow-none"
+          : "lg:rounded-card lg:px-5 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,box-shadow,translate] lg:duration-300 lg:ease-[var(--spring-snappy)] lg:group-hover/slot:translate-x-[3px] lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:hover:shadow-none lg:group-last/slot:shadow-none"
       }`}
       data-item-id={item.id}
     >
@@ -122,8 +125,8 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
                 {item.sameEvent ? <SameEventBadge /> : <SelectedBadge />}
               </span>
             )}
-            <span className={`inline-flex items-center transition-opacity duration-200 ${isPeak ? "opacity-95" : "lg:opacity-55 lg:group-hover/slot:opacity-100"}`}>
-              <ScoreLabel score={item.score} desktopLabel />
+            <span className={`inline-flex items-center transition-opacity duration-200 ${isPeak || isWarmItem(item, read) ? "opacity-95" : "lg:opacity-55 lg:group-hover/slot:opacity-100"}`}>
+              <ScoreLabel score={item.score} />
             </span>
             {showSources && (
               <span className="relative z-10 hidden lg:inline-flex">

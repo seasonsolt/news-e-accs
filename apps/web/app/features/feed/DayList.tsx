@@ -9,7 +9,7 @@ import { beijingDate } from "@aihot/contracts/time";
 import { byBeijingDay } from "../../lib/format";
 import { markRead, useReadSet } from "../../lib/local-state";
 import { DayHeader, TimelineSlot } from "./Timeline";
-import { FeedItem, isPeakItem } from "./FeedItem";
+import { FeedItem, isPeakItem, isWarmItem } from "./FeedItem";
 
 export function DayList({ items, todayCount = null, headerAside }: { items: FeedItemSummary[]; todayCount?: number | null; headerAside?: React.ReactNode }) {
   const readSet = useReadSet();
@@ -24,7 +24,7 @@ export function DayList({ items, todayCount = null, headerAside }: { items: Feed
             {list.map((it) => {
               const read = readSet.has(it.id);
               return (
-                <TimelineSlot key={it.id} at={it.timelineAt} peak={isPeakItem(it, null, read)} read={read}>
+                <TimelineSlot key={it.id} at={it.timelineAt} peak={isPeakItem(it, null, read)} warm={isWarmItem(it, read)} read={read}>
                   <FeedItem item={it} read={read} onOpen={markRead} showTags at={it.timelineAt} foldReason />
                 </TimelineSlot>
               );

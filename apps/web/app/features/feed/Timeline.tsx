@@ -8,7 +8,7 @@ import { useLocation, useNavigation } from "react-router";
 import { Collapse } from "../../components/ui/Presence";
 import { ToggleChip } from "../../components/ui/Controls";
 import type { TimelineCard, TimelineFilters, TimelineResponse } from "@aihot/contracts/site";
-import { FeedItem, isPeakItem } from "./FeedItem";
+import { FeedItem, isPeakItem, isWarmItem } from "./FeedItem";
 import { IconChevronDown } from "../../components/icons";
 import { RingMark } from "@aihot/site/brand/Logo.tsx";
 import { EmptyState } from "../../components/ui/Page";
@@ -101,24 +101,24 @@ export function DayHeader({ day, today, count, collapsed, onToggle, aside, aside
  * One dated slot: the time, the rail (desktop) and the item. As on the original timeline, the rail is a
  * 1px line from this node's centre to the next one's, so the day reads as one continuous thread.
  */
-export function TimelineSlot({ at, children, fresh = false, arrived = false, delay = 0, dataKey, peak = false, read = false }: { at: string; children: React.ReactNode; fresh?: boolean; arrived?: boolean; delay?: number; dataKey?: string; peak?: boolean; read?: boolean }) {
+export function TimelineSlot({ at, children, fresh = false, arrived = false, delay = 0, dataKey, peak = false, warm = false, read = false }: { at: string; children: React.ReactNode; fresh?: boolean; arrived?: boolean; delay?: number; dataKey?: string; peak?: boolean; /** A score worth a glance: the node takes the warm ink. */ warm?: boolean; read?: boolean }) {
   const ref = useRef<HTMLLIElement>(null);
   useCardArrival(ref, arrived && !fresh, delay);
   return (
     <li
       ref={ref}
       data-card-key={dataKey}
-      className={`group/slot bleed touch:has-[a:active]:bg-bg-sunk/70 lg:mx-0 lg:px-0 lg:touch:has-[a:active]:bg-transparent ${fresh ? "animate-fade-up" : ""}`}
+      className={`group/slot feed-slot bleed touch:has-[a:active]:bg-bg-sunk/70 lg:mx-0 lg:px-0 lg:touch:has-[a:active]:bg-transparent ${fresh ? "animate-fade-up" : ""}`}
       style={fresh ? { animationDelay: `${delay}ms` } : undefined}
     >
       {/* Phones: the row without the rail (the item shows its time); a hairline between rows. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] border-b border-line-soft py-4 group-last/slot:border-b-0 lg:grid-cols-[64px_22px_minmax(0,1fr)] lg:border-b-0 lg:py-0">
+      <div className="feed-slot-body grid grid-cols-[minmax(0,1fr)] border-b border-line-soft py-4 group-last/slot:border-b-0 lg:grid-cols-[64px_22px_minmax(0,1fr)] lg:border-b-0 lg:py-0">
         <time dateTime={at} className={`mono hidden pr-1 text-right transition-colors duration-200 lg:block lg:text-[12px] lg:leading-6 ${peak ? "lg:pt-[37px] font-semibold text-ink-2" : read ? "lg:pt-[25px] text-ink-4/55" : "lg:pt-[25px] font-medium text-ink-4/70 group-hover/slot:text-ink-2"}`}>
           {beijingTime(at)}
         </time>
         <span aria-hidden="true" className="relative hidden lg:block">
           <span className="absolute -bottom-[46px] left-[10.5px] top-[38px] w-px bg-line-soft/75 group-last/slot:hidden" />
-          <span className={`absolute rounded-full transition-[transform,background-color,border-color] duration-200 ease-[var(--spring-snappy)] ${peak ? "left-[7px] top-[45px] size-[8px] bg-[var(--emotion,var(--accent))] shadow-[0_0_0_3px_var(--bg),0_0_0_6px_var(--emotion-soft,var(--accent-soft))] group-hover/slot:scale-[1.18]" : read ? "left-[8px] top-[34px] size-[6px] bg-line-strong/45 shadow-[0_0_0_4px_var(--bg)]" : "left-[7.5px] top-[33.5px] size-[7px] border-[1.5px] border-line-strong/70 bg-bg shadow-[0_0_0_4px_var(--bg)] group-hover/slot:scale-[1.2] group-hover/slot:border-[var(--emotion,var(--accent))] group-hover/slot:bg-[var(--emotion,var(--accent))]"}`} />
+          <span className={`absolute rounded-full transition-[transform,background-color,border-color] duration-200 ease-[var(--spring-snappy)] ${peak ? `left-[7px] top-[45px] size-[8px] group-hover/slot:scale-[1.18] ${warm ? "bg-hot shadow-[0_0_0_3px_var(--bg),0_0_0_6px_var(--hot-soft)]" : "bg-[var(--emotion,var(--accent))] shadow-[0_0_0_3px_var(--bg),0_0_0_6px_var(--emotion-soft,var(--accent-soft))]"}` : warm ? "left-[7.5px] top-[33.5px] size-[7px] bg-hot shadow-[0_0_0_4px_var(--bg)] group-hover/slot:scale-[1.2]" : read ? "left-[8px] top-[34px] size-[6px] bg-line-strong/45 shadow-[0_0_0_4px_var(--bg)]" : "left-[7.5px] top-[33.5px] size-[7px] border-[1.5px] border-line-strong/70 bg-bg shadow-[0_0_0_4px_var(--bg)] group-hover/slot:scale-[1.2] group-hover/slot:border-[var(--emotion,var(--accent))] group-hover/slot:bg-[var(--emotion,var(--accent))]"}`} />
         </span>
         {children}
       </div>
@@ -339,7 +339,7 @@ export function Timeline({ initial, filters, foldReasons = false }: { initial: T
                     const read = readSet.has(c.item.id) && !(unreadOnly && unreadVisible(c));
                     const peak = isPeakItem(c.item, c.group, read);
                     return (
-                      <TimelineSlot key={c.key} dataKey={c.key} at={c.anchorAt} fresh={fresh && !arrived} arrived={arrived} delay={delay} peak={peak} read={read}>
+                      <TimelineSlot key={c.key} dataKey={c.key} at={c.anchorAt} fresh={fresh && !arrived} arrived={arrived} delay={delay} peak={peak} warm={isWarmItem(c.item, read)} read={read}>
                         <FeedItem item={c.item} group={c.group} filters={filters} read={read} onOpen={markRead} at={c.anchorAt} foldReason={foldReasons} showSelectedBadge={false} />
                       </TimelineSlot>
                     );

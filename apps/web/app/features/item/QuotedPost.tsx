@@ -2,7 +2,6 @@ import { Text } from "../../lib/i18n";
 // The post an X item quotes, as X shows it under the post: who wrote it, what they said and a way to
 // it. The item's own text and translation often only make sense next to it.
 import type { QuotedPostView, XPostView } from "@aihot/contracts/site";
-import { shortAddresses } from "@aihot/contracts/addresses";
 import { IconArrowUpRight, IconChevronDown } from "../../components/icons";
 import { outboundLink } from "../../lib/engagement";
 
@@ -49,14 +48,11 @@ export function QuotedPost({ quoted, original = false }: { quoted: QuotedPostVie
   );
 }
 
-/** Feed card: who is quoted and the start of what they said, addresses short (the card itself opens the item). */
-export function QuotedLine({ quoted }: { quoted: Omit<NonNullable<XPostView["quoted"]>, "url"> }) {
+/** Feed card: only who is quoted; what they said waits on the item page (the card itself opens it). */
+export function QuotedLine({ quoted }: { quoted: Pick<NonNullable<XPostView["quoted"]>, "authorName" | "handle"> }) {
   return (
-    <div className="mt-2.5 rounded-tile border border-line-soft border-l-2 border-l-line-strong bg-bg-sunk/45 px-3 py-2 text-[13px] leading-[1.6]">
-      <div className="flex flex-wrap items-baseline gap-x-1.5">
-        <Author quoted={quoted} />
-      </div>
-      <p className="mt-0.5 line-clamp-2 text-ink-3">{shortAddresses(quoted.translation ?? quoted.text)}</p>
-    </div>
+    <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 border-l-2 border-l-line-strong pl-2.5 text-[13px] leading-[1.6]">
+      <Author quoted={quoted} />
+    </p>
   );
 }

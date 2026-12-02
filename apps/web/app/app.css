@@ -548,6 +548,25 @@
   animation: fade-up 280ms var(--ease-out-quart) both;
 }
 
+/* Feed rows rise into place over their first 96px on screen as the reader's own scroll brings them in.
+   The scroll is the clock, so the motion has the hand's weight and an idle page never moves. The slot itself
+   stays put: it is the anchor scroll restoration measures. */
+@keyframes feed-slot-rise {
+  from { opacity: .3; translate: 0 18px; }
+  78% { opacity: 1; translate: 0 -1.5px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="reduced"]) .feed-slot { view-timeline-name: --feed-slot; }
+    :root:not([data-motion="reduced"]) .feed-slot > .feed-slot-body {
+      animation: feed-slot-rise linear both;
+      animation-timeline: --feed-slot;
+      animation-range: entry 0px entry 96px;
+    }
+  }
+}
+
 /* Enter/leave keyframes for components/ui/Presence.tsx; --anim-ms overrides a default length. */
 @keyframes aihot-collapse-in { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
 @keyframes aihot-collapse-out { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
