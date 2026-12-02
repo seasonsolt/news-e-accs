@@ -205,9 +205,10 @@ test("walk continuation links keep their locale and order with either manifesto 
         const scene = parseHTML(html).document;
         const actions = [...scene.querySelectorAll(".walk-actions > [data-walk]")];
         assert.deepEqual(actions.map(action => action.getAttribute("data-walk")), enabled
-          ? ["manifesto", "exit", "start", "share"]
-          : ["exit", "start", "share"]);
+          ? ["manifesto", "exit", "subscribe", "start", "start-auto", "share"]
+          : ["exit", "subscribe", "start", "start-auto", "share"]);
         assert.equal(scene.querySelector('[data-walk="exit"]')!.getAttribute("href"), `${prefix}/chronicle`);
+        assert.equal(scene.querySelector('[data-walk="subscribe"]')!.getAttribute("href"), `${prefix}/subscribe`);
         if (enabled) {
           const manifesto = scene.querySelector('[data-walk="manifesto"]')!;
           assert.equal(manifesto.getAttribute("href"), `${prefix}/manifesto#wheat`);
