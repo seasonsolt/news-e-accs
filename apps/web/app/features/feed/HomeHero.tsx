@@ -12,6 +12,8 @@ import { NowInstruments } from "../chrono/ChronicleNow";
 import { weekdayShort } from "../../lib/format";
 import { IconChevronRight } from "../../components/icons";
 import { GlareHover } from "../motion/react-bits/GlareHover";
+import { hasFinePointer, useMotionAllowed } from "../motion/preferences";
+import { useEffect, useRef } from "react";
 
 /** The day the page shows (the time machine's, else today), in a deck's kicker. */
 export function TodayLabel({ at }: { at?: string | null }) {
@@ -93,6 +95,46 @@ const LINES = [
 ] as const;
 
 /**
+ * The slab leans a few pixels against the pointer and settles with a little weight, so it reads as standing
+ * in front of the plate. Fine hover pointers only; the loop runs while it is still moving.
+ */
+function useMonolithDrift() {
+  const ref = useRef<HTMLDivElement>(null);
+  const allowed = useMotionAllowed();
+  useEffect(() => {
+    const slab = ref.current;
+    const hero = slab?.closest<HTMLElement>(".home-hero");
+    if (!slab || !hero || !allowed) return;
+    let x = 0, y = 0, vx = 0, vy = 0, tx = 0, ty = 0, frame = 0;
+    const step = () => {
+      vx = (vx + (tx - x) * 0.02) * 0.86;
+      vy = (vy + (ty - y) * 0.02) * 0.86;
+      x += vx; y += vy;
+      slab.style.setProperty("--monolith-x", `${(x * -7).toFixed(2)}px`);
+      slab.style.setProperty("--monolith-y", `${(y * -4).toFixed(2)}px`);
+      frame = Math.abs(tx - x) + Math.abs(ty - y) + Math.abs(vx) + Math.abs(vy) > 0.002 ? requestAnimationFrame(step) : 0;
+    };
+    const aim = (nx: number, ny: number) => { tx = nx; ty = ny; if (!frame) frame = requestAnimationFrame(step); };
+    const move = (event: PointerEvent) => {
+      if (!hasFinePointer()) return;
+      const box = hero.getBoundingClientRect();
+      aim((event.clientX - box.left) / Math.max(1, box.width) * 2 - 1, (event.clientY - box.top) / Math.max(1, box.height) * 2 - 1);
+    };
+    const leave = () => aim(0, 0);
+    hero.addEventListener("pointermove", move);
+    hero.addEventListener("pointerleave", leave);
+    return () => {
+      hero.removeEventListener("pointermove", move);
+      hero.removeEventListener("pointerleave", leave);
+      cancelAnimationFrame(frame);
+      slab.style.removeProperty("--monolith-x");
+      slab.style.removeProperty("--monolith-y");
+    };
+  }, [allowed]);
+  return ref;
+}
+
+/**
  * The front page's first screen: the plate, the line and what it means, the day's lead (the daily's, else the picks'), and at the foot
  * the axis with one reading of how fast the curve is moving. Anything narrower than the plain front page
  * (a tag, a category) gets a compact deck instead.
@@ -103,6 +145,7 @@ export function HomeHero({ label, heading, day, at, lead, daily, chronicle, cost
   const date = art?.date ?? day;
   const theme = art?.theme ?? dailyArtForDate(date);
   const line = LINES[(Date.parse(day) / 86_400_000) % LINES.length]!;
+  const monolith = useMonolithDrift();
   return (
     <section className="deck home-hero is-daily-art" data-daily-art={theme.id} data-daily-art-date={date} style={dailyArtStyle(theme)} aria-label={label}>
       {/* Cover-fit to the hero's height, so a phone shows a slice of a much wider picture. */}
@@ -111,15 +154,15 @@ export function HomeHero({ label, heading, day, at, lead, daily, chronicle, cost
       <div className="deck-inner">
         <div className="home-hero-copy">
           <h1 className="deck-heading">{heading}</h1>
-          <div className="deck-kicker"><TodayLabel at={at} /><Text value="· 智能体时代" /></div>
           <div className="home-hero-intro">
             <div className="home-hero-prose">
               <p className="home-hero-title"><Text value="这一次，" /><br /><Text value="石碑是我们自己立的。" /></p>
               <p className="deck-desc">{tx(line)}</p>
             </div>
             {/* The walk cover's own unmarked 1:4:9 slab, isolated without its landscape. */}
-            <div className="home-monolith" aria-hidden="true">
+            <div ref={monolith} className="home-monolith" aria-hidden="true">
               <img src="/media/art/home-monolith.webp" width="475" height="1039" alt="" decoding="async" />
+              <span className="home-monolith-ember" />
             </div>
           </div>
           <div className="home-hero-links">

@@ -28,7 +28,7 @@ function CostLine({ cost }: { cost: CostReading }) {
   );
 }
 
-/** The whole axis with this day's needle along the first screen's foot, and today's reading beside its caption. */
+/** The whole axis with this day's needle along the first screen's foot, and today's reading under it. */
 export function NowInstruments({ now, at, cost }: { now: ChronicleNow; at: string | null; cost: CostReading | null }) {
   const tx = useTranslate();
   return (
