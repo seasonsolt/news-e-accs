@@ -144,14 +144,14 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
         {figures.length > 0 && <p className="num text-[12.5px] text-ink-4">{figures.join(" · ")}</p>}
       </header>
       {groups.map((g, i) => (
-        <div key={g.label} className="pt-6">
-          <p className="flex items-center gap-2 pb-1.5 text-[11.5px] font-semibold tracking-[0.12em] uppercase text-accent">
-            <span className="mono inline-flex h-[18px] items-center rounded-mark bg-accent-soft px-1.5 text-[11px] font-bold tracking-normal text-accent">{pad(i + 1)}</span>
+        <div key={g.label} className="pt-9">
+          <p className="flex items-center gap-2.5 pb-2.5 text-[11.5px] font-semibold tracking-[0.14em] uppercase text-[var(--emotion-ink,var(--accent))]">
+            <span className="mono text-[11.5px] font-bold tracking-normal opacity-80">{pad(i + 1)}</span>
             <span>{g.label}</span>
           </p>
           <ol>
             {g.items.map(({ c, n: no }) => (
-              <li key={keyOf(c)} className="border-b border-line">
+              <li key={keyOf(c)} className="border-b border-line-soft/80">
                 <Entry c={c} no={no} lead={keyOf(c) === lead} />
                 {keyOf(c) === lead && leadRelated}
               </li>
@@ -160,18 +160,18 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
         </div>
       ))}
       {report.flashes.length > 0 && (
-        <div className="pt-6">
-          <p className="flex items-center gap-2 pb-1.5 text-[11.5px] font-semibold tracking-[0.12em] uppercase text-accent">
-            <span className="mono inline-flex h-[18px] items-center rounded-mark bg-accent-soft px-1.5 text-[11px] font-bold tracking-normal text-accent">{pad(groups.length + 1)}</span>
+        <div className="pt-9">
+          <p className="flex items-center gap-2.5 pb-2.5 text-[11.5px] font-semibold tracking-[0.14em] uppercase text-[var(--emotion-ink,var(--accent))]">
+            <span className="mono text-[11.5px] font-bold tracking-normal opacity-80">{pad(groups.length + 1)}</span>
             <Text value="快讯" />
           </p>
           <ul>
             {report.flashes.map((f, i) => (
-              <li key={`${keyOf(f)}-${i}`} className="flex gap-3.5 border-b border-line py-2.5 text-[14.5px] leading-[1.65] transition-colors lg:-mx-2.5 lg:rounded-tile lg:px-2.5 lg:hover:bg-bg-sunk/50">
-                <span className="mt-[10px] ml-[22px] size-1.5 shrink-0 rounded-full bg-accent/80" aria-hidden="true" />
+              <li key={`${keyOf(f)}-${i}`} className="flex gap-3.5 border-b border-line-soft/80 py-3.5 text-[14.5px] leading-[1.68] transition-colors lg:-mx-2.5 lg:rounded-tile lg:px-2.5 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_46%,transparent)]">
+                <span className="mt-[10px] ml-[22px] size-1.5 shrink-0 rounded-full bg-[var(--emotion,var(--accent))]/80" aria-hidden="true" />
                 <span className="min-w-0">
                   {!f.available ? <span className="text-ink-4 line-through">{f.title}</span>
-                    : f.itemId ? <Link viewTransition to={`/items/${f.itemId}`} className="text-ink-2 transition-colors hover:text-accent">{f.title}</Link>
+                    : f.itemId ? <Link viewTransition to={`/items/${f.itemId}`} className="text-ink-2 transition-colors hover:text-[var(--emotion-ink,var(--accent))]">{f.title}</Link>
                     : <span className="text-ink-2">{f.title}</span>}
                   {f.available && <span className="ml-2 text-[12px] text-ink-4">{f.sourceName}</span>}
                   {f.available && f.followUp && <Badge className="ml-2 align-[1px]"><Text value="跟进" /></Badge>}
@@ -188,11 +188,11 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
 function Entry({ c, no, lead }: { c: ReportCitation; no: number; lead: boolean }) {
   const body = (
     <>
-      <span className={`mono w-7 shrink-0 pt-0.5 text-right text-[21px] font-black leading-[1.1] tracking-[-0.04em] ${c.available ? "text-accent" : "text-ink-4"}`}>{no}</span>
+      <span className={`mono w-7 shrink-0 pt-0.5 text-right text-[20px] font-black leading-[1.1] tracking-[-0.04em] ${c.available ? "text-[var(--emotion,var(--accent))]" : "text-ink-4"}`}>{no}</span>
       <span className="min-w-0 flex-1">
-        <span className={`block text-[15.5px] font-[650] leading-[1.58] tracking-[-0.005em] [overflow-wrap:anywhere] ${c.available ? "text-ink transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-accent" : "text-ink-4 line-through"}`}>{c.title}</span>
+        <span className={`block text-[16.5px] font-[620] leading-[1.48] tracking-[-0.01em] [overflow-wrap:anywhere] ${c.available ? "text-ink transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-[var(--emotion-ink,var(--accent))]" : "text-ink-4 line-through"}`}>{c.title}</span>
         {c.available && (
-          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-4">
+          <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-4">
             {lead && <Badge tone="accent"><Text value="头条" /></Badge>}
             {c.firstParty && <Badge tone="ok"><Text value="一手" /></Badge>}
             {c.followUp && <Badge><Text value="跟进" /></Badge>}
@@ -202,7 +202,7 @@ function Entry({ c, no, lead }: { c: ReportCitation; no: number; lead: boolean }
       </span>
     </>
   );
-  const row = "group flex items-start gap-3.5 py-3.5 transition-colors lg:-mx-3 lg:rounded-tile lg:px-3 lg:hover:bg-bg-sunk/55";
+  const row = "group flex items-start gap-4 py-5 transition-colors lg:-mx-3 lg:rounded-tile lg:px-3 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_46%,transparent)]";
   if (!c.available) return <div className={row}>{body}</div>;
   if (c.itemId) return <Link viewTransition={lead} to={lead ? `/items/${c.itemId}` : `#r-${c.itemId}`} className={row}>{body}</Link>;
   return <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(c.sourceUrl)} className={row}>{body}</a>;

@@ -47,16 +47,12 @@ function LeadStory({ card, past }: { card: TimelineCard; past: boolean }) {
           <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
           <Text value={past ? "当天头条" : "今日头条"} />
         </span>
-        <span className="num inline-flex items-center gap-0.5">
+        <span className="num inline-flex items-center gap-1">
           {sources > 1 && `${tx("{0} 家信源", sources)} · `}{beijingTime(card.anchorAt)}
-          <IconChevronRight size={13} className="opacity-70 lg:hidden" />
+          <IconChevronRight size={13} className="opacity-70 transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
         </span>
       </span>
-      <span className="home-lead-title">{card.item.title}</span>
-      <span className="home-lead-go inline-flex items-center gap-1">
-        <Text value="读这件事" />
-        <span aria-hidden="true" className="inline-block transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-1">→</span>
-      </span>
+      <span className="home-lead-title line-clamp-2">{card.item.title}</span>
     </Link>
   );
 }
@@ -80,24 +76,20 @@ function DailyLead({ daily }: { daily: HomeDaily }) {
           <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
           {daily.today ? <Text value="今日日报" /> : `${tx(reportDateLabel("daily", daily.key))} ${tx(withSubject(REPORT_NAMES.daily))}`}
         </span>
-        <span className="num inline-flex items-center gap-0.5">
+        <span className="num inline-flex items-center gap-1">
           {tx("{0} 件事", daily.count)}
-          <IconChevronRight size={13} className="opacity-70 lg:hidden" />
+          <IconChevronRight size={13} className="opacity-70 transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
         </span>
       </span>
-      <span className="home-lead-title">{daily.title}</span>
-      <span className="home-lead-go inline-flex items-center gap-1">
-        <Text value="阅读这期日报" />
-        <span aria-hidden="true" className="inline-block transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-1">→</span>
-      </span>
+      <span className="home-lead-title line-clamp-2">{daily.title}</span>
     </Link>
   );
 }
 
 /** The two editorial lines alternate independently of the day's artwork. */
 const LINES = [
-  "人和 AI 正在共同演化，就像人和小麦。",
-  "每一次提问都在喂养机器。它更强，我们更离不开它。",
+  "两百万年驯火，今天驯硅。",
+  "火是体外胃，硅是体外脑。",
 ] as const;
 
 /**
@@ -122,8 +114,8 @@ export function HomeHero({ label, heading, day, at, lead, daily, chronicle, cost
           <div className="deck-kicker"><TodayLabel at={at} /><Text value="· 智能体时代" /></div>
           <div className="home-hero-intro">
             <div className="home-hero-prose">
-              <p className="home-hero-title"><Text value="降临不是一个日期，" /><br /><Text value="而是一条曲线。" /></p>
-              <p className="deck-desc">{tx(line)}<span className="home-hero-desc-more">{tx("我们每天记下这条曲线走到了哪里。")}</span></p>
+              <p className="home-hero-title"><Text value="这一次，" /><br /><Text value="石碑是我们自己立的。" /></p>
+              <p className="deck-desc">{tx(line)}</p>
             </div>
             {/* The walk cover's own unmarked 1:4:9 slab, isolated without its landscape. */}
             <div className="home-monolith" aria-hidden="true">

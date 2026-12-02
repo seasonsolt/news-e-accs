@@ -62,87 +62,71 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
   const isPeak = isPeakItem(item, group, read);
 
   return (
-    <article className={`relative min-w-0 lg:card lg:card-hover lg:px-5 lg:pb-4 lg:pt-[15px] ${isPeak ? "lg:feed-card-peak" : ""}`} data-item-id={item.id}>
-      <header className="flex min-h-[22px] items-center gap-1.5 text-[12px] leading-[18px] text-ink-4 lg:min-h-[18px] lg:gap-2">
-        <SourceLine item={item} className={read ? "text-ink-4" : "font-medium text-ink-3"} />
-        {at && (
-          <time dateTime={at} className="mono shrink-0 text-[12px] text-ink-4 lg:hidden">
-            · {beijingTime(at)}
-          </time>
-        )}
-        {item.selected && (item.sameEvent || showSelectedBadge) && (
-          <span className="hidden opacity-80 transition-opacity duration-200 group-hover/slot:opacity-100 lg:inline-flex">
-            {item.sameEvent ? <SameEventBadge /> : <SelectedBadge />}
-          </span>
-        )}
-        <span className="ml-auto flex shrink-0 items-center gap-1 pl-2 lg:gap-1.5">
-          <span className={`transition-opacity duration-200 ${isPeak ? "opacity-95" : "lg:opacity-75 lg:group-hover/slot:opacity-100"}`}>
-            <ScoreLabel score={item.score} desktopLabel />
-          </span>
-          <span className="-my-[11px] -mr-3 inline-flex lg:-my-1 lg:mr-0">
-            <StarButton item={item} className="size-11 lg:size-[26px]" />
-          </span>
-        </span>
-      </header>
-
-      <ContentLanguage content={item} />
-      {isX ? (
-        item.summary ? <p lang={language} className={`mt-1.5 whitespace-pre-line text-[15px] leading-[1.75] line-clamp-4 lg:mt-2 lg:line-clamp-3 ${readTone(read, "text-ink")}`}>
-          <IntentLink to={`/items/${item.id}`} onClick={open} className="after:absolute after:inset-0 after:content-['']">
-            {shortAddresses(item.summary)}
-          </IntentLink>
-        </p> : <IntentLink to={`/items/${item.id}`} onClick={open} aria-label={tx("查看 {0} 的帖子", item.x!.authorName)} className="absolute inset-0" />
-      ) : (
-        <div className="flex gap-3 lg:gap-4">
-          <div className="min-w-0 flex-1">
-            <h3 lang={language} className={`mt-1.5 line-clamp-2 text-[16.5px] leading-[1.48] tracking-[-0.012em] lg:mt-2 lg:line-clamp-none lg:leading-[1.46] ${isPeak ? "font-bold lg:text-[18.5px] lg:leading-[1.4] lg:tracking-[-0.018em]" : "font-[640] lg:text-[17px]"} ${readTone(read, "text-ink")}`}>
-              <IntentLink to={`/items/${item.id}`} onClick={open} className="transition-colors duration-150 group-hover/slot:text-accent after:absolute after:inset-0 after:content-['']">
-                {item.title}
-              </IntentLink>
-            </h3>
-            {item.summary && <p lang={language} className={`mt-1.5 line-clamp-2 text-[14px] leading-[1.7] lg:mt-1.5 lg:line-clamp-2 lg:text-[14.5px] lg:leading-[1.7] ${read ? "text-ink-4/85" : "text-ink-3"}`}>{shortAddresses(item.summary)}</p>}
-          </div>
-          {/* The original page's share picture; the link over the card opens the report. */}
-          {item.cover && (
-            <div className={`mt-2 aspect-[4/3] w-[92px] shrink-0 self-start overflow-hidden rounded-control bg-bg-sunk ring-1 ring-inset ring-line-soft lg:mt-2 lg:aspect-[16/10] lg:w-[148px] ${read ? "opacity-75 saturate-75" : ""}`}>
-              <Picture src={item.cover.url} srcSet={item.cover.srcSet} sizes="(min-width: 961px) 148px, 92px" alt="" loading="lazy" decoding="async"
-                className="size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover/slot:scale-[1.035]" />
-            </div>
+    <article
+      className={`relative min-w-0 ${
+        isPeak
+          ? "lg:card lg:card-hover lg:feed-card-peak lg:my-4 lg:px-5 lg:py-5"
+          : "lg:rounded-card lg:px-5 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,box-shadow] lg:duration-200 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:hover:shadow-none lg:group-last/slot:shadow-none"
+      }`}
+      data-item-id={item.id}
+    >
+      <div className={isX ? "" : "flex items-start gap-4 lg:gap-6"}>
+        <div className="min-w-0 flex-1">
+          <ContentLanguage content={item} />
+          {isX ? (
+            item.summary ? (
+              <p lang={language} className={`whitespace-pre-line text-[15.5px] leading-[1.7] line-clamp-3 lg:text-[16px] lg:leading-[1.68] lg:line-clamp-2 ${readTone(read, "text-ink")}`}>
+                <IntentLink to={`/items/${item.id}`} onClick={open} className="transition-colors duration-150 group-hover/slot:text-[var(--emotion-ink,var(--accent))] after:absolute after:inset-0 after:content-['']">
+                  {shortAddresses(item.summary)}
+                </IntentLink>
+              </p>
+            ) : (
+              <IntentLink to={`/items/${item.id}`} onClick={open} aria-label={tx("查看 {0} 的帖子", item.x!.authorName)} className="absolute inset-0" />
+            )
+          ) : (
+            <>
+              <h3 lang={language} className={`line-clamp-2 text-[16.5px] leading-[1.44] tracking-[-0.014em] lg:line-clamp-none ${isPeak ? "font-bold lg:text-[19.5px] lg:leading-[1.36] lg:tracking-[-0.02em]" : "font-[610] lg:text-[18px] lg:leading-[1.42] lg:tracking-[-0.016em]"} ${readTone(read, "text-ink")}`}>
+                <IntentLink to={`/items/${item.id}`} onClick={open} className="transition-colors duration-150 group-hover/slot:text-[var(--emotion-ink,var(--accent))] after:absolute after:inset-0 after:content-['']">
+                  {item.title}
+                </IntentLink>
+              </h3>
+              {/* Keep summaries visible only on Peak spotlight cards; ordinary rows stay headline-first to cut visual density. */}
+              {item.summary && (
+                <p
+                  lang={language}
+                  className={
+                    isPeak
+                      ? `mt-2 line-clamp-2 text-[14px] leading-[1.65] lg:line-clamp-1 lg:text-[14.5px] lg:leading-[1.65] ${read ? "text-ink-4/80" : "text-ink-3/90"}`
+                      : "sr-only"
+                  }
+                >
+                  {shortAddresses(item.summary)}
+                </p>
+              )}
+            </>
           )}
-        </div>
-      )}
 
-      {isX && item.x!.media.length > 0 && <MediaThumbs media={item.x!.media} className="mt-2.5" />}
-      {isX && item.x!.quoted?.text && <QuotedLine quoted={item.x!.quoted} />}
+          {isX && item.x!.media.length > 0 && <MediaThumbs media={item.x!.media} className="mt-2.5" />}
+          {isX && item.x!.quoted?.text && <QuotedLine quoted={item.x!.quoted} />}
 
-      {(tags.length > 0 || (showTags && item.category)) && (
-        <div className="relative z-10 mt-2 hidden flex-wrap gap-x-1 gap-y-1 text-[11.5px] text-ink-4/80 transition-opacity duration-200 group-hover/slot:text-ink-4 lg:flex">
-          {showTags && item.category && (
-            <Link to={`/all?category=${item.category}`} className="rounded-mark px-1.5 py-0.5 -ml-1.5 transition-colors hover:bg-accent-softer hover:text-accent">
-              {tx(CATEGORY_LABELS[item.category])}
-            </Link>
-          )}
-          {tags.map((t) => (
-            <Link key={t} to={`/all?tag=${encodeURIComponent(t)}`} className="rounded-mark px-1.5 py-0.5 transition-colors hover:bg-accent-softer hover:text-accent">
-              #{tx(t)}
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {item.sameEvent && (
-        <p className="relative z-10 mt-2 line-clamp-1 text-[12.5px] text-ink-4">
-          {tx("同一新闻，精选展示")}
-          <Link viewTransition to={`/items/${item.sameEvent.id}`} className="text-ink-3 transition-colors hover:text-accent">
-            {locale === "en" ? `"${item.sameEvent.title}"` : `《${item.sameEvent.title}》`}
-          </Link>
-        </p>
-      )}
-      {(showSources || hasFoldedReason) && (
-        <div className={`relative z-10 mt-2 ${!hasFoldedReason ? "hidden lg:block" : ""}`}>
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          {/* Single quiet footer meta row: source, borderless score, optional sources/reason disclosure, and bookmark. */}
+          <footer className="mt-2.5 flex min-h-[22px] flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] leading-[18px] text-ink-4 lg:mt-3">
+            <SourceLine item={item} className={read ? "text-ink-4/75" : isPeak ? "font-medium text-ink-3" : "text-ink-4"} />
+            {at && (
+              <time dateTime={at} className="mono shrink-0 text-[12px] text-ink-4/80 lg:hidden">
+                · {beijingTime(at)}
+              </time>
+            )}
+            {item.selected && (item.sameEvent || showSelectedBadge) && (
+              <span className="hidden opacity-70 transition-opacity duration-200 group-hover/slot:opacity-100 lg:inline-flex">
+                {item.sameEvent ? <SameEventBadge /> : <SelectedBadge />}
+              </span>
+            )}
+            <span className={`inline-flex items-center transition-opacity duration-200 ${isPeak ? "opacity-95" : "lg:opacity-55 lg:group-hover/slot:opacity-100"}`}>
+              <ScoreLabel score={item.score} desktopLabel />
+            </span>
             {showSources && (
-              <span className="hidden lg:inline-flex">
+              <span className="relative z-10 hidden lg:inline-flex">
                 <GroupSourcesToggle open={groupState.open} onToggle={groupState.toggle} label={groupState.label} />
               </span>
             )}
@@ -155,27 +139,71 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
                   e.stopPropagation();
                   setReasonOpen((v) => !v);
                 }}
-                className={`inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium transition-[color,background-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.98] lg:min-h-7 ${showSources ? "-ml-2.5 lg:ml-0" : "-ml-2.5"} ${reasonOpen ? "bg-accent-softer text-accent-ink" : "text-ink-4 hover:bg-bg-sunk/80 hover:text-accent-ink"}`}
+                className={`relative z-10 inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-[12px] font-medium transition-[opacity,color,background-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.98] lg:min-h-6 ${
+                  reasonOpen
+                    ? "bg-accent-softer text-accent-ink opacity-100"
+                    : isPeak
+                      ? "text-ink-4 hover:bg-bg-sunk/80 hover:text-ink-2 lg:opacity-65 lg:group-hover/slot:opacity-100"
+                      : "text-ink-4 hover:bg-bg-sunk/80 hover:text-ink-2 lg:opacity-0 lg:group-hover/slot:opacity-100"
+                }`}
               >
                 <Text value={ITEM_COPY.reasonLabel} />
-                <IconChevronDown size={12.5} className={`transition-transform duration-200 ease-[var(--spring-snappy)] ${reasonOpen ? "rotate-180 text-accent-ink" : ""}`} />
+                <IconChevronDown size={12} className={`transition-transform duration-200 ease-[var(--spring-snappy)] ${reasonOpen ? "rotate-180 text-accent-ink" : ""}`} />
               </button>
             )}
-          </div>
-          {showSources && (
-            <div className="hidden lg:block">
-              <GroupSourcesPanel open={groupState.open} others={groupState.others} loading={groupState.loading} error={groupState.error} onRetry={groupState.reload} />
+            <span className={`relative z-10 ml-auto -my-[11px] -mr-3 inline-flex transition-opacity duration-200 lg:-my-1 lg:mr-0 ${isPeak ? "lg:opacity-65 lg:group-hover/slot:opacity-100 lg:has-[[aria-pressed=true]]:opacity-100" : "lg:opacity-25 lg:group-hover/slot:opacity-100 lg:has-[[aria-pressed=true]]:opacity-100"}`}>
+              <StarButton item={item} className="size-11 lg:size-[26px]" />
+            </span>
+          </footer>
+
+          {(tags.length > 0 || (showTags && item.category)) && (
+            <div className="relative z-10 mt-2 hidden flex-wrap gap-x-1 gap-y-1 text-[11.5px] text-ink-4/65 transition-opacity duration-200 group-hover/slot:text-ink-4 lg:flex">
+              {showTags && item.category && (
+                <Link to={`/all?category=${item.category}`} className="rounded-mark px-1.5 py-0.5 -ml-1.5 transition-colors hover:bg-accent-softer hover:text-accent">
+                  {tx(CATEGORY_LABELS[item.category])}
+                </Link>
+              )}
+              {tags.map((t) => (
+                <Link key={t} to={`/all?tag=${encodeURIComponent(t)}`} className="rounded-mark px-1.5 py-0.5 transition-colors hover:bg-accent-softer hover:text-accent">
+                  #{tx(t)}
+                </Link>
+              ))}
             </div>
           )}
-          {hasFoldedReason && (
-            <Collapse open={reasonOpen}>
-              <p className="mb-0.5 mt-2 rounded-tile border border-line-soft bg-well/80 px-3.5 py-2.5 text-[13px] leading-[1.72] text-note">{item.reason}</p>
-            </Collapse>
+
+          {item.sameEvent && (
+            <p className="relative z-10 mt-2 line-clamp-1 text-[12.5px] text-ink-4">
+              {tx("同一新闻，精选展示")}
+              <Link viewTransition to={`/items/${item.sameEvent.id}`} className="text-ink-3 transition-colors hover:text-[var(--emotion-ink,var(--accent))]">
+                {locale === "en" ? `"${item.sameEvent.title}"` : `《${item.sameEvent.title}》`}
+              </Link>
+            </p>
           )}
+        </div>
+
+        {/* The original page's share picture; sits cleanly beside the 2-line story without pushing footer height. */}
+        {!isX && item.cover && (
+          <div className={`aspect-[4/3] w-[84px] shrink-0 self-start overflow-hidden rounded-control bg-bg-sunk ring-1 ring-inset ring-line-soft lg:aspect-[16/10] lg:w-[132px] lg:rounded-tile ${read ? "opacity-70 saturate-75" : ""}`}>
+            <Picture src={item.cover.url} srcSet={item.cover.srcSet} sizes="(min-width: 961px) 132px, 84px" alt="" loading="lazy" decoding="async"
+              className="size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover/slot:scale-[1.035]" />
+          </div>
+        )}
+      </div>
+
+      {showSources && (
+        <div className="relative z-10 hidden lg:block">
+          <GroupSourcesPanel open={groupState.open} others={groupState.others} loading={groupState.loading} error={groupState.error} onRetry={groupState.reload} />
+        </div>
+      )}
+      {hasFoldedReason && (
+        <div className="relative z-10">
+          <Collapse open={reasonOpen}>
+            <p className="mb-0.5 mt-3 rounded-tile border border-line-soft bg-well/80 px-3.5 py-2.5 text-[13px] leading-[1.72] text-note">{item.reason}</p>
+          </Collapse>
         </div>
       )}
       {item.reason && !foldReason && (
-        <div className="mt-1 lg:mt-3 lg:border-t lg:border-line-soft lg:pt-3">
+        <div className="mt-2 lg:mt-3 lg:border-t lg:border-line-soft lg:pt-3">
           <p className="line-clamp-1 text-[13px] leading-[1.65] text-note lg:line-clamp-none lg:leading-[1.75]"><Text value={`${ITEM_COPY.reasonLabel}：`} />{item.reason}</p>
         </div>
       )}

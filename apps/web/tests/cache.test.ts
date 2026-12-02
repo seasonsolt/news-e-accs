@@ -314,7 +314,7 @@ test("URL editions isolate HTML and Router data while preferences cannot change 
   const englishHtml = await english.text();
   assert.equal(english.status, 200);
   assert.match(englishHtml, /<html lang="en"/);
-  assert.match(englishHtml, /The arrival is not a date\./);
+  assert.match(englishHtml, /This time,/);
   assert.match(englishHtml, /<a[^>]*href="\/chronicle"[^>]*>Explore the Acceleration →<\/a>/);
   assert.match(englishHtml.replaceAll("<!-- -->", ""), /GPT-4-level intelligence: <\/span><b>715× cheaper<\/b> since <span[^>]*>March <\/span>2023, halving every 3\.8 months/);
   assert.doesNotMatch(englishHtml, /English editions appear when available/);
@@ -324,7 +324,7 @@ test("URL editions isolate HTML and Router data while preferences cannot change 
   assert.match(chineseHtml.replaceAll("<!-- -->", ""), /GPT-4 级智能自 2023 年<b>便宜了 715 倍<\/b>，每 3\.8 个月减半/);
   // The front page's h1 is what readers search for; the line under it is display copy.
   assert.match(chineseHtml, /<h1 class="deck-heading">今日 AI 新闻：精选与新兴事件<\/h1>/);
-  assert.match(chineseHtml, /<p class="[^"]*">降临不是一个日期/);
+  assert.match(chineseHtml, /<p class="[^"]*">这一次，/);
   assert.match(englishHtml, /<h1 class="deck-heading">Today’s AI news: editorial picks and emerging stories<\/h1>/);
   assert.match(chineseHtml, /"@type":"WebSite"/);
   // The acceleration (/chronicle) is the signature view: second in the top bar and a tab on phones.

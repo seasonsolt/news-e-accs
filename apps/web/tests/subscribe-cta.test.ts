@@ -177,11 +177,11 @@ test("the front page leads with the latest daily's headline and opens the issue,
 
 test("the front page tells its idea a different way on alternate days", async () => {
   const [one, next, third] = await Promise.all(["2026-10-03", "2026-10-04", "2026-10-05"].map(async (day) => (await page(`/zh?at=${day}`)).html));
-  assert.match(one, /每一次提问都在喂养机器/);
-  assert.doesNotMatch(one, /就像人和小麦/);
-  assert.match(next, /就像人和小麦/);
-  assert.doesNotMatch(next, /每一次提问都在喂养机器/);
-  assert.match(third, /每一次提问都在喂养机器/);
+  assert.match(one, /火是体外胃，硅是体外脑/);
+  assert.doesNotMatch(one, /两百万年驯火，今天驯硅/);
+  assert.match(next, /两百万年驯火，今天驯硅/);
+  assert.doesNotMatch(next, /火是体外胃，硅是体外脑/);
+  assert.match(third, /火是体外胃，硅是体外脑/);
 });
 
 test("confirmation only reports the backend's first transition with its source and language", async () => {

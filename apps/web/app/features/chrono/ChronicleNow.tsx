@@ -45,10 +45,11 @@ export function NowInstruments({ now, at, cost }: { now: ChronicleNow; at: strin
           <span className="now-axis-needle" style={{ left: `${now.u * 100}%` }}><span><Text value={at ? "那一天" : "现在"} /></span></span>
         </span>
       </Link>
-      <div className="now-foot">
-        <span className="now-axis-caption"><Text value="大爆炸 → 现在 → 预测 · 对数时间" /></span>
-        {cost && <CostLine cost={cost} />}
-      </div>
+      {cost && (
+        <div className="now-foot">
+          <CostLine cost={cost} />
+        </div>
+      )}
     </div>
   );
 }
