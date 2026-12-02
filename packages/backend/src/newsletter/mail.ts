@@ -112,24 +112,26 @@ const GMAIL_HINT = { en: "Using Gmail? If an issue lands in Promotions or Spam, 
 
 const CONFIRM = {
   en: {
-    subject: `Confirm your ${SITE.name} daily briefing subscription`,
+    subject: `Confirm your ${SITE.name} daily briefing`,
+    preheader: `Click inside to confirm your ${SITE.name} daily briefing (${EDITION_TIMES.daily} Beijing time).`,
     kicker: `${SITE.subject} DAILY · ONE LAST STEP`,
-    title: "The curve moves every day. Confirm, and we’ll tell you where it went.",
-    intro: `Someone (hopefully you) signed up for the ${SITE.name} daily briefing: a concise guide to the AI news worth your time.`,
+    title: "One click to start your daily AI briefing",
+    intro: `Click the button below to confirm your email and receive the ${SITE.name} daily briefing every morning at ${EDITION_TIMES.daily} Beijing time.`,
     action: "Confirm subscription →",
-    instruction: "Confirm your subscription with the link below.",
+    instruction: "Confirm your subscription using this link:",
     ignore: "If you did not request this, ignore this email; you will not receive the briefing.",
     facts: [["WHEN", `Every day, ${EDITION_TIMES.daily} Beijing time`], ["WHAT", "The day’s picks, each linked to its source"], ["LEAVING", "One click, at the foot of every issue"]],
     fallback: "If the button does not work, open this link:",
     privacy: `Sent by ${host()}. Your email address is stored and delivery is handled by Resend in the United States, solely for the newsletter.`,
   },
   zh: {
-    subject: `确认订阅 ${SITE.name} 日报`,
+    subject: `确认订阅 ${SITE.name} 日报：点一下开始接收`,
+    preheader: `点开邮件里的「确认订阅」按钮，即可每天 ${EDITION_TIMES.daily}（北京时间）收到 ${SITE.name} 日报。`,
     kicker: `${SITE.subject} 日报 · 最后一步`,
-    title: "曲线每天都在走。确认之后，我们告诉你它走到了哪里。",
-    intro: `有人（希望是你）用这个邮箱订阅了 ${SITE.name} 日报：每天早上一封，AI 圈值得看的几件事。`,
+    title: "点一下按钮，开始接收每日 AI 简报",
+    intro: `点击下方按钮确认邮箱后，${SITE.name} 日报将于每天 ${EDITION_TIMES.daily}（北京时间）发到你的收件箱。`,
     action: "确认订阅 →",
-    instruction: "打开下面的链接确认订阅。",
+    instruction: "点击下方链接确认你的订阅：",
     ignore: "不是你本人操作的话，忽略这封邮件就好，我们不会再给你发信。",
     facts: [["时间", `每天 ${EDITION_TIMES.daily}（北京时间）`], ["内容", "当天精选，每条附原始来源"], ["退订", "每封信底部，一键退订"]],
     fallback: "按钮点不开的话，把这个链接复制到浏览器打开：",
@@ -142,15 +144,15 @@ export function confirmationMail(confirmUrl: string, language: DistributionLangu
   const t = CONFIRM[language];
   const facts = t.facts.map(([label, value]) => `<td class="stack" width="33%" valign="top" style="padding-right:12px;font-family:${SANS};"><div style="font-family:${MONO};font-size:12px;letter-spacing:.08em;color:${C.brass};">${esc(label!)}</div><div style="margin-top:6px;font-size:14px;line-height:1.5;color:${C.body};">${esc(value!)}</div></td>`).join("");
   const inner = `${masthead(t.kicker, t.title, language)}
-<tr><td class="pad" style="padding:18px 32px 0;font-family:${SANS};font-size:16px;line-height:1.72;color:${C.body};">${esc(t.intro)}</td></tr>
-<tr><td class="pad" style="padding:24px 32px 0;">${button(confirmUrl, t.action)}</td></tr>
-<tr><td class="pad" style="padding:18px 32px 0;font-family:${SANS};font-size:14px;line-height:1.65;color:${C.dim};">${esc(t.ignore)}</td></tr>
+<tr><td class="pad" style="padding:14px 32px 0;font-family:${SANS};font-size:16px;line-height:1.7;color:${C.body};">${esc(t.intro)}</td></tr>
+<tr><td class="pad" style="padding:18px 32px 0;">${button(confirmUrl, t.action)}</td></tr>
+<tr><td class="pad" style="padding:16px 32px 0;font-family:${SANS};font-size:14px;line-height:1.65;color:${C.dim};">${esc(t.ignore)}</td></tr>
 <tr><td class="pad" style="padding:28px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${C.line};border-bottom:1px solid ${C.line};"><tr><td height="18" colspan="3" style="font-size:0;line-height:0;">&nbsp;</td></tr><tr>${facts}</tr><tr><td height="18" colspan="3" style="font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="pad" style="padding:24px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.panel}" style="background:${C.panel};border:1px solid ${C.line};border-radius:10px;"><tr><td style="padding:14px 16px;font-family:${SANS};font-size:13px;line-height:1.65;color:${C.dim};">${esc(GMAIL_HINT[language])}</td></tr></table></td></tr>`;
   const footer = `${esc(t.fallback)}<br><a href="${esc(confirmUrl)}" style="color:${C.brass};word-break:break-all;">${esc(confirmUrl)}</a><br><br>${esc(t.privacy)}`;
   return {
     subject: t.subject,
-    html: frame({ inner, footer, language, plate: "confirm", preheader: t.intro }),
+    html: frame({ inner, footer, language, plate: "confirm", preheader: t.preheader }),
     text: [t.intro, `${t.instruction}${language === "en" ? " " : ""}${t.ignore}`, confirmUrl, GMAIL_HINT[language], t.privacy].join("\n\n"),
   };
 }

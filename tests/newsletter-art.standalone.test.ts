@@ -102,8 +102,13 @@ test("blocked images and styles leave the issue text, sources, subscription and 
 });
 
 test("confirmation and wallpaper-link frames retain their existing plate and dark palette", () => {
-  const confirmation = confirmationMail(siteUrl("/subscribe?token=fixture"), "en");
-  assert.equal(header(confirmation.html).getAttribute("src"), siteUrl("/media/art/mail-confirm.jpg"));
+  for (const language of ["en", "zh"] as const) {
+    const url = siteUrl(language === "zh" ? "/zh/subscribe?token=fixture" : "/subscribe?token=fixture");
+    const confirmation = confirmationMail(url, language);
+    assert.equal(header(confirmation.html).getAttribute("src"), siteUrl("/media/art/mail-confirm.jpg"));
+    assert.match(confirmation.subject, language === "en" ? /Confirm your .* daily briefing/ : /确认订阅 .* 日报/);
+    assert.ok(confirmation.html.indexOf(url) < confirmation.html.indexOf(language === "en" ? "If you did not request this" : "不是你本人操作"), "primary confirmation CTA sits above the ignore note and facts");
+  }
   const wallpaper = frame({ inner: "<tr><td>Personal wallpaper link</td></tr>", footer: "Private link", language: "en", plate: "daily", preheader: "Open your link" });
   assert.equal(header(wallpaper).getAttribute("src"), siteUrl("/media/art/mail-daily.jpg"));
   assert.ok(parseHTML(wallpaper).document.body.getAttribute("style")!.includes("background:#120e0a"));

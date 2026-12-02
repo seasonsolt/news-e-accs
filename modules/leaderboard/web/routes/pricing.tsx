@@ -9,6 +9,7 @@ import { loadOr404 } from "@aihot/web/lib/api.server";
 import { breadcrumbLd, pageMeta, siteUrl } from "@aihot/web/lib/seo";
 import { BrandMark } from "@aihot/web/components/BrandMark";
 import { Deck } from "@aihot/web/components/shell/Deck";
+import { SubscribeCta } from "@aihot/web/features/subscribe/SubscribeCta";
 import { listPrice, tokensShort, usd } from "../features/format";
 import { PRESETS, requestCost } from "../features/pricing";
 import { IconArrowLeft, IconArrowRight, IconExternal } from "@aihot/web/components/icons";
@@ -247,6 +248,8 @@ export default function PricingPage() {
       <Calculator rows={rows} />
 
       <PopularComparisons rows={rows} featured={featured} />
+
+      <SubscribeCta source="leaderboard_inline" sample={{ to: "/daily" }} />
     </div>
   );
 }

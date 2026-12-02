@@ -13,6 +13,7 @@ import { breadcrumbLd, pageMeta, siteUrl } from "@aihot/web/lib/seo";
 import { CodeBlock, CopyButton } from "@aihot/web/features/agent/CodeBlock";
 import { Badge } from "@aihot/web/components/ui/Badge";
 import { IconDownload, IconExternal } from "@aihot/web/components/icons";
+import { SubscribeCta } from "@aihot/web/features/subscribe/SubscribeCta";
 
 const PATH = "/index/cost-of-intelligence";
 const CSV = "/api/site/indices/cost-of-intelligence.csv";
@@ -629,6 +630,10 @@ export default function CostOfIntelligencePage() {
 
       <DollarBuys tiers={data.tiers} />
       <Steps data={data} selected={selected} onSelect={setSelected} />
+
+      <div className="mt-14">
+        <SubscribeCta source="leaderboard_inline" sample={{ to: "/daily" }} />
+      </div>
 
       <div className="mt-20 grid gap-10 lg:grid-cols-2">
         <CiteAndEmbed data={data} url={url} />

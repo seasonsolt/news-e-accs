@@ -9,6 +9,7 @@ import { localePath, requestLocale } from "@aihot/web/lib/locale";
 import { breadcrumbLd, pageMeta } from "@aihot/web/lib/seo";
 import { BrandMark } from "@aihot/web/components/BrandMark";
 import { Deck } from "@aihot/web/components/shell/Deck";
+import { SubscribeCta } from "@aihot/web/features/subscribe/SubscribeCta";
 import { listPrice, tokensShort, tokensWan, usd } from "../features/format";
 import { PRESETS, requestCost, times } from "../features/pricing";
 import { IconArrowLeft, IconArrowRight, IconExternal } from "@aihot/web/components/icons";
@@ -240,6 +241,8 @@ export default function PricingComparePage() {
           </div>
         </section>
       )}
+
+      <SubscribeCta source="leaderboard_inline" sample={{ to: "/daily" }} />
     </div>
   );
 }

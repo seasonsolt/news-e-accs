@@ -17,8 +17,8 @@ import { pageReuse } from "../lib/page-reuse";
 import { useTranslate } from "../lib/i18n";
 import { breadcrumbLd, pageMeta, siteUrl } from "../lib/seo";
 import { Deck } from "../components/shell/Deck";
-import { recordEngagement } from "../lib/engagement";
 import { ArticleLayout, RailSection } from "../components/ui/Page";
+import { SubscribeCta } from "../features/subscribe/SubscribeCta";
 
 type Slug = keyof typeof CONCEPT_PAGES;
 type Lang = Locale;
@@ -89,10 +89,6 @@ const TEXT = {
     terms: "Terms",
     other: "Read in Chinese",
     otherLang: "zh-CN",
-    ctaTitle: "Get the e/acc daily briefing",
-    ctaBody: "A few AI stories worth reading, every day: model releases, price changes and compute expansion. Free, with one-click unsubscribe. Choose the English or Chinese edition.",
-    ctaButton: "Subscribe",
-    ctaSample: "Read the latest issue",
   },
   zh: {
     htmlLang: "zh-CN",
@@ -100,10 +96,6 @@ const TEXT = {
     terms: "术语",
     other: "Read in English",
     otherLang: "en",
-    ctaTitle: "订阅 e/acc 每日简报",
-    ctaBody: "每天一封 AI 圈值得看的几件事：模型发布、价格变动、算力扩张。免费，随时一键退订，可选择英文版或中文版。",
-    ctaButton: "订阅",
-    ctaSample: "看看最近一期",
   },
 } as const;
 
@@ -185,12 +177,7 @@ export default function Concept() {
               );
             })}
           </div>
-          <aside className="mt-12 border-t border-line pt-6">
-            <p className="text-[15px] font-semibold text-ink">{t.ctaTitle}</p>
-            <p className="mt-1 text-[14px] leading-relaxed text-ink-3">{t.ctaBody}</p>
-            <Link to="/subscribe?from=concept" onClick={() => recordEngagement("subscribe_click")} className="deck-button is-primary mt-4 inline-flex">{t.ctaButton}</Link>
-            {daily && <Link to={`/daily/${daily.key}`} className="ml-4 text-[14px] text-accent underline decoration-accent/35 underline-offset-[3px] hover:decoration-accent">{t.ctaSample} · {daily.key}</Link>}
-          </aside>
+          <SubscribeCta source="concept" sample={daily ? { to: `/daily/${daily.key}`, date: daily.key } : { to: "/daily" }} />
         </article>
       </ArticleLayout>
     </>

@@ -1283,6 +1283,18 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "这条收录于 {0}": "This story is in {0}",
   "看这一期日报的全部内容": "Read the whole issue",
   "由 {0} 驱动": "Powered by {0}",
+  "每天一封日报，不再漏掉重要进展": "Catch every AI shift in one morning briefing",
+  "精选模型发布、价格变化与算力动态，每条附原始来源。免费，确认后开始发送，随时一键退订。": "Model releases, price cuts, and compute shifts with original sources. Free, confirmed by email, unsubscribe anytime.",
+  "每天跟进 e/acc 与前沿 AI 进展": "Follow e/acc and frontier AI, every morning",
+  "从算力扩张到模型突破，把每天真正改变曲线的事整理成一封邮件。免费，确认后开始发送，随时一键退订。": "From compute expansion to model breakthroughs, one daily briefing on what moves the curve. Free, confirmed by email, unsubscribe anytime.",
+  "新长文上线与每日 AI 简报，直达邮箱": "New essays and the daily AI briefing, by email",
+  "署名长文发布时会随日报一并送到，每天只需几分钟跟进前沿动态。免费，确认后开始发送，随时一键退订。": "New signed essays arrive alongside the daily briefing—a few minutes each morning to follow what matters. Free, confirmed by email, unsubscribe anytime.",
+  "模型降价与榜单变动，第一时间收到简报": "Track model price cuts and leaderboard shifts daily",
+  "把新模型发布、API 调价与算力突破放进每日简报，每条附原始来源。免费，确认后开始发送，随时一键退订。": "New releases, API price cuts, and compute milestones in your morning briefing, each linked to its source. Free, confirmed by email, unsubscribe anytime.",
+  "去邮箱点一下 e/acc 确认链接": "Click the confirmation link from e/acc",
+  "确认邮件已从 e/acc 发往 {0}。打开收件箱并点击邮件里的「确认订阅」，即可接收下一期日报。": "We sent a confirmation email from e/acc to {0}. Open your inbox and click Confirm subscription to start receiving the daily briefing.",
+  "没在收件箱看到？请顺便检查「推广（Promotions）」和「垃圾邮件（Spam）」，或搜索 e/acc。": "Can't find it in your Inbox? Check Promotions or Spam, or search for e/acc.",
+  "确认邮件已从 e/acc 发往 {0}。点击里面的确认链接即可接收日报；若未看到，请检查收件箱、推广（Promotions）或垃圾邮件（Spam）。": "Confirmation email from e/acc sent to {0}. Click the link inside to start the daily; check Inbox, Promotions, or Spam if you don't see it.",
 };
 
 // Native English site identity has explicit Chinese UI counterparts.

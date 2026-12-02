@@ -10,6 +10,7 @@ import type { EngagementData, FunnelCount, FunnelData, RetentionData, SubscribeF
 const SOURCE_LABELS: Record<SubscribeSource, string> = {
   home_overlay: "首页引导", home_button: "首页按钮", subscribe_page: "订阅页", daily_inline: "日报页", item_inline: "单条页",
   chronicle_inline: "加速史", sticky_mobile: "手机底部条", story_inline: "事件页", concept: "概念页", wallpaper: "壁纸产品页",
+  leaderboard_inline: "模型与价格页", essay_inline: "长文页",
 };
 
 const PLACE_LABELS: Record<string, string> = {

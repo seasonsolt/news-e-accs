@@ -438,6 +438,11 @@ export default function StoryPage() {
             </Panel>
           )}
 
+          <NextReads reads={nextReads} currentStory={story.publicId} related={
+            [...story.related].sort((a, b) => Number(b.relation === "storyline") - Number(a.relation === "storyline"))
+              .map((r) => ({ to: `/story/${r.publicId}`, title: r.title, label: r.relation === "storyline" ? "沿着这条故事线读下去" : "相关事件" }))
+          } className="order-3 px-1" />
+
           <Panel
             id={SECTIONS.reports}
             title={tx("报道时间线")}
@@ -508,11 +513,6 @@ export default function StoryPage() {
             </Panel>
           )}
 
-          <NextReads reads={nextReads} currentStory={story.publicId} related={
-            [...story.related].sort((a, b) => Number(b.relation === "storyline") - Number(a.relation === "storyline"))
-              .map((r) => ({ to: `/story/${r.publicId}`, title: r.title, label: r.relation === "storyline" ? "沿着这条故事线读下去" : "相关事件" }))
-          } className="order-6 px-1" />
-
         </div>
 
         <aside className="order-2 flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--bar-h)+60px)] lg:order-none lg:gap-5 lg:self-start">
@@ -546,6 +546,9 @@ export default function StoryPage() {
               </p>
             </RailCard>
           )}
+          <div className="hidden lg:block">
+            <SubscribeCta source="story_inline" place="aside" />
+          </div>
           {story.officialReports.length > 0 && (
             <RailCard title={tx("官方一手")} right={tx("{0} 篇", counts.official || story.officialReports.length)}>
               <p className="text-[12px] text-ink-4"><Text value="直接了解当事方的说法" /></p>

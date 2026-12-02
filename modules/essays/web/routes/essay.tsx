@@ -13,6 +13,7 @@ import { breadcrumbLd, pageMeta, siteUrl } from "@aihot/web/lib/seo";
 import { scrollBehavior, useCurrentSection } from "@aihot/web/lib/motion";
 import { ReadingGear } from "@aihot/web/features/art/ReadingGear";
 import { shareOrCopy } from "@aihot/web/features/item/share";
+import { SubscribeCta } from "@aihot/web/features/subscribe/SubscribeCta";
 import { IconCheck } from "@aihot/web/components/icons";
 import { ESSAYS_PATH, type PublicEssay } from "../../contracts.ts";
 import { creditHost, essayDate } from "../format.ts";
@@ -269,6 +270,9 @@ export default function EssayPage() {
           <Link to={ESSAYS_PATH} className="essay-action-btn">{tx("全部长文")} →</Link>
           {FEATURES.eaccConcepts && <Link to="/manifesto" className="essay-action-btn">{tx("降临派宣言")} →</Link>}
         </nav>
+        <div className="w-full max-w-[640px] text-left">
+          <SubscribeCta source="essay_inline" sample={{ to: "/daily" }} />
+        </div>
       </section>
     </div>
   );

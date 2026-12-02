@@ -18,6 +18,7 @@ import { shareOrCopy } from "../features/item/share";
 import { ReadingGear } from "../features/art/ReadingGear";
 import { useCurrentSection } from "../lib/motion";
 import { IconCheck } from "../components/icons";
+import { SubscribeCta } from "../features/subscribe/SubscribeCta";
 
 const PATH = "/manifesto";
 
@@ -206,6 +207,9 @@ export default function ManifestoPage() {
           </button>
           <a href={localePath(PATH, other)} hrefLang={other === "zh" ? "zh-CN" : "en"} lang={other === "zh" ? "zh-CN" : "en"} className="deck-button">{text.more.other}</a>
           <Link to="/what-is-eacc" className="deck-button">{text.more.whatIs}</Link>
+        </div>
+        <div className="w-full max-w-[640px] text-left">
+          <SubscribeCta source="concept" sample={{ to: "/daily" }} />
         </div>
       </section>
       {essays && essays.length > 0 && <ManifestoEssays essays={essays} />}

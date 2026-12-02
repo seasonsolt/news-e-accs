@@ -11,8 +11,42 @@ import { isPhone } from "../../components/shell/screens";
 import { claimSubscribeView, useSubscribeView } from "./useSubscribeView";
 import { recordSubscribe, requestSubscribe } from "./flow";
 
-type InlineSource = Extract<SubscribeSource, "home_button" | "daily_inline" | "chronicle_inline" | "story_inline">;
+type InlineSource = Extract<
+  SubscribeSource,
+  "home_button" | "daily_inline" | "chronicle_inline" | "story_inline" | "item_inline" | "concept" | "leaderboard_inline" | "essay_inline"
+>;
 export type Phase = { kind: "idle" } | { kind: "sending" } | { kind: "sent"; email: string } | { kind: "error"; message: string };
+
+const DEFAULT_INLINE_COPY = {
+  title: "每天一封，跟上 AI 的重要变化",
+  body: "模型发布、价格变化、算力进展，附原始来源。免费，确认后开始发送，随时一键退订。",
+};
+
+const INLINE_COPY: Record<InlineSource, { title: string; body: string }> = {
+  home_button: DEFAULT_INLINE_COPY,
+  chronicle_inline: DEFAULT_INLINE_COPY,
+  story_inline: DEFAULT_INLINE_COPY,
+  daily_inline: {
+    title: "明早 08:00 把这样一份日报发到你邮箱",
+    body: "和上面这份一样：几件值得看的事。免费，点确认信之后才会开始发送，每封信都能一键退订。",
+  },
+  item_inline: {
+    title: "每天一封日报，不再漏掉重要进展",
+    body: "精选模型发布、价格变化与算力动态，每条附原始来源。免费，确认后开始发送，随时一键退订。",
+  },
+  concept: {
+    title: "每天跟进 e/acc 与前沿 AI 进展",
+    body: "从算力扩张到模型突破，把每天真正改变曲线的事整理成一封邮件。免费，确认后开始发送，随时一键退订。",
+  },
+  essay_inline: {
+    title: "新长文上线与每日 AI 简报，直达邮箱",
+    body: "署名长文发布时会随日报一并送到，每天只需几分钟跟进前沿动态。免费，确认后开始发送，随时一键退订。",
+  },
+  leaderboard_inline: {
+    title: "模型降价与榜单变动，第一时间收到简报",
+    body: "把新模型发布、API 调价与算力突破放进每日简报，每条附原始来源。免费，确认后开始发送，随时一键退订。",
+  },
+};
 
 const FIELD = "h-12 w-full rounded-full border border-line bg-bg px-4 text-[16px] text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-[var(--emotion,var(--accent))]";
 const BUTTON = "inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-ink px-5 text-[15px] font-semibold text-bg transition-[opacity,transform] duration-150 ease-[var(--spring-snappy)] hover:opacity-92 active:scale-[0.98] disabled:opacity-60";
@@ -34,6 +68,7 @@ export function SubscribeCta({ source, sample, sticky = false, place }: {
   const aside = place === "aside";
   // Two forms of one source can share a page (the daily's column and its end), so ids carry the place.
   const id = aside ? `${source}-aside` : source;
+  const copy = INLINE_COPY[source];
 
   return (
     <>
@@ -43,10 +78,10 @@ export function SubscribeCta({ source, sample, sticky = false, place }: {
         ) : (
           <>
             <h2 id={`subscribe-cta-${id}`} className={`font-display italic leading-snug text-ink [font-synthesis-style:none] ${aside ? "text-[21px]" : "text-[26px] sm:text-[30px]"}`}>
-              <Text value={aside ? "每天早上，把这样一份日报发到你邮箱" : source === "daily_inline" ? "明早 08:00 把这样一份日报发到你邮箱" : "每天一封，跟上 AI 的重要变化"} />
+              <Text value={aside ? "每天早上，把这样一份日报发到你邮箱" : copy.title} />
             </h2>
             <p className={`mt-2 max-w-[62ch] leading-relaxed text-ink-4 [text-wrap:pretty] ${aside ? "text-[13px]" : "text-[14.5px] text-ink-3"}`}>
-              <Text value={aside ? "免费，确认后发送，随时一键退订。" : source === "daily_inline" ? "和上面这份一样：几件值得看的事。免费，点确认信之后才会开始发送，每封信都能一键退订。" : "模型发布、价格变化、算力进展，附原始来源。免费，确认后开始发送，随时一键退订。"} />
+              <Text value={aside ? "免费，确认后发送，随时一键退订。" : copy.body} />
               {sample && <>{" "}<SampleLink sample={sample} /></>}
             </p>
             <EmailForm id={`subscribe-email-${id}`} source={source} email={email} setEmail={setEmail} phase={phase} formRef={formRef} onPhase={setPhase} className="mt-4" />
@@ -71,8 +106,9 @@ export function Sent({ email }: { email: string }) {
   const tx = useTranslate();
   return (
     <div role="status">
-      <h2 className="font-display text-[26px] italic leading-tight text-ink [font-synthesis-style:none]"><Text value="去邮箱点一下确认" /></h2>
-      <p className="mt-2 max-w-[62ch] text-[14.5px] leading-relaxed text-ink-3">{tx("确认邮件已经发到 {0}。点信里的「确认订阅」，就能在所选语言的日报就绪后收到邮件。没收到的话，看看「推广」和「垃圾邮件」。", email)}</p>
+      <h2 className="font-display text-[26px] italic leading-tight text-ink [font-synthesis-style:none]"><Text value="去邮箱点一下 e/acc 确认链接" /></h2>
+      <p className="mt-2 max-w-[62ch] text-[14.5px] leading-relaxed text-ink-3">{tx("确认邮件已从 e/acc 发往 {0}。打开收件箱并点击邮件里的「确认订阅」，即可接收下一期日报。", email)}</p>
+      <p className="mt-2 max-w-[62ch] text-[13px] leading-relaxed text-ink-4"><Text value="没在收件箱看到？请顺便检查「推广（Promotions）」和「垃圾邮件（Spam）」，或搜索 e/acc。" /></p>
     </div>
   );
 }
@@ -192,7 +228,7 @@ function StickyBar({ source, sample, inline }: { source: InlineSource; sample?: 
     >
       {phase.kind === "sent" ? (
         <div className="flex items-start gap-2">
-          <p role="status" className="min-w-0 flex-1 text-[13.5px] leading-relaxed text-ink-2">{tx("确认邮件已经发到 {0}。点信里的「确认订阅」，就能在所选语言的日报就绪后收到邮件。没收到的话，看看「推广」和「垃圾邮件」。", phase.email)}</p>
+          <p role="status" className="min-w-0 flex-1 text-[13.5px] leading-relaxed text-ink-2">{tx("确认邮件已从 e/acc 发往 {0}。点击里面的确认链接即可接收日报；若未看到，请检查收件箱、推广（Promotions）或垃圾邮件（Spam）。", phase.email)}</p>
           <button type="button" aria-label={tx("关掉订阅提示")} onClick={() => setShown(false)} className="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-bg-sunk hover:text-ink">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>

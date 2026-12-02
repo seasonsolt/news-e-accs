@@ -12,6 +12,7 @@ import { requestAt, withAt } from "@aihot/web/features/chrono/at";
 import { breadcrumbLd, pageMeta, siteUrl } from "@aihot/web/lib/seo";
 import { BrandMark } from "@aihot/web/components/BrandMark";
 import { Deck } from "@aihot/web/components/shell/Deck";
+import { SubscribeCta } from "@aihot/web/features/subscribe/SubscribeCta";
 import { EvidenceBadge } from "../features/Evidence";
 import { boardHref, listPrice, pctFixed, shortStamp, tokensWan, yuan } from "../features/format";
 import { IconArrowLeft, IconArrowRight, IconArrowUpRight, IconChevronDown, IconExternal } from "@aihot/web/components/icons";
@@ -395,6 +396,8 @@ export default function LeaderboardModelPage() {
         <p className="mt-1.5 text-[13px] leading-relaxed text-ink-3"><Text value="缺失的评测不会记成零分。模型的名次会随新证据变化，分数相近时不宜过度解读细小差距。" /></p>
         <Link to="/leaderboard/rules" className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="了解计算方法 →" /></Link>
       </section>
+
+      <SubscribeCta source="leaderboard_inline" sample={{ to: "/daily" }} />
     </div>
   );
 }

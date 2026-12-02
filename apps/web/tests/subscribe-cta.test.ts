@@ -89,6 +89,19 @@ const api = createServer((req, res) => {
   });
   if (url.pathname === "/api/site/meta") return send({ changelogVersion: null });
   if (url.pathname === `/api/site/items/${item.id}`) return send(detail);
+  if (url.pathname === "/api/site/items/noindex-item") return send({ ...detail, id: "noindex-item", indexable: false });
+  if (url.pathname === "/api/site/leaderboard/pricing") return send({
+    run: { id: 1, key: "2026-10-04", generatedAt: at, fx: null },
+    verifiedOn: "2026-10-04",
+    featured: [],
+    rows: [{
+      model: { slug: "test-model", name: "Test Model", brand: "test", provider: "TestLab", releasedAt: "2026-10-01" },
+      rank: 1,
+      hasPage: false,
+      price: { input: 1, output: 3, cached: null, currency: "USD", inputCny: 7, outputCny: 21, cachedCny: null, officialUrl: null, verifiedOn: "2026-10-04" },
+      usd: { input: 1, output: 3, cached: null },
+    }],
+  });
   if (url.pathname === "/api/site/next-reads") return send({ daily: { key: "2026-10-04", issueNumber: 12, title: "测试刊物", count: 2 }, hot: [] });
   if (url.pathname === "/api/site/timeline") return send({ filters: { channel: "all", category: null, tag: null }, cards: [{ key: item.id, anchorAt: at, item, group: null }], nextCursor: null, dayCounts: { "2026-10-04": 1 } });
   if (url.pathname === "/api/site/reports/daily") return send({ kind: "daily", items: dailyMissing ? [] : [{ key: "2026-10-04", issueNumber: 12, title: "测试刊物", count: 2 }] });
@@ -127,7 +140,7 @@ function ctaOf(html: string, source: string, place?: string) {
   return cta;
 }
 
-test("a daily leads with its news and offers the form beside its list and after the issue; items and weekly do not", async () => {
+test("a daily leads with its news and offers the form beside its list and after the issue; items offer item_inline and weekly does not", async () => {
   const daily = await page("/zh/daily");
   const { document } = parseHTML(daily.html);
   assert.equal(document.querySelector("h1#report-start")?.textContent, "本期已验证的重要变化");
@@ -148,11 +161,22 @@ test("a daily leads with its news and offers the form beside its list and after 
   assert.match(english.html, /<meta name="robots" content="max-image-preview:large"\/>/);
   assert.match(english.html, /<meta name="googlebot" content="noindex"\/>/);
 
-  const story = await page(`/zh/items/${item.id}`);
-  assert.doesNotMatch(story.html, /data-subscribe-cta/);
-  const issue = parseHTML(story.html).document.querySelector("[data-item-daily]");
+  const itemPage = await page(`/zh/items/${item.id}`);
+  const itemCta = ctaOf(itemPage.html, "item_inline");
+  assert.equal(itemCta.querySelector("a")?.getAttribute("href"), "/zh/daily");
+  assert.ok(itemPage.html.indexOf('data-subscribe-cta="item_inline"') < itemPage.html.indexOf('id="next-reads"'));
+  const issue = parseHTML(itemPage.html).document.querySelector("[data-item-daily]");
   assert.equal(issue?.getAttribute("href"), "/zh/daily/2026-10-04");
   assert.match(issue?.textContent ?? "", /这条收录于/);
+
+  const englishItem = await page(`/items/${item.id}`);
+  assert.match(ctaOf(englishItem.html, "item_inline").textContent ?? "", /Catch every AI shift in one morning briefing/);
+  assert.match(englishItem.html, /\/og\/items\/subscribe-cta-item\.png/);
+
+  const noindexItem = await page("/items/noindex-item");
+  const ldNode = JSON.parse(parseHTML(noindexItem.html).document.querySelector('script[type="application/ld+json"]')?.textContent ?? "[]") as Array<Record<string, unknown>>;
+  const articleLd = ldNode.find((n) => n["@type"] === "NewsArticle");
+  assert.deepEqual(articleLd?.image, [new URL("/og/site.png?lang=zh", web.origin).href]);
 
   const weekly = await page("/weekly");
   assert.doesNotMatch(weekly.html, /data-subscribe-cta/);
@@ -209,22 +233,40 @@ test("confirmation only reports the backend's first transition with its source a
   }
 });
 
-test("concept subscription and latest sample keep the page language", async () => {
+test("concept, manifesto, and pricing pages embed the inline subscribe form and keep the page language", async () => {
   for (const prefix of ["", "/zh"]) {
     const { html } = await page(`${prefix}/what-is-eacc`);
-    const { document } = parseHTML(html);
-    assert.ok(document.querySelector(`a[href="${prefix}/subscribe?from=concept"]`));
-    assert.ok(document.querySelector(`a[href="${prefix}/daily/2026-10-04"]`));
+    const cta = ctaOf(html, "concept");
+    assert.equal(cta.querySelector("a")?.getAttribute("href"), `${prefix}/daily/2026-10-04`);
+    assert.match(cta.textContent ?? "", prefix ? /每天跟进 e\/acc 与前沿 AI 进展/ : /Follow e\/acc and frontier AI, every morning/);
+
+    const manifesto = await page(`${prefix}/manifesto`);
+    const manifestoCta = ctaOf(manifesto.html, "concept");
+    assert.equal(manifestoCta.querySelector("a")?.getAttribute("href"), `${prefix}/daily`);
+
+    const pricing = await page(`${prefix}/pricing`);
+    const pricingCta = ctaOf(pricing.html, "leaderboard_inline");
+    assert.equal(pricingCta.querySelector("a")?.getAttribute("href"), `${prefix}/daily`);
+    assert.match(pricingCta.textContent ?? "", prefix ? /模型降价与榜单变动，第一时间收到简报/ : /Track model price cuts and leaderboard shifts daily/);
   }
 });
 
 
-test("story pages offer the daily subscription after the timeline", async () => {
+test("story pages offer the daily subscription in the desktop aside and after the timeline with NextReads promoted", async () => {
   for (const prefix of ["", "/zh"]) {
     const { html } = await page(`${prefix}/story/subscribe-story`);
+    const { document } = parseHTML(html);
+    assert.equal(document.querySelectorAll("[data-subscribe-cta=story_inline]").length, 2);
+    const asideCta = ctaOf(html, "story_inline", "aside");
+    assert.equal(asideCta.querySelector("input[type=email]")?.getAttribute("id"), "subscribe-email-story_inline-aside");
     const cta = ctaOf(html, "story_inline");
+    assert.equal(cta.querySelector("input[type=email]")?.getAttribute("id"), "subscribe-email-story_inline");
     assert.equal(cta.querySelector("a")?.getAttribute("href"), `${prefix}/daily`);
+    const ids = [...document.querySelectorAll("[id]")].map((el) => el.getAttribute("id"));
+    assert.equal(new Set(ids).size, ids.length, "no duplicate HTML ids on story page");
     assert.ok(html.includes('id="event-reports"'));
+    assert.ok(html.includes('id="next-reads"'));
+    assert.ok(html.indexOf('id="next-reads"') < html.indexOf('id="event-reports"'), "NextReads is promoted above the timeline");
     assert.ok(html.indexOf('id="event-reports"') < html.indexOf('data-subscribe-cta="story_inline"'));
   }
 });
@@ -296,7 +338,10 @@ test("subscription page submits the selected language and preserves attribution,
       await tab.locator('[data-subscribe-page-form] button[type=submit]').click();
       await tab.locator('[data-subscribe-page-form] [role=status]').waitFor();
       assert.deepEqual(bodies, Array(2).fill({ email: 'reader@example.com', language: prefix ? 'zh' : 'en', source: 'concept' }));
-      assert.match(await tab.locator('[data-subscribe-page-form] [role=status]').innerText(), /reader@example.com/);
+      const statusText = await tab.locator('[data-subscribe-page-form] [role=status]').innerText();
+      assert.match(statusText, /reader@example\.com/);
+      assert.match(statusText, /e\/acc/);
+      assert.match(statusText, prefix ? /推广.*垃圾邮件/ : /Promotions.*Spam/);
       await tab.close();
     }
   } finally { await browser.close(); }

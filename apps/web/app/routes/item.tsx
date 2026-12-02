@@ -40,6 +40,7 @@ import { CATEGORY_ART } from "../features/art/CategoryBanner";
 import { Deck } from "../components/shell/Deck";
 import { CATEGORIES } from "@aihot/industry/taxonomy";
 import { NextReads } from "../components/NextReads";
+import { SubscribeCta } from "../features/subscribe/SubscribeCta";
 import { MentionText } from "../components/ui/MentionText";
 
 export { pageHeaders as headers } from "../lib/api.server";
@@ -74,7 +75,7 @@ export function meta({ matches, loaderData, location }: Route.MetaArgs) {
         path: `/items/${item.id}`,
         headline: item.title,
         description: item.summary,
-        image: `/og/items/${item.id}.png`,
+        image: item.indexable ? `/og/items/${item.id}.png` : "/og/site.png",
         datePublished: item.publishedAt ?? item.discoveredAt,
         inLanguage: contentHtmlLanguage(item, localeFromMatches(matches ?? [])),
         basedOn: item.links.original,
@@ -439,7 +440,9 @@ export default function ItemPage() {
           {item.story?.digest && <StoryDigest digest={item.story.digest} lang={contentHtmlLanguage(item.story, locale) ?? "und"} />}
           {item.story && <StoryFollowups followups={followups} story={item.story} current={{ id: item.id, title: item.title, timelineAt: item.timelineAt }} />}
 
-          <NextReads reads={nextReads} className="mt-10 border-t border-line pt-7" related={[
+          <SubscribeCta source="item_inline" sticky sample={{ to: "/daily" }} />
+
+          <NextReads reads={nextReads} className="mt-8 border-t border-line pt-7" related={[
             ...(item.story ? [{ to: `/story/${item.story.publicId}`, title: item.story.title, label: "查看这件事的完整进展" }] : []),
             ...related.map((s) => ({ to: `/story/${s.publicId}`, title: s.title, label: "相关事件" })),
           ]} />

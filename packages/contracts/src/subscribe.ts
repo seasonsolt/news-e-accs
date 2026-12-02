@@ -1,9 +1,9 @@
 // Anonymous newsletter funnel. Counts are keyed by an allowlisted source, locale and, for failures,
 // a reason. The target never carries an address.
 
-// home_overlay, home_button and item_inline no longer fire; stored signups and past events still carry them.
+// home_overlay no longer fires; stored signups and past events still carry it (home_button and item_inline are active).
 export const SUBSCRIBE_SOURCES = [
-  "home_overlay", "home_button", "subscribe_page", "daily_inline", "item_inline", "chronicle_inline", "sticky_mobile", "story_inline", "concept", "wallpaper",
+  "home_overlay", "home_button", "subscribe_page", "daily_inline", "item_inline", "chronicle_inline", "sticky_mobile", "story_inline", "concept", "wallpaper", "leaderboard_inline", "essay_inline",
 ] as const;
 export type SubscribeSource = (typeof SUBSCRIBE_SOURCES)[number];
 
