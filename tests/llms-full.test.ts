@@ -9,7 +9,7 @@ import { addDays, beijingDate } from "@aihot/contracts/time";
 import { closeDb, sql } from "@aihot/backend/db";
 import type { HotEntry } from "@aihot/backend/events/hot";
 import { stopBoss } from "@aihot/backend/jobs/queue";
-import { storyUrl } from "@aihot/backend/publication/links";
+import { siteUrl, storyUrl } from "@aihot/backend/publication/links";
 import { llmsFullTxt } from "@aihot/backend/publication/llms-full";
 import { llmsTxt } from "@aihot/backend/publication/llms";
 import { FEATURES } from "@aihot/industry/features";
@@ -120,10 +120,10 @@ test("llms.txt surfaces Chinese editions, reference cadence/citation guidance, a
     modules: {
       api: [], pace: [], topics: [], access: [], usage: [], guideClients: [], ways: [],
       pages: [
-        "- [Cost of intelligence](https://e-acc.ai/index/cost-of-intelligence): index",
-        "- [Essays](https://e-acc.ai/essays): essays",
-        "- [Model leaderboard](https://e-acc.ai/leaderboard)",
-        "- [LLM API pricing](https://e-acc.ai/pricing): prices",
+        `- [Cost of intelligence](${siteUrl("/index/cost-of-intelligence")}): index`,
+        `- [Essays](${siteUrl("/essays")}): essays`,
+        `- [Model leaderboard](${siteUrl("/leaderboard")})`,
+        `- [LLM API pricing](${siteUrl("/pricing")}): prices`,
       ],
     },
   });
