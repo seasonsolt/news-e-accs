@@ -94,7 +94,8 @@ export function pageMeta(input: PageMetaInput, locale: Locale = "en"): MetaDescr
   // edition's page: the canonical names the page whose language the text is in.
   const copyOf = (input.content || input.contentLocale) && actualLocale && actualLocale !== locale ? actualLocale : null;
   const url = `${base}${copyOf ? localePath(input.path, copyOf) : path}`;
-  const imagePath = input.image?.startsWith("/og/") ? `${input.image}${input.image.includes("?") ? "&" : "?"}lang=${actualLocale ?? locale}` : input.image;
+  const rawImage = input.noindex && input.image && /^\/og\/(?:items|stories)\//.test(input.image) ? "/og/site.png" : input.image;
+  const imagePath = rawImage?.startsWith("/og/") ? `${rawImage}${rawImage.includes("?") ? "&" : "?"}lang=${actualLocale ?? locale}` : rawImage;
   const image = imagePath ? (imagePath.startsWith("http") ? imagePath : `${base}${imagePath}`) : `${base}/og/site.png?lang=${locale}`;
   const tags: MetaDescriptor[] = [
     { title },

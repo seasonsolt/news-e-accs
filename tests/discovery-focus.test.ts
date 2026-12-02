@@ -141,3 +141,12 @@ test("an article whose event stands in search is left to the event page at Googl
   assert.ok(inventory.has(`/story/${stories.pair}`));
   assert.ok(!inventory.has(`/story/${stories.single}`), "its page is noindex: no engine is asked to fetch it");
 });
+
+test("robots.txt blocks item and poster OG cards while keeping other OG endpoints crawlable", async () => {
+  const res = await app.inject("/robots.txt");
+  assert.equal(res.statusCode, 200);
+  assert.match(res.body, /^Disallow: \/og\/items\/\r?\nDisallow: \/og\/posters\/$/m);
+  for (const allowed of ["/og/site.png", "/og/pages/", "/og/stories/", "/og/reports/", "/og/topics/"]) {
+    assert.ok(!res.body.includes(`Disallow: ${allowed}`), `${allowed} stays crawlable`);
+  }
+});

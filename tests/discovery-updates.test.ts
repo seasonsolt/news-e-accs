@@ -13,7 +13,9 @@ import { randomUUID } from 'node:crypto';
 import { sql, closeDb } from '@aihot/backend/db';
 import { config } from '@aihot/backend/config';
 import { installModules, type SitemapEntry } from '@aihot/backend/modules';
-import { loadDiscoveryEntries } from '@aihot/backend/publication/sitemap';
+import { loadDiscoveryEntries, packSitemap } from '@aihot/backend/publication/sitemap';
+import { currentContent, saveTranslation } from '@aihot/backend/publication/content-language';
+import { siteUrl } from '@aihot/backend/publication/links';
 import { loadStoryDetail } from '@aihot/backend/publication/stories';
 import { submitIndexNow } from '@aihot/backend/operations/indexnow';
 import { FEATURES } from '@aihot/industry/features';
@@ -89,11 +91,119 @@ test('discovery dates follow page content and publication scope', async () => {
 
 test('the Chinese edition is discovered only where the web always offers it as an alternate', async () => {
   const locs = new Set((await loadDiscoveryEntries(new Date('2026-10-09'))).map(e => e.loc));
-  for (const loc of ['/zh', '/zh/all', '/zh/hot', '/zh/topics', '/zh/about', ...(FEATURES.eaccConcepts ? ['/zh/what-is-eacc'] : [])]) assert.ok(locs.has(loc), loc);
-  for (const loc of ['/zh/', '/zh/daily']) assert.ok(!locs.has(loc), `${loc} has no unconditional Chinese alternate`);
-  assert.ok(locs.has('/zh/daily/archive'), 'the daily archive is a localized page in both languages');
+  for (const loc of ['/zh', '/zh/all', '/zh/hot', '/zh/topics', '/zh/about', '/zh/daily', '/zh/daily/archive', ...(FEATURES.eaccConcepts ? ['/zh/what-is-eacc'] : [])]) assert.ok(locs.has(loc), loc);
+  assert.ok(!locs.has('/zh/'), '/zh/ is not a valid mirror path');
   for (const loc of ['/terms', '/privacy']) assert.ok(!locs.has(loc) && locs.has(`/zh${loc}`), `${loc} is written in Chinese only, so its Chinese page is the one discovered`);
-  assert.ok(![...locs].some(loc => loc !== '/zh/daily/archive' && /^\/zh\/(items|story|daily|weekly|monthly)\//.test(loc)), 'content pages wait for both editions');
+  assert.ok(![...locs].some(loc => loc.startsWith('/zh/items/')), 'item editions are not emitted');
+  assert.ok(locs.has('/zh/weekly/2026-W40') && locs.has('/zh/daily/2026-10-01'), 'native Chinese reports have ready Chinese editions');
+  assert.ok(![...locs].some(loc => loc.startsWith('/zh/story/')), 'stories with unverified provenance wait for a verified Chinese edition');
+});
+
+test('reports and indexable stories emit /zh/ entries only when their Chinese edition is ready and preserve pairs under limits.urls', async () => {
+  const at = new Date('2026-10-09');
+  const enDailyKey = '2026-10-08';
+  const enWeeklyKey = '2026-W41';
+  const enMonthlyKey = '2026-10';
+  const zhMonthlyKey = '2026-09';
+  const reportContent = (headline: string) => ({
+    title: headline,
+    lead: { title: headline, leadParagraph: `${headline} paragraph.` },
+    sections: [{ label: 'Models', items: [] }],
+    flashes: [],
+    highlights: [],
+    metrics: {},
+  });
+  await sql`INSERT INTO reports (kind, key, editorial_language, window_start, window_end, content, generated_at, updated_at)
+    VALUES ('daily', ${enDailyKey}, 'en', '2026-10-07', '2026-10-08', ${sql.json(reportContent('English Daily'))}, '2026-10-08T00:00:00Z', '2026-10-08T00:00:00Z'),
+           ('weekly', ${enWeeklyKey}, 'en', '2026-10-05', '2026-10-11', ${sql.json(reportContent('English Weekly'))}, '2026-10-08T00:00:00Z', '2026-10-08T00:00:00Z'),
+           ('monthly', ${enMonthlyKey}, 'en', '2026-10-01', '2026-10-31', ${sql.json(reportContent('English Monthly'))}, '2026-10-08T00:00:00Z', '2026-10-08T00:00:00Z'),
+           ('monthly', ${zhMonthlyKey}, 'zh', '2026-09-01', '2026-09-30', ${sql.json(reportContent('九月月报'))}, '2026-09-30T00:00:00Z', '2026-09-30T00:00:00Z')`;
+
+  const makeAnalyzedArticle = async (id: string, source: string, language: 'en' | 'zh') => {
+    await sql`INSERT INTO sources (id, name, kind, tier, participation_mode) VALUES (${source}, ${source}, 'rss', 'T1', 'editorial') ON CONFLICT DO NOTHING`;
+    await sql`INSERT INTO articles (id, source_id, identity_key, url, title, language, published_at, timeline_at, discovered_at, updated_at)
+      VALUES (${id}, ${source}, ${id}, ${`https://example.org/${id}`}, ${language === 'en' ? 'English article' : '中文文章'}, ${language}, '2026-10-08', '2026-10-08', '2026-10-08', '2026-10-08')`;
+    const [an] = await sql<{ id: number }[]>`INSERT INTO analyses (article_id, input_revision, origin, editorial_language, relevance, category, title, title_zh, summary, summary_zh, score, selected)
+      VALUES (${id}, 1, 'rule', ${language}, 'pass', 'ai-models', ${language === 'en' ? 'English headline' : null}, ${language === 'zh' ? '中文标题' : null}, ${language === 'en' ? 'English summary' : null}, ${language === 'zh' ? '中文摘要' : null}, 90, true) RETURNING id`;
+    await sql`INSERT INTO publications (article_id, analysis_id, source_id, editorial_language, title, summary, url, timeline_at, discovered_at, sort_at, selected, eligible, indexable, visible_after, updated_at, channel, category)
+      VALUES (${id}, ${an!.id}, ${source}, ${language}, ${language === 'en' ? 'English headline' : '中文标题'}, ${language === 'en' ? 'English summary' : '中文摘要'}, ${`https://example.org/${id}`}, '2026-10-08', '2026-10-08', '2026-10-08', true, true, true, '2026-10-08', '2026-10-08', 'news', 'ai-models')`;
+  };
+  const makeStory = async (prefix: string, language: 'en' | 'zh') => {
+    const publicId = randomUUID();
+    const [st] = await sql<{ id: number }[]>`INSERT INTO stories (public_id, editorial_language, title, digest, latest_at, created_at, updated_at, digest_updated_at)
+      VALUES (${publicId}, ${language}, ${language === 'en' ? 'Fresh English Story' : '原生中文事件'}, ${language === 'en' ? 'English digest.' : '中文综述。'}, '2026-10-08T12:00:00Z', '2026-10-08T12:00:00Z', '2026-10-08T12:00:00Z', '2026-10-08T12:00:00Z') RETURNING id`;
+    const [fact] = await sql<{ id: number }[]>`INSERT INTO facts (public_id, story_id, editorial_language, title) VALUES (${randomUUID()}, ${st!.id}, ${language}, ${language === 'en' ? 'English fact' : '中文事实'}) RETURNING id`;
+    for (const suffix of ['a', 'b', 'c']) {
+      const id = `${prefix}-${suffix}`;
+      await makeAnalyzedArticle(id, `discovery-editorial-${suffix}`, language);
+      await sql`INSERT INTO fact_articles (fact_id, article_id, role) VALUES (${fact!.id}, ${id}, 'primary')`;
+    }
+    return publicId;
+  };
+  const enStoryId = await makeStory('zh-ready-en', 'en');
+  const zhStoryId = await makeStory('zh-ready-native', 'zh');
+
+  // Before translating the English reports & story: native Chinese is emitted, untranslated English is NOT.
+  const beforeFull = new Set((await loadDiscoveryEntries(at)).map(e => e.loc));
+  const beforeSitemap = new Set((await loadDiscoveryEntries(at, { stories: 500, urls: 500 })).map(e => e.loc));
+  for (const locs of [beforeFull, beforeSitemap]) {
+    assert.ok(locs.has(`/monthly/${zhMonthlyKey}`) && locs.has(`/zh/monthly/${zhMonthlyKey}`));
+    assert.ok(locs.has(`/story/${zhStoryId}`) && locs.has(`/zh/story/${zhStoryId}`));
+    assert.ok(locs.has(`/weekly/${enWeeklyKey}`) && !locs.has(`/zh/weekly/${enWeeklyKey}`));
+    assert.ok(locs.has(`/monthly/${enMonthlyKey}`) && !locs.has(`/zh/monthly/${enMonthlyKey}`));
+    assert.ok(locs.has(`/story/${enStoryId}`) && !locs.has(`/zh/story/${enStoryId}`));
+  }
+  assert.ok(beforeFull.has(`/daily/${enDailyKey}`) && !beforeFull.has(`/zh/daily/${enDailyKey}`));
+  assert.ok(!beforeSitemap.has(`/daily/${enDailyKey}`) && !beforeSitemap.has(`/zh/daily/${enDailyKey}`));
+
+  // Save valid Chinese translations for the English reports and English story.
+  for (const [kind, key] of [['daily', enDailyKey], ['weekly', enWeeklyKey], ['monthly', enMonthlyKey]] as const) {
+    const entry = await currentContent('report', `${kind}:${key}`, 'zh');
+    assert.ok(entry);
+    await saveTranslation({ ...entry, translations: Object.fromEntries(entry.segments.map(s => [s.key, `中文 ${s.key}`])) }, 'offline-agent', 'test-model', [], true);
+  }
+  const storyEntry = await currentContent('story', enStoryId, 'zh');
+  assert.ok(storyEntry);
+  await saveTranslation({ ...storyEntry, translations: Object.fromEntries(storyEntry.segments.map(s => [s.key, `中文 ${s.key}`])) }, 'offline-agent', 'test-model', [], true);
+
+  const afterFull = await loadDiscoveryEntries(at);
+  const afterSitemap = await loadDiscoveryEntries(at, { stories: 500, urls: 500 });
+  const afterFullLocs = new Set(afterFull.map(e => e.loc));
+  const afterSitemapLocs = new Set(afterSitemap.map(e => e.loc));
+  for (const locs of [afterFullLocs, afterSitemapLocs]) {
+    assert.ok(locs.has(`/zh/weekly/${enWeeklyKey}`));
+    assert.ok(locs.has(`/zh/monthly/${enMonthlyKey}`));
+    assert.ok(locs.has(`/zh/story/${enStoryId}`));
+  }
+  assert.ok(afterFullLocs.has(`/zh/daily/${enDailyKey}`), 'translated daily appears in full notifications');
+  assert.ok(!afterSitemapLocs.has(`/zh/daily/${enDailyKey}`), 'dated daily stays out of XML sitemap');
+
+  // packSitemap outputs reciprocal hreflang on both editions and keeps news:news only on English.
+  const xml = packSitemap(afterSitemap)['/sitemap.xml']!;
+  const urlBlock = (loc: string) => xml.split('<url>').find(part => part.includes(`<loc>${siteUrl(loc)}</loc>`)) ?? '';
+  for (const loc of [`/story/${enStoryId}`, `/zh/story/${enStoryId}`, `/weekly/${enWeeklyKey}`, `/zh/weekly/${enWeeklyKey}`, '/daily', '/zh/daily']) {
+    const enPath = loc.replace(/^\/zh(?=\/|$)/, '') || '/';
+    const block = urlBlock(loc);
+    assert.match(block, new RegExp(`hreflang="en" href="[^"]*${enPath}"`), loc);
+    assert.match(block, new RegExp(`hreflang="zh-CN" href="[^"]*/zh${enPath === '/' ? '' : enPath}"`), loc);
+    assert.match(block, new RegExp(`hreflang="x-default" href="[^"]*${enPath}"`), loc);
+  }
+  assert.match(urlBlock(`/story/${enStoryId}`), /<news:news>/);
+  assert.doesNotMatch(urlBlock(`/zh/story/${enStoryId}`), /<news:news>/);
+  assert.doesNotMatch(urlBlock(`/zh/story/${zhStoryId}`), /<news:news>/);
+
+  // limits.urls slicing never leaves half of a paired entry.
+  const pairIndex = afterSitemap.findIndex((e, i) => !e.loc.startsWith('/zh') && afterSitemap[i + 1]?.loc === `/zh${e.loc}`);
+  assert.ok(pairIndex >= 0);
+  const sliced = await loadDiscoveryEntries(at, { stories: 500, urls: pairIndex + 1 });
+  assert.ok(!sliced.some(e => e.loc === afterSitemap[pairIndex]!.loc), 'an English half-pair at the limit boundary is dropped rather than orphaned');
+
+  // Stale translation after editing the English report or story drops /zh/ immediately.
+  await sql`UPDATE reports SET content = jsonb_set(content, '{lead,title}', '"Edited English Weekly"') WHERE kind = 'weekly' AND key = ${enWeeklyKey}`;
+  await sql`UPDATE stories SET title = 'Edited English Story' WHERE public_id = ${enStoryId}`;
+  const staleLocs = new Set((await loadDiscoveryEntries(at, { stories: 500, urls: 500 })).map(e => e.loc));
+  assert.ok(!staleLocs.has(`/zh/weekly/${enWeeklyKey}`), 'stale report translation is not emitted');
+  assert.ok(!staleLocs.has(`/zh/story/${enStoryId}`), 'stale story translation is not emitted');
 });
 
 test('a story with a digest needs three sources for the sitemap and two for other engines; thinner stories stay noindex everywhere', async () => {

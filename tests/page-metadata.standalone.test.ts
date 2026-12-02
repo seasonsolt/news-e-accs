@@ -25,7 +25,7 @@ import { after, before, test } from "node:test";
 import * as cheerio from "cheerio";
 import { reportDateLabel, type FeedItemSummary, type ReportCitation, type ReportDetail, type ReportKind, type SiteItemDetail, type StoryDetail } from "@aihot/contracts/site";
 import { SITE } from "@aihot/site";
-import { articleLd, clipText, readFilters, reportLd } from "../apps/web/app/lib/seo.ts";
+import { articleLd, clipText, pageMeta, readFilters, reportLd } from "../apps/web/app/lib/seo.ts";
 import { startWebServer, type WebServer } from "../apps/web/tests/web-server.ts";
 
 const at = "2026-10-04T08:00:00.000Z";
@@ -121,12 +121,17 @@ test("全部动态's later pages leave search to its first page and keep their l
 test("an event page stands in search only when the backend says it may", async () => {
   const single = await page(`/story/${story.publicId}`);
   assert.equal(single("meta[name=robots]").attr("content"), "noindex, follow", "a thin event stays out of search");
+  assert.equal(single("meta[property='og:image']").attr("content"), `${web.origin}/og/site.png?lang=zh`);
+  assert.equal(single("meta[name='twitter:image']").attr("content"), `${web.origin}/og/site.png?lang=zh`);
   const pair = await page(`/story/${twoReports.publicId}`);
   assert.equal(pair("meta[name=robots]").attr("content"), "max-image-preview:large", "a two-source event stays indexable for other engines");
   assert.equal(pair("meta[name=googlebot]").attr("content"), "noindex", "a two-source event stays out of Google");
+  assert.equal(pair("meta[property='og:image']").attr("content"), `${web.origin}/og/stories/${twoReports.publicId}.png?lang=zh`);
+  assert.equal(pair("meta[name='twitter:image']").attr("content"), `${web.origin}/og/stories/${twoReports.publicId}.png?lang=zh`);
   const several = await page(`/story/${severalReports.publicId}`);
   assert.equal(several("meta[name=robots]").attr("content"), "max-image-preview:large");
   assert.equal(several("meta[name=googlebot]").length, 0);
+  assert.equal(several("meta[property='og:image']").attr("content"), `${web.origin}/og/stories/${severalReports.publicId}.png?lang=zh`);
 });
 
 for (const [kind, label] of [["daily", "AI Daily"], ["weekly", "AI Weekly"], ["monthly", "AI Monthly"]] as const) {
@@ -220,15 +225,22 @@ test("an article whose own text is a summary's worth asks only Google not to ind
     const $ = await page(path);
     assert.equal($("meta[name=googlebot]").attr("content"), "noindex", path);
     assert.equal($("meta[name=robots]").attr("content"), "max-image-preview:large", `${path}: other engines keep indexing it`);
+    assert.equal($("meta[property='og:image']").attr("content"), `${web.origin}/og/items/metadata-short.png?lang=zh`);
+    assert.equal($("meta[name='twitter:image']").attr("content"), `${web.origin}/og/items/metadata-short.png?lang=zh`);
     // A Chinese-only article's pages are its Chinese edition; this site's original-text page is its own page.
     assert.equal($("link[rel=canonical]").attr("href"), `${web.origin}/zh${path}`);
   }
   const ordinary = await page(`/items/${item.id}`);
   assert.equal(ordinary("meta[name=googlebot]").length, 0);
   assert.equal(ordinary("meta[name=robots]").attr("content"), "max-image-preview:large");
+  assert.equal(ordinary("meta[property='og:image']").attr("content"), `${web.origin}/og/items/${item.id}.png?lang=zh`);
   const hidden = await page("/items/metadata-hidden");
   assert.equal(hidden("meta[name=robots]").attr("content"), "noindex, follow");
   assert.equal(hidden("meta[name=googlebot]").length, 0, "robots already covers Google");
+  assert.equal(hidden("meta[property='og:image']").attr("content"), `${web.origin}/og/site.png?lang=zh`);
+  assert.equal(hidden("meta[name='twitter:image']").attr("content"), `${web.origin}/og/site.png?lang=zh`);
+  const dailyNoindex = pageMeta({ path: "/daily", image: "/og/pages/daily.png", noindex: true }, "en");
+  assert.equal((dailyNoindex.find((m) => "property" in m && m.property === "og:image") as { content: string }).content.endsWith("/og/pages/daily.png?lang=en"), true);
 });
 
 test("story metadata describes the visible collection, current summary and report list", async () => {

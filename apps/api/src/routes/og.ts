@@ -63,7 +63,7 @@ async function send(req: FastifyRequest, reply: FastifyReply, card: OgCard, maxA
 }
 
 function notFound(reply: FastifyReply) {
-  return reply.code(404).header("Cache-Control", "public, max-age=300").type("text/plain; charset=utf-8").send("Not found");
+  return reply.code(404).header("Cache-Control", "public, max-age=300").header("X-Robots-Tag", "noindex").type("text/plain; charset=utf-8").send("Not found");
 }
 
 const REPORT_NAMES: Record<ReportKind, string> = { daily: "Daily briefing", weekly: "Weekly briefing", monthly: "Monthly briefing" };
@@ -84,6 +84,7 @@ export function registerOg(app: FastifyInstance) {
     if (!file.endsWith(".png")) return notFound(reply);
     const card = await loadItemOgCard(file.slice(0, -4), lang);
     if (!card) return notFound(reply);
+    reply.header("X-Robots-Tag", "noindex");
     return send(req, reply, card, 3600, CONTENT_IMAGE_CACHE);
   }));
 
@@ -103,6 +104,7 @@ export function registerOg(app: FastifyInstance) {
       date: beijingDate(d.timelineAt),
       score: d.selected && ITEM_COPY.showScore ? d.score : null,
     };
+    reply.header("X-Robots-Tag", "noindex");
     const tag = `"poster-${posterEtag(poster)}"`;
     reply.header("ETag", tag).header("Cache-Control", CONTENT_IMAGE_CACHE);
     if (String(req.headers["if-none-match"] ?? "").split(",").some((t) => t.trim().replace(/^W\//, "") === tag)) return reply.code(304).send();

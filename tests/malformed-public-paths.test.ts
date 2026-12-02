@@ -30,6 +30,7 @@ test('inherited object names are nonexistent share cards', async () => {
   for (const name of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', '__defineGetter__', 'missing']) {
     const response = await app.inject(`/og/pages/${name}.png`);
     assert.equal(response.statusCode, 404, `${name}: ${response.body}`);
+    assert.equal(response.headers['x-robots-tag'], 'noindex', name);
   }
 });
 
@@ -37,9 +38,11 @@ test('ordinary share cards keep their PNG and conditional cache responses', asyn
   const response = await app.inject('/og/pages/topics.png');
   assert.equal(response.statusCode, 200, response.body);
   assert.equal(response.headers['content-type'], 'image/png');
+  assert.equal(response.headers['x-robots-tag'], undefined);
   assert.deepEqual([...response.rawPayload.subarray(0, 8)], [137,80,78,71,13,10,26,10]);
   const cached = await app.inject({ url: '/og/pages/topics.png', headers: { 'if-none-match': response.headers.etag! } });
   assert.equal(cached.statusCode, 304);
+  assert.equal(cached.headers['x-robots-tag'], undefined);
 });
 
 test('decoded controls in topic paths cut the path there without injecting response headers', async () => {

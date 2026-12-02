@@ -264,8 +264,10 @@ test("story changes refresh share images and a withdrawal takes down only the st
   const image = await app.inject({ method: "GET", url: imageUrl });
   assert.equal(image.statusCode, 200);
   assert.equal(image.headers["content-type"], "image/png");
+  assert.equal(image.headers["x-robots-tag"], undefined);
   const cachedImage = await app.inject({ method: "GET", url: imageUrl, headers: { "if-none-match": String(image.headers.etag) } });
   assert.equal(cachedImage.statusCode, 304);
+  assert.equal(cachedImage.headers["x-robots-tag"], undefined);
   for (const response of [image, cachedImage]) {
     assert.equal(response.headers["cache-control"], "public, max-age=300, s-maxage=3600, must-revalidate");
   }
@@ -283,7 +285,9 @@ test("story changes refresh share images and a withdrawal takes down only the st
   }
 
   await setVisibility(id, { visibility: "withdrawn", reason: "test", version: 0 }, "test");
-  assert.equal((await get(imageUrl, { "if-none-match": String(corrected.headers.etag) })).status, 404, "the old image validator cannot bypass withdrawal");
+  const withdrawnImage = await app.inject({ method: "GET", url: imageUrl, headers: { "if-none-match": String(corrected.headers.etag) } });
+  assert.equal(withdrawnImage.statusCode, 404, "the old image validator cannot bypass withdrawal");
+  assert.equal(withdrawnImage.headers["x-robots-tag"], "noindex");
   for (const story of stories) {
     assert.equal((await get(`/api/site/stories/${story}`)).status, 404);
     assert.equal((await get(`/api/v1/stories/${story}`)).status, 404);
@@ -500,11 +504,23 @@ test("a cached share-image validator never outlives the selected verdict or a wi
   const id = await article();
   await publishArticle(id, released());
   const paths: Array<[string, string]> = [];
-  for (const path of [`/og/items/${id}.png?lang=zh`, `/og/posters/${id}.png?lang=zh`]) paths.push([path, String((await app.inject({ method: "GET", url: path })).headers.etag)]);
+  for (const path of [`/og/items/${id}.png?lang=zh`, `/og/posters/${id}.png?lang=zh`]) {
+    const res = await app.inject({ method: "GET", url: path });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.headers["x-robots-tag"], "noindex");
+    const cached = await app.inject({ method: "GET", url: path, headers: { "if-none-match": String(res.headers.etag) } });
+    assert.equal(cached.statusCode, 304);
+    assert.equal(cached.headers["x-robots-tag"], "noindex");
+    paths.push([path, String(res.headers.etag)]);
+  }
   await sql`UPDATE publications SET visibility = 'summary-only' WHERE article_id = ${id}`;
   assert.equal((await get(paths[0]![0], { "if-none-match": paths[0]![1] })).status, 200, "summary-only images remove the former selected verdict");
   await sql`UPDATE publications SET visibility = 'withdrawn' WHERE article_id = ${id}`;
-  for (const [path, etag] of paths) assert.equal((await get(path, { "if-none-match": etag })).status, 404, "cached ETags never bypass current visibility");
+  for (const [path, etag] of paths) {
+    const res = await app.inject({ method: "GET", url: path, headers: { "if-none-match": etag } });
+    assert.equal(res.statusCode, 404, "cached ETags never bypass current visibility");
+    assert.equal(res.headers["x-robots-tag"], "noindex");
+  }
 });
 
 // Restricting a selected item to a neutral summary must also remove its selected badge, score,

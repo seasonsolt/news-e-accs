@@ -15,7 +15,10 @@ import { sql } from "../db.ts";
 import { shared } from "../lib/cache.ts";
 import { escapeXml } from "../lib/text.ts";
 import { siteUrl } from "./links.ts";
+import { contentSource, editionMatches, type TranslationEntry } from "./content-source.ts";
+import { loadReport, type ReportKind } from "./reports.ts";
 import { evidenceCondition, listedCondition, selectedCondition, storyIndexCondition, storyReportCondition } from "./scope.ts";
+import { loadStoriesProse } from "./stories.ts";
 import { topicDiscovery } from "./topics.ts";
 import { serverModules, type SitemapEntry } from "../modules.ts";
 
@@ -41,13 +44,31 @@ const MAX_NEWS = 1000;
 
 /**
  * Pages whose Chinese edition the web always offers as an alternate (apps/web/app/lib/seo.ts). Items,
- * stories and reports, including the latest-report pages, offer it only once both editions are ready,
- * so the page's own hreflang leads to them instead.
+ * stories and dated reports offer it only once both editions are ready, so the page's own hreflang
+ * leads to them instead.
  */
-const CHINESE_PAGES = new Set(["/", "/all", "/hot", "/topics", "/agent", "/about", "/changelog", "/chronicle", "/daily/archive", "/what-is-eacc", "/eacc-vs-dacc", "/eacc-vs-ea", "/eacc-manifesto", "/eacc-token", "/eacc-glossary", "/manifesto"]);
+const CHINESE_PAGES = new Set(["/", "/all", "/hot", "/topics", "/agent", "/about", "/changelog", "/chronicle", "/daily", "/daily/archive", "/what-is-eacc", "/eacc-vs-dacc", "/eacc-vs-ea", "/eacc-manifesto", "/eacc-token", "/eacc-glossary", "/manifesto"]);
 function hasChineseMirror(loc: string): boolean {
   return CHINESE_PAGES.has(loc) || /^\/topics\/[^/]+$/.test(loc)
     || MODULES.some((m) => m.localizedPaths?.some((pattern) => pattern.test(loc)));
+}
+
+type StoredZhEdition = {
+  content_id: string;
+  source_hash: string;
+  source_language: string;
+  source_segments: TranslationEntry["segments"];
+  translations: Record<string, string>;
+  translated_at: Date;
+};
+
+async function storedZhEditions(kind: "report" | "story", ids: string[]): Promise<Map<string, StoredZhEdition>> {
+  if (!ids.length) return new Map();
+  const rows = await sql<StoredZhEdition[]>`
+    SELECT content_id, source_hash, source_language, source_segments, translations, translated_at
+    FROM content_translations
+    WHERE kind = ${kind} AND lang = 'zh' AND content_id = ANY(${ids}::text[])`;
+  return new Map(rows.map((r) => [r.content_id, r]));
 }
 
 /**
@@ -58,14 +79,20 @@ function hasChineseMirror(loc: string): boolean {
  */
 export async function loadDiscoveryEntries(at = new Date(), limits?: { stories: number; urls: number }): Promise<Entry[]> {
   const entries: Entry[] = [];
+  const pushWithMirror = (entry: Entry) => {
+    entries.push(entry);
+    if (!entry.loc.startsWith("/zh") && hasChineseMirror(entry.loc)) {
+      entries.push({ ...entry, loc: entry.loc === "/" ? "/zh" : `/zh${entry.loc}` });
+    }
+  };
   const [activity] = limits ? [] : await sql<{ selected: string | null; listed: string | null }[]>`
     SELECT md5(string_agg(p.article_id || ':' || p.revision::text, ',' ORDER BY p.timeline_at DESC, p.article_id)
              FILTER (WHERE ${selectedCondition(at)})) AS selected,
            md5(string_agg(p.article_id || ':' || p.revision::text, ',' ORDER BY p.timeline_at DESC, p.article_id)
              FILTER (WHERE ${listedCondition(at)})) AS listed
     FROM publications p WHERE ${listedCondition(at)}`;
-  const reports = await sql<{ kind: string; key: string; t: Date | null; changed: Date; revision: string }[]>`
-    SELECT r.kind, r.key,
+  const reports = await sql<{ editorial_language: "en" | "zh"; kind: string; key: string; t: Date | null; changed: Date; revision: string }[]>`
+    SELECT r.editorial_language, r.kind, r.key,
       CASE WHEN citations.revision IS NULL THEN greatest(r.updated_at, r.generated_at) END AS t,
       greatest(r.updated_at, r.generated_at) AS changed,
       md5(concat_ws('|', r.revision::text, r.updated_at::text, citations.revision)) AS revision
@@ -77,7 +104,7 @@ export async function loadDiscoveryEntries(at = new Date(), limits?: { stories: 
     ) citations ON true ORDER BY r.kind, r.key DESC`;
   const reportRevision = (kind: string) => sha256(stableJson(reports.filter((r) => r.kind === kind)));
   const topics = await topicDiscovery(at, !limits);
-  entries.push(
+  for (const entry of [
     { loc: "/", revision: activity?.selected ?? "", changefreq: "hourly", priority: 1 },
     { loc: "/all", revision: activity?.listed ?? "", changefreq: "hourly", priority: 0.9 },
     { loc: "/daily", revision: reportRevision("daily"), changefreq: "daily", priority: 0.9 },
@@ -93,20 +120,43 @@ export async function loadDiscoveryEntries(at = new Date(), limits?: { stories: 
     { loc: "/zh/terms", revision: sha256(stableJson([POLICY.terms, await readFile(path.join(REPO_ROOT, "site/pages/terms.md"), "utf8")])), changefreq: "monthly", priority: 0.4 },
     { loc: "/zh/privacy", revision: sha256(stableJson([POLICY.privacy, await readFile(path.join(REPO_ROOT, "site/pages/privacy.md"), "utf8")])), changefreq: "monthly", priority: 0.4 },
     { loc: "/changelog", revision: sha256(stableJson(loadChangelog())), changefreq: "weekly", priority: 0.5 },
-  );
-  if (FEATURES.timeMachine) entries.push({ loc: "/chronicle", changefreq: "weekly", priority: 0.5 });
-  if (FEATURES.eaccConcepts) for (const loc of ["/what-is-eacc", "/eacc-vs-dacc", "/eacc-vs-ea", "/eacc-manifesto", "/eacc-token", "/eacc-glossary", "/manifesto"]) entries.push({ loc, changefreq: "monthly", priority: 0.7 });
+  ]) pushWithMirror(entry);
+  if (FEATURES.timeMachine) pushWithMirror({ loc: "/chronicle", changefreq: "weekly", priority: 0.5 });
+  if (FEATURES.eaccConcepts) for (const loc of ["/what-is-eacc", "/eacc-vs-dacc", "/eacc-vs-ea", "/eacc-manifesto", "/eacc-token", "/eacc-glossary", "/manifesto"]) pushWithMirror({ loc, changefreq: "monthly", priority: 0.7 });
   // Dated dailies carry googlebot noindex (report-detail): keep them out of the XML sitemap (consumed
   // mainly by Google, where /daily and /daily/archive stand for them) while keeping them in full
   // discovery notifications (IndexNow / Baidu) for engines that index them. Weekly and monthly reviews
   // stay in both.
-  for (const r of reports) {
-    if (r.kind === "daily" && limits) continue;
+  const discoveredReports = reports.filter((r) => !(r.kind === "daily" && limits));
+  const readyReportRevisions = new Map<string, string>();
+  const enReports = discoveredReports.filter((r) => r.editorial_language !== "zh");
+  const reportTranslations = await storedZhEditions("report", enReports.map((r) => `${r.kind}:${r.key}`));
+  for (const r of discoveredReports) {
+    if (r.editorial_language === "zh") readyReportRevisions.set(`${r.kind}:${r.key}`, r.revision);
+  }
+  const translatedReportCandidates = enReports.filter((r) => reportTranslations.has(`${r.kind}:${r.key}`));
+  for (let i = 0; i < translatedReportCandidates.length; i += 10) {
+    await Promise.all(translatedReportCandidates.slice(i, i + 10).map(async (r) => {
+      const id = `${r.kind}:${r.key}`;
+      const ct = reportTranslations.get(id)!;
+      const dto = await loadReport(r.kind as ReportKind, r.key);
+      if (!dto) return;
+      const source = contentSource("report", id, dto, "zh");
+      if (editionMatches(source, ct, null)) {
+        readyReportRevisions.set(id, sha256(stableJson([r.revision, ct.source_hash, ct.translated_at.toISOString()])));
+      }
+    }));
+  }
+  for (const r of discoveredReports) {
     entries.push({ loc: `/${r.kind}/${r.key}`, lastmod: r.t, newsAt: r.changed, revision: r.revision, changefreq: "monthly", priority: 0.6 });
+    const zhRevision = readyReportRevisions.get(`${r.kind}:${r.key}`);
+    if (zhRevision !== undefined) {
+      entries.push({ loc: `/zh/${r.kind}/${r.key}`, lastmod: r.t, newsAt: r.changed, revision: zhRevision, changefreq: "monthly", priority: 0.6 });
+    }
   }
   // Later topic pages stay indexable and linked from the first one; discovery lists only that first
   // page, so the inventory does not grow with every twenty reports.
-  for (const t of topics) if (t.indexable) entries.push({ loc: `/topics/${t.slug}`, revision: t.revision, changefreq: "daily", priority: 0.6 });
+  for (const t of topics) if (t.indexable) pushWithMirror({ loc: `/topics/${t.slug}`, revision: t.revision, changefreq: "daily", priority: 0.6 });
   // A story needs listed evidence of its own and a written digest: three sources for the XML sitemap
   // (Google, STORY_INDEX_MIN_SOURCES), two sources for full discovery notifications (Bing / Baidu,
   // STORY_DISCOVERY_MIN_SOURCES); single-source or undigested stories stay noindex everywhere. Its
@@ -114,8 +164,8 @@ export async function loadDiscoveryEntries(at = new Date(), limits?: { stories: 
   // visible even when latest_at does not advance. Dated by creation or the last digest rewrite: a new
   // report that leaves the digest alone goes undated, so lastmod can lag a change but never claims one
   // that did not happen.
-  const stories = await sql<{ public_id: string; revision: string; title: string; editorial_language: string; created_at: Date; t: Date }[]>`
-    SELECT st.public_id::text, greatest(st.created_at, st.digest_updated_at) AS t, md5(concat_ws('|', st.title, st.summary, st.digest, st.digest_updated_at::text,
+  const stories = await sql<{ id: number; public_id: string; revision: string; title: string; editorial_language: string; created_at: Date; t: Date }[]>`
+    SELECT st.id, st.public_id::text, greatest(st.created_at, st.digest_updated_at) AS t, md5(concat_ws('|', st.title, st.summary, st.digest, st.digest_updated_at::text,
       st.version::text, members.revision)) AS revision, st.title, st.editorial_language, st.created_at
     FROM stories st JOIN LATERAL (
       SELECT md5(string_agg(concat_ws(':', p.article_id, p.revision::text, fa.role, f.updated_at::text, s.name),
@@ -129,6 +179,25 @@ export async function loadDiscoveryEntries(at = new Date(), limits?: { stories: 
       WHERE f.story_id = st.id AND ${evidenceCondition()} AND ${listedCondition(at)})
       AND ${storyIndexCondition(sql`st`, at, limits ? undefined : STORY_DISCOVERY_MIN_SOURCES)}
     ORDER BY st.latest_at DESC NULLS LAST, st.id DESC ${limits ? sql`LIMIT ${limits.stories}` : sql``}`;
+  const storyProse = stories.length ? await loadStoriesProse(stories.map((s) => Number(s.id)), at) : new Map();
+  const storySources = new Map<string, TranslationEntry>();
+  const readyStoryRevisions = new Map<string, string>();
+  const nonNativeStoryIds: string[] = [];
+  for (const s of stories) {
+    const dto = storyProse.get(Number(s.id));
+    if (!dto) continue;
+    const source = contentSource("story", s.public_id, dto, "zh");
+    storySources.set(s.public_id, source);
+    if (source.sourceLanguage === "zh") readyStoryRevisions.set(s.public_id, s.revision);
+    else nonNativeStoryIds.push(s.public_id);
+  }
+  const storyTranslations = await storedZhEditions("story", nonNativeStoryIds);
+  for (const [id, ct] of storyTranslations) {
+    const source = storySources.get(id);
+    if (!source || !editionMatches(source, ct, null)) continue;
+    const story = stories.find((s) => s.public_id === id)!;
+    readyStoryRevisions.set(id, sha256(stableJson([story.revision, ct.source_hash, ct.translated_at.toISOString()])));
+  }
   let news = 0;
   for (const s of stories) {
     // A news entry names the page's own creation, never its reports' publication times, and only a
@@ -138,9 +207,12 @@ export async function loadDiscoveryEntries(at = new Date(), limits?: { stories: 
       loc: `/story/${s.public_id}`, lastmod: s.t, revision: s.revision, changefreq: "daily", priority: 0.5,
       ...(fresh ? { news: { title: s.title, language: "en", publishedAt: s.created_at } } : {}),
     });
+    const zhRevision = readyStoryRevisions.get(s.public_id);
+    if (zhRevision !== undefined) {
+      entries.push({ loc: `/zh/story/${s.public_id}`, lastmod: s.t, revision: zhRevision, changefreq: "daily", priority: 0.5 });
+    }
   }
-  for (const m of serverModules()) if (m.sitemap?.entries) entries.push(...(await m.sitemap.entries()));
-  entries.push(...entries.filter((e) => hasChineseMirror(e.loc)).map((e) => ({ ...e, loc: e.loc === "/" ? "/zh" : `/zh${e.loc}` })));
+  for (const m of serverModules()) if (m.sitemap?.entries) for (const entry of await m.sitemap.entries()) pushWithMirror(entry);
   // Material/translation timestamps can also record a retry or a state repair, so they never date a
   // page. An item is dated by when an editor admitted it for indexing: that tells search engines
   // which pages are new, and later edits only make lastmod lag. Thin pages, and articles whose event
@@ -154,7 +226,10 @@ export async function loadDiscoveryEntries(at = new Date(), limits?: { stories: 
     WHERE ${storyReportCondition(at)} AND p.indexable ${limits ? sql`AND NOT ${thinPageCondition()} AND NOT ${eventPageCondition(at)}` : sql``}
     ORDER BY p.timeline_at DESC, p.article_id DESC ${limits ? sql`LIMIT ${Math.max(0, limits.urls - entries.length)}` : sql``}`;
   for (const it of items) entries.push({ loc: `/items/${it.id}`, lastmod: it.t, newsAt: it.released, revision: it.revision, changefreq: "monthly", priority: 0.5 });
-  return limits ? entries.slice(0, limits.urls) : entries;
+  if (!limits || entries.length <= limits.urls) return entries;
+  const sliced = entries.slice(0, limits.urls);
+  if (sliced.length > 0 && englishPath(sliced.at(-1)!.loc) === englishPath(entries[limits.urls]!.loc)) sliced.pop();
+  return sliced;
 }
 
 const URLSET_HEAD = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n`;
