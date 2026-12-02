@@ -266,6 +266,51 @@ test("a finished direct desktop visit of one page, never visible and without act
   assert.equal((await growthJourneys({ range: "custom", from: day, to: today })).journeys.reduce((n, j) => n + j.sessions, 0), 6);
 });
 
+test("zero-ms direct desktop multi-page and tablet visits are unseen, while genuine mobile and engaged sessions stay counted", async () => {
+  await sql`TRUNCATE site_sessions CASCADE`;
+  await sql`DELETE FROM site_events_daily WHERE event = 'view_filtered'`;
+  const then = new Date(Date.now() - 45 * 60_000);
+  const day = beijingDate(then);
+  const desktopUa = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
+  const open = (ip: string, path: string, more: { userAgent?: string; referrer?: string; touch?: boolean; load?: boolean } = {}) =>
+    recordSessionView({
+      ip, userAgent: more.userAgent ?? desktopUa, path, route: path, load: more.load ?? true,
+      referrer: more.referrer ?? "", utm: null, via: null, touch: more.touch ?? false,
+      country: "SG", language: "zh", firstSeen: day, prevSeen: null, now: then,
+    });
+
+  // Excluded as unseen: 0ms 2-page direct desktop (/zh/all) and 0ms 1-page direct tablet (Chrome iOS bot).
+  await open("192.0.2.10", "/zh/all");
+  await open("192.0.2.10", "/zh/all", { load: false });
+  await open("192.0.2.11", "/zh/all", { touch: true });
+
+  // Counted, NOT engaged: 0ms 2-page search desktop visit (does not inflate engagedSessions).
+  await open("192.0.2.12", "/zh/all", { referrer: "https://www.google.com/" });
+  await open("192.0.2.12", "/zh/hot", { load: false });
+
+  // Counted: genuine mobile 0ms single-page visit (may close before page_leave).
+  await open("192.0.2.13", "/zh/all", { userAgent: READER, touch: true });
+
+  // Counted & engaged: genuine engaged desktop (2-page + visible time) and tablet (2-page + visible time) sessions.
+  await open("192.0.2.14", "/zh/all");
+  await open("192.0.2.14", "/zh/hot", { load: false });
+  await recordSessionEngagement({ ip: "192.0.2.14", userAgent: desktopUa, path: "/zh/hot", ms: 4_000, now: then });
+
+  await open("192.0.2.15", "/zh/all", { touch: true });
+  await open("192.0.2.15", "/zh/hot", { touch: true, load: false });
+  await recordSessionEngagement({ ip: "192.0.2.15", userAgent: desktopUa, path: "/zh/hot", ms: 4_000, now: then });
+
+  const today = beijingDate(new Date());
+  const overview = await growthOverview({ range: "custom", from: day, to: today });
+  assert.equal(overview.totals.sessions, 4);
+  assert.equal(overview.totals.engagedSessions, 2, "only the desktop and tablet sessions with visible time count as engaged");
+  assert.deepEqual(overview.filtered.filter((f) => f.count), [{ reason: "unseen", count: 2 }]);
+  assert.deepEqual(
+    overview.breakdowns.device.map((r) => [r.key, r.sessions]).sort(),
+    [["desktop", 2], ["mobile", 1], ["tablet", 1]],
+  );
+});
+
 test("growth summaries need the admin session", async () => {
   for (const url of ["/api/admin/growth", "/api/admin/growth/funnel", "/api/admin/growth/retention", "/api/admin/growth/journeys"]) {
     assert.equal((await app.inject({ method: "GET", url })).statusCode, 401, url);

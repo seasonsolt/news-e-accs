@@ -40,6 +40,7 @@ interface WalkOptions {
   locale: "zh" | "en";
   signal: AbortSignal;
   audioContext?: AudioContext;
+  auto?: boolean;
   onContextLost?: () => void;
   onProgress?: (stage: WalkStage) => void;
 }
@@ -57,7 +58,7 @@ export async function start(root: HTMLElement, options: WalkOptions): Promise<()
   }
 }
 
-async function build(root: HTMLElement, { tx, locale, audioContext, onContextLost, onProgress }: WalkOptions, signal: AbortSignal) {
+async function build(root: HTMLElement, { tx, locale, audioContext, auto: initialAuto, onContextLost, onProgress }: WalkOptions, signal: AbortSignal) {
   const part = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-walk="${name}"]`)!;
   const small = matchMedia("(max-width: 640px), (pointer: coarse)").matches, still = reducedMotion();
   const query = new URLSearchParams(location.search), useAO = !small && query.get("ao") === "1", useSky = !small && query.get("env") !== "0"; // ?ao=1 enables screen-space AO; ?env=0 turns off sky IBL
@@ -321,11 +322,11 @@ async function build(root: HTMLElement, { tx, locale, audioContext, onContextLos
   });
 
   // ---------- walking ----------
-  // Frame the lit limb above the shelter. In portrait the hearth sits left of it.
-  const entryS = small ? START_S + 8 : START_S;
+  // Frame the lit hearth and shelter directly ahead so first-frame orientation is unmistakable.
+  const entryS = START_S + 8;
   const entryX = roadX(entryS) - 1.5;
   const fireBearing = Math.atan2(entryX - fireX, FIRE_S - entryS);
-  const entrance = { x: entryX, s: entryS, yaw: fireBearing - (matchMedia("(orientation: portrait)").matches ? .18 : 0), pitch: .055, bob: 0 };
+  const entrance = { x: entryX, s: entryS, yaw: fireBearing - (matchMedia("(orientation: portrait)").matches ? .18 : 0), pitch: .015, bob: 0 };
   const me = { ...entrance }, keys = new Set<string>();
   const jump = /^#s(\d+)$/.exec(location.hash), jumped = Boolean(jump);
   if (jump) {
@@ -341,9 +342,9 @@ async function build(root: HTMLElement, { tx, locale, audioContext, onContextLos
   let clock = 0, started = false, begun = false, auto = false, drag: { pointer: number; x: number; y: number } | null = null, holdGo = false, wheelPush = 0, fed = 0, feedGlow = 1, ended = false, pace = 0, velForward = 0, velStrafe = 0;
   let sound: Sound | null = null, soundOn = true; try { soundOn = localStorage.getItem("walk-sound") !== "off"; } catch { /* storage may be blocked */ }
   let sownAt: number | null = me.s > FIELD_S ? -100 : null, touched: number | null = null, sayUntil = 0;
-  const say = part("say"), use = part<HTMLButtonElement>("use"), cover = part("cover"), hud = part("hud"), startButton = part<HTMLButtonElement>("start"), autoButton = part("auto"), go = part("go"), said = new Set<string>();
+  const say = part("say"), hint = part("hint"), use = part<HTMLButtonElement>("use"), cover = part("cover"), hud = part("hud"), startButton = part<HTMLButtonElement>("start"), autoButton = part("auto"), go = part("go"), said = new Set<string>();
   const viewport = part("viewport");
-  const exitLink = part<HTMLAnchorElement>("exit"), shareButton = part<HTMLButtonElement>("share"), manifestoLink = root.querySelector<HTMLAnchorElement>('[data-walk="manifesto"]');
+  const exitLink = part<HTMLAnchorElement>("exit"), shareButton = part<HTMLButtonElement>("share"), manifestoLink = root.querySelector<HTMLAnchorElement>('[data-walk="manifesto"]'), subscribeLink = root.querySelector<HTMLAnchorElement>('[data-walk="subscribe"]');
   const backLink = root.querySelector<HTMLAnchorElement>(".walk-back")!, chronicleBase = localePath("/chronicle", locale);
   function speak(id: string, text: string, seconds = 7) { if (said.has(id)) return; said.add(id); say.textContent = tx(text); say.classList.add("is-on"); sayUntil = clock + seconds; }
   function nearby(): ["feed" | "sow" | "touch", string] | null {
@@ -385,8 +386,9 @@ async function build(root: HTMLElement, { tx, locale, audioContext, onContextLos
     else if (what[0] === "sow") { sound?.cue("sow"); count("walk_act", "sow"); sow(true); }
     else { sound?.cue("touch"); touched = clock; clearInput(); setAuto(false); root.classList.add("is-finishing"); speak("touch", "石头是凉的。", 2.2); count("walk_finish"); }
   }
+  let hintDismissed = false;
   function clearInput() { keys.clear(); wheelPush = 0; holdGo = false; drag = null; velForward = 0; velStrafe = 0; }
-  function setAuto(on: boolean) { auto = on; autoButton.setAttribute("aria-pressed", String(on)); }
+  function setAuto(on: boolean) { auto = on; autoButton.setAttribute("aria-pressed", String(on)); if (on) { hintDismissed = true; hint.hidden = true; } }
   let shown = "";
   function begin() {
     if (ended) {
@@ -395,7 +397,7 @@ async function build(root: HTMLElement, { tx, locale, audioContext, onContextLos
       Object.assign(me, entrance); fieldUniforms.front.value = -1e4;
       for (const chunk of fieldChunks) chunk.mesh.visible = false;
       showLogs(0); sound?.cue("replay");
-      exitLink.hidden = true; shareButton.hidden = true; if (manifestoLink) manifestoLink.hidden = true; part("cover-keys").hidden = false;
+      exitLink.hidden = true; shareButton.hidden = true; if (manifestoLink) manifestoLink.hidden = true; if (subscribeLink) subscribeLink.hidden = true; part("cover-keys").hidden = false;
     }
     if (audioContext && !soundButton.disabled) {
       try {
@@ -411,7 +413,11 @@ async function build(root: HTMLElement, { tx, locale, audioContext, onContextLos
     viewport.style.removeProperty("opacity"); root.classList.remove("is-ended", "is-finishing"); root.classList.add("is-live"); cover.classList.add("is-gone");
     canvas.focus({ preventScroll: true });
     last = performance.now(); schedule();
-    if (!begun) { begun = true; startedAt = performance.now(); count("walk_start"); }
+    if (!begun) {
+      begun = true; startedAt = performance.now(); count("walk_start");
+      if (initialAuto) { setAuto(true); count("walk_act", "auto"); }
+    }
+    hint.hidden = hintDismissed || auto || jumped;
   }
   showLogs(0);
   use.addEventListener("click", act, listen);
@@ -565,6 +571,7 @@ async function build(root: HTMLElement, { tx, locale, audioContext, onContextLos
       else pace = 0;
       for (const [at, text] of LINES) if (me.s >= at && me.s < at + 36) speak(`line-${at}`, text);
       while (passed < MILESTONES.length && me.s >= MILESTONES[passed]![1]) count("walk_reach", MILESTONES[passed++]![0]);
+      if (!hintDismissed && Math.hypot(me.x - entrance.x, me.s - entrance.s) >= 2.5) { hintDismissed = true; hint.hidden = true; }
     }
     if (sownAt === null && me.s > FIELD_S + 12) sow(false);
     if (sownAt !== null) {
@@ -677,7 +684,7 @@ async function build(root: HTMLElement, { tx, locale, audioContext, onContextLos
       part("cover-title").textContent = tx("我们立起的碑");
       part("cover-text").textContent = tx("AI 读过人写的程序。如今，写程序的人也会停下来，读它续上的下一行。");
       hud.hidden = true; canvas.inert = true; cover.inert = false; root.classList.add("is-ended"); sound?.setMuted(true);
-      part("cover-keys").hidden = true; exitLink.hidden = false; shareButton.hidden = false; if (manifestoLink) manifestoLink.hidden = false;
+      part("cover-keys").hidden = true; exitLink.hidden = false; shareButton.hidden = false; if (manifestoLink) manifestoLink.hidden = false; if (subscribeLink) subscribeLink.hidden = false;
       startButton.textContent = tx("再走一遍"); cover.classList.remove("is-gone"); cover.scrollTop = 0;
       requestAnimationFrame(() => { if (ended && !signal.aborted) part("cover-title").focus({ preventScroll: true }); });
     }
@@ -687,7 +694,7 @@ async function build(root: HTMLElement, { tx, locale, audioContext, onContextLos
   signal.addEventListener("abort", () => {
     leave();
     cancelAnimationFrame(raf); observer.disconnect(); sound?.close();
-    hud.hidden = true; cover.inert = false; cover.classList.remove("is-gone"); root.classList.remove("is-live", "is-ended", "is-finishing"); viewport.style.removeProperty("opacity");
+    hud.hidden = true; hint.hidden = true; cover.inert = false; cover.classList.remove("is-gone"); root.classList.remove("is-live", "is-ended", "is-finishing"); viewport.style.removeProperty("opacity");
   }, { once: true });
   resize();
   frame(performance.now(), false);

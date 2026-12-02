@@ -38,7 +38,9 @@ export const messages = { en: {
   "可行走的三维世界：从火堆穿过麦田走到巨石": "A walkable 3D world: from a hearth, through the wheat, to the monolith",
   "W A S D 行走 · 拖动环视 · Shift 加快 · E 互动": "W A S D to walk · drag to look · Shift to hurry · E to act",
   "拖动环视 · 按住下方按钮前行 · 或开自动前行": "Drag to look · hold the button below to walk · or turn on auto-walk",
-  "正在打开世界": "Opening the world", "开始行走": "Start walking", "再走一遍": "Walk again", "自动前行": "Auto-walk", "按住前行": "Hold to walk", "声音": "Sound",
+  "按 W / ↑ 或滚轮前行 · 拖动环视 · 也可点自动前行": "Press W / ↑ or scroll to walk · drag to look · or choose Auto-walk",
+  "按住下方按钮前行 · 拖动环视 · 也可开自动前行": "Hold the button below to walk · drag to look · or turn on Auto-walk",
+  "正在打开世界": "Opening the world", "开始行走": "Start walking", "自动漫游": "Guided tour", "再走一遍": "Walk again", "自动前行": "Auto-walk", "按住前行": "Hold to walk", "声音": "Sound",
   "此刻走到": "You are at", "此刻走到 · 约": "You are at · about",
   "Ⅰ · 火": "I · Fire", "Ⅱ · 田": "II · Field", "Ⅲ · 碑": "III · Monolith",
   "添柴": "Feed the fire", "播种": "Sow", "触碰巨石": "Touch the monolith",
@@ -50,6 +52,7 @@ export const messages = { en: {
   "AI 读过人写的程序。如今，写程序的人也会停下来，读它续上的下一行。": "We trained AI on code people wrote. Now we pause to read the next line it suggests.",
   "返回加速史": "Back to the chronicle",
   "看今天的加速史": "Today in the Chronicle",
+  "订阅每日日报": "Get the daily briefing",
   "分享这条路": "Share this road", "链接已复制": "Link copied", "读宣言里的〈火与麦〉": "Read “Fire and wheat”",
   // The way in on the chronicle and the manifesto (apps/web/app/routes/chronicle.tsx, manifesto.tsx).
   "走进去": "Step inside", "守火、种麦，走到今天的 AI 机房 · 约两分钟": "Tend a fire, sow wheat and walk to an AI data center · about two minutes",

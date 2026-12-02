@@ -147,3 +147,13 @@ test("the walk is listed for discovery in both editions, and the retired worksho
   }
   for (const path of ["/chronicle", "/chronicle/walk", "/zh/chronicle/walk"]) assert.equal(resolveRedirect(path, ""), null, path);
 });
+
+test("the walk offers a guided auto-tour entry and a subscribe link on finish", () => {
+  const page = readFileSync(new URL("../web/walk/page.tsx", import.meta.url), "utf8");
+  const world = readFileSync(new URL("../web/walk/world.ts", import.meta.url), "utf8");
+  assert.match(page, /data-walk="start-auto"[\s\S]*enter\(true\)/);
+  assert.match(page, /data-walk="subscribe"[^>]*localePath\("\/subscribe", locale\)/);
+  assert.match(page, /data-walk="hint"/);
+  assert.match(world, /if \(initialAuto\) \{\s*setAuto\(true\);\s*count\("walk_act", "auto"\);\s*\}/);
+  assert.match(world, /if \(subscribeLink\) subscribeLink\.hidden = false;/);
+});

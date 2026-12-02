@@ -81,6 +81,7 @@ function Walk({ interrupted, onContextLost }: { interrupted: boolean; onContextL
   const attempt = useRef<AbortController | null>(null);
   const [ready, setReady] = useState(false);
   const [stage, setStage] = useState<keyof typeof stages | null>(null);
+  const [autoLaunch, setAutoLaunch] = useState(false);
   const [error, setError] = useState(interrupted);
   useEffect(() => {
     setReady(true);
@@ -88,12 +89,12 @@ function Walk({ interrupted, onContextLost }: { interrupted: boolean; onContextL
   }, []);
   useEffect(() => { if (ready && interrupted) startButton.current?.focus(); }, [ready, interrupted]);
 
-  async function enter() {
+  async function enter(auto = false) {
     if (attempt.current || !root.current) return;
     const element = root.current, controller = new AbortController();
     const { signal } = controller;
     attempt.current = controller;
-    setError(false); setStage("download");
+    setAutoLaunch(auto); setError(false); setStage("download");
 
     // Reserve audio during the gesture, before the asynchronous scene import (required on touch browsers).
     let audioContext: AudioContext | undefined;
@@ -106,23 +107,23 @@ function Walk({ interrupted, onContextLost }: { interrupted: boolean; onContextL
     try {
       const { start } = await import("./world.ts");
       if (signal.aborted) return;
-      await start(element, { tx, locale, signal, audioContext, onProgress: setStage, onContextLost: () => {
+      await start(element, { tx, locale, signal, audioContext, auto, onProgress: setStage, onContextLost: () => {
         if (!signal.aborted) { controller.abort(); onContextLost(); }
       } });
       if (!signal.aborted) {
         signal.removeEventListener("abort", closeAudio); // The running world's sound now owns the context.
-        setStage(null);
+        setAutoLaunch(false); setStage(null);
       }
     } catch {
       if (signal.aborted) return;
       controller.abort(); attempt.current = null;
-      setStage(null); setError(true);
+      setAutoLaunch(false); setStage(null); setError(true);
     }
   }
 
   function cancel() {
     attempt.current?.abort(); attempt.current = null;
-    setStage(null); startButton.current?.focus({ preventScroll: true });
+    setAutoLaunch(false); setStage(null); startButton.current?.focus({ preventScroll: true });
   }
 
   const [figure, unit] = yearReading(0, locale);
@@ -145,6 +146,10 @@ function Walk({ interrupted, onContextLost }: { interrupted: boolean; onContextL
         <span className="walk-year-figure"><b data-walk="year">{figure}</b><span data-walk="unit">{unit}</span></span>
       </div>
       <p className="walk-say" data-walk="say" aria-live="polite" />
+      <p className="walk-hint" data-walk="hint" hidden>
+        <span className="walk-keyboard">{tx("按 W / ↑ 或滚轮前行 · 拖动环视 · 也可点自动前行")}</span>
+        <span className="walk-touch">{tx("按住下方按钮前行 · 拖动环视 · 也可开自动前行")}</span>
+      </p>
       <div className="walk-controls">
         <button type="button" className="walk-use" data-walk="use" hidden><kbd aria-hidden="true">E</kbd><span data-walk="use-label" /></button>
         <button type="button" className="walk-go" data-walk="go">{tx("按住前行")}</button>
@@ -168,9 +173,14 @@ function Walk({ interrupted, onContextLost }: { interrupted: boolean; onContextL
           <div className="walk-actions">
             {FEATURES.eaccConcepts && <Link className="walk-exit" data-walk="manifesto" to={localePath("/manifesto#wheat", locale)} hidden>{tx("读宣言里的〈火与麦〉")}</Link>}
             <Link className="walk-exit" data-walk="exit" to={localePath("/chronicle", locale)} hidden>{tx("看今天的加速史")}</Link>
+            <Link className="walk-exit" data-walk="subscribe" to={localePath("/subscribe", locale)} hidden>{tx("订阅每日日报")}</Link>
             <button type="button" className="walk-start" data-walk="start" ref={startButton}
-              disabled={!ready} aria-busy={loading} aria-disabled={stage ? true : undefined} onClick={() => void enter()}>
-              {tx(stage ? "正在打开世界" : error ? "重试" : "开始行走")}
+              disabled={!ready} aria-busy={loading && !autoLaunch} aria-disabled={stage ? true : undefined} onClick={() => void enter(false)}>
+              {tx(stage && !autoLaunch ? "正在打开世界" : error ? "重试" : "开始行走")}
+            </button>
+            <button type="button" className="walk-start-auto walk-intro-only" data-walk="start-auto"
+              disabled={!ready} aria-busy={stage !== null && autoLaunch} aria-disabled={stage ? true : undefined} onClick={() => void enter(true)}>
+              {tx(stage && autoLaunch ? "正在打开世界" : "自动漫游")}
             </button>
             <a className="walk-guide-jump walk-intro-only" href="#walk-guide">{tx("阅读图文路线")} <IconChevronDown size={15} /></a>
             <button type="button" className="walk-share" data-walk="share" hidden>{tx("分享这条路")}</button>

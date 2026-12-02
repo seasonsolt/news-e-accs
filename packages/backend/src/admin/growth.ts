@@ -53,16 +53,21 @@ export function growthFilters(q: Record<string, string | undefined>): Filters {
 const AUTOMATIC_EVENTS = ["subscribe_view", "distribution_visit"];
 
 /**
- * A finished desktop visit of one page with no sign that anyone read it (no action beyond page-sent
- * events, after the 30-minute session gap): either a direct visit visible for under a second, or a
- * Linux desktop visit (including spoofed search referrers) never visible at all. Headless browsers
- * that open a page and drop it look like this. Phones can close before reporting visible time, and
- * macOS/Windows search or link visits without visible time stay counted.
+ * Finished visits (past the 30-minute session gap, with no action beyond page-sent events) that
+ * look like automated headless runs rather than readers:
+ * - any direct desktop or tablet visit with 0ms visible time (regardless of page views, catching
+ *   single-page tablet scrapers and multi-page 0ms direct scripts), or
+ * - a single-page desktop visit that was direct with <1s visible time or Linux with 0ms visible time
+ *   (including spoofed search referrers).
+ * Mobile visits that close before reporting visible time, as well as non-direct macOS/Windows/iOS
+ * visits and genuine engaged Linux visits, remain counted.
  * A session is judged only once the gap has passed, so a page still open is not left out before it reports.
  */
 function unseen() {
-  return sql`(s.device = 'desktop' AND s.views = 1 AND s.last_at < ${new Date(Date.now() - SESSION_GAP_MS)}
-    AND ((s.channel = 'direct' AND s.engaged_ms < 1000) OR (s.os = 'Linux' AND s.engaged_ms = 0))
+  return sql`(s.last_at < ${new Date(Date.now() - SESSION_GAP_MS)}
+    AND ((s.device IN ('desktop', 'tablet') AND s.channel = 'direct' AND s.engaged_ms = 0)
+      OR (s.device = 'desktop' AND s.views = 1
+        AND ((s.channel = 'direct' AND s.engaged_ms < 1000) OR (s.os = 'Linux' AND s.engaged_ms = 0))))
     AND NOT EXISTS (SELECT 1 FROM site_hits e WHERE e.session_id = s.id AND e.kind <> 'view' AND e.kind <> ALL(${AUTOMATIC_EVENTS}::text[])))`;
 }
 
@@ -78,8 +83,8 @@ function scope(from: string, to: string, filters: Filters) {
 }
 
 const converted = (goal: string) => sql`EXISTS (SELECT 1 FROM site_hits g WHERE g.session_id = s.id AND g.kind = ${goal})`;
-/** A session that read two pages, stayed ten seconds or reached the goal. */
-const engaged = (goal: string) => sql`(s.views >= 2 OR s.engaged_ms >= 10000 OR ${converted(goal)})`;
+/** A session that read two pages (with visible time unless mobile), stayed ten seconds or reached the goal. */
+const engaged = (goal: string) => sql`((s.views >= 2 AND (s.engaged_ms > 0 OR s.device = 'mobile')) OR s.engaged_ms >= 10000 OR ${converted(goal)})`;
 /**
  * Unique readers over a span: a browser counts on its first day in the span, which is a day whose previous visit
  * (the browser's own record) falls before the span. A browser without storage counts once a day.
