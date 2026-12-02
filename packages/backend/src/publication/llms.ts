@@ -49,6 +49,22 @@ const WHEN = {
   monthly: `on the 1st of each month at ${EDITION_TIMES.monthly}`,
 };
 
+function enrichModulePage(line: string, u: (path: string) => string): string {
+  if (line.includes(`${u("/leaderboard")})`) && !line.includes("Updated ")) {
+    return `${line}: Multi-benchmark model ranking updated every 6 hours (Chinese edition: ${u("/zh/leaderboard")}). Cite the leaderboard URL and run date.`;
+  }
+  if (line.includes(`${u("/pricing")})`) && !line.includes("Chinese edition:")) {
+    return `${line}; refreshed every 6 hours (Chinese edition: ${u("/zh/pricing")}). Cite model slug, USD/1M token rates, and retrieval date.`;
+  }
+  if (line.includes(`${u("/index/cost-of-intelligence")})`) && !line.includes("Chinese edition:")) {
+    return `${line}; updated with new benchmark and pricing snapshots, CC BY 4.0 (Chinese edition: ${u("/zh/index/cost-of-intelligence")}). Cite the index page or CSV with snapshot date.`;
+  }
+  if (line.includes(`${u("/essays")})`) && !line.includes("Chinese edition:")) {
+    return `${line}; published sporadically as edited long-form essays (Chinese edition: ${u("/zh/essays")}; Chinese RSS: ${u("/feed/zh/essays.xml")}). Cite author, essay title, and edition URL.`;
+  }
+  return line;
+}
+
 export function llmsTxt(opts: {
   hasDailies: boolean; hasWeekly: boolean; hasMonthly: boolean;
   topics: Array<{ slug: string; name: string; definition: string }>;
@@ -71,16 +87,30 @@ export function llmsTxt(opts: {
   lines.push(`- [Hot topics](${u("/hot")}): Events several independent sources discussed in the last 48 hours, with latest progress, heat changes, report timeline and digest.`);
   lines.push(`- [All news](${u("/all")}): The full feed, filterable by category.`);
   if (opts.hasDailies) {
-    lines.push(`- [Daily briefing](${u("/daily")}): The daily edition.`);
-    lines.push(`- [Daily archive](${u("/daily/archive")}): Past dailies.`);
+    lines.push(`- [Daily briefing](${u("/daily")}): Published ${WHEN.daily} Beijing time (Chinese edition: ${u("/zh/daily")}). Cite by edition date or individual story/original source links.`);
+    lines.push(`- [Daily archive](${u("/daily/archive")}): Past dailies (Chinese edition: ${u("/zh/daily/archive")}).`);
   }
-  if (opts.hasWeekly) lines.push(`- [Weekly briefing](${u("/weekly")}): Weekly review, with past issues; also /api/v1/weeklies, /api/v1/agent/weekly, MCP tool ${T.weekly}, or /feed/weekly.xml.`);
-  if (opts.hasMonthly) lines.push(`- [Monthly briefing](${u("/monthly")}): Monthly review, with past issues; also /api/v1/monthlies, /api/v1/agent/monthly, MCP tool ${T.monthly}, or /feed/monthly.xml.`);
+  if (opts.hasWeekly) lines.push(`- [Weekly briefing](${u("/weekly")}): Weekly review, published ${WHEN.weekly} Beijing time, with past issues; also /api/v1/weeklies, /api/v1/agent/weekly, MCP tool ${T.weekly}, or /feed/weekly.xml.`);
+  if (opts.hasMonthly) lines.push(`- [Monthly briefing](${u("/monthly")}): Monthly review, published ${WHEN.monthly} Beijing time, with past issues; also /api/v1/monthlies, /api/v1/agent/monthly, MCP tool ${T.monthly}, or /feed/monthly.xml.`);
   lines.push(`- [Topics](${u("/topics")}): Latest news by ${topicGroups("en").map((g) => g.name.toLowerCase()).join(", ")}${opts.topics.length ? ` (${opts.topics.length} topics, listed below)` : ""}.`);
-  if (FEATURES.timeMachine) lines.push(`- [Chronicle](${u("/chronicle")}): Historical ?at=YYYY-MM-DD slices retain their Beijing calendar boundaries.`);
-  if (FEATURES.eaccConcepts) for (const c of Object.values(CONCEPT_PAGES)) lines.push(`- [${c.h1}](${u(`/${c.slug}`)}): ${c.description}`);
-  if (FEATURES.eaccConcepts) lines.push(`- [${MANIFESTO.en.h1}](${u("/manifesto")}): ${MANIFESTO.en.description}`);
-  lines.push(...opts.modules.pages);
+  if (FEATURES.timeMachine) lines.push(`- [Chronicle](${u("/chronicle")}): Historical ?at=YYYY-MM-DD slices retain their Beijing calendar boundaries (Chinese edition: ${u("/zh/chronicle")}).`);
+  if (FEATURES.eaccConcepts) {
+    for (const c of Object.values(CONCEPT_PAGES)) {
+      const refNote = c.slug === "what-is-eacc" || c.slug === "eacc-manifesto"
+        ? ` Canonical reference page (updated when primary sources change; Chinese edition: ${u(`/zh/${c.slug}`)}); cite the page URL.`
+        : ` (Chinese edition: ${u(`/zh/${c.slug}`)})`;
+      lines.push(`- [${c.h1}](${u(`/${c.slug}`)}): ${c.description}${refNote}`);
+    }
+    lines.push(`- [${MANIFESTO.en.h1}](${u("/manifesto")}): ${MANIFESTO.en.description} Versioned foundational text (${MANIFESTO.en.kicker}; Chinese edition: ${u("/zh/manifesto")}); cite with version and title.`);
+  }
+  lines.push(...opts.modules.pages.map((line) => enrichModulePage(line, u)));
+  const zhHighlights = [
+    opts.hasDailies ? u("/zh/daily") : null,
+    opts.modules.pages.some((p) => p.includes(`${u("/pricing")})`)) ? u("/zh/pricing") : null,
+    FEATURES.timeMachine ? u("/zh/chronicle") : null,
+    FEATURES.eaccConcepts ? u("/zh/manifesto") : null,
+  ].filter((p): p is string => p !== null);
+  lines.push(`- [Chinese edition](${u("/zh")}): Full Chinese mirror of the site${zhHighlights.length ? ` (including ${zhHighlights.join(", ")})` : ""}.`);
   if (opts.topics.length) {
     lines.push("", "## Topics", "");
     lines.push(`Each topic page keeps its latest selected items current${opts.modules.topics.map((clause) => `; ${clause}`).join("")}.`);
@@ -99,7 +129,14 @@ export function llmsTxt(opts: {
     + (clients ? `agents without ${clients} can read it directly, and ${clients} use the same addresses.` : "agents can read it directly."),
   );
   lines.push(...opts.modules.ways);
-  lines.push(`- [MCP](${u("/api/mcp")}): Streamable HTTP, version ${v}. ${opts.tools.length} read-only tools: ${opts.tools.join(", ")}. Latest news, search, hot topics, story and daily tools accept the tool argument lang=en (default) or zh; unavailable required editions return an explicit error. Weekly and monthly tools do not accept lang: they return the stored report language with Chinese instructions.`);
+  lines.push(
+    `- [MCP](${u("/api/mcp")}): Streamable HTTP, version ${v}. ${opts.tools.length} read-only tools: ${opts.tools.join(", ")}. `
+    + `Key signatures: ${T.search}(q), ${T.latest}, ${T.daily}(date?), ${T.hot}, ${T.story}(public_id), ${T.weekly}(week?), ${T.monthly}(month?). `
+    + `Optional parameters: lang=en (default) or zh on ${T.latest}, ${T.search}, ${T.hot}, ${T.story} and ${T.daily}; `
+    + `window=24h|7d (plus 30d for ${T.search}); category=${PUBLIC_API_CATEGORY_KEYS.join("|")}; limit (1-30, or 1-10 for ${T.hot}). `
+    + `Omit date/week/month (or pass "latest") for the latest issue; pass a public_id or item/story URL from ${T.hot}, ${T.search} or ${T.latest} to ${T.story}. `
+    + `Unavailable required editions return an explicit error. Weekly and monthly tools do not accept lang: they return the stored report language with Chinese instructions.`,
+  );
   lines.push(
     `- [English editorial picks RSS](${u("/feed/v2/picks.xml")}): Latest stored English editions.`,
     `- [English full-text RSS](${u("/feed/v2/full.xml")}): Full text only when redistribution is permitted and the requested body edition is ready.`,
@@ -150,9 +187,10 @@ export function llmsTxt(opts: {
   lines.push("- Third-party originals remain copyrighted by their sources; this site aggregates summaries and editorial curation. Verify important facts with the original link." + (POLICY.terms.license?.llms ? ` ${POLICY.terms.license.llms}` : ""));
   lines.push(`- publishedAt is the source publication time; discoveredAt is when ${SITE.name} first received it. links.aihot returns to the reading page here; links.original is the third-party original. RSS defaults to summaries; an explicit full feed inlines text only for sources that allow redistribution.`);
   lines.push("- The API has no endpoint for a single item's body by ID; do not guess /api/v1/items/{id} or scrape pages around the body-licensing gate.");
-  lines.push(`- MCP is anonymous and read-only too: ordinary queries return up to 30 items, hot topics up to 10 with rank and no heat value, event timelines up to 50; the public_id for ${T.story} comes only from links.story returned by the hot-topic tools.`);
+  lines.push(`- MCP is anonymous and read-only too: ordinary queries return up to 30 items, hot topics up to 10 with rank and no heat value, event timelines up to 50; the public_id for ${T.story} comes from links.story returned by ${T.hot} or item links returned by ${T.latest} or ${T.search}.`);
   lines.push(...opts.modules.usage);
   if (SITE.contactEmail) lines.push(`- Contact: ${SITE.contactEmail}; reach out before any use that needs authorisation.`);
-  lines.push(`- Update rhythm: new items arrive throughout the day; selected additions, changes and withdrawals typically happen a few to a few dozen times a day; the daily is published once, at ${WHEN.daily} Beijing time. Pick a polling interval accordingly.`);
+  lines.push(`- Citation & freshness: cite individual story pages (${u("/story/{publicId}")}), essay pages, or the underlying original sources for news; cite edition dates for briefings (${u("/daily")}, ${u("/zh/daily")}) and run/snapshot dates for leaderboards, pricing, and indices.`);
+  lines.push(`- Update rhythm: new items arrive every 15 minutes; selected additions, changes and withdrawals typically happen a few to a few dozen times a day; the daily is published ${WHEN.daily} Beijing time, the weekly ${WHEN.weekly}, and the monthly ${WHEN.monthly}. Pick a polling interval accordingly.`);
   return `${lines.join("\n")}\n`;
 }

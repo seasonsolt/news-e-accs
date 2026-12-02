@@ -10,7 +10,7 @@ import { MCP_OUTCOMES, type McpOutcome, type McpUsage } from "@aihot/backend/sit
 import { DEPLOYMENT, POLICY, SITE } from "@aihot/site";
 import { PUBLIC_INTERFACE_VERSION } from "@aihot/contracts/http-policy";
 import { MCP_TOOL_NAMES as T, mcpToolName } from "@aihot/contracts/mcp";
-import { PUBLIC_API_CATEGORY_KEYS } from "@aihot/contracts/taxonomy";
+import { PUBLIC_API_CATEGORY_KEYS, toPublicApiCategory } from "@aihot/contracts/taxonomy";
 import { isValidDate } from "@aihot/contracts/time";
 import { config } from "@aihot/backend/config";
 import { cachedByKey } from "@aihot/backend/lib/cache";
@@ -95,40 +95,95 @@ function safe<A>(tool: string, run: (args: A) => Promise<ReturnType<typeof ok> |
 const lang = z.preprocess((v) => (typeof v === "string" ? /^(en|zh)(?:[-_].*)?$/i.exec(v.trim())?.[1]?.toLowerCase() ?? v : v),
   z.enum(["en", "zh"]).default("en")).describe("Stored edition language. Defaults to English. Missing editions return edition_unavailable; no live model calls.");
 
-const category = z.enum(PUBLIC_API_CATEGORY_KEYS).optional().describe(`Optional category: ${PUBLIC_API_CATEGORY_KEYS.join(", ")}.`);
+const CATEGORY_ALIASES: Record<string, string> = {
+  model: "ai-models",
+  models: "ai-models",
+  "ai-model": "ai-models",
+  product: "ai-products",
+  products: "ai-products",
+  "ai-product": "ai-products",
+  papers: "paper",
+  research: "paper",
+  tips: "tip",
+  tutorial: "tip",
+  tutorials: "tip",
+  opinions: "opinion",
+  industries: "industry",
+};
+const VALID_PUBLIC_CATEGORIES = new Set<string>(PUBLIC_API_CATEGORY_KEYS);
+const normalizeCategory = (v: unknown) => {
+  if (typeof v !== "string") return v;
+  const raw = v.trim();
+  if (!raw) return undefined;
+  const lower = raw.toLowerCase();
+  if (lower === "all" || lower === "any") return undefined;
+  const slug = lower.replace(/_/g, "-");
+  if (VALID_PUBLIC_CATEGORIES.has(slug)) return slug;
+  const alias = CATEGORY_ALIASES[slug];
+  if (alias && VALID_PUBLIC_CATEGORIES.has(alias)) return alias;
+  return toPublicApiCategory(slug) ?? raw;
+};
+const category = z.preprocess(normalizeCategory, z.enum(PUBLIC_API_CATEGORY_KEYS).optional())
+  .describe(`Optional category: ${PUBLIC_API_CATEGORY_KEYS.join(", ")}.`);
+
+const WINDOW_ALIASES: Record<string, "24h" | "7d" | "30d"> = {
+  "24h": "24h", "1d": "24h", "24hr": "24h", "24hrs": "24h", "1day": "24h", day: "24h", today: "24h",
+  "7d": "7d", "1w": "7d", "7days": "7d", "1week": "7d", week: "7d",
+  "30d": "30d", "1m": "30d", "30days": "30d", "1month": "30d", month: "30d",
+};
+const normalizeWindow = (v: unknown) => {
+  if (typeof v !== "string") return v;
+  const key = v.trim().toLowerCase();
+  return key ? (WINDOW_ALIASES[key] ?? key) : undefined;
+};
+const windowField = <E extends z.ZodType<"24h" | "7d" | "30d">>(schema: E, description: string) =>
+  z.preprocess(normalizeWindow, schema).describe(description);
 
 /**
- * A count the tool caps anyway: a larger or smaller number is brought into range instead of failing the call.
- * The schema agents read still states the range and the default.
+ * A count the tool caps anyway: a larger or smaller number (or numeric string) is brought into range
+ * instead of failing the call. The schema agents read still states the range and the default.
  */
 const count = (max: number, fallback: number, description: string) =>
-  z.preprocess((v) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(1, Math.trunc(v))) : v),
-    z.number().int().min(1).max(max).default(fallback)).describe(description);
+  z.preprocess((v) => {
+    const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+    return Number.isFinite(n) ? Math.min(max, Math.max(1, Math.trunc(n))) : v;
+  }, z.number().int().min(1).max(max).default(fallback)).describe(description);
 
 /**
  * A story's or item's ID, from the ID itself or from a link the answers print: the story page, an item page
- * (latest and search list items, so agents pass those), their Markdown pages, or the v1 story address.
+ * (latest and search list items, so agents pass those), their Markdown or /original pages, or the v1 addresses.
  */
 const storyId = (v: unknown) => {
   if (typeof v !== "string") return v;
-  const id = /\/(?:story|items|api\/v1\/stories)\/([^/?#\s]+?)(?:\.md)?\/?(?:[?#].*)?$/.exec(v.trim())?.[1];
-  return id ?? v.trim();
+  const cleaned = v.trim().replace(/^['"`]+|['"`]+$/g, "").trim();
+  const id = /(?:^|\/)(?:zh\/)?(?:story|items|api\/v1\/(?:stories|items)|api\/v1\/agent\/stories)\/([^/?#\s]+?)(?:\/original|\.md)?\/?(?:[?#].*)?$/.exec(cleaned)?.[1];
+  return id ?? cleaned;
 };
+
+const optionalPeriodKey = (pattern: RegExp, description: string) =>
+  z.preprocess((v) => {
+    if (typeof v !== "string") return v;
+    const trimmed = v.trim();
+    return !trimmed || trimmed.toLowerCase() === "latest" ? undefined : trimmed;
+  }, z.string().regex(pattern).optional()).describe(description);
+
+const storyArg = (description: string) => z.preprocess(storyId, z.string().max(128).optional()).describe(description);
 
 // Tool inputs are built once; each request's server instance registers the same schemas. Arguments a tool does
 // not know are ignored rather than rejected: in the week to 2026-11-12, 14 of 18 search and story calls failed on
 // their arguments alone.
 const LATEST_INPUT = z.object({
   lang,
-  window: z.enum(["24h", "7d"]).default("24h").describe("Time window. Use 24h for a current briefing and 7d for a weekly view."),
+  window: windowField(z.enum(["24h", "7d"]).default("24h"), "Time window. Use 24h (or 1d/today) for a current briefing and 7d (or 1w/week) for a weekly view."),
   mode: z.enum(["selected", "all"]).default("selected").describe("selected returns editorial picks; all returns every public item."),
   category,
   limit: count(30, 10, "Maximum number of results, from 1 to 30."),
 });
 const SEARCH_INPUT = z.object({
   lang,
-  q: z.string().min(2).max(200).describe("Search query, 2 to 200 characters."),
-  window: z.enum(["24h", "7d", "30d"]).default("7d").describe("Search window: the latest 24 hours, 7 days (default) or 30 days."),
+  q: z.string().optional().describe("Search query, 2 to 200 characters."),
+  query: z.string().optional().describe("Alias for q."),
+  window: windowField(z.enum(["24h", "7d", "30d"]).default("7d"), "Search window: 24h (1d/today), 7d (1w/week, default) or 30d (1m/month)."),
   category,
   limit: count(30, 10, "Maximum number of results, from 1 to 30."),
 });
@@ -138,18 +193,21 @@ const HOT_INPUT = z.object({
 });
 const STORY_INPUT = z.object({
   lang,
-  public_id: z.preprocess(storyId, z.string().min(1).max(128)).describe(`Story public ID or story link from ${T.hot}, or an item link from ${T.latest} or ${T.search} (its event is returned); never guess it.`),
+  public_id: storyArg(`Story public ID or story link from ${T.hot}, or an item link from ${T.latest} or ${T.search} (its event is returned); never guess it.`),
+  id: storyArg("Alias for public_id."),
+  story_id: storyArg("Alias for public_id."),
+  url: z.preprocess(storyId, z.string().max(512).optional()).describe("Alias for public_id when passing a story or item URL."),
   report_limit: count(50, 20, "Maximum number of timeline reports, from 1 to 50."),
 });
 const DAILY_INPUT = z.object({
   lang,
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Optional real calendar date in YYYY-MM-DD. Omit for the latest daily report."),
+  date: optionalPeriodKey(/^\d{4}-\d{2}-\d{2}$/, "Optional real calendar date in YYYY-MM-DD. Omit or pass 'latest' for the latest daily report."),
 });
 const WEEKLY_INPUT = z.object({
-  week: z.string().regex(/^\d{4}-W\d{2}$/).optional().describe("Optional real ISO week such as 2026-W39. Omit for the latest weekly report."),
+  week: optionalPeriodKey(/^\d{4}-W\d{2}$/, "Optional real ISO week such as 2026-W39. Omit or pass 'latest' for the latest weekly report."),
 });
 const MONTHLY_INPUT = z.object({
-  month: z.string().regex(/^\d{4}-\d{2}$/).optional().describe("Optional real month in YYYY-MM such as 2026-09. Omit for the latest monthly report."),
+  month: optionalPeriodKey(/^\d{4}-\d{2}$/, "Optional real month in YYYY-MM such as 2026-09. Omit or pass 'latest' for the latest monthly report."),
 });
 
 // Agents repeat the same calls. Answers are kept 30 s, within the minute the v1 HTTP answers are
@@ -216,9 +274,11 @@ function registerTools(server: McpServer, say: typeof ok) {
       annotations: ANNOTATIONS,
     },
     safe(T.search, async (args) => {
-      const q = args.q.trim();
+      const raw = args.q !== undefined && args.q.trim().length > 0 ? args.q : (args.query ?? args.q ?? "");
+      const q = raw.trim();
       if (q.includes("\0")) return fail("invalid_request", "Search queries cannot contain NUL characters.");
-      if ([...q].length < 2) return fail("invalid_request", "Search queries must contain 2 to 200 characters.");
+      if ([...q].length < 2) return fail("invalid_request", `Search query must be 2 to 200 characters after trimming. Pass q (e.g. { "q": "${SITE.subject}" }).`);
+      if ([...q].length > 200) return fail("invalid_request", `Search query is too long (${[...q].length} characters; max 200). Shorten q to key terms (e.g. { "q": "${SITE.subject}" }).`);
       const query = (mode: "selected" | "all") => ({ lang: args.lang, mode, window: args.window, by: "timeline", category: args.category ?? null, q, limit: args.limit, cursor: null } as const);
       let res = await recent(`items:${JSON.stringify(query("selected"))}`, () => v1Items(query("selected")));
       let scope = "Editorial picks";
@@ -259,7 +319,13 @@ function registerTools(server: McpServer, say: typeof ok) {
       annotations: ANNOTATIONS,
     },
     safe(T.story, async (args) => {
-      const id = args.public_id.trim();
+      const id = [args.public_id, args.story_id, args.id, args.url].map((v) => v?.trim() ?? "").find((v) => v.length > 0) ?? "";
+      if (!id) {
+        return fail("invalid_request", `Missing story identifier. Pass public_id (or id, story_id, or url) from ${T.hot}, ${T.latest}, or ${T.search} (for example, { "public_id": "<story_public_id>" } or { "url": "${SITE_ADDRESS.origin}/items/<id>" }).`);
+      }
+      if ([...id].length > 128) {
+        return fail("invalid_request", `Story identifier is too long (max 128 characters). Pass a public_id or item/story URL from ${T.hot}, ${T.latest}, or ${T.search}.`);
+      }
       let found = await resolveStory(id);
       // Not a story: an item's ID stands for the event it belongs to.
       if (found.kind === "not_found") {
@@ -269,7 +335,7 @@ function registerTools(server: McpServer, say: typeof ok) {
       if (found.kind === "merged") found = await resolveStory(found.target);
       const source = found.kind === "found" ? await v1Story(found.storyId) : null;
       const body = source ? await localizePublication(source, args.lang) : null;
-      if (!body) return fail("not_found", `No public story exists for this ID. Use a public_id returned by ${T.hot}, or an item link returned by ${T.latest} or ${T.search}.`);
+      if (!body) return fail("not_found", `No public story exists for this ID. Call ${T.hot} or ${T.search} (or ${T.latest}) first, then pass a returned public_id or item URL.`);
       requireEditions(body, args.lang);
       const story = { ...body.story, reports: body.story.reports.slice(0, args.report_limit) };
       const lines = [`${SITE.name} Story: ${story.title}`, `Status: ${story.status === "active" ? "Active" : "Historical"} | ${story.reportCount} reports | ${story.sourceCount} sources`, `Latest: ${story.latest}`];

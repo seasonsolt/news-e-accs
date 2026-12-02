@@ -211,3 +211,127 @@ test("worker-publication and capacity failures remain failed tools even with HTT
     assert.deepEqual(summary.errors.map((r) => r.outcome), ["busy", "edition_unavailable", "internal_error"]);
   } finally { await isolated.close(); installModules(SERVER_MODULES); }
 });
+
+test("tools/list serializes every tool schema and normalizes common agent aliases and URLs", async () => {
+  const call = async (method: string, params: unknown = {}) => {
+    const body = (await rpc(method, params)).body;
+    return JSON.parse(body.startsWith("{") ? body : body.split("\n").find((line) => line.startsWith("data:"))!.slice(5)).result;
+  };
+  const listed = await call("tools/list");
+  assert.ok(Array.isArray(listed.tools) && listed.tools.length >= 7);
+  for (const tool of listed.tools) {
+    assert.equal(tool.inputSchema?.type, "object", `${tool.name} schema serializes as object`);
+  }
+  const storySchema = listed.tools.find((t: { name: string }) => t.name === T.story).inputSchema;
+  for (const key of ["public_id", "id", "story_id", "url"]) assert.equal(storySchema.properties[key].type, "string");
+
+  // Seed two Chinese-ready items so numeric string limits ("1") can be verified on both search and latest.
+  const limitSource = `mcp-limit-${randomUUID()}`;
+  await sql`INSERT INTO sources (id,name,kind,tier,participation_mode,next_fetch_at) VALUES (${limitSource},'Limit','rss','T1','editorial','2100-01-01')`;
+  const limitItems = [`${limitSource}-1`, `${limitSource}-2`];
+  for (const itemId of limitItems) {
+    await sql`INSERT INTO articles (id,source_id,identity_key,url,title,language,timeline_at,discovered_at,published_at)
+      VALUES (${itemId},${limitSource},${itemId},${`https://example.org/${itemId}`},'限流测试模型','zh',now(),now(),now())`;
+    await sql`INSERT INTO publications (article_id,source_id,title,summary,url,channel,timeline_at,discovered_at,published_at,sort_at,selected,eligible,seat,visible_after,body_mode,score,category,editorial_language,search_text)
+      VALUES (${itemId},${limitSource},'限流测试模型',NULL,${`https://example.org/${itemId}`},'news',now(),now(),now(),now(),true,true,true,now() - interval '1 minute','summary',80,'ai-products','zh','限流测试模型')`;
+  }
+  try {
+    // Search aliases: query fallback, trimming before length check, numeric string count, window & category aliases.
+    const searchAlias = await call("tools/call", {
+      name: T.search,
+      arguments: { query: `  ${"x".repeat(200)}  `, window: "1m", category: "models", limit: "5" },
+    });
+    assert.equal(searchAlias.isError, undefined);
+    assert.equal(searchAlias.structuredContent.query.q, "x".repeat(200));
+    assert.equal(searchAlias.structuredContent.query.window, "30d");
+    assert.equal(searchAlias.structuredContent.query.category, "ai-models");
+
+    const searchLimit = await call("tools/call", {
+      name: T.search,
+      arguments: { lang: "zh", query: "  限流测试模型  ", window: "today", category: "all", limit: "1" },
+    });
+    assert.equal(searchLimit.isError, undefined);
+    assert.equal(searchLimit.structuredContent.query.window, "24h");
+    assert.equal(searchLimit.structuredContent.query.category, null);
+    assert.equal(searchLimit.structuredContent.items.length, 1);
+
+    for (const badArgs of [{}, { q: " a " }, { q: "x".repeat(201) }]) {
+      const bad = await call("tools/call", { name: T.search, arguments: badArgs });
+      assert.equal(bad.isError, true);
+      assert.equal(bad.structuredContent.error.code, "invalid_request");
+    }
+
+    // Latest aliases: window, category, and numeric string limit.
+    const latestAlias = await call("tools/call", {
+      name: T.latest,
+      arguments: { lang: "zh", window: "week", category: "products", limit: "1" },
+    });
+    assert.equal(latestAlias.isError, undefined);
+    assert.equal(latestAlias.structuredContent.query.window, "7d");
+    assert.equal(latestAlias.structuredContent.query.category, "ai-products");
+    assert.equal(latestAlias.structuredContent.items.length, 1);
+  } finally {
+    await sql`DELETE FROM publications WHERE source_id=${limitSource}`;
+    await sql`DELETE FROM articles WHERE source_id=${limitSource}`;
+    await sql`DELETE FROM sources WHERE id=${limitSource}`;
+  }
+
+  // Daily/weekly/monthly treat "latest" and "" as undefined (not invalid_arguments); seeded daily succeeds.
+  const dailyKey = "2096-02-01";
+  await sql`INSERT INTO reports (kind, key, window_start, window_end, content, generated_at, origin, editorial_language)
+    VALUES ('daily', ${dailyKey}, now(), now(), ${sql.json({ lead: { title: "Lead", leadParagraph: "Body" }, sections: [] } as never)}, now(), 'manual', 'en')`;
+  try {
+    for (const val of ["latest", "LATEST", ""]) {
+      const res = await call("tools/call", { name: T.daily, arguments: { date: val } });
+      assert.equal(res.isError, undefined, `${T.daily}(date=${JSON.stringify(val)}) succeeds`);
+      assert.equal(res.structuredContent.report.date, dailyKey);
+    }
+  } finally {
+    await sql`DELETE FROM reports WHERE kind = 'daily' AND key = ${dailyKey}`;
+  }
+  for (const [tool, argKey] of [[T.weekly, "week"], [T.monthly, "month"]] as const) {
+    for (const val of ["latest", "LATEST", ""]) {
+      const res = await call("tools/call", { name: tool, arguments: { [argKey]: val } });
+      assert.equal(res.structuredContent.error?.code, "not_found", `${tool}(${argKey}=${JSON.stringify(val)}) skips regex rejection`);
+    }
+  }
+
+  // Story: missing identifier gives invalid_request; unknown ID guides to eacc_get_hot_topics / eacc_search.
+  const emptyStory = await call("tools/call", { name: T.story, arguments: { public_id: "   " } });
+  assert.equal(emptyStory.structuredContent.error.code, "invalid_request");
+  assert.match(emptyStory.structuredContent.error.message, new RegExp(T.hot));
+
+  const missingStory = await call("tools/call", { name: T.story, arguments: { id: "nonexistent-story-id" } });
+  assert.equal(missingStory.structuredContent.error.code, "not_found");
+  assert.match(missingStory.structuredContent.error.message, new RegExp(`${T.hot}.*${T.search}`));
+
+  // Story URL extraction & alias keys on a real story/item fixture.
+  const day = new Date(Date.now() - 42 * 86_400_000);
+  const id = `mcp-alias-${randomUUID()}`;
+  await sql`INSERT INTO sources (id,name,kind,tier,participation_mode,next_fetch_at) VALUES (${id},'来源','rss','T1','editorial','2100-01-01')`;
+  const [s] = await sql`INSERT INTO stories (public_id,title,first_report_at,latest_at,latest) VALUES (${randomUUID()},'事件',${day},${day},'进展') RETURNING id, public_id`;
+  const [f] = await sql`INSERT INTO facts (public_id,story_id,title) VALUES (${`f-${randomUUID()}`},${s!.id},'事件') RETURNING id`;
+  await sql`INSERT INTO articles (id,source_id,identity_key,url,title,timeline_at,discovered_at,published_at)
+    VALUES (${id},${id},${id},${`https://example.org/${id}`},'报道',${day},${day},${day})`;
+  await sql`INSERT INTO publications (article_id,source_id,title,summary,url,channel,timeline_at,discovered_at,published_at,sort_at,story_id,fact_id,selected,eligible,visible_after,body_mode,score)
+    VALUES (${id},${id},'报道','报道',${`https://example.org/${id}`},'news',${day},${day},${day},${day},${s!.id},${f!.id},true,true,${day},'full',70)`;
+  await sql`INSERT INTO fact_articles (fact_id,article_id,role,evidence) VALUES (${f!.id},${id},'report','报道')`;
+  try {
+    for (const args of [
+      { lang: "zh", public_id: `\`https://e-acc.ai/items/${id}/original?ref=x\`` },
+      { lang: "zh", id: `"/api/v1/items/${id}"` },
+      { lang: "zh", story_id: `  'https://e-acc.ai/zh/story/${s!.public_id}'  ` },
+      { lang: "zh", url: `https://e-acc.ai/zh/items/${id}` },
+    ]) {
+      const res = await call("tools/call", { name: T.story, arguments: args });
+      assert.equal(res.structuredContent.error?.code, "edition_unavailable", JSON.stringify(args));
+    }
+  } finally {
+    await sql`DELETE FROM fact_articles WHERE article_id=${id}`;
+    await sql`DELETE FROM publications WHERE article_id=${id}`;
+    await sql`DELETE FROM articles WHERE id=${id}`;
+    await sql`DELETE FROM facts WHERE story_id=${s!.id}`;
+    await sql`DELETE FROM stories WHERE id=${s!.id}`;
+    await sql`DELETE FROM sources WHERE id=${id}`;
+  }
+});

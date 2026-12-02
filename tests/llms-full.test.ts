@@ -11,6 +11,9 @@ import type { HotEntry } from "@aihot/backend/events/hot";
 import { stopBoss } from "@aihot/backend/jobs/queue";
 import { storyUrl } from "@aihot/backend/publication/links";
 import { llmsFullTxt } from "@aihot/backend/publication/llms-full";
+import { llmsTxt } from "@aihot/backend/publication/llms";
+import { FEATURES } from "@aihot/industry/features";
+import { MCP_TOOL_NAMES as MT } from "@aihot/contracts/mcp";
 import { buildApp } from "../apps/api/src/app.ts";
 
 const T = tag();
@@ -105,4 +108,42 @@ test("llms-full.txt cites the last 7 days and the hot list, and drops withdrawn 
   const discovery = await app.inject({ method: "GET", url: "/llms.txt" });
   assert.equal(discovery.statusCode, 200);
   assert.match(discovery.body, /\[Full recent content\]\([^)]+\/llms-full\.txt\)/);
+});
+
+test("llms.txt surfaces Chinese editions, reference cadence/citation guidance, and exact MCP tool signatures", () => {
+  const text = llmsTxt({
+    hasDailies: true,
+    hasWeekly: true,
+    hasMonthly: true,
+    topics: [],
+    tools: Object.values(MT),
+    modules: {
+      api: [], pace: [], topics: [], access: [], usage: [], guideClients: [], ways: [],
+      pages: [
+        "- [Cost of intelligence](https://e-acc.ai/index/cost-of-intelligence): index",
+        "- [Essays](https://e-acc.ai/essays): essays",
+        "- [Model leaderboard](https://e-acc.ai/leaderboard)",
+        "- [LLM API pricing](https://e-acc.ai/pricing): prices",
+      ],
+    },
+  });
+  assert.doesNotMatch(text, /\p{Script=Han}/u);
+  for (const zhPath of ["/zh/daily", "/zh/pricing"]) assert.ok(text.includes(zhPath), zhPath);
+  if (FEATURES.timeMachine) assert.ok(text.includes("/zh/chronicle"));
+  if (FEATURES.eaccConcepts) {
+    assert.ok(text.includes("/zh/manifesto"));
+    for (const ref of ["/what-is-eacc", "/eacc-manifesto", "/manifesto"]) assert.ok(text.includes(ref), ref);
+  }
+  for (const ref of ["/daily", "/pricing", "/index/cost-of-intelligence", "/leaderboard", "/essays"]) {
+    assert.ok(text.includes(ref), ref);
+  }
+  for (const sig of [
+    `${MT.search}(q)`,
+    MT.latest,
+    `${MT.daily}(date?)`,
+    MT.hot,
+    `${MT.story}(public_id)`,
+  ]) {
+    assert.ok(text.includes(sig), sig);
+  }
 });
