@@ -62,6 +62,12 @@ export const config = {
   searchConsoleProperty: env.SEARCH_CONSOLE_PROPERTY || null,
   /** Newsletter mail (confirmation letters and the daily issue) through Resend; off in development and tests. */
   newsletterEnabled: bool("NEWSLETTER_ENABLED", false),
+  /** Owner alert mail when a reader confirms subscription, via the edge Worker's send_email binding; off in development and tests. */
+  subscribeNotifyEnabled: bool("SUBSCRIBE_NOTIFY_ENABLED", false),
+  /** Optional override endpoint for owner subscription alerts (defaults to ${SITE_URL}/_internal/notify-email). */
+  subscribeNotifyUrl: (env.SUBSCRIBE_NOTIFY_URL || "").trim() || null,
+  /** Shared secret between origin and the edge Worker; also authenticates internal Worker endpoints. */
+  edgeSecret: env.EDGE_SECRET || null,
   /** Putting 「AI 早报」 into the 公众号's draft box from the admin workbench; off in development and tests. */
   wechatDraftEnabled: bool("WECHAT_DRAFT_ENABLED", false),
   /** The Codex CLI the worker draws the column's illustrations with (absolute path); none means no drawing. */

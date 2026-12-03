@@ -1145,3 +1145,81 @@ test("newsletter HTTP accepts only allowlisted sources and returns confirmation 
     }
   } finally { await app.close(); }
 });
+
+test("confirmed and re-confirmed subscriptions notify owner only when valve is enabled and never fail confirm()", async () => {
+  const notices: Array<{ method: string; path: string; secret: string | undefined; body: { subject: string; text: string } }> = [];
+  let notifyStatus = 202;
+  const notifyStub = await stub((_n, req) => {
+    const pathname = new URL(req.url, "http://stub").pathname;
+    notices.push({
+      method: req.method,
+      path: pathname,
+      secret: req.headers["x-eacc-edge"] as string | undefined,
+      body: JSON.parse(req.body),
+    });
+    return notifyStatus === 202 ? new Reply(202, { ok: true }) : new Reply(notifyStatus, { error: "send_failed" });
+  });
+  const saved = {
+    enabled: config.subscribeNotifyEnabled,
+    url: config.subscribeNotifyUrl,
+    secret: config.edgeSecret,
+  };
+  try {
+    config.subscribeNotifyUrl = `${notifyStub.url}/_internal/notify-email`;
+    config.edgeSecret = "edge-secret-test";
+
+    // Valve closed: confirming must not emit any notification.
+    config.subscribeNotifyEnabled = false;
+    const silentEmail = `notify-off-${T.toLowerCase()}@example.org`;
+    await subscribe({ email: silentEmail, ip: `notify-off-${T}`, userAgent: "test", language: "en", source: "home_button" });
+    const [silentRow] = await sql<{ token: string }[]>`SELECT token FROM newsletter_subscribers WHERE email = ${silentEmail}`;
+    assert.equal((await confirm(silentRow!.token)).first, true);
+    assert.equal(notices.length, 0);
+
+    // Valve open: first confirmation sends details; repeat reload does not re-notify.
+    config.subscribeNotifyEnabled = true;
+    const email = `notify-on-${T.toLowerCase()}@example.org`;
+    await subscribe({ email, ip: `notify-on-${T}`, userAgent: "test", language: "zh", source: "story_inline", channel: "share" });
+    const [row] = await sql<{ token: string }[]>`SELECT token FROM newsletter_subscribers WHERE email = ${email}`;
+    const first = await confirm(row!.token);
+    assert.deepEqual(first, { ok: true, first: true, language: "zh", source: "story_inline" });
+    assert.equal(notices.length, 1);
+    assert.equal(notices[0]!.method, "POST");
+    assert.equal(notices[0]!.path, "/_internal/notify-email");
+    assert.equal(notices[0]!.secret, "edge-secret-test");
+    assert.match(notices[0]!.body.subject, /新订阅确认.*中文/);
+    assert.match(notices[0]!.body.text, new RegExp(email.replace(".", "\\.")));
+    assert.match(notices[0]!.body.text, /来源入口：story_inline/);
+    assert.match(notices[0]!.body.text, /分发渠道：share/);
+    assert.match(notices[0]!.body.text, /当前已确认总订阅数：\d+/);
+    assert.match(notices[0]!.body.text, /\/admin\/newsletter/);
+
+    // Reopening the confirmation link does not trigger another owner email.
+    assert.equal((await confirm(row!.token)).first, false);
+    assert.equal(notices.length, 1);
+
+    // Re-confirming after an unsubscribe sends a reconfirmation notice once.
+    await sql`UPDATE newsletter_subscribers SET unsubscribed_at = now() WHERE email = ${email}`;
+    const reconfirmResults = await Promise.all([confirm(row!.token), confirm(row!.token)]);
+    assert.ok(reconfirmResults.every((r) => r.ok && r.first === false));
+    assert.equal(notices.length, 2);
+    assert.match(notices[1]!.body.subject, /重新订阅确认/);
+    assert.match(notices[1]!.body.text, /退订后重新确认/);
+
+    // Notify failure (HTTP 502) never fails confirm().
+    notifyStatus = 502;
+    const failingEmail = `notify-fail-${T.toLowerCase()}@example.org`;
+    await subscribe({ email: failingEmail, ip: `notify-fail-${T}`, userAgent: "test", language: "en", source: "daily_inline" });
+    const [failingRow] = await sql<{ token: string }[]>`SELECT token FROM newsletter_subscribers WHERE email = ${failingEmail}`;
+    const confirmedOnError = await confirm(failingRow!.token);
+    assert.deepEqual(confirmedOnError, { ok: true, first: true, language: "en", source: "daily_inline" });
+    assert.equal(notices.length, 3);
+    const [persisted] = await sql<{ status: string }[]>`SELECT status FROM newsletter_subscribers WHERE email = ${failingEmail}`;
+    assert.equal(persisted!.status, "confirmed");
+  } finally {
+    config.subscribeNotifyEnabled = saved.enabled;
+    config.subscribeNotifyUrl = saved.url;
+    config.edgeSecret = saved.secret;
+    await notifyStub.close();
+  }
+});

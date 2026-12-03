@@ -13,6 +13,10 @@ export default defineConfig({
       EDGE_SECRET: bindings.secret(),
       // Public scenes/ and daily-editions/ assets use src/r2-assets.mjs. Wallpapers, scene-sources and daily-art-sources stay private.
       MEDIA: bindings.r2({ name: "e-acc" }),
+      // Owner notifications (new confirmed subscribers) via Cloudflare Email Routing; destination is fixed at the binding level.
+      NOTIFY_EMAIL: bindings.sendEmail({ destinationAddress: "seasonsolt@gmail.com" }),
+      NOTIFY_FROM: bindings.text("notify@e-acc.ai"),
+      NOTIFY_TO: bindings.text("seasonsolt@gmail.com"),
     },
     triggers: [triggers.fetch({ pattern: "e-acc.ai/*", zone: "e-acc.ai" })],
   },

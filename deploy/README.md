@@ -35,7 +35,7 @@
 
 ```bash
 cd deploy/edge && npm ci && npm test
-npx cf deploy --dry-run --secrets-file <临时文件>   # 确认 bindings 里有 env.EDGE_SECRET 和 env.MEDIA
+npx cf deploy --dry-run --secrets-file <临时文件>   # 确认 bindings 里有 env.EDGE_SECRET、env.MEDIA 和 env.NOTIFY_EMAIL
 npx cf deploy --secrets-file <临时文件>
 ```
 
@@ -202,6 +202,7 @@ Glama 从 Registry 收录后以 `ai.e-acc/eacc` 列出，已由 Cloudflare DNS �
 3. 在 Resend 建两个 segment（中文、英文各一个），记下它们的 ID。两个 ID 不能相同。
 4. 在 `/srv/eacc/.env` 里填 `RESEND_API_KEY`、`RESEND_SEGMENT_ID`（中文）、`RESEND_SEGMENT_ID_EN`（英文），把 `NEWSLETTER_ENABLED` 改成 `true`，
    然后重启 api 和 worker。英文分组缺失时不把英文读者并进中文分组。
+5. 需要有读者完成订阅确认（或退订后重新确认）时给自己发提醒邮件，在 `/srv/eacc/.env` 中加 `SUBSCRIBE_NOTIFY_ENABLED=true`；后端会带 `EDGE_SECRET` 调用入口 Worker 的 `/_internal/notify-email`，经 Cloudflare `send_email` 绑定发送到已验证的站长邮箱，不消耗 Resend 额度。
 
 发送记录在表 `newsletter_sends`（每天一行）；状态是 `unknown` 的那天可能发出了也可能没有，去 Resend 后台核对，
 不会自动重发。订阅者在表 `newsletter_subscribers`。

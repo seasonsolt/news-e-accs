@@ -188,3 +188,54 @@ test("daily artwork uses flat R2 keys, correct image MIME types and an isolated 
   assert.equal(store.size, count, "normal dispatch cannot poison the internal R2 cache");
   assert.equal(await (await fetchArt("/media/art/daily-editions/paper-cosmos-800.webp")).text(), "bytes:daily-editions/paper-cosmos-800.webp");
 });
+
+test("internal notify-email requires EDGE_SECRET, sends via NOTIFY_EMAIL binding, and never reaches origin", async () => {
+  const sent = [];
+  const notifyEnv = {
+    ...env,
+    NOTIFY_FROM: "notify@e-acc.ai",
+    NOTIFY_TO: "owner@example.com",
+    NOTIFY_EMAIL: {
+      send: async (message) => {
+        sent.push(message);
+      },
+    },
+  };
+  const call = (method, headers, body) =>
+    worker.fetch(new Request("https://e-acc.ai/_internal/notify-email", { method, headers, body }), notifyEnv, { waitUntil: () => {} });
+
+  // Unauthorized or non-POST requests get a plain 404 and never hit origin or NOTIFY_EMAIL.
+  assert.equal((await call("GET", { "x-eacc-edge": "s3cret" })).status, 404);
+  assert.equal((await call("POST", {}, JSON.stringify({ subject: "hi", text: "body" }))).status, 404);
+  assert.equal((await call("POST", { "x-eacc-edge": "wrong!" }, JSON.stringify({ subject: "hi", text: "body" }))).status, 404);
+  assert.equal(seen.length, 0);
+  assert.equal(sent.length, 0);
+
+  // Invalid payloads return 400.
+  assert.equal((await call("POST", { "x-eacc-edge": "s3cret" }, "not-json")).status, 400);
+  assert.equal((await call("POST", { "x-eacc-edge": "s3cret" }, JSON.stringify({ subject: "bad\r\nheader", text: "body" }))).status, 400);
+  assert.equal((await call("POST", { "x-eacc-edge": "s3cret" }, JSON.stringify({ subject: "", text: "body" }))).status, 400);
+  assert.equal(sent.length, 0);
+
+  // Authorized valid POST sends via NOTIFY_EMAIL and returns 202 no-store.
+  const ok = await call("POST", { "x-eacc-edge": "s3cret", "content-type": "application/json" }, JSON.stringify({ subject: "[e/acc] 新订阅确认", text: "邮箱: reader@example.com" }));
+  assert.equal(ok.status, 202);
+  assert.equal(ok.headers.get("cache-control"), "no-store");
+  assert.deepEqual(sent, [{ from: "notify@e-acc.ai", to: "owner@example.com", subject: "[e/acc] 新订阅确认", text: "邮箱: reader@example.com" }]);
+  assert.equal(seen.length, 0);
+
+  // Missing binding returns 503; send failure returns 502.
+  const noBinding = await worker.fetch(new Request("https://e-acc.ai/_internal/notify-email", {
+    method: "POST",
+    headers: { "x-eacc-edge": "s3cret" },
+    body: JSON.stringify({ subject: "hi", text: "body" }),
+  }), env, { waitUntil: () => {} });
+  assert.equal(noBinding.status, 503);
+
+  const failed = await worker.fetch(new Request("https://e-acc.ai/_internal/notify-email", {
+    method: "POST",
+    headers: { "x-eacc-edge": "s3cret" },
+    body: JSON.stringify({ subject: "hi", text: "body" }),
+  }), { ...notifyEnv, NOTIFY_EMAIL: { send: async () => { throw new Error("routing down"); } } }, { waitUntil: () => {} });
+  assert.equal(failed.status, 502);
+});

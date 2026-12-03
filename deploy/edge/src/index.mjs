@@ -1,6 +1,7 @@
 // e-acc.ai edge Worker: forwards every request to the news site (this repository, on DMIT behind a
 // Cloudflare Tunnel) with the edge secret, and keeps anonymous public responses in the Cache API.
 import { isCacheEligible, isCacheable } from "./cache.mjs";
+import { handleNotifyEmail } from "./notify.mjs";
 import { r2AssetKey, serveR2Asset } from "./r2-assets.mjs";
 
 const SITE = "https://e-acc.ai";
@@ -24,6 +25,8 @@ function toNews(request, env) {
 
 export default {
   async fetch(request, env, ctx) {
+    const notify = await handleNotifyEmail(request, env);
+    if (notify) return notify;
     const asset = r2AssetKey(request);
     if (asset) return serveR2Asset(request, asset, env, ctx);
     if (!isCacheEligible(request)) return toNews(request, env);
