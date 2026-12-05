@@ -38,7 +38,7 @@ const UNSUBSCRIBE = "{{{RESEND_UNSUBSCRIBE_URL}}}";
 /** The reading's axis on a phone, the narrowest it gets: an epoch's name is printed only if it fits there. */
 const AXIS_WIDTH = 350;
 
-const PLATES = { daily: "/media/art/mail-daily.jpg", confirm: "/media/art/mail-confirm.jpg" };
+const PLATES = { daily: "/media/art/mail-daily-v2.jpg", confirm: "/media/art/mail-confirm-v2.jpg" };
 
 export interface Mail {
   subject: string;

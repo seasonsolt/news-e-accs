@@ -118,5 +118,5 @@ export function dailyArtSrcSet(theme: DailyArtTheme): string {
 }
 
 export function dailyArtMail(theme: DailyArtTheme): string {
-  return `/media/art/daily-editions/${theme.id}-mail.jpg`;
+  return `/media/art/daily-editions/${theme.id}-mail-v2.jpg`;
 }

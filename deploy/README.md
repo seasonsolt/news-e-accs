@@ -10,7 +10,7 @@
 ```
 
 - Worker 把所有请求带上 `EDGE_SECRET` 转给新闻站，匿名请求的公开响应（源站给了 `public` 和 `s-maxage`）放进边缘缓存，响应头 `x-eacc-edge-cache: HIT|MISS`。带后台或登录 cookie 的请求、`/api`（`/api/site/*` 和图片代理除外）、`/admin`、`/starred`、`/feedback` 不进缓存。
-- 加速史场景文件（`/media/scenes/<场景>/<名字>.<哈希>.<webp|glb|hdr>`）和每日风格图（`/media/art/daily-editions/<风格>-800.webp`、`-1600.webp`、`-3840.webp`、`-mail.jpg`）由 Worker 的 R2 绑定 `MEDIA` 直接读取桶 `e-acc`，分别映射到 `scenes/` 与 `daily-editions/`，带 `immutable` 长缓存和 `x-eacc-edge-cache`。公开路径只接受这两类文件，`wallpapers/`、`scene-sources/`、`daily-art-sources/` 保持私有。每日图使用独立的 Cache API 命名空间，已有场景保留原缓存键。
+- 加速史场景文件（`/media/scenes/<场景>/<名字>.<哈希>.<webp|glb|hdr>`）和每日风格图（`/media/art/daily-editions/<风格>-800.webp`、`-1600.webp`、`-3840.webp`、`-mail.jpg` / `-mail-v<n>.jpg`）由 Worker 的 R2 绑定 `MEDIA` 直接读取桶 `e-acc`，分别映射到 `scenes/` 与 `daily-editions/`，带 `immutable` 长缓存和 `x-eacc-edge-cache`。公开路径只接受这两类文件，`wallpapers/`、`scene-sources/`、`daily-art-sources/` 保持私有。每日图使用独立的 Cache API 命名空间，已有场景保留原缓存键。
 - 根域名 e-acc.ai 的 DNS 是一条代理开启的占位记录 `AAAA 100::`，只用来让 Worker 路由 `e-acc.ai/*` 生效，不能删，也不能关代理（MX、TXT 记录照常）。
 - 2026-10 以前，e-acc.ai 的价格、计算器、时间线等工具页由另一个仓库 seasonsolt/e-acc.ai 的 Cloudflare Pages 静态站提供。2026-10-18 下线：仓库已归档，Pages 项目已删除；价格页由模型榜模块接管（`/pricing`），其余旧地址的跳转写在 `site/site.ts` 的 `REDIRECTS`。
 

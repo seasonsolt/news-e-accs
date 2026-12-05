@@ -42,7 +42,7 @@ const assets: Asset[] = [];
 for (const theme of themes) {
   const files = [
     ...DAILY_ART_BANNER_WIDTHS.map(width => ({ key: `daily-editions/${theme.id}-${width}.webp`, file: path.join("apps/web/public", dailyArtBanner(theme, width)), contentType: "image/webp" })),
-    { key: `daily-editions/${theme.id}-mail.jpg`, file: path.join("apps/web/public", dailyArtMail(theme)), contentType: "image/jpeg" },
+    { key: dailyArtMail(theme).replace(/^\/media\/art\//, ""), file: path.join("apps/web/public", dailyArtMail(theme)), contentType: "image/jpeg" },
     { key: `daily-art-sources/${theme.id}.png`, file: `tools/art/daily-editions/originals/${theme.id}.png`, contentType: "image/png" },
   ];
   for (const file of files) {

@@ -148,7 +148,7 @@ test("daily artwork uses flat R2 keys, correct image MIME types and an isolated 
   };
   // A response left under the old public URL must not replace the R2 object.
   store.set("https://e-acc.ai/media/art/daily-editions/paper-cosmos-800.webp", new Response("old origin response"));
-  for (const [name, type] of [["paper-cosmos-800.webp", "image/webp"], ["paper-cosmos-1600.webp", "image/webp"], ["paper-cosmos-3840.webp", "image/webp"], ["paper-cosmos-mail.jpg", "image/jpeg"]]) {
+  for (const [name, type] of [["paper-cosmos-800.webp", "image/webp"], ["paper-cosmos-1600.webp", "image/webp"], ["paper-cosmos-3840.webp", "image/webp"], ["paper-cosmos-mail.jpg", "image/jpeg"], ["paper-cosmos-mail-v2.jpg", "image/jpeg"]]) {
     const response = await fetchArt(`/media/art/daily-editions/${name}`);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("content-type"), type);
@@ -163,7 +163,7 @@ test("daily artwork uses flat R2 keys, correct image MIME types and an isolated 
     const unchanged = await fetchArt(`/media/art/daily-editions/${name}`, "GET", { "if-none-match": '"daily-etag"' });
     assert.equal(unchanged.status, 304);
   }
-  assert.equal(reads.length, 4);
+  assert.equal(reads.length, 5);
   assert.equal(seen.length, 0);
   const count = store.size;
   const headMiss = await fetchArt("/media/art/daily-editions/fresh-800.webp", "HEAD");

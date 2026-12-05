@@ -12,7 +12,7 @@ import { config } from "@aihot/backend/config";
 import { getObject, objectLink, ObjectStoreError, putObject } from "@aihot/backend/lib/objects";
 import { presignV4, signV4 } from "@aihot/backend/lib/s3";
 import { fileURLToPath } from "node:url";
-import { DAILY_ART_THEMES } from "@aihot/site/daily-art";
+import { DAILY_ART_THEMES, dailyArtMail } from "@aihot/site/daily-art";
 
 const example = { region: "us-east-1", accessKey: "AKIAIOSFODNN7EXAMPLE", secretKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", now: new Date("2013-05-24T00:00:00Z") };
 const url = () => new URL("https://examplebucket.s3.amazonaws.com/test.txt");
@@ -87,11 +87,12 @@ test("objects round-trip through a bucket, and through uploads/ without one", as
 
 for (const id of [DAILY_ART_THEMES[0]!.id, "aurora-sounding"]) test(`daily artwork publisher stages five immutable objects for ${id}, verifies bytes and refuses collisions or local fallback`, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "daily-art-publish-"));
+  const mailPath = dailyArtMail(DAILY_ART_THEMES.find(theme => theme.id === id)!);
   const locations = [
     [`daily-editions/${id}-800.webp`, `apps/web/public/media/art/daily-editions/${id}-800.webp`, "image/webp"],
     [`daily-editions/${id}-1600.webp`, `apps/web/public/media/art/daily-editions/${id}-1600.webp`, "image/webp"],
     [`daily-editions/${id}-3840.webp`, `apps/web/public/media/art/daily-editions/${id}-3840.webp`, "image/webp"],
-    [`daily-editions/${id}-mail.jpg`, `apps/web/public/media/art/daily-editions/${id}-mail.jpg`, "image/jpeg"],
+    [mailPath.replace(/^\/media\/art\//, ""), `apps/web/public${mailPath}`, "image/jpeg"],
     [`daily-art-sources/${id}.png`, `tools/art/daily-editions/originals/${id}.png`, "image/png"],
   ] as const;
   const objects = new Map<string, Buffer>();
