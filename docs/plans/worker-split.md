@@ -131,9 +131,10 @@ DMIT（1 vCPU、1.9 GB）只负责对外响应：api、web、Postgres、cloudfla
 
 查到生产库一直没有异地备份（`DB_BACKUP_STORE_*` 没配，`ops.backup` 从没注册）。已在 DMIT 的 `.env` 配上 R2：桶 `e-acc`，前缀 `db-backups/`，复用对象存储那组凭据（`.env` 备份 `.env.bak-20261116-db-backup`）。手动跑了一次：34 s，数据库 131 MB、文件包 50 MB；从 R2 下载回 mini，sha256 一致，`pg_restore` 到空库 0 警告，关键表行数与生产完全一致。之后每天 04:10 自动跑（core）。R2 生命周期：`db-backups/daily/` 14 天、`weekly/` 63 天、`monthly/` 400 天，原有的未完成分片 7 天清理保留。
 
-### 阶段 4：再看
+### 阶段 4：精选分析与事件归组搬到 mini（2026-12-05）
 
-- 按阶段 3 的数据决定 `content.analyze`、`events.group` 要不要搬，以及要不要先缩短 `paidRequest` 申领事务里的往返次数。
+- [x] DMIT 上的 Codex 额度于 2026-12-03 04:19 耗尽，停用 Codex 后把 `content.analyze`、`events.group` 也划入 `MODEL_QUEUES`（归 `WORKER_ROLE=models` 消费），统一由 mini 上的 `agy-hydrogen` 跑完精选、归组、综述、翻译与日报；采集、正文提取、媒体准备、邮件与运维留在 DMIT（`core`）。
+- [ ] 后续观察远程连库下的单篇耗时、`agy-text` 日耗与 Google 账号限流，视情况缩短 `paidRequest` 申领事务往返次数。
 - `imgcache/`、`ogcache/` 进 R2、由入口 Worker 直接发，是向 Cloudflare 原生再走一步，和这次的拆分相互独立。
 
 ## 4. 风险

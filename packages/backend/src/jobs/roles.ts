@@ -1,6 +1,6 @@
 // Which worker runs which queues and schedules. One worker runs everything (WORKER_ROLE=all, the default).
-// A site can move the model work that needs little of the database (writing, translation, drawing) to a
-// second machine sharing the same database: WORKER_ROLE=models there, WORKER_ROLE=core on the first.
+// A site can move its model work (analysis, grouping, writing, translation, drawing) to a second machine
+// sharing the same database: WORKER_ROLE=models there, WORKER_ROLE=core on the first.
 // Work is "core" unless its definition says runsOn: "models". Each role writes its own heartbeat.
 import { config } from "../config.ts";
 

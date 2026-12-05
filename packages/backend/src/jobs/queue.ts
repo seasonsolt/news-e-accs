@@ -50,7 +50,7 @@ export const QUEUES = {
 } as const satisfies Record<string, QueueName>;
 
 /** Engine queues the models worker runs when the work is split (jobs/roles.ts); the rest are core. */
-const MODEL_QUEUES: ReadonlySet<QueueName> = new Set([QUEUES.digest, QUEUES.illustrate, QUEUES.videoScript]);
+const MODEL_QUEUES: ReadonlySet<QueueName> = new Set([QUEUES.analyze, QUEUES.group, QUEUES.digest, QUEUES.illustrate, QUEUES.videoScript]);
 
 export type QueueOptions = NonNullable<Parameters<PgBoss["createQueue"]>[1]>;
 

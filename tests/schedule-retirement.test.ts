@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { config } from "@aihot/backend/config";
 import { closeDb, sql } from "@aihot/backend/db";
-import { getBoss, stopBoss } from "@aihot/backend/jobs/queue";
+import { getBoss, QUEUES, stopBoss, work } from "@aihot/backend/jobs/queue";
 import { installModules } from "@aihot/backend/modules";
 import { runsOverview } from "@aihot/backend/admin/runs";
 import { registerSchedules } from "../apps/worker/src/schedules.ts";
@@ -97,5 +97,29 @@ test("a split worker removes only its own role's disabled timers, and retired on
   } finally {
     config.workerRole = "all";
     installModules([]);
+  }
+});
+
+test("split workers route analyze, group and digest to models while keeping body extraction on core", async (t) => {
+  const boss = await getBoss();
+  const registered: string[] = [];
+  t.mock.method(boss, "work", async (name: string) => {
+    registered.push(name);
+    return "";
+  });
+  const register = async () => {
+    registered.length = 0;
+    for (const q of [QUEUES.analyze, QUEUES.group, QUEUES.digest, QUEUES.extractBody] as const) {
+      await work(boss, q, {}, async () => {});
+    }
+    return [...registered];
+  };
+  try {
+    config.workerRole = "models";
+    assert.deepEqual(await register(), [QUEUES.analyze, QUEUES.group, QUEUES.digest]);
+    config.workerRole = "core";
+    assert.deepEqual(await register(), [QUEUES.extractBody]);
+  } finally {
+    config.workerRole = "all";
   }
 });
