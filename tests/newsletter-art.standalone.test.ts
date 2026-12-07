@@ -101,13 +101,18 @@ test("blocked images and styles leave the issue text, sources, subscription and 
   }
 });
 
-test("confirmation and wallpaper-link frames retain their existing plate and dark palette", () => {
+test("confirmation letters stay lightweight and transactional while wallpaper frames keep their plate and dark palette", () => {
   for (const language of ["en", "zh"] as const) {
     const url = siteUrl(language === "zh" ? "/zh/subscribe?token=fixture" : "/subscribe?token=fixture");
     const confirmation = confirmationMail(url, language);
-    assert.equal(header(confirmation.html).getAttribute("src"), siteUrl("/media/art/mail-confirm-v2.jpg"));
+    const document = parseHTML(confirmation.html).document;
+    assert.equal(document.querySelectorAll("img").length, 0, "confirmation email loads no remote images");
+    assert.doesNotMatch(confirmation.html, /@font-face|display:none|font-size:1px|Spam|Promotions|垃圾邮件/, "confirmation email avoids external fonts, hidden preheaders, and spam-trigger wording");
+    assert.doesNotMatch(confirmation.text, /Spam|Promotions|垃圾邮件/);
+    assert.ok(document.body.getAttribute("style")!.includes("background:#ffffff"));
     assert.match(confirmation.subject, language === "en" ? /Confirm your .* daily briefing/ : /确认订阅 .* 日报/);
-    assert.ok(confirmation.html.indexOf(url) < confirmation.html.indexOf(language === "en" ? "If you did not request this" : "不是你本人操作"), "primary confirmation CTA sits above the ignore note and facts");
+    assert.ok(confirmation.html.indexOf(url) < confirmation.html.indexOf(language === "en" ? "If you did not request this" : "不是你本人"), "primary confirmation CTA sits above the ignore note");
+    assert.ok(confirmation.text.includes(url));
   }
   const wallpaper = frame({ inner: "<tr><td>Personal wallpaper link</td></tr>", footer: "Private link", language: "en", plate: "daily", preheader: "Open your link" });
   assert.equal(header(wallpaper).getAttribute("src"), siteUrl("/media/art/mail-daily-v2.jpg"));

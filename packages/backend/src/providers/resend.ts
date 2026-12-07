@@ -25,6 +25,13 @@ export function newsletterFrom(): string {
   return credential("integrations", "NEWSLETTER_FROM") ?? "e/acc Daily <daily@e-acc.ai>";
 }
 
+/** Bare mailbox extracted from NEWSLETTER_FROM ("Name <addr>" -> "addr") for an explicit Reply-To header. */
+export function newsletterReplyTo(): string {
+  const from = newsletterFrom();
+  const match = /<([^>]+)>/.exec(from);
+  return (match?.[1] ?? from).trim();
+}
+
 /** Whether the credentials the newsletter needs are present (the NEWSLETTER_ENABLED valve is separate). */
 export function newsletterSegment(language: DistributionLanguage = "zh"): string | null {
   const segment = credential("integrations", language === "en" ? "RESEND_SEGMENT_ID_EN" : "RESEND_SEGMENT_ID");
@@ -64,7 +71,7 @@ function fail(what: string, r: { status: number; json: any }): never {
 }
 
 export async function sendEmail(mail: { to: string; subject: string; html: string; text: string; idempotencyKey: string }): Promise<string> {
-  const r = await call("POST", "/emails", { from: newsletterFrom(), to: [mail.to], subject: mail.subject, html: mail.html, text: mail.text }, mail.idempotencyKey);
+  const r = await call("POST", "/emails", { from: newsletterFrom(), reply_to: newsletterReplyTo(), to: [mail.to], subject: mail.subject, html: mail.html, text: mail.text }, mail.idempotencyKey);
   if (r.status !== 200 && r.status !== 201) fail("send email", r);
   return String(r.json?.id ?? "");
 }
@@ -164,7 +171,7 @@ export async function listContacts(): Promise<Array<{ email: string; unsubscribe
 export async function sendBroadcast(issue: { name: string; subject: string; html: string; text: string }, language: DistributionLanguage = "zh"): Promise<string> {
   const segment = newsletterSegment(language);
   if (!segment) throw new ResendError("Distinct newsletter segment is not configured", null, false);
-  const r = await call("POST", "/broadcasts", { segment_id: segment, from: newsletterFrom(), subject: issue.subject, html: issue.html, text: issue.text, name: issue.name, send: true });
+  const r = await call("POST", "/broadcasts", { segment_id: segment, from: newsletterFrom(), reply_to: newsletterReplyTo(), subject: issue.subject, html: issue.html, text: issue.text, name: issue.name, send: true });
   if (r.status !== 200 && r.status !== 201) fail("send broadcast", r);
   return String(r.json?.id ?? "");
 }

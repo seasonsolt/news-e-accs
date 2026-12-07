@@ -169,8 +169,9 @@ test("signing up stores the address pending and mails one confirmation per coold
   assert.match(mails[0]!.body.html, /确认订阅/);
   assert.match(mails[0]!.body.html, new RegExp(`/zh/subscribe\\?token=${await tokenOf()}`), "the Chinese letter opens the Chinese confirm page");
   assert.ok(mails[0]!.idempotencyKey?.startsWith("newsletter-confirm:"));
-  assert.match(mails[0]!.body.html, /拖到「主要」/, "the letter tells Gmail readers how to move it out of Promotions");
-  assert.match(mails[0]!.body.text, /拖到「主要」/);
+  assert.equal(mails[0]!.body.reply_to, "daily@e-acc.ai", "confirmation email carries an explicit reply-to mailbox");
+  assert.doesNotMatch(mails[0]!.body.html, /<img|垃圾邮件/, "confirmation email avoids remote images and spam-trigger words");
+  assert.doesNotMatch(mails[0]!.body.text, /垃圾邮件/);
   assert.equal(hits.slice(before).some((h) => h.path.startsWith("/contacts")), false, "signing up does not touch the list");
 
   // Asking again in the same language answers the same and mails nothing more.
@@ -239,6 +240,7 @@ test("today's report goes out as one broadcast, once", async () => {
   assert.equal(broadcast.body.segment_id, "seg-test");
   assert.ok(broadcast.body.html.includes(siteUrl(dailyArtMail(dailyArtForDate(TODAY)))), "the Chinese broadcast uses the issue date artwork");
   assert.equal(broadcast.body.send, true);
+  assert.equal(broadcast.body.reply_to, "daily@e-acc.ai");
   assert.match(broadcast.body.subject, new RegExp(`头条 ${T}`));
   assert.match(broadcast.body.html, /\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/, "every issue carries the unsubscribe link");
   assert.match(broadcast.body.text, /via=newsletter/);

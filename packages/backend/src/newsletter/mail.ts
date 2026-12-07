@@ -38,7 +38,7 @@ const UNSUBSCRIBE = "{{{RESEND_UNSUBSCRIBE_URL}}}";
 /** The reading's axis on a phone, the narrowest it gets: an epoch's name is printed only if it fits there. */
 const AXIS_WIDTH = 350;
 
-const PLATES = { daily: "/media/art/mail-daily-v2.jpg", confirm: "/media/art/mail-confirm-v2.jpg" };
+const PLATES = { daily: "/media/art/mail-daily-v2.jpg" };
 
 export interface Mail {
   subject: string;
@@ -110,51 +110,56 @@ export function notice(label: string, text: string): string {
  */
 const GMAIL_HINT = { en: "Using Gmail? If an issue lands in Promotions or Spam, move it to Primary and apply that choice to future messages.", zh: "用 Gmail 的话：日报如果出现在「推广」或「垃圾邮件」里，把它拖到「主要」，再选「以后都这样处理」，每天早上就会出现在收件箱最前面。" };
 
+// Confirmation emails stay lightweight and transactional: no remote images, no @font-face fetches,
+// no hidden 1px preheader text, and no promotional/spam-trigger wording. Daily issues keep full artwork.
 const CONFIRM = {
   en: {
     subject: `Confirm your ${SITE.name} daily briefing`,
-    preheader: `Click inside to confirm your ${SITE.name} daily briefing (${EDITION_TIMES.daily} Beijing time).`,
-    kicker: `${SITE.subject} DAILY · ONE LAST STEP`,
-    title: "One click to start your daily AI briefing",
-    intro: `Click the button below to confirm your email and receive the ${SITE.name} daily briefing every morning at ${EDITION_TIMES.daily} Beijing time.`,
-    action: "Confirm subscription →",
+    title: `Confirm your ${SITE.name} daily briefing`,
+    intro: `Please confirm your email address to receive the ${SITE.name} daily briefing at ${EDITION_TIMES.daily} Beijing time. Each morning brings the day's selected AI developments with direct links to original sources, and you can unsubscribe at any time from the footer.`,
+    action: "Confirm subscription",
     instruction: "Confirm your subscription using this link:",
-    ignore: "If you did not request this, ignore this email; you will not receive the briefing.",
-    facts: [["WHEN", `Every day, ${EDITION_TIMES.daily} Beijing time`], ["WHAT", "The day’s picks, each linked to its source"], ["LEAVING", "One click, at the foot of every issue"]],
-    fallback: "If the button does not work, open this link:",
-    privacy: `Sent by ${host()}. Your email address is stored and delivery is handled by Resend in the United States, solely for the newsletter.`,
+    ignore: "If you did not request this, you can safely ignore this email and nothing further will be sent.",
+    fallback: "Or open this link directly in your browser:",
+    replyNote: "Questions or feedback? Reply directly to this email.",
+    privacy: `Sent by ${host()}. Your email address is stored and delivered via Resend solely for the ${SITE.name} daily briefing.`,
   },
   zh: {
-    subject: `确认订阅 ${SITE.name} 日报：点一下开始接收`,
-    preheader: `点开邮件里的「确认订阅」按钮，即可每天 ${EDITION_TIMES.daily}（北京时间）收到 ${SITE.name} 日报。`,
-    kicker: `${SITE.subject} 日报 · 最后一步`,
-    title: "点一下按钮，开始接收每日 AI 简报",
-    intro: `点击下方按钮确认邮箱后，${SITE.name} 日报将于每天 ${EDITION_TIMES.daily}（北京时间）发到你的收件箱。`,
-    action: "确认订阅 →",
-    instruction: "点击下方链接确认你的订阅：",
-    ignore: "不是你本人操作的话，忽略这封邮件就好，我们不会再给你发信。",
-    facts: [["时间", `每天 ${EDITION_TIMES.daily}（北京时间）`], ["内容", "当天精选，每条附原始来源"], ["退订", "每封信底部，一键退订"]],
-    fallback: "按钮点不开的话，把这个链接复制到浏览器打开：",
-    privacy: `这封邮件来自 ${host()}。邮箱地址由美国的邮件服务商 Resend 保存和投递，只用于发送日报。`,
+    subject: `确认订阅 ${SITE.name} 日报`,
+    title: `确认订阅 ${SITE.name} 日报`,
+    intro: `请确认这个邮箱，以便在每天 ${EDITION_TIMES.daily}（北京时间）收到 ${SITE.name} 日报。每天精选值得看的 AI 进展并附原始出处，随时可在邮件底部一键退订。`,
+    action: "确认订阅",
+    instruction: "打开下方链接确认订阅：",
+    ignore: "如果不是你本人提交的订阅，忽略这封邮件即可，我们不会再给你发信。",
+    fallback: "如果按钮打不开，请复制以下链接到浏览器访问：",
+    replyNote: "有任何问题或建议，直接回复这封邮件即可。",
+    privacy: `这封邮件来自 ${host()}，由 Resend 投递，邮箱地址仅用于发送 ${SITE.name} 日报。`,
   },
 };
 
 export function confirmationMail(confirmUrl: string, language: DistributionLanguage = "en"): Mail {
-  const C = DEFAULT_COLORS;
   const t = CONFIRM[language];
-  const facts = t.facts.map(([label, value]) => `<td class="stack" width="33%" valign="top" style="padding-right:12px;font-family:${SANS};"><div style="font-family:${MONO};font-size:12px;letter-spacing:.08em;color:${C.brass};">${esc(label!)}</div><div style="margin-top:6px;font-size:14px;line-height:1.5;color:${C.body};">${esc(value!)}</div></td>`).join("");
-  const inner = `${masthead(t.kicker, t.title, language)}
-<tr><td class="pad" style="padding:14px 32px 0;font-family:${SANS};font-size:16px;line-height:1.7;color:${C.body};">${esc(t.intro)}</td></tr>
-<tr><td class="pad" style="padding:18px 32px 0;">${button(confirmUrl, t.action)}</td></tr>
-<tr><td class="pad" style="padding:16px 32px 0;font-family:${SANS};font-size:14px;line-height:1.65;color:${C.dim};">${esc(t.ignore)}</td></tr>
-<tr><td class="pad" style="padding:28px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${C.line};border-bottom:1px solid ${C.line};"><tr><td height="18" colspan="3" style="font-size:0;line-height:0;">&nbsp;</td></tr><tr>${facts}</tr><tr><td height="18" colspan="3" style="font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr>
-<tr><td class="pad" style="padding:24px 32px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.panel}" style="background:${C.panel};border:1px solid ${C.line};border-radius:10px;"><tr><td style="padding:14px 16px;font-family:${SANS};font-size:13px;line-height:1.65;color:${C.dim};">${esc(GMAIL_HINT[language])}</td></tr></table></td></tr>`;
-  const footer = `${esc(t.fallback)}<br><a href="${esc(confirmUrl)}" style="color:${C.brass};word-break:break-all;">${esc(confirmUrl)}</a><br><br>${esc(t.privacy)}`;
-  return {
-    subject: t.subject,
-    html: frame({ inner, footer, language, plate: "confirm", preheader: t.preheader }),
-    text: [t.intro, `${t.instruction}${language === "en" ? " " : ""}${t.ignore}`, confirmUrl, GMAIL_HINT[language], t.privacy].join("\n\n"),
-  };
+  const html = `<!doctype html><html lang="${language === "en" ? "en" : "zh-CN"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#ffffff;color:#1f1a14;font-family:${SANS};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="background:#ffffff;"><tr><td align="center" style="padding:28px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left;color:#1f1a14;font-family:${SANS};">
+<tr><td style="padding:0 0 14px;border-bottom:1px solid #e6dfd3;font-size:15px;font-weight:600;letter-spacing:.02em;color:#1f1a14;">${esc(SITE.name)}</td></tr>
+<tr><td style="padding:24px 0 0;"><h1 style="margin:0;font-size:22px;line-height:1.35;font-weight:600;color:#1f1a14;">${esc(t.title)}</h1></td></tr>
+<tr><td style="padding:14px 0 0;font-size:15px;line-height:1.7;color:#332b22;">${esc(t.intro)}</td></tr>
+<tr><td style="padding:22px 0 0;"><a href="${esc(confirmUrl)}" style="display:inline-block;padding:12px 24px;border-radius:6px;background:#1f1a14;color:#ffffff;font-family:${SANS};font-size:15px;font-weight:600;line-height:1.2;text-decoration:none;">${esc(t.action)}</a></td></tr>
+<tr><td style="padding:18px 0 0;font-size:14px;line-height:1.65;color:#5c5144;">${esc(t.ignore)}</td></tr>
+<tr><td style="padding:20px 0;font-size:13px;line-height:1.65;color:#6b5f52;">${esc(t.fallback)}<br><a href="${esc(confirmUrl)}" style="color:#7a4110;word-break:break-all;">${esc(confirmUrl)}</a></td></tr>
+<tr><td style="padding:16px 0 0;border-top:1px solid #ece5d9;font-size:12px;line-height:1.65;color:#786c5e;">${esc(t.replyNote)}<br>${esc(t.privacy)}</td></tr>
+</table>
+</td></tr></table></body></html>`;
+  const text = [
+    t.title,
+    t.intro,
+    `${t.instruction}\n${confirmUrl}`,
+    t.ignore,
+    `${t.replyNote}\n${t.privacy}`,
+  ].join("\n\n");
+  return { subject: t.subject, html, text };
 }
 
 /** The items an issue shows: every available citation of the report, in its sections' order. */
