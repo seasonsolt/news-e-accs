@@ -1,6 +1,25 @@
-import { SITE } from "@aihot/site";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useRevalidator } from "react-router";
+import type { AdminMe } from "@aihot/contracts/admin";
+import {
+  DELIVERY_EMOTIONS,
+  FALLBACK_GRAPHICS,
+  isStoryboardV2,
+  SFX_CUES,
+  VISUAL_BEAT_TYPES,
+  VISUAL_INTENT_KINDS,
+  WECHAT_VIDEO_LIMITS,
+  type DeliveryEmotion,
+  type EpisodeArchetype,
+  type FallbackGraphic,
+  type SfxCue,
+  type StoryboardBeat,
+  type VideoVisualStyle,
+  type VisualBeatType,
+  type VisualIntentKind,
+  type WechatVideoStoryboard,
+} from "@aihot/contracts/wechat-video";
+import { EDITION_TIMES, SITE } from "@aihot/site";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, useNavigate, useRevalidator, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/wechat";
 import { useAdminAction } from "../../features/admin/action";
 import { toast } from "../../features/admin/toast";
@@ -62,18 +81,9 @@ interface Illustration {
   updatedAt: string;
 }
 
-interface VideoScript {
-  opening: string;
-  /** The lead (with the points its card shows), then the quick hits. */
-  segments: Array<{ key: string; narration: string; points?: string[] }>;
-  egg?: { key: string; narration: string } | null;
-  closing: string;
-  caption: string;
-}
-
 interface Video {
   status: "queued" | "writing" | "done" | "failed";
-  script: VideoScript | null;
+  script: WechatVideoStoryboard | null;
   error: string | null;
   requestedBy: string | null;
   editedBy: string | null;
@@ -336,10 +346,6 @@ const edited = (e: Item) =>
   || e.followUpNote !== (e.generated.followUpNote ?? "") || e.topic !== e.generated.topic;
 const drawing = (i: Illustration | undefined) => i?.status === "queued" || i?.status === "drawing";
 const writing = (v: Video | null) => v?.status === "queued" || v?.status === "writing";
-/** Chinese read aloud by the voice model, in characters a second, for the length estimate. */
-const SPOKEN_CHARS_PER_SECOND = 4.2;
-/** Points the lead's card shows, at most (VIDEO_POINTS on the server). */
-const VIDEO_POINTS = 3;
 
 /** A credit's site, as the article prints it. */
 const creditHost = (page: string) => {
@@ -597,107 +603,1015 @@ function PublishPanel({ d, stale, pictures }: { d: Ready; stale: boolean; pictur
   );
 }
 
+const ARCHETYPE_LABELS: Record<EpisodeArchetype, string> = {
+  headline_deep_dive: "头条深拆",
+  thematic_clash: "双题对撞",
+  big_release_special: "大发布特辑",
+};
+
+const BEAT_TYPE_LABELS: Record<VisualBeatType, string> = {
+  cold_open_hook: "开场钩子",
+  hero_visual: "主视觉",
+  kpi_metric: "核心数据",
+  comparison_split: "对比拆解",
+  source_evidence: "原图证据",
+  editorial_insight: "锐评洞察",
+  whats_next: "后续看点",
+  rapid_card: "快讯焦点",
+  egg_punchline: "彩蛋反差",
+  closing_cta: "互动收尾",
+};
+
+const EMOTION_LABELS: Record<DeliveryEmotion, string> = {
+  hook_punch: "炸场钩子",
+  authoritative: "沉稳权威",
+  analytical: "冷静拆解",
+  urgent_brisk: "明快节奏",
+  conversational: "同行聊天",
+  deadpan_wry: "冷面幽默",
+  sober_factual: "克制平实",
+  warm_cta: "温暖收尾",
+};
+
+const SFX_LABELS: Record<SfxCue, string> = {
+  none: "无音效",
+  impact: "重音冲击",
+  whoosh: "转场风声",
+  data_pop: "数据弹出",
+  rapid_tick: "快讯节拍",
+  quote_chime: "洞察提示",
+  egg_stamp: "彩蛋盖章",
+  closing_chime: "片尾和弦",
+};
+
+const VISUAL_KIND_LABELS: Record<VisualIntentKind, string> = {
+  broll_video: "动态 B-Roll",
+  editorial_art: "AI 主视觉",
+  source_screenshot: "信源原图",
+  procedural: "数据信息图",
+};
+
+const FALLBACK_LABELS: Record<FallbackGraphic, string> = {
+  stat_poster: "大字数据海报",
+  versus_card: "对比卡片",
+  entity_badge_matrix: "实体信号卡",
+  quote_frame: "金句框",
+};
+
+const SECTION_LABELS: Record<StoryboardBeat["section"], string> = {
+  hook: "开场",
+  lead: "头条",
+  co_lead: "对撞",
+  rapid: "快讯",
+  egg: "彩蛋",
+  closing: "收尾",
+};
+
+const RISKY_TECH_RE = /\b(?:[A-Za-z][A-Za-z0-9]*(?:[._/:+-][A-Za-z0-9]+)+|\d+(?:\.\d+)?(?:GB|TB|MB|KB|%|ms|fps)|SQLite|OpenAI|YouTube|Freehand|Pangram|DeepSeek|Qwen|Claude)\b/g;
+
+function estimateBeatDurations(beats: ReadonlyArray<StoryboardBeat>): Array<{ id: string; start: number; end: number; dur: number }> {
+  const paceMul = { fast: 1.12, medium: 1, measured: 0.88 } as const;
+  let cursor = 0;
+  return beats.map((b, i) => {
+    const pre = Math.max(i === 0 ? 0.15 : 0.12, (b.delivery.pauseBeforeMs ?? 200) / 1000);
+    const post = Math.max(i === beats.length - 1 ? 1.2 : 0.22, (b.delivery.pauseAfterMs ?? 300) / 1000);
+    const spoken = Math.max(1.8, chars(b.narrationDisplay.trim()) / (WECHAT_VIDEO_LIMITS.spokenCharsPerSecond * (paceMul[b.delivery.pace] ?? 1)));
+    const start = cursor;
+    const end = cursor + pre + spoken + post;
+    cursor = end;
+    return { id: b.id, start, end, dur: end - start };
+  });
+}
+
+function fmtClock(sec: number): string {
+  const s = Math.max(0, sec);
+  const m = Math.floor(s / 60);
+  const rem = s - m * 60;
+  return `${String(m).padStart(2, "0")}:${rem < 10 ? "0" : ""}${rem.toFixed(1)}`;
+}
+
+type PreviewViewMode = "video" | "cover-9:16" | "cover-3:4" | "cover-6:7";
+
+/** Live scaled 1080×1920 broadcast monitor driving the real HTML5/GSAP composition via iframe postMessage. */
+function BroadcastMonitor({
+  date,
+  storyboard,
+  visualStyle = storyboard.visualStyle ?? "editorial_plate",
+  onVisualStyle,
+  viewMode,
+  onViewMode,
+  safeOverlay,
+  onSafeOverlay,
+  width = 360,
+  seekSignal,
+}: {
+  date: string;
+  storyboard: WechatVideoStoryboard;
+  visualStyle: VideoVisualStyle;
+  onVisualStyle: (s: VideoVisualStyle) => void;
+  viewMode: PreviewViewMode;
+  onViewMode: (m: PreviewViewMode) => void;
+  safeOverlay: boolean;
+  onSafeOverlay: (v: boolean) => void;
+  width?: number;
+  seekSignal: { time: number; seq: number } | null;
+}) {
+  const me = (useRouteLoaderData("admin-layout") as { me: AdminMe } | undefined)?.me;
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [html, setHtml] = useState<string>("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(storyboard.targetDurationSec || 60);
+  const [activeBeatIdx, setActiveBeatIdx] = useState(0);
+  const [rate, setRate] = useState<1 | 1.5>(1);
+  const isCover = viewMode !== "video";
+  const cropMode = viewMode === "cover-3:4" ? "3:4" : viewMode === "cover-6:7" ? "6:7" : "9:16";
+  const scale = width / 1080;
+  const height = Math.round(1920 * scale);
+  const beatSpans = useMemo(() => estimateBeatDurations(storyboard.beats), [storyboard.beats]);
+
+  const sendMsg = useCallback((payload: Record<string, unknown>) => {
+    iframeRef.current?.contentWindow?.postMessage(payload, "*");
+  }, []);
+
+  // Debounced live HTML fetch from admin-only preview endpoint (zero LLM calls).
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const endpoint = isCover
+          ? `/api/admin/wechat/${date}/video/cover-preview`
+          : `/api/admin/wechat/${date}/video/preview`;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json", "x-csrf-token": me?.csrf ?? "" },
+          body: JSON.stringify({ script: storyboard, showSafeOverlay: safeOverlay, cropMode, visualStyle }),
+        });
+        if (!res.ok) throw new Error(`预览生成失败 (${res.status})`);
+        const ct = res.headers.get("content-type") ?? "";
+        const nextHtml = ct.includes("application/json")
+          ? String(((await res.json()) as { html?: string }).html ?? "")
+          : await res.text();
+        if (!cancelled) setHtml(nextHtml);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "预览加载失败");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, 380);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [date, storyboard, isCover, visualStyle, me?.csrf]);
+
+  // Forward overlay/crop toggles immediately without refetching HTML.
+  useEffect(() => {
+    if (isCover) sendMsg({ type: "setCropMode", cropMode });
+    else sendMsg({ type: "setSafeOverlay", visible: safeOverlay });
+  }, [isCover, cropMode, safeOverlay, sendMsg]);
+
+  // Seek when user clicks a beat card in the editor.
+  useEffect(() => {
+    if (!seekSignal || isCover) return;
+    setTime(seekSignal.time);
+    setPlaying(false);
+    sendMsg({ type: "seek", time: seekSignal.time });
+  }, [seekSignal, isCover, sendMsg]);
+
+  // Listen to live playhead telemetry from the iframe.
+  useEffect(() => {
+    const onMsg = (ev: MessageEvent) => {
+      if (ev.source !== iframeRef.current?.contentWindow) return;
+      const msg = ev.data as { type?: string; time?: number; duration?: number; playing?: boolean; beatIndex?: number } | null;
+      if (!msg || msg.type !== "hf-preview-time") return;
+      if (typeof msg.time === "number") setTime(msg.time);
+      if (typeof msg.duration === "number" && msg.duration > 0) setDuration(msg.duration);
+      if (typeof msg.playing === "boolean") setPlaying(msg.playing);
+      if (typeof msg.beatIndex === "number") setActiveBeatIdx(msg.beatIndex);
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
+  return (
+    <div className="flex flex-col items-center gap-2.5">
+      <Segmented<VideoVisualStyle>
+        label="视觉风格"
+        value={visualStyle}
+        onChange={onVisualStyle}
+        options={[
+          {
+            key: "editorial_plate",
+            label: (
+              <>
+                <span aria-hidden="true" className="size-2 rounded-full bg-[#b8375a] ring-1 ring-[#1a1417]/15" />
+                晨报画刊 · 邮件同源
+              </>
+            ),
+          },
+          {
+            key: "obsidian",
+            label: (
+              <>
+                <span aria-hidden="true" className="size-2 rounded-full bg-[#1a1512] ring-1 ring-[#ffd9a0]/60" />
+                暗夜黑曜石
+              </>
+            ),
+          },
+        ]}
+      />
+      <Segmented<PreviewViewMode>
+        label="预览模式"
+        value={viewMode}
+        onChange={onViewMode}
+        options={[
+          { key: "video", label: "视频" },
+          { key: "cover-9:16", label: "封面 9:16" },
+          { key: "cover-3:4", label: "3:4 流" },
+          { key: "cover-6:7", label: "6:7 卡片" },
+        ]}
+      />
+
+      <div
+        className={`relative overflow-hidden rounded-sheet shadow-[0_0_0_1px_var(--line-strong),0_14px_40px_rgba(42,31,22,0.22)] ${
+          visualStyle === "editorial_plate" ? "bg-[#f6eff1]" : "bg-[#0c0907]"
+        }`}
+        style={{ width, height }}
+      >
+        {html ? (
+          <iframe
+            ref={iframeRef}
+            title="视频号实时预览"
+            srcDoc={html}
+            sandbox="allow-scripts"
+            onLoad={() => {
+              if (isCover) sendMsg({ type: "setCropMode", cropMode });
+              else {
+                sendMsg({ type: "setSafeOverlay", visible: safeOverlay });
+                sendMsg({ type: "setRate", rate });
+                if (time > 0.05) sendMsg({ type: "seek", time });
+              }
+            }}
+            style={{
+              width: 1080,
+              height: 1920,
+              border: 0,
+              transform: `scale(${scale})`,
+              transformOrigin: "top left",
+              pointerEvents: "none",
+            }}
+          />
+        ) : (
+          <div className={`flex size-full items-center justify-center px-4 text-center text-[13px] ${visualStyle === "editorial_plate" ? "text-[#6c5860]" : "text-[#b8ad9b]"}`}>
+            {error ?? "正在载入实时画面…"}
+          </div>
+        )}
+        {loading && (
+          <span className="absolute right-2.5 top-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[11px] font-medium text-[#ffd9a0]">
+            同步画面…
+          </span>
+        )}
+      </div>
+
+      {!isCover ? (
+        <div className="w-full space-y-2.5 rounded-tile bg-raised p-3 ring-1 ring-line">
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              tone={playing ? "secondary" : "primary"}
+              onClick={() => sendMsg({ type: playing ? "pause" : "play" })}
+            >
+              {playing ? "暂停" : "播放"}
+            </Button>
+            <input
+              type="range"
+              aria-label="预览进度"
+              min={0}
+              max={Math.max(1, duration)}
+              step={0.1}
+              value={Math.min(time, duration)}
+              onChange={(ev) => {
+                const next = Number(ev.target.value);
+                setTime(next);
+                sendMsg({ type: "seek", time: next });
+              }}
+              className="h-1.5 min-w-0 flex-1 accent-[var(--accent)]"
+            />
+            <span className="num shrink-0 text-[11.5px] text-ink-3">{fmtClock(time)} / {fmtClock(duration)}</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink-2">
+              <input
+                type="checkbox"
+                checked={safeOverlay}
+                onChange={(ev) => onSafeOverlay(ev.target.checked)}
+                className="accent-[var(--accent)]"
+              />
+              视频号控件遮罩（顶栏 / 右侧互动列 / 底栏）
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                const next = rate === 1 ? 1.5 : 1;
+                setRate(next);
+                sendMsg({ type: "setRate", rate: next });
+              }}
+              className="num rounded bg-bg-sunk px-2 py-0.5 text-[11.5px] font-medium text-ink-2 hover:bg-bg-muted"
+            >
+              {rate}×
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {storyboard.beats.map((b, idx) => {
+              const span = beatSpans[idx];
+              const active = idx === activeBeatIdx;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => {
+                    const target = (span?.start ?? 0) + 0.35;
+                    setTime(target);
+                    setActiveBeatIdx(idx);
+                    sendMsg({ type: "seek", time: target });
+                  }}
+                  className={`rounded-mark px-2 py-0.5 text-[11.5px] font-medium transition-colors ${
+                    active ? "bg-accent text-white" : "bg-bg-sunk text-ink-3 hover:text-ink"
+                  }`}
+                >
+                  {idx + 1}. {SECTION_LABELS[b.section]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <p className="w-full rounded-tile bg-bg-sunk px-3 py-2 text-[12px] leading-relaxed text-ink-3 ring-1 ring-line">
+          {viewMode === "cover-3:4"
+            ? "3:4 居中裁切（1080×1440，y=240..1680）：视频号主页网格与推荐流封面。"
+            : viewMode === "cover-6:7"
+              ? "6:7 居中裁切（1080×1260，y=330..1590）：转发到微信聊天与朋友圈卡片。"
+              : "9:16 完整封面（1080×1920）：所有核心元素严格留在黄金安全区内。"}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Expandable full-width 2-column Storyboard Studio modal (视频导演台). */
+function StoryboardStudioModal({
+  open,
+  onClose,
+  date,
+  storyboard,
+  setStoryboard,
+  visualStyle,
+  onVisualStyle,
+  entries,
+  dirty,
+  busy,
+  saving,
+  onSave,
+  viewMode,
+  onViewMode,
+  safeOverlay,
+  onSafeOverlay,
+  renderCmd,
+}: {
+  open: boolean;
+  onClose: () => void;
+  date: string;
+  storyboard: WechatVideoStoryboard;
+  setStoryboard: (next: WechatVideoStoryboard) => void;
+  visualStyle: VideoVisualStyle;
+  onVisualStyle: (s: VideoVisualStyle) => void;
+  entries: Map<string, ColumnEntry>;
+  dirty: boolean;
+  busy: boolean;
+  saving: boolean;
+  onSave: () => void;
+  viewMode: PreviewViewMode;
+  onViewMode: (m: PreviewViewMode) => void;
+  safeOverlay: boolean;
+  onSafeOverlay: (v: boolean) => void;
+  renderCmd: string;
+}) {
+  const [openBeatId, setOpenBeatId] = useState<string | null>(storyboard.beats[0]?.id ?? null);
+  const [seekSignal, setSeekSignal] = useState<{ time: number; seq: number } | null>(null);
+  const beatSpans = useMemo(() => estimateBeatDurations(storyboard.beats), [storyboard.beats]);
+  const qr = storyboard.meta.qualityReport;
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const updateBeat = (id: string, patch: Partial<StoryboardBeat>) => {
+    setStoryboard({
+      ...storyboard,
+      beats: storyboard.beats.map((b) => (b.id === id ? { ...b, ...patch } : b)),
+    });
+  };
+
+  const focusBeat = (idx: number, id: string) => {
+    setOpenBeatId(openBeatId === id ? null : id);
+    if (viewMode !== "video") onViewMode("video");
+    const target = (beatSpans[idx]?.start ?? 0) + 0.45;
+    setSeekSignal((prev) => ({ time: target, seq: (prev?.seq ?? 0) + 1 }));
+  };
+
+  const scoreTone = qr.overallScore >= 85 ? "ok" : qr.overallScore >= 70 ? "warn" : "bad";
+
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/45 p-3 backdrop-blur-[3px] sm:p-5" role="dialog" aria-modal="true" aria-label="视频导演台">
+      <div className="flex h-[92vh] w-full max-w-[1440px] flex-col overflow-hidden rounded-sheet bg-bg shadow-2xl ring-1 ring-line-strong">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+            <h2 className="text-[16px] font-semibold text-ink">视频导演台 · {date}</h2>
+            <Badge tone="accent">{ARCHETYPE_LABELS[storyboard.archetype]}</Badge>
+            <Badge tone={scoreTone}>质量分 {qr.overallScore}/100</Badge>
+            <span className="num text-[12.5px] text-ink-3">{storyboard.beats.length} 拍 · 约 {Math.round(beatSpans.at(-1)?.end ?? storyboard.targetDurationSec)} 秒</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button tone="primary" size="sm" disabled={!dirty || busy} busy={saving} onClick={onSave}>
+              {dirty ? "保存分镜" : "已保存"}
+            </Button>
+            <Button size="sm" onClick={onClose}>关闭</Button>
+          </div>
+        </header>
+
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          {/* Left Column: Structured Storyboard Editor */}
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+            {(qr.hardViolations.length > 0 || qr.warnings.length > 0) && (
+              <div className={`rounded-tile p-3.5 text-[12.5px] ring-1 ${qr.hardViolations.length ? "bg-hot-soft text-hot ring-hot/25" : "bg-amber-soft text-amber-ink ring-amber/30"}`}>
+                <div className="font-semibold">{qr.hardViolations.length ? "存在事实/规则硬违规（保存或重生成前请处理）" : "质检提示"}</div>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                  {qr.hardViolations.map((v, i) => <li key={`h-${i}`}>{v}</li>)}
+                  {qr.warnings.map((w, i) => <li key={`w-${i}`}>{w}</li>)}
+                </ul>
+              </div>
+            )}
+
+            {/* Cover Editor */}
+            <section
+              className="rounded-panel bg-surface p-4 ring-1 ring-line"
+              onFocus={() => { if (viewMode === "video") onViewMode("cover-3:4"); }}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-[14px] font-semibold text-ink">封面黄金核心（同步适配 9:16 / 3:4 / 6:7）</h3>
+                  <Badge tone="info">Cover</Badge>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onViewMode("cover-3:4")}
+                  className="text-[12px] font-medium text-accent hover:underline"
+                >
+                  预览 3:4 裁切 →
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-[12px] text-ink-3">
+                  <span className="flex justify-between">封面钩子主标题<Counter value={storyboard.cover.hookHeadline} max={WECHAT_VIDEO_LIMITS.coverHeadlineMax} /></span>
+                  <input
+                    value={storyboard.cover.hookHeadline}
+                    onChange={(ev) => setStoryboard({ ...storyboard, cover: { ...storyboard.cover, hookHeadline: ev.target.value } })}
+                    className={`${FIELD} font-semibold`}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-[12px] text-ink-3">
+                  高亮关键词（{visualStyle === "editorial_plate" ? "画刊强调色下划线" : "橙色强调"}）
+                  <input
+                    value={storyboard.cover.highlightWord ?? ""}
+                    placeholder="从封面标题里选 2–6 字"
+                    onChange={(ev) => setStoryboard({ ...storyboard, cover: { ...storyboard.cover, highlightWord: ev.target.value || undefined } })}
+                    className={FIELD}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-[12px] text-ink-3">
+                  角标标签
+                  <input
+                    value={storyboard.cover.eyebrow}
+                    onChange={(ev) => setStoryboard({ ...storyboard, cover: { ...storyboard.cover, eyebrow: ev.target.value } })}
+                    className={FIELD}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-[12px] text-ink-3">
+                  底部导读条
+                  <input
+                    value={storyboard.cover.teaserStrip}
+                    onChange={(ev) => setStoryboard({ ...storyboard, cover: { ...storyboard.cover, teaserStrip: ev.target.value } })}
+                    className={FIELD}
+                  />
+                </label>
+              </div>
+              <label className="mt-3 flex flex-col gap-1 text-[12px] text-ink-3">
+                封面 AI 美术提示词（英文，中心构图，不含文字）
+                <textarea
+                  rows={2}
+                  value={storyboard.cover.artPrompt ?? ""}
+                  onChange={(ev) => setStoryboard({ ...storyboard, cover: { ...storyboard.cover, artPrompt: ev.target.value || undefined } })}
+                  className={`${FIELD} font-mono text-[12px]`}
+                />
+              </label>
+            </section>
+
+            {/* Beat-by-Beat Storyboard Cards */}
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between px-1">
+                <h3 className="text-[14px] font-semibold text-ink">分镜时间轴（点选即跳转右侧画面）</h3>
+                <span className="text-[12px] text-ink-4">主线：{storyboard.episodeThesis}</span>
+              </div>
+              {storyboard.beats.map((beat, idx) => {
+                const isOpen = openBeatId === beat.id;
+                const span = beatSpans[idx];
+                const entry = beat.entryKey ? entries.get(beat.entryKey) : undefined;
+                const riskyTokens = [...new Set(beat.narrationDisplay.match(RISKY_TECH_RE) ?? [])];
+                return (
+                  <div
+                    key={beat.id}
+                    className={`rounded-panel bg-surface ring-1 transition-shadow ${isOpen ? "ring-accent shadow-sm" : "ring-line"}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => focusBeat(idx, beat.id)}
+                      className="flex w-full items-center gap-2.5 px-4 py-3 text-left"
+                    >
+                      <span className="num flex size-6 shrink-0 items-center justify-center rounded-mark bg-accent-soft text-[12px] font-bold text-accent">
+                        {idx + 1}
+                      </span>
+                      <Badge tone={beat.type === "egg_punchline" ? "warn" : beat.type === "cold_open_hook" ? "accent" : "info"}>
+                        {BEAT_TYPE_LABELS[beat.type]}
+                      </Badge>
+                      <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">
+                        {beat.headline || beat.narrationDisplay}
+                      </span>
+                      <span className="hidden shrink-0 text-[11.5px] text-ink-4 sm:inline">
+                        {EMOTION_LABELS[beat.delivery.emotion]} · {SFX_LABELS[beat.sfxCue]}
+                      </span>
+                      <span className="num shrink-0 text-[12px] text-ink-3">{(span?.dur ?? 4).toFixed(1)}s</span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="space-y-3 border-t border-line-soft px-4 pb-4 pt-3">
+                        {entry && (
+                          <div className="flex items-center justify-between text-[12px] text-ink-4">
+                            <span className="truncate">关联条目：{entry.section} · {entry.title}</span>
+                            {entry.hidden && <span className="shrink-0 font-semibold text-hot">条目已隐藏</span>}
+                          </div>
+                        )}
+                        <div className="grid gap-2.5 sm:grid-cols-4">
+                          <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                            视觉模板
+                            <select
+                              value={beat.type}
+                              onChange={(ev) => updateBeat(beat.id, { type: ev.target.value as VisualBeatType })}
+                              className={FIELD}
+                            >
+                              {VISUAL_BEAT_TYPES.map((t) => <option key={t} value={t}>{BEAT_TYPE_LABELS[t]}</option>)}
+                            </select>
+                          </label>
+                          <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                            口播情绪
+                            <select
+                              value={beat.delivery.emotion}
+                              onChange={(ev) => updateBeat(beat.id, { delivery: { ...beat.delivery, emotion: ev.target.value as DeliveryEmotion } })}
+                              className={FIELD}
+                            >
+                              {DELIVERY_EMOTIONS.map((em) => <option key={em} value={em}>{EMOTION_LABELS[em]}</option>)}
+                            </select>
+                          </label>
+                          <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                            语速
+                            <select
+                              value={beat.delivery.pace}
+                              onChange={(ev) => updateBeat(beat.id, { delivery: { ...beat.delivery, pace: ev.target.value as StoryboardBeat["delivery"]["pace"] } })}
+                              className={FIELD}
+                            >
+                              <option value="fast">快节奏 (fast)</option>
+                              <option value="medium">标准 (medium)</option>
+                              <option value="measured">沉稳 (measured)</option>
+                            </select>
+                          </label>
+                          <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                            转场微音效
+                            <select
+                              value={beat.sfxCue}
+                              onChange={(ev) => updateBeat(beat.id, { sfxCue: ev.target.value as SfxCue })}
+                              className={FIELD}
+                            >
+                              {SFX_CUES.map((s) => <option key={s} value={s}>{SFX_LABELS[s]}</option>)}
+                            </select>
+                          </label>
+                        </div>
+
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                            画面标题（headline）
+                            <input
+                              value={beat.headline ?? ""}
+                              onChange={(ev) => updateBeat(beat.id, { headline: ev.target.value || undefined })}
+                              className={`${FIELD} font-semibold`}
+                            />
+                          </label>
+                          <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                            副标 / 锐评短签（subline）
+                            <input
+                              value={beat.subline ?? ""}
+                              onChange={(ev) => updateBeat(beat.id, { subline: ev.target.value || undefined })}
+                              className={FIELD}
+                            />
+                          </label>
+                        </div>
+
+                        <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                          <span className="flex justify-between">
+                            <span>字幕显示文案（narrationDisplay）</span>
+                            <Counter value={beat.narrationDisplay} max={WECHAT_VIDEO_LIMITS.narrationMax} />
+                          </span>
+                          <textarea
+                            rows={2}
+                            value={beat.narrationDisplay}
+                            onChange={(ev) => updateBeat(beat.id, { narrationDisplay: ev.target.value })}
+                            className={`${FIELD} resize-y`}
+                          />
+                        </label>
+
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                            <span>
+                              TTS 发音改写（narrationSpoken）
+                              {riskyTokens.length > 0 && <span className="ml-1 text-amber-ink">· 含 {riskyTokens.slice(0, 3).join("/")}</span>}
+                            </span>
+                            <input
+                              value={beat.narrationSpoken}
+                              onChange={(ev) => updateBeat(beat.id, { narrationSpoken: ev.target.value })}
+                              className={FIELD}
+                            />
+                          </label>
+                          <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                            字幕高亮关键词（逗号分隔，最多 {WECHAT_VIDEO_LIMITS.maxKeywords} 个）
+                            <input
+                              value={beat.highlightKeywords.join("，")}
+                              onChange={(ev) =>
+                                updateBeat(beat.id, {
+                                  highlightKeywords: ev.target.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean).slice(0, WECHAT_VIDEO_LIMITS.maxKeywords),
+                                })
+                              }
+                              className={FIELD}
+                            />
+                          </label>
+                        </div>
+
+                        {/* Contextual Structured Visual Payload Editors */}
+                        {beat.type === "kpi_metric" && (
+                          <div className="grid gap-2 rounded-tile bg-surface-2 p-3 ring-1 ring-line-soft sm:grid-cols-4">
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">数值<input value={beat.metric?.value ?? ""} onChange={(ev) => updateBeat(beat.id, { metric: { label: beat.metric?.label ?? "", ...beat.metric, value: ev.target.value } })} className={FIELD} /></label>
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">单位<input value={beat.metric?.unit ?? ""} onChange={(ev) => updateBeat(beat.id, { metric: { value: beat.metric?.value ?? "", label: beat.metric?.label ?? "", ...beat.metric, unit: ev.target.value || undefined } })} className={FIELD} /></label>
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">指标说明<input value={beat.metric?.label ?? ""} onChange={(ev) => updateBeat(beat.id, { metric: { value: beat.metric?.value ?? "", ...beat.metric, label: ev.target.value } })} className={FIELD} /></label>
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">变化标签<input value={beat.metric?.delta ?? ""} onChange={(ev) => updateBeat(beat.id, { metric: { value: beat.metric?.value ?? "", label: beat.metric?.label ?? "", ...beat.metric, delta: ev.target.value || undefined } })} className={FIELD} /></label>
+                          </div>
+                        )}
+
+                        {beat.type === "comparison_split" && (
+                          <div className="grid gap-2 rounded-tile bg-surface-2 p-3 ring-1 ring-line-soft sm:grid-cols-2">
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">之前标签<input value={beat.comparison?.beforeLabel ?? "此前"} onChange={(ev) => updateBeat(beat.id, { comparison: { beforeText: "", afterLabel: "现在", afterText: "", ...beat.comparison, beforeLabel: ev.target.value } })} className={FIELD} /></label>
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">之前状态<input value={beat.comparison?.beforeText ?? ""} onChange={(ev) => updateBeat(beat.id, { comparison: { beforeLabel: "此前", afterLabel: "现在", afterText: "", ...beat.comparison, beforeText: ev.target.value } })} className={FIELD} /></label>
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">现在标签<input value={beat.comparison?.afterLabel ?? "现在"} onChange={(ev) => updateBeat(beat.id, { comparison: { beforeLabel: "此前", beforeText: "", afterText: "", ...beat.comparison, afterLabel: ev.target.value } })} className={FIELD} /></label>
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">现在变化<input value={beat.comparison?.afterText ?? ""} onChange={(ev) => updateBeat(beat.id, { comparison: { beforeLabel: "此前", beforeText: "", afterLabel: "现在", ...beat.comparison, afterText: ev.target.value } })} className={FIELD} /></label>
+                          </div>
+                        )}
+
+                        {beat.type === "editorial_insight" && (
+                          <div className="grid gap-2 rounded-tile bg-surface-2 p-3 ring-1 ring-line-soft sm:grid-cols-3">
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3 sm:col-span-2">核心洞察金句<input value={beat.quote?.text ?? ""} onChange={(ev) => updateBeat(beat.id, { quote: { attribution: SITE.name, ...beat.quote, text: ev.target.value } })} className={FIELD} /></label>
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">署名 / 出处<input value={beat.quote?.attribution ?? SITE.name} onChange={(ev) => updateBeat(beat.id, { quote: { text: "", ...beat.quote, attribution: ev.target.value } })} className={FIELD} /></label>
+                          </div>
+                        )}
+
+                        {beat.type === "whats_next" && (
+                          <div className="grid gap-2 rounded-tile bg-surface-2 p-3 ring-1 ring-line-soft sm:grid-cols-3">
+                            {Array.from({ length: WECHAT_VIDEO_LIMITS.maxBullets }, (_, j) => (
+                              <input
+                                key={j}
+                                aria-label={`看点 ${j + 1}`}
+                                placeholder={`后续看点 ${j + 1}`}
+                                value={beat.bullets?.[j] ?? ""}
+                                onChange={(ev) => {
+                                  const next = Array.from({ length: WECHAT_VIDEO_LIMITS.maxBullets }, (_, k) => (k === j ? ev.target.value : beat.bullets?.[k] ?? "")).filter(Boolean);
+                                  updateBeat(beat.id, { bullets: next });
+                                }}
+                                className={FIELD}
+                              />
+                            ))}
+                          </div>
+                        )}
+
+                        {beat.type === "closing_cta" && (
+                          <div className="grid gap-2 rounded-tile bg-surface-2 p-3 ring-1 ring-line-soft sm:grid-cols-2">
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3 sm:col-span-2">
+                              互动辩题（今日一问）
+                              <input
+                                value={beat.cta?.question ?? storyboard.publishing.debateQuestion}
+                                onChange={(ev) => {
+                                  const q = ev.target.value;
+                                  setStoryboard({
+                                    ...storyboard,
+                                    publishing: { ...storyboard.publishing, debateQuestion: q },
+                                    beats: storyboard.beats.map((x) => (x.id === beat.id ? { ...x, cta: { siteLabel: "e-acc.ai", footerNote: `AI 早报 · 每天 ${EDITION_TIMES.daily} 更新`, ...x.cta, question: q } } : x)),
+                                  });
+                                }}
+                                className={FIELD}
+                              />
+                            </label>
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                              立场选项 A
+                              <input
+                                value={beat.cta?.options?.[0] ?? ""}
+                                onChange={(ev) => updateBeat(beat.id, { cta: { question: beat.cta?.question ?? "", siteLabel: beat.cta?.siteLabel ?? "e-acc.ai", footerNote: beat.cta?.footerNote ?? "", ...beat.cta, options: [ev.target.value, beat.cta?.options?.[1] ?? ""] } })}
+                                className={FIELD}
+                              />
+                            </label>
+                            <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                              立场选项 B
+                              <input
+                                value={beat.cta?.options?.[1] ?? ""}
+                                onChange={(ev) => updateBeat(beat.id, { cta: { question: beat.cta?.question ?? "", siteLabel: beat.cta?.siteLabel ?? "e-acc.ai", footerNote: beat.cta?.footerNote ?? "", ...beat.cta, options: [beat.cta?.options?.[0] ?? "", ev.target.value] } })}
+                                className={FIELD}
+                              />
+                            </label>
+                          </div>
+                        )}
+
+                        <div className="grid gap-2.5 sm:grid-cols-3">
+                          <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                            素材类型
+                            <select
+                              value={beat.visualIntent.kind}
+                              onChange={(ev) => updateBeat(beat.id, { visualIntent: { ...beat.visualIntent, kind: ev.target.value as VisualIntentKind } })}
+                              className={FIELD}
+                            >
+                              {VISUAL_INTENT_KINDS.map((k) => <option key={k} value={k}>{VISUAL_KIND_LABELS[k]}</option>)}
+                            </select>
+                          </label>
+                          <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                            无图信息图兜底
+                            <select
+                              value={beat.visualIntent.fallbackGraphic}
+                              onChange={(ev) => updateBeat(beat.id, { visualIntent: { ...beat.visualIntent, fallbackGraphic: ev.target.value as FallbackGraphic } })}
+                              className={FIELD}
+                            >
+                              {FALLBACK_GRAPHICS.map((g) => <option key={g} value={g}>{FALLBACK_LABELS[g]}</option>)}
+                            </select>
+                          </label>
+                          <label className="flex flex-col gap-1 text-[11.5px] text-ink-3">
+                            GPU 画面提示词（英文）
+                            <input
+                              value={beat.visualIntent.prompt ?? ""}
+                              onChange={(ev) => updateBeat(beat.id, { visualIntent: { ...beat.visualIntent, prompt: ev.target.value || undefined } })}
+                              className={`${FIELD} font-mono text-[12px]`}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+
+            {/* Publishing Copy */}
+            <section className="space-y-3 rounded-panel bg-surface p-4 ring-1 ring-line">
+              <h3 className="text-[14px] font-semibold text-ink">发布文案与置顶评论</h3>
+              <label className="flex flex-col gap-1 text-[12px] text-ink-3">
+                <span className="flex justify-between">
+                  <span>视频号描述文案</span>
+                  <button type="button" className="font-medium text-accent hover:underline" onClick={() => copyText(storyboard.publishing.caption).then(() => toast("已复制描述", "ok"), () => toast("复制失败", "error"))}>复制</button>
+                </span>
+                <textarea rows={4} value={storyboard.publishing.caption} onChange={(ev) => setStoryboard({ ...storyboard, publishing: { ...storyboard.publishing, caption: ev.target.value } })} className={`${FIELD} resize-y`} />
+              </label>
+              <label className="flex flex-col gap-1 text-[12px] text-ink-3">
+                <span className="flex justify-between">
+                  <span>置顶评论（含网页版引导与讨论问题）</span>
+                  <button type="button" className="font-medium text-accent hover:underline" onClick={() => copyText(storyboard.publishing.pinnedComment).then(() => toast("已复制置顶评论", "ok"), () => toast("复制失败", "error"))}>复制</button>
+                </span>
+                <textarea rows={2} value={storyboard.publishing.pinnedComment} onChange={(ev) => setStoryboard({ ...storyboard, publishing: { ...storyboard.publishing, pinnedComment: ev.target.value } })} className={`${FIELD} resize-y`} />
+              </label>
+            </section>
+          </div>
+
+          {/* Right Column: Sticky Live 9:16 Broadcast Monitor */}
+          <aside className="flex w-full shrink-0 flex-col gap-3 overflow-y-auto border-t border-line bg-surface/80 p-5 lg:w-[420px] lg:border-l lg:border-t-0">
+            <BroadcastMonitor
+              date={date}
+              storyboard={storyboard}
+              visualStyle={visualStyle}
+              onVisualStyle={onVisualStyle}
+              viewMode={viewMode}
+              onViewMode={onViewMode}
+              safeOverlay={safeOverlay}
+              onSafeOverlay={onSafeOverlay}
+              width={360}
+              seekSignal={seekSignal}
+            />
+            <div className="rounded-tile bg-raised p-3 ring-1 ring-line">
+              <div className="mb-1.5 flex items-center justify-between text-[12px] font-semibold text-ink-2">
+                <span>一键渲染命令</span>
+                <Button size="sm" onClick={() => copyText(renderCmd).then(() => toast("已复制渲染命令", "ok"), () => toast("复制失败", "error"))}>复制</Button>
+              </div>
+              <code className="block overflow-x-auto whitespace-nowrap rounded bg-bg-sunk px-2.5 py-1.5 text-[12px] text-ink">{renderCmd}</code>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
- * The 视频号 edition: the voice-over script the worker writes from the issue as it stands, editable here,
- * and the command that cuts the video on the editor's Mac (scripts/wechat-video.ts).
+ * The 视频号 edition (v2 Storyboard Studio): AI-curated multi-beat storyboard with instant 60fps
+ * in-browser preview, WeChat Channels safe-zone & 3:4/6:7 cover crop inspection, QualityReport
+ * diagnostics, and one-click local/GPU render CLI commands.
  */
 function VideoPanel({ d }: { d: Ready }) {
   const { run, pending } = useAdminAction();
   const { video } = d;
-  const [script, setScript] = useState<VideoScript | null>(video?.script ?? null);
+  const initial = video?.script && isStoryboardV2(video.script) ? video.script : null;
+  const [storyboard, setStoryboard] = useState<WechatVideoStoryboard | null>(initial);
+  const [visualStyle, setVisualStyle] = useState<VideoVisualStyle>(initial?.visualStyle ?? "editorial_plate");
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<PreviewViewMode>("video");
+  const [safeOverlay, setSafeOverlay] = useState(true);
+  const [backend, setBackend] = useState<"hybrid" | "ssh" | "colab">("hybrid");
+  const [fps60, setFps60] = useState(false);
+
+  const handleVisualStyle = useCallback((next: VideoVisualStyle) => {
+    setVisualStyle(next);
+    setStoryboard((prev) => (prev ? { ...prev, visualStyle: next } : prev));
+  }, []);
+
   const busy = writing(video);
-  const dirty = !!script && JSON.stringify(script) !== JSON.stringify(video?.script);
-  const entries = new Map(d.article.entries.map((e) => [e.key, e]));
-  const command = `npm run wechat-video -- ${d.date}`;
+  const dirty = !!storyboard && JSON.stringify(storyboard) !== JSON.stringify(initial);
+  const entries = useMemo(() => new Map(d.article.entries.map((e) => [e.key, e])), [d.article.entries]);
+  const styleFlag = visualStyle === "editorial_plate" ? "editorial" : "obsidian";
+  const command = `npm run wechat-video -- ${d.date} --backend ${backend} --style ${styleFlag}${fps60 ? " --fps 60" : ""}`;
+
   const ask = () => {
-    if (video?.script && (dirty || video.editedBy) && !window.confirm("重新生成会换掉现在的口播稿（包括改过的地方），继续吗？")) return;
-    void run("POST", `/api/admin/wechat/${d.date}/video`, {}, { label: "video", success: "已开始写口播稿，约半分钟" });
+    if (video?.script && (dirty || video.editedBy) && !window.confirm("重新生成会换掉现在的分镜脚本（包括改过的地方），继续吗？")) return;
+    void run("POST", `/api/admin/wechat/${d.date}/video`, {}, { label: "video", success: "已开始生成分镜与口播脚本，约半分钟" });
   };
-  const saved = script && { ...script, segments: script.segments.map((s, k) => (k === 0 ? { ...s, points: (s.points ?? []).map((p) => p.trim()).filter(Boolean) } : s)) };
-  const save = () => run("PUT", `/api/admin/wechat/${d.date}/video`, { script: saved }, { label: "video-save", success: "已保存口播稿" });
-  const shown = (key: string) => { const e = entries.get(key); return !!e && !e.hidden; };
-  const spoken = script
-    ? [script.opening, ...script.segments.filter((s) => shown(s.key)).map((s) => s.narration), ...(script.egg && shown(script.egg.key) ? [script.egg.narration] : []), script.closing]
-    : [];
-  const setSegment = (key: string, change: Partial<VideoScript["segments"][number]>) =>
-    script && setScript({ ...script, segments: script.segments.map((x) => (x.key === key ? { ...x, ...change } : x)) });
-  const seconds = Math.round(spoken.reduce((n, t) => n + chars(t.trim()), 0) / SPOKEN_CHARS_PER_SECOND);
+
+  const save = () => {
+    if (!storyboard) return;
+    void run("PUT", `/api/admin/wechat/${d.date}/video`, { script: storyboard }, { label: "video-save", success: "已保存分镜并更新质检分数" });
+  };
+
+  const qr = storyboard?.meta.qualityReport;
+  const beatSpans = useMemo(() => (storyboard ? estimateBeatDurations(storyboard.beats) : []), [storyboard]);
+  const estSeconds = Math.round(beatSpans.at(-1)?.end ?? storyboard?.targetDurationSec ?? 0);
+  const scoreTone = !qr ? "muted" : qr.overallScore >= 85 ? "ok" : qr.overallScore >= 70 ? "warn" : "bad";
+
   return (
-    <div className="flex flex-col gap-5 p-5">
+    <div className="flex flex-col gap-4 p-5">
       <div className="rounded-tile bg-bg-sunk p-4 ring-1 ring-line">
-        <div className="text-[14px] font-semibold text-ink">{busy ? "正在写口播稿…" : video?.status === "done" ? `口播稿已写好 · 约 ${seconds} 秒` : "视频号竖屏视频"}</div>
-        <p className="mt-1 text-[13px] leading-relaxed text-ink-2">
-          热榜上排名最高的那条作重点讲透（热榜上都没有时取排在最前的），按这一期现在的顺序和改动，接下来 {d.videoEntries - 1} 条快讯一句话带过，有荒诞的 AI 新闻时，再从视频没讲的条目里挑一条当彩蛋，一分钟出头；改好后在你的 Mac 上合成视频，再到视频号助手或手机上发表（视频号没有发布接口）。
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[14px] font-semibold text-ink">
+            {busy ? "正在编写多拍分镜脚本…" : storyboard ? `分镜已就绪 · ${storyboard.beats.length} 拍 · 约 ${estSeconds} 秒` : "视频号竖屏日报"}
+          </div>
+          {qr && <Badge tone={scoreTone}>质量 {qr.overallScore}/100</Badge>}
+        </div>
+        <p className="mt-1 text-[12.5px] leading-relaxed text-ink-2">
+          {storyboard
+            ? `${ARCHETYPE_LABELS[storyboard.archetype]}｜${storyboard.episodeThesis}`
+            : "多阶段策展与分镜：0–3s 开场钩子 → 多拍头条深拆 → 独立聚焦快讯卡 → 可选彩蛋反差 → 互动辩题收尾；支持浏览器实时预览安全区与 3:4 封面裁切。"}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button tone={video?.script ? "secondary" : "primary"} disabled={!!d.videoUnavailable || busy} busy={pending === "video"} onClick={ask}>
-            <Icon d={ICONS.spark} size={15} />{video?.script ? "重新生成" : "生成口播稿"}
+          <Button tone={storyboard ? "secondary" : "primary"} disabled={!!d.videoUnavailable || busy} busy={pending === "video"} onClick={ask}>
+            <Icon d={ICONS.spark} size={15} />{storyboard ? "重新生成" : "生成分镜脚本"}
           </Button>
-          {script && <Button tone="primary" disabled={!dirty || busy} busy={pending === "video-save"} onClick={save}>保存</Button>}
+          {storyboard && (
+            <>
+              <Button tone="primary" onClick={() => setStudioOpen(true)}>展开视频导演台</Button>
+              {dirty && <Button tone="primary" disabled={busy} busy={pending === "video-save"} onClick={save}>保存</Button>}
+            </>
+          )}
         </div>
-        {video?.status === "failed" && video.error && <p className="mt-2 text-[12.5px] leading-relaxed text-hot">没写成：{video.error}</p>}
+        {video?.status === "failed" && video.error && <p className="mt-2 text-[12.5px] leading-relaxed text-hot">生成失败：{video.error}</p>}
         {d.videoUnavailable && <p className="mt-2 text-[12px] text-ink-4">{d.videoUnavailable}</p>}
       </div>
-      {script && (
+
+      {storyboard && (
         <>
-          <div className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1.5 text-[12.5px] text-ink-3">开场
-              <textarea rows={2} value={script.opening} onChange={(ev) => setScript({ ...script, opening: ev.target.value })} className={`${FIELD} resize-y`} />
-            </label>
-            {script.segments.map((s, k) => {
-              const e = entries.get(s.key);
-              const points = s.points ?? [];
-              return (
-                <div key={s.key} className="flex flex-col gap-1.5 text-[12.5px] text-ink-3">
-                  <span className="truncate">
-                    <span className="font-bold text-accent">{k === 0 ? "重点" : `快讯 ${k}`}</span>　{e?.title ?? "（这一条已不在本期）"}
-                    {e?.hidden && <span className="text-hot">　已隐藏，不会出现在视频里</span>}
-                  </span>
-                  <textarea rows={k === 0 ? 4 : 2} aria-label={k === 0 ? "重点口播" : `快讯 ${k} 口播`} value={s.narration} onChange={(ev) => setSegment(s.key, { narration: ev.target.value })}
-                    className={`${FIELD} resize-y [field-sizing:content]`} />
-                  {k === 0 && (
-                    <div className="grid gap-1.5 sm:grid-cols-3">
-                      {Array.from({ length: VIDEO_POINTS }, (_, j) => (
-                        <input key={j} aria-label={`画面要点 ${j + 1}`} placeholder={`画面要点 ${j + 1}（12 字内）`} value={points[j] ?? ""}
-                          onChange={(ev) => setSegment(s.key, { points: Array.from({ length: VIDEO_POINTS }, (_, i) => (i === j ? ev.target.value : points[i] ?? "")) })}
-                          className={FIELD} />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {script.egg ? (
-              <div className="flex flex-col gap-1.5 text-[12.5px] text-ink-3">
-                <span className="flex items-center justify-between gap-3">
-                  <span className="truncate"><span className="font-bold text-accent">彩蛋</span>　{entries.get(script.egg.key)?.title ?? "（这一条已不在本期）"}
-                    {entries.get(script.egg.key)?.hidden && <span className="text-hot">　已隐藏，不会出现在视频里</span>}</span>
-                  <button type="button" className="shrink-0 font-medium text-accent hover:underline" onClick={() => setScript({ ...script, egg: null })}>不要彩蛋</button>
-                </span>
-                <textarea rows={2} aria-label="彩蛋口播" value={script.egg.narration} onChange={(ev) => setScript({ ...script, egg: { ...script.egg!, narration: ev.target.value } })}
-                  className={`${FIELD} resize-y [field-sizing:content]`} />
+          {qr && (
+            <div className="rounded-tile bg-raised p-3.5 ring-1 ring-line">
+              <div className="grid grid-cols-5 gap-1.5 text-center text-[11px]">
+                {[
+                  ["钩子", qr.dimensions.hookStrength, 20],
+                  ["洞察", qr.dimensions.insightDensity, 25],
+                  ["口播", qr.dimensions.audioNaturalness, 20],
+                  ["视觉", qr.dimensions.visualVariety, 15],
+                  ["事实", qr.dimensions.factGrounding, 20],
+                ].map(([label, score, max]) => (
+                  <div key={String(label)} className="rounded-mark bg-bg-sunk py-1.5">
+                    <div className="text-ink-4">{label}</div>
+                    <div className="num font-bold text-ink">{score}/{max}</div>
+                  </div>
+                ))}
               </div>
-            ) : (
-              <p className="text-[12.5px] text-ink-4">这一期没有彩蛋{video?.script?.egg ? "（保存后生效）" : "：当天没有合适的条目，重新生成可以再挑一次"}。</p>
-            )}
-            <label className="flex flex-col gap-1.5 text-[12.5px] text-ink-3">结尾
-              <textarea rows={2} value={script.closing} onChange={(ev) => setScript({ ...script, closing: ev.target.value })} className={`${FIELD} resize-y`} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-[12.5px] text-ink-3">
-              <span className="flex items-center justify-between">视频号描述<button type="button" className="font-medium text-accent hover:underline" onClick={() => copyText(script.caption).then(() => toast("已复制描述", "ok"), () => toast("复制失败", "error"))}>复制</button></span>
-              <textarea rows={6} value={script.caption} onChange={(ev) => setScript({ ...script, caption: ev.target.value })} className={`${FIELD} resize-y`} />
-            </label>
+              {(qr.hardViolations.length > 0 || qr.warnings.length > 0) && (
+                <p className="mt-2 text-[12px] text-amber-ink">
+                  {qr.hardViolations.length ? `⚠ ${qr.hardViolations.length} 条硬违规` : `提示：${qr.warnings[0]}`}
+                  {" · "}点「展开视频导演台」查看并修改
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Compact Live 9:16 Preview directly in the workbench sidebar */}
+          <BroadcastMonitor
+            date={d.date}
+            storyboard={storyboard}
+            visualStyle={visualStyle}
+            onVisualStyle={handleVisualStyle}
+            viewMode={viewMode}
+            onViewMode={setViewMode}
+            safeOverlay={safeOverlay}
+            onSafeOverlay={setSafeOverlay}
+            width={270}
+            seekSignal={null}
+          />
+
+          {/* Quick Publishing Copy & Render CLI */}
+          <div className="space-y-2.5 rounded-tile bg-raised p-3.5 ring-1 ring-line">
+            <div className="flex items-center justify-between text-[12.5px]">
+              <span className="font-semibold text-ink-2">封面主标题</span>
+              <button type="button" className="font-medium text-accent hover:underline" onClick={() => setStudioOpen(true)}>编辑全部分镜</button>
+            </div>
+            <div className="text-[13.5px] font-semibold text-ink">{storyboard.cover.hookHeadline}</div>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button size="sm" onClick={() => copyText(storyboard.publishing.caption).then(() => toast("已复制视频号描述", "ok"), () => toast("复制失败", "error"))}>
+                <Icon d={ICONS.copy} size={13} />复制描述
+              </Button>
+              <Button size="sm" onClick={() => copyText(storyboard.publishing.pinnedComment).then(() => toast("已复制置顶评论", "ok"), () => toast("复制失败", "error"))}>
+                <Icon d={ICONS.copy} size={13} />复制置顶评论
+              </Button>
+            </div>
           </div>
-          <div>
-            <h3 className="mb-2 text-[13px] font-semibold text-ink-2">在 Mac 上合成视频</h3>
-            <div className="flex items-center gap-3 rounded-tile bg-raised px-3.5 py-2.5 ring-1 ring-line">
-              <code className="min-w-0 flex-1 truncate text-[13px] text-ink">{command}</code>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[12.5px] font-semibold text-ink-2">渲染命令</h3>
+              <div className="flex items-center gap-2 text-[11.5px]">
+                <Segmented<"hybrid" | "ssh" | "colab">
+                  label="渲染后端"
+                  value={backend}
+                  onChange={setBackend}
+                  options={[
+                    { key: "hybrid", label: "Hybrid" },
+                    { key: "ssh", label: "y15 4070" },
+                    { key: "colab", label: "Colab" },
+                  ]}
+                />
+                <label className="inline-flex cursor-pointer items-center gap-1 text-ink-3">
+                  <input type="checkbox" checked={fps60} onChange={(ev) => setFps60(ev.target.checked)} className="accent-[var(--accent)]" />
+                  60fps
+                </label>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 rounded-tile bg-raised px-3 py-2 ring-1 ring-line">
+              <code className="min-w-0 flex-1 truncate text-[12px] text-ink">{command}</code>
               <Button size="sm" onClick={() => copyText(command).then(() => toast("已复制命令", "ok"), () => toast("复制失败", "error"))}>复制</Button>
             </div>
-            <p className="mt-2 text-[12px] leading-relaxed text-ink-4">
-              {dirty ? "先保存，命令读的是保存后的口播稿。" : ""}在仓库目录运行，配音用本机的 VoxCPM2，几分钟后在「影片 / e-acc-daily / {d.date}」里得到 mp4、描述和封面。
-            </p>
+            {dirty && <p className="text-[12px] text-amber-ink">有未保存的分镜改动，运行渲染命令前请先保存。</p>}
           </div>
+
+          <StoryboardStudioModal
+            open={studioOpen}
+            onClose={() => setStudioOpen(false)}
+            date={d.date}
+            storyboard={storyboard}
+            setStoryboard={setStoryboard}
+            visualStyle={visualStyle}
+            onVisualStyle={handleVisualStyle}
+            entries={entries}
+            dirty={dirty}
+            busy={busy}
+            saving={pending === "video-save"}
+            onSave={save}
+            viewMode={viewMode}
+            onViewMode={setViewMode}
+            safeOverlay={safeOverlay}
+            onSafeOverlay={setSafeOverlay}
+            renderCmd={command}
+          />
         </>
       )}
     </div>

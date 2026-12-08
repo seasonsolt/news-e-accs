@@ -1,49 +1,204 @@
-// The 视频号 edition of 「AI 早报」: the workbench asks for a voice-over script, the worker writes the lead,
-// the quick hits and a last word with the model (a paragraph that names what its entry does not is read as
-// the entry's title instead), the editor rewrites it, and the Mac reads it with the video token, joined
-// with the entries as the column prints them now. The model is a local stub.
+// The 视频号 v2 edition of 「AI 早报」: rich DB candidate enrichment (wechat_topics, followUpNote,
+// full article excerpts, story digests, temporal hot rankings, media assets), 3-stage LLM generation
+// (Pass 1 Plan -> Pass 2 Storyboard -> Deterministic Audit -> Conditional Pass 3 Surgical Repair),
+// multi-receipt completion, editor storyboard edits, legacy v1 upgrade, and token-gated render API.
+// All model calls run against a local HTTP stub.
 import { pointModels, stub, tag } from "./setup.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
-import { beijingDate } from "@aihot/contracts/time";
+import sharp from "sharp";
+import { beijingDate, zonedDateTime } from "@aihot/contracts/time";
+import { EDITION_TIMES } from "@aihot/site";
+import { isStoryboardV2, type WechatVideoRenderSpec, type WechatVideoStoryboard } from "@aihot/contracts/wechat-video";
 import { config } from "@aihot/backend/config";
 import { closeDb, sql } from "@aihot/backend/db";
 import { stopBoss } from "@aihot/backend/jobs/queue";
-import { requestWechatVideoScript, saveWechatEdits, saveWechatVideoScript, wechatExport } from "@aihot/backend/admin/wechat";
+import { previewWechatVideoCoverHtml, previewWechatVideoHtml, requestWechatVideoScript, saveWechatEdits, saveWechatVideoScript, wechatExport } from "@aihot/backend/admin/wechat";
 import type { HotEntry } from "@aihot/backend/events/hot";
-import { writeWechatVideoScript, type WechatVideoSpec } from "@aihot/backend/newsletter/wechat-video";
+import { contrastRatio, DEFAULT_EDITORIAL_PALETTE, extractDailyPlatePalette } from "@aihot/backend/newsletter/daily-palette";
+import { autoWriteWechatVideoScript, writeWechatVideoScript } from "@aihot/backend/newsletter/wechat-video";
+import {
+  applyFinalSafetyGuards,
+  auditStoryboard,
+  auditTextGrounding,
+  normalizePronunciation,
+  type EvidenceCandidate,
+} from "@aihot/backend/newsletter/wechat-video-audit";
 import { buildApp } from "../apps/api/src/app.ts";
-import { charTimes, misheard, subtitles } from "../scripts/wechat-video.ts";
-import { composition, tokens } from "../scripts/wechat-video-composition.ts";
 
 const T = tag();
 const TODAY = beijingDate(Date.now());
 const TOKEN = `video-token-${T}-0123456789`;
 process.env.WECHAT_VIDEO_TOKEN = TOKEN;
+process.env.WECHAT_VIDEO_MODEL = "deepseek-flash";
 const app = await buildApp();
+
+const SOURCE_T1 = `wv-t1-${T}`;
+const SOURCE_MEDIA = `wv-med-${T}`;
+const ID_LEAD = `wv-${T}-1`;
+const ID_COLEAD = `wv-${T}-2`;
+const ID_RAPID1 = `wv-${T}-3`;
+const ID_RAPID2 = `wv-${T}-4`;
+const ID_ESSAY = `wv-${T}-5`;
+const ID_BADNEWS = `wv-${T}-6`;
+const ID_EGG = `wv-${T}-7`;
+const ID_HIDDEN = `wv-${T}-8`;
 
 before(async () => {
   await sql`DELETE FROM reports WHERE kind = 'daily' AND key = ${TODAY}`;
+  await sql`DELETE FROM wechat_videos WHERE report_key = ${TODAY}`;
+  await sql`DELETE FROM wechat_topics WHERE report_key = ${TODAY}`;
+  await sql`DELETE FROM wechat_comments WHERE report_key = ${TODAY}`;
+  await sql`DELETE FROM wechat_issues WHERE report_key = ${TODAY}`;
+  await sql`DELETE FROM wechat_illustrations WHERE report_key = ${TODAY}`;
+
+  const now = new Date();
+  const windowStart = new Date(now.getTime() - 24 * 3600_000);
+
+  await sql`INSERT INTO sources (id, name, kind, tier, participation_mode, first_party, icon_url, next_fetch_at)
+    VALUES
+      (${SOURCE_T1}, '官方实验室', 'rss', 'T1', 'editorial', true, 'https://example.org/icon-t1.png', '2100-01-01'),
+      (${SOURCE_MEDIA}, '科技媒体', 'rss', 'T2', 'editorial', false, 'https://example.org/icon-m.png', '2100-01-01')
+    ON CONFLICT (id) DO NOTHING`;
+
+  // Seed story + digest for lead (with matching story_digests row so storyTexts() verifies it as current)
+  const [leadStory] = await sql<{ id: number; public_id: string }[]>`
+    INSERT INTO stories (public_id, title, summary, digest, digest_updated_at)
+    VALUES (${randomUUID()}, 'YouTube 取消纯 AI 音乐变现资格', 'YouTube 调整合作伙伴分成政策，取消纯 AI 批量生成音乐频道的广告分成，保护原创音乐人。',
+            'YouTube 调整合作伙伴分成政策，取消纯 AI 批量生成音乐频道的广告分成，保护原创音乐人。', now())
+    RETURNING id, public_id`;
+  const [leadFact] = await sql<{ id: number }[]>`
+    INSERT INTO facts (public_id, story_id, title, subject, action, object)
+    VALUES (${randomUUID()}, ${leadStory!.id}, 'YouTube 取消 AI 音乐变现', 'YouTube', '取消变现资格', '纯 AI 音乐')
+    RETURNING id`;
+
+  const articles: Array<{
+    id: string; sourceId: string; title: string; summary: string; bodyText: string; category: string;
+    score: number; firstParty: boolean; storyId?: number; factId?: number; media?: unknown[];
+  }> = [
+    {
+      id: ID_LEAD, sourceId: SOURCE_MEDIA, title: "YouTube 正取消 AI 音乐的变现资格",
+      summary: "平台开始切断纯 AI 批量生成音乐的广告分成。",
+      bodyText: "YouTube announced it is demonetizing purely AI-generated music channels across its Partner Program to protect original creators and rights holders. The move cuts ad revenue for automated upload farms.",
+      category: "industry", score: 86, firstParty: false, storyId: leadStory!.id, factId: leadFact!.id,
+      media: [{ kind: "image", url: "https://example.org/yt-chart.png", width: 1200, height: 675 }],
+    },
+    {
+      id: ID_COLEAD, sourceId: SOURCE_MEDIA, title: "Pangram CEO 表示用户不应将其 AI 检测器视为绝对准确",
+      summary: "AI 检测厂商负责人公开提醒不要把检测结果当成百分百实锤。",
+      bodyText: "Pangram CEO explicitly warned users not to treat their AI content detector as 100% infallible, noting false positives happen in edge cases.",
+      category: "industry", score: 82, firstParty: false,
+    },
+    {
+      id: ID_RAPID1, sourceId: SOURCE_MEDIA, title: "初创公司 Anything 在估值达到 1 亿美元一年后关闭 AI 构建器",
+      summary: "明星应用构建器在获得高估值一年后宣布关停。",
+      bodyText: "Startup Anything raised funding at a $100M valuation last year, and is shutting down its AI app builder twelve months later after failing to sustain retention.",
+      category: "industry", score: 84, firstParty: false,
+    },
+    {
+      id: ID_RAPID2, sourceId: SOURCE_T1, title: "微软亚洲研究院开源极简智能体框架 Freehand，性能超越官方框架",
+      summary: "极简设计的开源 Agent 框架在评测中达到 71.8% 成功率，超越臃肿框架。",
+      bodyText: "Microsoft Research Asia open-sourced Freehand, a minimalist agent framework supporting 128GB unified memory local runs and hitting 71.8% accuracy, outperforming heavyweight official frameworks.",
+      category: "ai-products", score: 88, firstParty: true,
+    },
+    {
+      id: ID_ESSAY, sourceId: SOURCE_MEDIA, title: "为何需要 AI 系统工程",
+      summary: "一篇关于系统工程方法论的长篇随笔。",
+      bodyText: "A long conceptual essay reflecting on why teams need AI systems engineering discipline.",
+      category: "opinion", score: 72, firstParty: false,
+    },
+    {
+      id: ID_BADNEWS, sourceId: SOURCE_MEDIA, title: "某科技公司因数据泄露与裁员风波遭到集体诉讼",
+      summary: "用户起诉平台泄露隐私且突然裁员。",
+      bodyText: "A lawsuit alleges a major data breach affecting users alongside sudden layoffs.",
+      category: "industry", score: 75, firstParty: false,
+    },
+    {
+      id: ID_EGG, sourceId: SOURCE_MEDIA, title: "智能烤面包机固件更新后坚持用十四行诗播报天气",
+      summary: "一款接入大模型的家用烤面包机出 bug，每次烤吐司都会背诗。",
+      bodyText: "A smart toaster firmware bug caused the appliance to recite Shakespearean sonnets about the weather every time bread popped up.",
+      category: "ai-products", score: 68, firstParty: false,
+    },
+    {
+      id: ID_HIDDEN, sourceId: SOURCE_MEDIA, title: "被编辑隐藏的测试条目",
+      summary: "这条被编辑在工作台隐藏，不应该进入视频。",
+      bodyText: "Hidden item that must never appear in the video.",
+      category: "industry", score: 80, firstParty: false,
+    },
+  ];
+
+  for (const a of articles) {
+    const pubAt = new Date(now.getTime() - 120_000);
+    await sql`INSERT INTO articles (id, source_id, identity_key, url, title, body_text, excerpt, media, discovered_at, timeline_at)
+      VALUES (${a.id}, ${a.sourceId}, ${a.id}, ${`https://example.org/${a.id}`}, ${a.title}, ${a.bodyText}, ${a.summary}, ${sql.json((a.media ?? []) as never)}, ${pubAt}, ${pubAt})
+      ON CONFLICT (id) DO NOTHING`;
+    await sql`INSERT INTO publications (article_id, source_id, title, original_title, summary, reason, category, score, first_party, url, timeline_at, discovered_at, sort_at, visible_after, body_mode, eligible, selected, channel, story_id, fact_id)
+      VALUES (${a.id}, ${a.sourceId}, ${a.title}, ${a.title}, ${a.summary}, ${`编辑推荐：${a.summary}`}, ${a.category}, ${a.score}, ${a.firstParty}, ${`https://example.org/${a.id}`}, ${pubAt}, ${pubAt}, ${pubAt}, ${pubAt}, 'summary', true, true, 'news', ${a.storyId ?? null}, ${a.factId ?? null})
+      ON CONFLICT (article_id) DO NOTHING`;
+  }
+  await sql`INSERT INTO fact_articles (fact_id, article_id, role, evidence)
+    VALUES (${leadFact!.id}, ${ID_LEAD}, 'primary', 'YouTube is demonetizing purely AI-generated music channels.')
+    ON CONFLICT DO NOTHING`;
+  // Ensure lead story's summary matches publication summary or digest input so storyTexts() serves it cleanly
+  await sql`UPDATE stories SET summary = (SELECT summary FROM publications WHERE article_id = ${ID_LEAD}) WHERE id = ${leadStory!.id}`;
+
+  // Seed wechat_topics (grouping lead + co-lead + followUpNote!)
+  await sql`INSERT INTO wechat_topics (report_key, topics, followups, model)
+    VALUES (${TODAY}, ${sql.json([{ title: "AI 内容封杀与检测的死循环", entries: [ID_LEAD, ID_COLEAD] }] as never)},
+            ${sql.json({ [ID_LEAD]: "相比上月只加标签，今天直接动手砍掉了广告分成。" } as never)}, 'test-model')`;
+  await sql`INSERT INTO wechat_comments (report_key, item_id, comment, model)
+    VALUES (${TODAY}, ${ID_LEAD}, '靠批量生成音乐薅平台流量的好日子结束了。', 'test-model')`;
+
+  // Seed temporal hot ranking for the lead story
+  const hotEntries: HotEntry[] = [{
+    rank: 1, storyId: Number(leadStory!.id), storyPublicId: leadStory!.public_id, title: "YouTube 取消 AI 音乐变现",
+    heat: 18.5, trend: "up", trendPct: 42.0, badges: ["surge"], participantCount: 9, sourceCount: 5,
+    signalCount: 4, reportCount: 5, sourceNames: ["科技媒体", "The Verge"], latestAt: now.toISOString(),
+    firstReportAt: now.toISOString(), representativeItemId: ID_LEAD, representativeUrl: `https://example.org/${ID_LEAD}`,
+    representativeSource: "科技媒体", participants: [{ name: "科技媒体", kind: "editorial", tier: "T2" }],
+  }];
+  await sql`INSERT INTO hot_rankings (computed_at, rule_version, entries, published)
+    VALUES (${new Date(now.getTime() - 60_000)}, ${`wv-test-${T}`}, ${sql.json(hotEntries as never)}, true)`;
+
+  // Seed daily report
   const content = {
     date: TODAY,
-    lead: { title: `头条 ${T}`, leadParagraph: "Nova 模型发布，推理成本下降一半。" },
-    highlights: [],
+    lead: { title: articles[0]!.title, leadParagraph: articles[0]!.summary },
+    leadItemId: ID_LEAD,
+    highlights: [ID_COLEAD, ID_RAPID1, ID_RAPID2],
     sections: [
-      { label: "模型", items: [{ itemId: `wv-${T}-1`, title: "Nova 模型发布", summary: "推理成本下降一半。", sourceName: "官方博客", sourceUrl: "https://example.org/a" }] },
-      { label: "产品", items: [{ itemId: `wv-${T}-2`, title: "产品 B 上线", summary: "面向企业开放。", sourceName: "媒体", sourceUrl: "https://example.org/b" }] },
-      { label: "行业", items: [{ itemId: `wv-${T}-3`, title: "行业 C 融资", summary: "完成新一轮融资。", sourceName: "媒体", sourceUrl: "https://example.org/c" }] },
-      { label: "其他", items: ["D", "E", "F", "G"].map((x) => ({ itemId: `wv-${T}-${x}`, title: `条目 ${x} 发布`, summary: "细节见原文。", sourceName: "媒体", sourceUrl: `https://example.org/${x}` })) },
-      { label: "趣闻", items: [{ itemId: `wv-${T}-h`, title: "插件 H 上线", summary: "支持中文。", sourceName: "媒体", sourceUrl: "https://example.org/h" }] },
+      {
+        label: "行业动态",
+        items: [ID_LEAD, ID_COLEAD, ID_RAPID1, ID_BADNEWS, ID_HIDDEN].map((id) => {
+          const a = articles.find((x) => x.id === id)!;
+          return {
+            itemId: a.id, title: a.title, summary: a.summary, sourceName: a.sourceId === SOURCE_T1 ? "官方实验室" : "科技媒体",
+            sourceUrl: `https://example.org/${a.id}`, firstParty: a.firstParty, ...(a.id === ID_LEAD ? { followUp: "2026-11-20", sources: 5 } : {}),
+          };
+        }),
+      },
+      {
+        label: "产品发布/更新",
+        items: [ID_RAPID2, ID_EGG].map((id) => {
+          const a = articles.find((x) => x.id === id)!;
+          return { itemId: a.id, title: a.title, summary: a.summary, sourceName: a.sourceId === SOURCE_T1 ? "官方实验室" : "科技媒体", sourceUrl: `https://example.org/${a.id}`, firstParty: a.firstParty };
+        }),
+      },
+      {
+        label: "技巧与观点",
+        items: [{ itemId: ID_ESSAY, title: articles[4]!.title, summary: articles[4]!.summary, sourceName: "科技媒体", sourceUrl: `https://example.org/${ID_ESSAY}`, firstParty: false }],
+      },
     ],
     flashes: [],
     metrics: {},
   };
   await sql`INSERT INTO reports (kind, key, window_start, window_end, content, generated_at)
-            VALUES ('daily', ${TODAY}, now() - interval '1 day', now(), ${sql.json(content)}, now())`;
+    VALUES ('daily', ${TODAY}, ${windowStart}, ${now}, ${sql.json(content)}, ${now})`;
 });
 
 after(async () => {
+  await sql`DELETE FROM hot_rankings WHERE rule_version = ${`wv-test-${T}`}`;
   await app.close();
   await stopBoss();
   await closeDb();
@@ -55,7 +210,7 @@ const ready = async () => {
   return exported as Extract<typeof exported, { status: "ready" }>;
 };
 
-test("no script is asked for while model calls are off", async () => {
+test("safety valve: no script is requested while MODEL_CALLS_ENABLED is false", async () => {
   config.modelCallsEnabled = false;
   try {
     assert.match((await ready()).videoUnavailable ?? "", /MODEL_CALLS_ENABLED/);
@@ -66,198 +221,598 @@ test("no script is asked for while model calls are off", async () => {
   }
 });
 
-test("the worker writes the lead, the quick hits and a last word, the editor rewrites them, and the Mac reads them with the token", async () => {
-  const asked: string[] = [];
+test("deterministic auditor fixes legacy grounded() false rejections while catching hallucinations & safety violations", () => {
+  // 1. Arabic <-> Chinese scale normalization ($100M <-> 1 亿美元) & plain tech terms (SaaS/MCP/Agent)
+  const corpus = "Startup Anything raised at a $100M valuation. Microsoft Research Asia open-sourced Freehand supporting 128GB RAM with 71.8% accuracy.";
+  assert.deepEqual(
+    auditTextGrounding("估值 1 亿美元的 Anything 关停了。Agent 和 SaaS 套壳产品没护城河。", corpus, "b1", "narrationDisplay"),
+    [],
+    "1 亿美元 matches $100M and Agent/SaaS are allowed plain tech terms",
+  );
+  assert.deepEqual(
+    auditTextGrounding("Freehand 支持 128GB 内存，准确率达到 72%，兼容 MCP 工具。", corpus, "b2", "narrationDisplay"),
+    [],
+    "128GB matches 128GB, 72% is within tolerance of 71.8%, MCP is plain tech term",
+  );
+
+  // 2. Catches hallucinated entity & hallucinated number
+  const badEntity = auditTextGrounding("OpenAI 收购了 Anything 并降价到 199 美元。", corpus, "b3", "narrationDisplay");
+  assert.ok(badEntity.some((v) => v.kind === "ungrounded_entity" && v.token === "OpenAI"), "catches hallucinated company");
+  assert.ok(badEntity.some((v) => v.kind === "ungrounded_number" && v.token === "199"), "catches hallucinated figure");
+
+  // 3. Pronunciation normalization produces exact display <-> spoken hints
+  const norm = normalizePronunciation("支持 128GB 内存，准确率 71.8%，源码在 SQLite 和 e-acc.ai。");
+  assert.match(norm.narrationSpoken, /一百二十八 G/);
+  assert.match(norm.narrationSpoken, /百分之七十一点八/);
+  assert.match(norm.narrationSpoken, /S Q Lite/);
+  assert.match(norm.narrationSpoken, /e acc 点 a i/);
+  assert.ok(norm.pronunciationHints.some((h) => h.display === "128GB"));
+  assert.ok(norm.pronunciationHints.some((h) => h.display === "SQLite"));
+
+  // 4. Final safety clamp removes bad-news egg, strips bangs, clamps GPU budget
+  const candMap = new Map<string, EvidenceCandidate>([
+    ["bad", { key: "bad", title: "裁员与泄露诉讼", body: "裁员", comment: null, sourceName: "媒体", badNews: true }],
+  ]);
+  const unsafeBoard: WechatVideoStoryboard = {
+    schemaVersion: 2,
+    archetype: "headline_deep_dive",
+    episodeThesis: "测试",
+    targetDurationSec: 60,
+    bgmProfile: { genre: "modern_tech_pulse", bpm: 110, moodArc: "steady" },
+    cover: { eyebrow: "AI 早报", hookHeadline: "太强了！", highlightWord: "不存在的词", teaserStrip: "快讯", entryKey: "bad" },
+    beats: [
+      {
+        id: "b1", section: "hook", type: "cold_open_hook", entryKey: "bad", kicker: "焦点", colorMood: "heat_alert",
+        narrationDisplay: "看这条裁员消息！", narrationSpoken: "看这条裁员消息！", pronunciationHints: [],
+        highlightKeywords: ["不存在"], delivery: { emotion: "deadpan_wry", pace: "fast", pauseBeforeMs: 150, pauseAfterMs: 200 },
+        sfxCue: "impact", bgmSection: "intro_sting",
+        visualIntent: { kind: "broll_video", prompt: "scene 1", motionPrompt: "pan", fallbackGraphic: "stat_poster" },
+      },
+      {
+        id: "b2", section: "lead", type: "hero_visual", entryKey: "bad", kicker: "详情", colorMood: "brand_default",
+        narrationDisplay: "第二段。", narrationSpoken: "第二段。", pronunciationHints: [],
+        highlightKeywords: [], delivery: { emotion: "analytical", pace: "medium", pauseBeforeMs: 200, pauseAfterMs: 200 },
+        sfxCue: "whoosh", bgmSection: "bed_analytical",
+        visualIntent: { kind: "broll_video", prompt: "scene 2", motionPrompt: "pan", fallbackGraphic: "stat_poster" },
+      },
+      {
+        id: "b3", section: "lead", type: "kpi_metric", entryKey: "bad", kicker: "超预算", colorMood: "brand_default",
+        narrationDisplay: "第三段。", narrationSpoken: "第三段。", pronunciationHints: [],
+        highlightKeywords: [], delivery: { emotion: "analytical", pace: "medium", pauseBeforeMs: 200, pauseAfterMs: 200 },
+        sfxCue: "data_pop", bgmSection: "bed_analytical",
+        visualIntent: { kind: "broll_video", prompt: "scene 3", motionPrompt: "pan", fallbackGraphic: "stat_poster" },
+      },
+      {
+        id: "egg-1", section: "egg", type: "egg_punchline", entryKey: "bad", kicker: "彩蛋", colorMood: "wry_contrast",
+        narrationDisplay: "开个裁员玩笑。", narrationSpoken: "开个裁员玩笑。", pronunciationHints: [],
+        highlightKeywords: [], delivery: { emotion: "deadpan_wry", pace: "measured", pauseBeforeMs: 300, pauseAfterMs: 300 },
+        sfxCue: "egg_stamp", bgmSection: "drop_comedy",
+        visualIntent: { kind: "procedural", fallbackGraphic: "quote_frame" },
+      },
+    ],
+    publishing: { debateQuestion: "怎么看？", pinnedComment: "留言", hashtags: ["#AI早报"], caption: "测试" },
+    meta: {
+      curationDecisions: [],
+      qualityReport: { overallScore: 0, dimensions: { hookStrength: 0, insightDensity: 0, audioNaturalness: 0, visualVariety: 0, factGrounding: 0 }, hardViolations: [], warnings: [], repairedBeats: [], estimatedDurationSec: 60 },
+      promptVersions: { plan: "p", storyboard: "s" },
+      receiptIds: [],
+    },
+  };
+  const guarded = applyFinalSafetyGuards(unsafeBoard, candMap);
+  assert.equal(guarded.beats.some((b) => b.section === "egg"), false, "bad-news egg is stripped");
+  assert.equal(guarded.beats[0]!.delivery.emotion, "sober_factual", "bad-news beat forced to sober_factual");
+  assert.doesNotMatch(guarded.beats[0]!.narrationDisplay, /[!！]/, "exclamation marks stripped");
+  assert.equal(guarded.beats.filter((b) => b.visualIntent.kind === "broll_video").length, 2, "broll clamped to budget max 2");
+  assert.equal(guarded.cover.highlightWord, undefined, "mismatched cover highlightWord dropped");
+});
+
+test("3-stage pipeline enriches DB sources, repairs grounding violations, completes all receipts, supports admin edits & token API", async () => {
+  const prompts: Array<{ system: string; user: string }> = [];
   const model = await stub((hit, req) => {
-    const user = (JSON.parse(req.body) as { messages: Array<{ role: string; content: string }> }).messages.find((m) => m.role === "user")!.content;
-    asked.push(user);
-    const segments = [
-      { n: 1, narration: "Nova 模型发布，推理成本下降一半，用得起的人会更多。", points: ["推理成本下降一半", "售价 199 元", "用得起的人更多。"] },
-      { n: 2, narration: "产品 B 上线，价格降到 199 元。" },
-    ];
-    // The second time the model jokes about a story the video tells.
-    const egg = hit === 1 ? { n: 7, line: "插件 H 终于上线，等的人可以去吃早饭了。" } : { n: 2, line: "条目 D 终于发布，等的人可以去吃早饭了。" };
-    return { id: `wv-${T}`, choices: [{ message: { content: JSON.stringify({ segments, egg }) } }], usage: { prompt_tokens: 1, completion_tokens: 1 } };
+    const body = JSON.parse(req.body) as { messages: Array<{ role: string; content: string }> };
+    const system = body.messages.find((m) => m.role === "system")?.content ?? "";
+    const user = body.messages.find((m) => m.role === "user")?.content ?? "";
+    prompts.push({ system, user });
+
+    // Pass 1: Showrunner plan
+    if (hit === 1) {
+      return {
+        id: `wv-plan-${T}`,
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              archetype: "thematic_clash",
+              episodeThesis: "一边 YouTube 断掉 AI 音乐变现，一边 AI 检测器老板承认测不准，套壳泡沫同步退场。",
+              bgmProfile: { genre: "modern_tech_pulse", bpm: 112, moodArc: "hook -> clash -> rapid -> egg -> cta" },
+              assignments: [
+                { n: 1, role: "lead", reason: "平台直接砍掉 AI 音乐变现，冲击最大" },
+                { n: 2, role: "co_lead", reason: "检测器 CEO 叠甲与头条构成强烈反差" },
+                { n: 3, role: "rapid_hit", reason: "1 亿美元估值一年关停极具警示意味" },
+                { n: 4, role: "skip", reason: "坏消息不放彩蛋且非主线" },
+                { n: 5, role: "rapid_hit", reason: "微软亚研院极简开源框架反超官方" },
+                { n: 6, role: "egg", reason: "烤面包机念十四行诗极具荒诞感" },
+                { n: 7, role: "skip", reason: "概念方法论长文不适合短视频快讯" },
+              ],
+            }),
+          },
+        }],
+        usage: { prompt_tokens: 100, completion_tokens: 80 },
+      };
+    }
+
+    // Pass 2: Storyboard with ONE intentional hallucination (999 美元 on rapid-1) to trigger Pass 3 surgical repair!
+    if (hit === 2) {
+      return {
+        id: `wv-board-${T}`,
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              cover: {
+                eyebrow: "AI 清场日 · 热度 #1",
+                hookHeadline: "YouTube 断了 AI 音乐财路",
+                headlineLines: ["YouTube 断了", "AI 音乐财路"],
+                highlightWord: "AI 音乐",
+                teaserStrip: "1 深度碰撞 + 2 硬核快讯 · 含彩蛋",
+                entryN: 1,
+                artPrompt: "Minimalist editorial artwork on obsidian ground, amber waveform cut by glass barrier, zero text, zero logos",
+              },
+              beats: [
+                {
+                  id: "hook", section: "hook", type: "cold_open_hook", entryN: 1, kicker: "今日反差", roleLabel: "焦点",
+                  headline: "平台封杀 vs 检测器认怂", colorMood: "heat_alert",
+                  narrationDisplay: "YouTube 刚宣布断了 AI 音乐的财路，卖检测器的老板转头劝大家别全信检测器。",
+                  narrationSpoken: "YouTube 刚宣布断了 A I 音乐的财路，卖检测器的老板转头劝大家别全信检测器。",
+                  pronunciationHints: [{ display: "AI", spoken: "A I" }],
+                  highlightKeywords: ["断了 AI 音乐的财路", "别全信检测器"],
+                  delivery: { emotion: "hook_punch", pace: "fast", pauseBeforeMs: 150, pauseAfterMs: 280 },
+                  sfxCue: "impact", bgmSection: "intro_sting",
+                  visualIntent: { kind: "broll_video", prompt: "Glowing amber waveforms fracturing on dark obsidian, zero text", motionPrompt: "Slow cinematic push-in", fallbackGraphic: "versus_card" },
+                },
+                {
+                  id: "lead-1", section: "lead", type: "source_evidence", entryN: 1, kicker: "平台动刀", roleLabel: "头条 · 1/2",
+                  headline: "YouTube 取消 AI 音乐分成", colorMood: "brand_default",
+                  narrationDisplay: "相比上月只贴标签，YouTube 这次直接砍掉纯 AI 音乐频道的广告分成，给原创音乐人留饭碗。",
+                  highlightKeywords: ["广告分成", "原创音乐人"],
+                  delivery: { emotion: "authoritative", pace: "medium", pauseBeforeMs: 200, pauseAfterMs: 260 },
+                  sfxCue: "whoosh", bgmSection: "bed_analytical",
+                  sourceEvidence: { domain: "example.org", sourceName: "科技媒体", firstParty: false, highlightExcerpt: "YouTube 正取消 AI 音乐的变现资格" },
+                  visualIntent: { kind: "source_screenshot", useSourceMedia: true, fallbackGraphic: "entity_badge_matrix" },
+                },
+                {
+                  id: "co-lead-1", section: "co_lead", type: "editorial_insight", entryN: 2, kicker: "检测器叠甲", roleLabel: "头条 · 2/2",
+                  headline: "检测厂商老板先说测不准", colorMood: "wry_contrast",
+                  narrationDisplay: "魔幻的是，主打检测的 Pangram CEO 同一天公开提醒，别把 AI 检测器当成百分百准确。",
+                  highlightKeywords: ["Pangram", "百分百准确"],
+                  delivery: { emotion: "conversational", pace: "medium", pauseBeforeMs: 280, pauseAfterMs: 300 },
+                  sfxCue: "quote_chime", bgmSection: "bed_analytical",
+                  quote: { text: "用户不应将 AI 检测器视为绝对准确", attribution: "Pangram CEO" },
+                  visualIntent: { kind: "procedural", fallbackGraphic: "quote_frame" },
+                },
+                {
+                  id: "rapid-1", section: "rapid", type: "rapid_card", entryN: 3, kicker: "套壳退场", roleLabel: "快讯 · 01/02",
+                  headline: "估值 1 亿美元，一年关停", colorMood: "heat_alert",
+                  // Intentional ungrounded 999 美元 to verify Pass 3 surgical repair!
+                  narrationDisplay: "去年估值 1 亿美元的 Anything 宣布关停，退还 999 美元订阅费，没护城河的套壳退场极快。",
+                  highlightKeywords: ["1 亿美元", "宣布关停"],
+                  delivery: { emotion: "urgent_brisk", pace: "fast", pauseBeforeMs: 240, pauseAfterMs: 240 },
+                  sfxCue: "data_pop", bgmSection: "bed_driving",
+                  metric: { value: "1 亿", unit: "美元", label: "估值一年后关停", sentiment: "alert" },
+                  visualIntent: { kind: "procedural", fallbackGraphic: "stat_poster" },
+                },
+                {
+                  id: "rapid-2", section: "rapid", type: "rapid_card", entryN: 4, kicker: "极简反超", roleLabel: "快讯 · 02/02",
+                  headline: "微软亚研院开源 Freehand", colorMood: "cool_analytical",
+                  narrationDisplay: "微软亚洲研究院开源极简 Agent 框架 Freehand，支持 128GB 本地跑，71.8% 准确率反超官方框架。",
+                  highlightKeywords: ["Freehand", "128GB", "71.8%"],
+                  delivery: { emotion: "urgent_brisk", pace: "fast", pauseBeforeMs: 220, pauseAfterMs: 280 },
+                  sfxCue: "rapid_tick", bgmSection: "bed_driving",
+                  metric: { value: "71.8%", label: "极简框架评测反超", sentiment: "up" },
+                  visualIntent: { kind: "editorial_art", prompt: "Single amber laser line cutting past complex dark maze, obsidian ground, zero text", fallbackGraphic: "entity_badge_matrix" },
+                },
+                {
+                  id: "egg-1", section: "egg", type: "egg_punchline", entryN: 5, kicker: "今日迷惑", roleLabel: "彩蛋",
+                  headline: "烤面包机改行当诗人", colorMood: "wry_contrast",
+                  narrationDisplay: "最后来个彩蛋，一款智能烤面包机更新固件后出 bug，每次吐司弹出来都坚持用十四行诗播报天气。",
+                  highlightKeywords: ["烤面包机", "十四行诗"],
+                  delivery: { emotion: "deadpan_wry", pace: "measured", pauseBeforeMs: 380, pauseAfterMs: 320 },
+                  sfxCue: "egg_stamp", bgmSection: "drop_comedy",
+                  visualIntent: { kind: "procedural", fallbackGraphic: "quote_frame" },
+                },
+                {
+                  id: "cta", section: "closing", type: "closing_cta", entryN: 1, kicker: "今日一问", roleLabel: "站队",
+                  colorMood: "brand_default",
+                  narrationDisplay: "你觉得平台该不该一刀切封杀 AI 音乐分成？评论区说说你的看法。完整早报在 e-acc.ai，明天见。",
+                  highlightKeywords: ["该不该一刀切", "评论区"],
+                  delivery: { emotion: "warm_cta", pace: "medium", pauseBeforeMs: 300, pauseAfterMs: 500 },
+                  sfxCue: "closing_chime", bgmSection: "outro_swell",
+                  cta: { question: "平台该不该一刀切封杀 AI 音乐分成？", options: ["支持保护原创", "检测不准易误伤"], siteLabel: "e-acc.ai", footerNote: `AI 早报每天 ${EDITION_TIMES.daily} 更新` },
+                  visualIntent: { kind: "procedural", fallbackGraphic: "quote_frame" },
+                },
+              ],
+              publishing: {
+                debateQuestion: "平台该不该一刀切封杀 AI 音乐分成？",
+                pinnedComment: "你站哪一边？完整早报见公众号「e/acc」或 e-acc.ai。",
+                hashtags: ["#AI早报", "#人工智能", "#YouTube", "#AI音乐", "#微软开源"],
+                caption: "YouTube 断了 AI 音乐财路，但检测器老板自己说测不准？你怎么看？\n\n#AI早报 #人工智能 #YouTube",
+              },
+            }),
+          },
+        }],
+        usage: { prompt_tokens: 400, completion_tokens: 500 },
+      };
+    }
+
+    // Pass 3: Surgical repair fixes rapid-1's ungrounded "999 美元"
+    return {
+      id: `wv-repair-${T}`,
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            beats: [{
+              id: "rapid-1", section: "rapid", type: "rapid_card", entryN: 3, kicker: "套壳退场", roleLabel: "快讯 · 01/02",
+              headline: "估值 1 亿美元，一年关停", colorMood: "heat_alert",
+              narrationDisplay: "去年估值 1 亿美元的 Anything 宣布关停，没有护城河的套壳产品退场比想象中快得多。",
+              highlightKeywords: ["1 亿美元", "宣布关停"],
+              delivery: { emotion: "urgent_brisk", pace: "fast", pauseBeforeMs: 240, pauseAfterMs: 240 },
+              sfxCue: "data_pop", bgmSection: "bed_driving",
+              metric: { value: "1 亿", unit: "美元", label: "估值一年后关停", sentiment: "alert" },
+              visualIntent: { kind: "procedural", fallbackGraphic: "stat_poster" },
+            }],
+          }),
+        },
+      }],
+      usage: { prompt_tokens: 200, completion_tokens: 120 },
+    };
   });
+
   pointModels(model.url, ["deepseek-flash"]);
   try {
-    // The editor hides the third entry before asking: the video speaks what the column prints.
+    // Hide ID_HIDDEN before requesting script: hidden entries must never enter Pass 1
     const generated = await ready();
-    const third = generated.article.entries[2]!;
-    assert.equal(third.title, "行业 C 融资");
-    const last = generated.article.entries[7]!;
-    assert.equal(last.title, "插件 H 上线");
-    await saveWechatEdits(TODAY, { revision: generated.revision, edits: { hidden: [third.key] } }, "editor");
+    await saveWechatEdits(TODAY, { revision: generated.revision, edits: { hidden: [ID_HIDDEN] } }, "editor");
 
     const { request } = await requestWechatVideoScript(TODAY, "editor");
     assert.equal((await ready()).video?.status, "queued");
     await assert.rejects(requestWechatVideoScript(TODAY, "editor"), /正在写/, "one script at a time");
-    assert.deepEqual(await writeWechatVideoScript({ date: TODAY, request: "an-older-ask" }), { status: "superseded" });
+    assert.deepEqual(await writeWechatVideoScript({ date: TODAY, request: "stale-request" }), { status: "superseded" });
     assert.deepEqual(await writeWechatVideoScript({ date: TODAY, request }), { status: "done" });
-    assert.equal(asked.length, 1);
-    assert.doesNotMatch(asked[0]!, /行业 C/, "a hidden entry is not spoken");
-    assert.match(asked[0]!, /^视频里的条目（1 是重点，其余是快讯）/);
-    assert.match(asked[0]!, /彩蛋候选：[^]*插件 H/, "the entries after the video's are offered for the last word");
+
+    // Verify all 3 passes ran
+    assert.equal(prompts.length, 3, "Pass 1 Plan + Pass 2 Storyboard + Pass 3 Surgical Repair");
+    assert.doesNotMatch(prompts[0]!.user, /被编辑隐藏的测试条目/, "hidden entry excluded from Pass 1");
+    assert.match(prompts[0]!.user, /AI 内容封杀与检测的死循环/, "wechat_topics theme heading passed to Pass 1");
+    assert.match(prompts[0]!.user, /相比上月只加标签/, "wechat_topics followUpNote passed to Pass 1");
+    assert.match(prompts[0]!.user, /热榜#1/, "temporal hot_rankings passed to Pass 1");
+    assert.match(prompts[0]!.user, /【坏消息\/禁彩蛋】/, "bad-news safety tag passed to Pass 1");
+    assert.match(prompts[1]!.user, /\$100M valuation/, "1,500c full article body_text excerpt passed to Pass 2");
+    assert.match(prompts[1]!.user, /多源事件综述：平台开始切断纯 AI 批量生成音乐的广告分成/, "story summary/digest passed to Pass 2");
+    assert.match(prompts[2]!.user, /999/, "Pass 3 surgical repair received exact ungrounded 999 violation");
 
     const { video } = await ready();
     assert.equal(video?.status, "done");
-    const script = video!.script!;
-    assert.equal(script.segments.length, 6, "the lead and five quick hits");
-    assert.match(script.opening, /重点说一件事，再快速过 5 条消息/);
-    assert.deepEqual(script.segments[0]!.points, ["推理成本下降一半", "用得起的人更多"], "a point naming what its entry lacks is dropped");
-    assert.equal(script.segments[1]!.narration, "产品 B 上线。", "a figure its entry lacks is not spoken: the title is read instead");
-    assert.deepEqual(script.egg, { key: last.key, narration: "最后来个彩蛋。插件 H 终于上线，等的人可以去吃早饭了。" });
-    assert.match(script.caption, /^AI 早报｜/);
-    assert.match(script.caption, /完整早报：https?:\/\/.+\/daily\//);
-    const [receipt] = await sql`SELECT r.status, r.purpose FROM receipts r JOIN wechat_videos v ON v.receipt_id = r.id WHERE v.report_key = ${TODAY}`;
-    assert.deepEqual([receipt!.status, receipt!.purpose], ["completed", "wechat_video"], "the script is receipted");
+    const board = video!.script!;
+    assert.ok(isStoryboardV2(board), "stored script is v2 storyboard");
+    assert.equal(board.archetype, "thematic_clash");
+    assert.deepEqual(board.meta.qualityReport.repairedBeats, ["rapid-1"], "Pass 3 repaired rapid-1 cleanly");
+    assert.deepEqual(board.meta.qualityReport.hardViolations, [], "zero hard violations remain after repair");
+    assert.ok(board.meta.qualityReport.overallScore >= 85, `expected score >= 85, got ${board.meta.qualityReport.overallScore}`);
+    assert.equal(board.meta.receiptIds.length, 3, "all 3 receipt IDs tracked");
 
-    await saveWechatVideoScript(TODAY, {
-      script: { ...script, closing: "明天见。", segments: [{ key: script.segments[1]!.key, narration: "编辑改写的一段。" }, { key: "not-an-entry", narration: "x" }], egg: { key: "not-an-entry", narration: "编辑改写的彩蛋。" } },
-    }, "editor");
-    const edited = (await ready()).video!;
-    assert.equal(edited.editedBy, "editor");
-    assert.equal(edited.script!.segments.length, 6, "the editor rewrites paragraphs but cannot add entries");
-    assert.equal(edited.script!.segments[1]!.narration, "编辑改写的一段。");
-    assert.equal(edited.script!.segments[0]!.narration, script.segments[0]!.narration, "a paragraph not sent is kept");
-    assert.deepEqual(edited.script!.egg, { key: last.key, narration: "编辑改写的彩蛋。" }, "the last word keeps its entry");
-    await assert.rejects(saveWechatVideoScript(TODAY, { script: { ...edited.script, segments: [{ key: script.segments[0]!.key, narration: "x", points: ["a", "b", "c", "d"] }] } }, "editor"), /at most 3/);
+    const rapid1 = board.beats.find((b) => b.id === "rapid-1")!;
+    assert.doesNotMatch(rapid1.narrationDisplay, /999/, "hallucinated 999 surgically removed");
+    assert.match(rapid1.narrationDisplay, /没有护城河/, "repaired rapid-1 kept insight rather than raw title fallback");
 
+    const rapid2 = board.beats.find((b) => b.id === "rapid-2")!;
+    assert.ok(rapid2.pronunciationHints.some((h) => h.display === "128GB"), "128GB normalized into pronunciationHints");
+    assert.ok(rapid2.pronunciationHints.some((h) => h.display === "71.8%"), "71.8% normalized into pronunciationHints");
+
+    // Verify ALL 3 receipts completed atomically
+    const receipts = await sql<{ status: string; purpose: string }[]>`
+      SELECT status, purpose FROM receipts WHERE id = ANY(${board.meta.receiptIds}::bigint[]) ORDER BY id`;
+    assert.deepEqual(receipts.map((r) => [r.purpose, r.status]), [
+      ["wechat_video_plan", "completed"],
+      ["wechat_video_storyboard", "completed"],
+      ["wechat_video_repair", "completed"],
+    ]);
+
+    // Admin edit: drop egg beat, tweak rapid-2 narration, verify pronunciation & quality refresh
+    const editedInput: WechatVideoStoryboard = {
+      ...board,
+      beats: board.beats
+        .filter((b) => b.section !== "egg")
+        .map((b) => (b.id === "rapid-2" ? { ...b, narrationDisplay: "微软亚研院开源 Freehand，支持 128GB 显存本地运行。", narrationSpoken: "" } : b)),
+    };
+    const saveRes = await saveWechatVideoScript(TODAY, { script: editedInput }, "editor");
+    assert.equal(saveRes.ok, true);
+    assert.equal((await ready()).video?.editedBy, "editor");
+    const afterEdit = (await ready()).video!.script!;
+    assert.equal(afterEdit.beats.some((b) => b.section === "egg"), false, "editor dropped egg beat");
+    assert.match(afterEdit.beats.find((b) => b.id === "rapid-2")!.narrationSpoken, /一百二十八 G/, "save auto-rebuilt spoken text");
+
+    await assert.rejects(
+      saveWechatVideoScript(TODAY, { script: { ...afterEdit, cover: { ...afterEdit.cover, hookHeadline: "一".repeat(30) } } }, "editor"),
+      /at most 24/,
+      "rejects oversized cover headline",
+    );
+
+    // Token-protected render API
     assert.equal((await app.inject({ method: "GET", url: `/api/wechat-video/${TODAY}` })).statusCode, 401);
     assert.equal((await app.inject({ method: "GET", url: `/api/wechat-video/${TODAY}`, headers: { authorization: "Bearer wrong-token-0123456789" } })).statusCode, 401);
     const auth = { authorization: `Bearer ${TOKEN}` };
     assert.equal((await app.inject({ method: "GET", url: "/api/wechat-video/2000-01-01", headers: auth })).statusCode, 404);
-    const res = await app.inject({ method: "GET", url: `/api/wechat-video/${TODAY}`, headers: auth });
-    assert.equal(res.statusCode, 200);
-    assert.equal(res.headers["cache-control"], "no-store");
-    const spec = res.json();
-    assert.equal(spec.closing, "明天见。");
-    assert.equal(spec.site, new URL(config.siteUrl).host, "the closing card names the site");
-    assert.deepEqual(spec.segments.map((s: { number: number; title: string }) => [s.number, s.title]),
-      [[1, `头条 ${T}`], [2, "产品 B 上线"], [3, "条目 D 发布"], [4, "条目 E 发布"], [5, "条目 F 发布"], [6, "条目 G 发布"]]);
-    assert.deepEqual(spec.segments.map((s: { points: string[] }) => s.points), [["推理成本下降一半", "用得起的人更多"], [], [], [], [], []], "only the lead shows points");
-    assert.equal(spec.egg.title, "插件 H 上线");
-    assert.equal(spec.egg.narration, "编辑改写的彩蛋。");
 
-    await saveWechatVideoScript(TODAY, { script: { ...(await ready()).video!.script, egg: null } }, "editor");
-    assert.equal((await ready()).video!.script!.egg, null, "the editor may drop the last word");
-    assert.equal((await app.inject({ method: "GET", url: `/api/wechat-video/${TODAY}`, headers: auth })).json().egg, null);
-
-    // Hiding an entry after the script was written takes its paragraph out of the video.
-    const now = await ready();
-    await saveWechatEdits(TODAY, { revision: now.revision, edits: { hidden: [third.key, script.segments[0]!.key] } }, "editor");
-    const later = (await app.inject({ method: "GET", url: `/api/wechat-video/${TODAY}`, headers: auth })).json();
-    assert.deepEqual(later.segments.map((s: { number: number; title: string }) => s.title), ["产品 B 上线", "条目 D 发布", "条目 E 发布", "条目 F 发布", "条目 G 发布"]);
-
-    // Asked again, the model's last word is on a story the video tells: there is none.
-    const again = await requestWechatVideoScript(TODAY, "editor");
-    assert.deepEqual(await writeWechatVideoScript({ date: TODAY, request: again.request }), { status: "done" });
-    assert.equal((await ready()).video!.script!.egg, null);
-  } finally {
-    await model.close();
-  }
-});
-
-test("the lead is the printed entry whose story stands highest on the hot list", async () => {
-  const model = await stub(() => ({ id: `wv-hot-${T}`, choices: [{ message: { content: JSON.stringify({ segments: [], egg: null }) } }], usage: { prompt_tokens: 1, completion_tokens: 1 } }));
-  pointModels(model.url, ["deepseek-flash"]);
-  const at = new Date(Date.now() - 60_000);
-  const source = `wv-hot-${T}`;
-  try {
-    await sql`INSERT INTO sources (id,name,kind,tier,participation_mode,next_fetch_at) VALUES (${source},'Hot','rss','T1','editorial','2100-01-01')`;
-    // A story per item: one the column does not print, then two entries the video tells (one hidden first).
-    const entries: HotEntry[] = [];
-    for (const [rank, item] of [`wv-hot-${T}`, `wv-${T}-D`, `wv-${T}-2`].entries()) {
-      const title = `Hot ${rank + 1}`;
-      const [story] = await sql<{ id: number; public_id: string }[]>`INSERT INTO stories (public_id,title) VALUES (${randomUUID()},${title}) RETURNING id,public_id`;
-      const [fact] = await sql<{ id: number }[]>`INSERT INTO facts (public_id,story_id,title) VALUES (${randomUUID()},${story!.id},${title}) RETURNING id`;
-      await sql`INSERT INTO articles (id,source_id,identity_key,url,title,discovered_at,timeline_at)
-        VALUES (${item},${source},${item},${`https://example.org/${item}`},${title},${at},${at}) ON CONFLICT (id) DO NOTHING`;
-      await sql`INSERT INTO fact_articles (fact_id,article_id,role) VALUES (${fact!.id},${item},'report')`;
-      await sql`INSERT INTO publications (article_id,source_id,title,url,timeline_at,discovered_at,sort_at,body_mode,eligible,channel,story_id,fact_id)
-        VALUES (${item},${source},${title},${`https://example.org/${item}`},${at},${at},${at},'summary',true,'news',${story!.id},${fact!.id})`;
-      entries.push({ rank: rank + 1, storyId: story!.id, storyPublicId: story!.public_id, title, heat: 10, trend: "flat", trendPct: 0, badges: [],
-        participantCount: 0, sourceCount: 1, signalCount: 0, reportCount: 1, sourceNames: ["Hot"], latestAt: at.toISOString(), firstReportAt: at.toISOString(),
-        representativeItemId: item, representativeUrl: `https://example.org/${item}`, representativeSource: "Hot", participants: [] });
+    const specRes = await app.inject({ method: "GET", url: `/api/wechat-video/${TODAY}`, headers: auth });
+    assert.equal(specRes.statusCode, 200);
+    assert.equal(specRes.headers["cache-control"], "no-store");
+    const spec = specRes.json() as WechatVideoRenderSpec;
+    assert.equal(spec.schemaVersion, 2);
+    assert.equal(spec.visualStyle, "editorial_plate", "editorial_plate is the default visual style");
+    assert.equal(spec.date, TODAY);
+    assert.equal(spec.site, new URL(config.siteUrl).host);
+    const leadStoryRef = spec.stories.find((s) => s.key === ID_LEAD);
+    assert.ok(leadStoryRef, "lead story hydrated in spec.stories");
+    assert.equal(leadStoryRef!.hotRank, 1, "hotRank hydrated");
+    assert.equal(leadStoryRef!.sourceMedia.length, 1, "article media hydrated");
+    assert.equal(leadStoryRef!.sourceMedia[0]!.url, "https://example.org/yt-chart.png");
+    assert.ok(spec.plate?.palette, "daily editorial plate & WCAG-AA palette hydrated");
+    assert.equal(spec.plate!.imageUrl, `/api/wechat-video/${TODAY}/plate.jpg`, "videoSpec points plate.imageUrl at token-gated plate endpoint");
+    assert.ok(contrastRatio(spec.plate!.palette.ink, spec.plate!.palette.paperBg) >= 4.5);
+    assert.ok(contrastRatio(spec.plate!.palette.accent, spec.plate!.palette.paperBg) >= 4.5);
+    assert.ok(contrastRatio(spec.plate!.palette.skyInk, spec.plate!.palette.skyDark) >= 4.5);
+    if (spec.reading) {
+      assert.ok(spec.reading.epochProgress >= 0 && spec.reading.epochProgress <= 1, "reading epochProgress in [0,1]");
+      assert.ok(spec.reading.tagline.length > 0, "reading tagline populated");
     }
-    await sql`INSERT INTO hot_rankings (computed_at,rule_version,entries,published) VALUES (now(),${source},${sql.json(entries as never)},true)`;
 
-    const { request } = await requestWechatVideoScript(TODAY, "editor");
-    assert.deepEqual(await writeWechatVideoScript({ date: TODAY, request }), { status: "done" });
-    const { article, video } = await ready();
-    const title = new Map(article.entries.map((e) => [e.key, e.title]));
-    assert.deepEqual(video!.script!.segments.map((s) => title.get(s.key)), ["条目 D 发布", "产品 B 上线", "条目 E 发布", "条目 F 发布", "条目 G 发布", "插件 H 上线"],
-      "the hottest printed entry leads, the rest keep the column's order");
-    assert.match(video!.script!.caption, /\n01 条目 D 发布\n02 产品 B 上线/);
+    // Token-gated /api/wechat-video/:date/plate.jpg serves clean JPEG bytes with no-store
+    assert.equal((await app.inject({ method: "GET", url: `/api/wechat-video/${TODAY}/plate.jpg` })).statusCode, 401);
+    assert.equal((await app.inject({ method: "GET", url: `/api/wechat-video/bad-date/plate.jpg`, headers: auth })).statusCode, 400);
+    const plateRes = await app.inject({ method: "GET", url: `/api/wechat-video/${TODAY}/plate.jpg`, headers: auth });
+    assert.equal(plateRes.statusCode, 200);
+    assert.equal(plateRes.headers["cache-control"], "no-store");
+    assert.match(String(plateRes.headers["content-type"]), /^image\/jpeg\b/);
+    assert.equal(plateRes.rawPayload[0], 0xff, "plate.jpg returns JPEG SOI byte 0");
+    assert.equal(plateRes.rawPayload[1], 0xd8, "plate.jpg returns JPEG SOI byte 1");
+
+    const mediaRes = await app.inject({ method: "GET", url: `/api/wechat-video/${TODAY}/media`, headers: auth });
+    assert.equal(mediaRes.statusCode, 200);
+    assert.ok(mediaRes.json().stories.some((s: { key: string }) => s.key === ID_LEAD));
+
+    // Hiding an entry after scripting cleanly removes its beat from videoSpec while keeping hook & closing
+    const cur = await ready();
+    await saveWechatEdits(TODAY, { revision: cur.revision, edits: { hidden: [ID_HIDDEN, ID_RAPID1] } }, "editor");
+    const laterSpec = (await app.inject({ method: "GET", url: `/api/wechat-video/${TODAY}`, headers: auth })).json() as WechatVideoRenderSpec;
+    assert.equal(laterSpec.beats.some((b) => b.entryKey === ID_RAPID1), false, "hidden entry beat filtered out");
+    assert.equal(laterSpec.beats.some((b) => b.section === "hook"), true, "hook preserved");
+    assert.equal(laterSpec.beats.some((b) => b.section === "closing"), true, "closing preserved");
+
+    // Admin preview renders live HTML with zero LLM calls even when MODEL_CALLS_ENABLED is off
+    config.modelCallsEnabled = false;
+    try {
+      const stripTags = (html: string) => html.replace(/<[^>]+>/g, "");
+      const videoPreview = await previewWechatVideoHtml(TODAY, { script: afterEdit, showSafeOverlay: true });
+      assert.ok(videoPreview && videoPreview.durationSec > 10, "video preview renders with estimated duration");
+      assert.match(videoPreview.html, /<!doctype html>/i);
+      assert.match(stripTags(videoPreview.html), /平台封杀/);
+      assert.equal(videoPreview.beats.length, afterEdit.beats.length - 1, "hidden beat excluded from preview too");
+
+      const coverPreview = await previewWechatVideoCoverHtml(TODAY, { script: afterEdit, cropMode: "3:4", visualStyle: "editorial_plate" });
+      assert.ok(coverPreview, "cover preview renders with editorial_plate override");
+      assert.match(stripTags(coverPreview.html), /YouTube 断了/);
+      assert.match(stripTags(coverPreview.html), /AI 音乐财路/);
+
+      const editorialPreview = await previewWechatVideoHtml(TODAY, { script: afterEdit, visualStyle: "editorial_plate" });
+      assert.ok(editorialPreview && editorialPreview.durationSec > 10, "editorial_plate video preview renders offline");
+
+      // Preview endpoints strictly require admin auth
+      assert.equal((await app.inject({ method: "POST", url: `/api/admin/wechat/${TODAY}/video/preview`, payload: {} })).statusCode, 401);
+      assert.equal((await app.inject({ method: "POST", url: `/api/admin/wechat/${TODAY}/video/cover-preview`, payload: {} })).statusCode, 401);
+      assert.equal((await app.inject({ method: "GET", url: "/api/admin/wechat/video-font/noto-sans-sc-400.ttf" })).statusCode, 401);
+    } finally {
+      config.modelCallsEnabled = true;
+    }
   } finally {
-    await sql`DELETE FROM hot_rankings WHERE rule_version = ${source}`;
     await model.close();
   }
 });
 
-test("a spoken line is cut into one-line subtitles at its punctuation, each where it starts in the line", () => {
-  const line = "Nova 模型发布，推理成本下降一半，用得起的人会更多。";
-  const subs = subtitles(line);
-  assert.deepEqual(subs.map((s) => s.text), ["Nova 模型发布", "推理成本下降一半", "用得起的人会更多"]);
-  for (const s of subs) assert.equal(Array.from(line).slice(s.from, s.from + Array.from(s.text).length).join(""), s.text);
-  assert.ok(subtitles("一".repeat(40)).every((s) => Array.from(s.text).length <= 16));
-  assert.deepEqual(subtitles("面向公司开放。落地更重要。").map((s) => s.text), ["面向公司开放", "落地更重要"], "a sentence's end starts a new subtitle");
-  assert.deepEqual(subtitles("这里是 AI 早报。10 月 15 日。").map((s) => s.text), ["这里是 AI 早报", "10 月 15 日"]);
-  assert.deepEqual(subtitles("Google 推出 Deep Review，专门审读复杂文档。").map((s) => s.text), ["Google 推出 Deep Review", "专门审读复杂文档"], "letters set narrower than characters");
-  const long = "这是一个很长很长的句子里面有 Character.AI 这个名字出现";
-  assert.deepEqual(subtitles(long).map((s) => s.text), ["这是一个很长很长的句子里面有", "Character.AI 这个名字出现"], "a long phrase is cut in even pieces, not inside a name");
-  assert.deepEqual(subtitles(long).map((s) => s.from), [0, 15]);
-  assert.deepEqual(subtitles("成功率从 71.8% 提到 83%。").map((s) => s.text), ["成功率从 71.8% 提到 83%"], "a dot inside a number does not cut");
-});
-
-test("each character is timed by the aligner's words, and the ones it skips between them", () => {
-  // Punctuation and spaces are not words; a name may come split; a word the text lacks is skipped.
-  const words: Array<[string, number, number]> = [["Character", 0, 0.4], ["AI", 0.5, 0.7], ["破", 0.7, 0.9], ["产", 0.9, 1.1], ["嗯", 1.1, 1.2], ["了", 1.4, 1.6]];
-  const { at, found } = charTimes("Character.AI 破产了。", words, 2);
-  assert.equal(at.length, 17);
-  assert.equal(at[0], 0);
-  assert.equal(at[10], 0.5, "AI after the dot");
-  assert.ok(at[9]! > at[8]! && at[9]! < at[10]!, "the dot falls between its neighbours");
-  assert.equal(at[13], 0.7);
-  assert.equal(at[15], 1.4);
-  assert.ok(at[16]! > 1.4 && at[16]! <= 2, "the full stop after the last word runs to the line's end");
-  assert.equal(found, 5 / 6);
-  assert.deepEqual(charTimes("你好", [], 1).at, [1 / 3, 2 / 3], "with nothing aligned, the line is spread evenly");
-});
-
-test("the hearing check names what the voice model read wrong", () => {
-  assert.deepEqual(misheard("Google 扩大 Earth AI 的访问范围。", "谷歌扩大 2C AI 的访问范围。"), ["没听出「Earth」"], "Google written as 谷歌 was heard");
-  assert.deepEqual(misheard("成功率提到 83%，Character.AI 也一样。", "成功率提到百分之八十三，Character AI 也一样"), [], "numbers are read in words, a dot is not said");
-  assert.match(misheard("训练成本下降一半", "训练时间下降了").join(), /汉字只对上/);
-});
-
-test("the composition has the lead's card, one card of quick hits, the last word's card and a clip per subtitle, its text escaped", () => {
-  const spec: WechatVideoSpec = {
-    date: "2026-10-15", issueNumber: 22, theme: "amber", site: "e-acc.ai", opening: "早上好。", closing: "明天见。", caption: "",
+test("legacy v1 row stored in wechat_videos upgrades cleanly to v2 storyboard on read", async () => {
+  const legacy = {
+    opening: "旧版开场。",
     segments: [
-      { key: "a", number: 1, section: "模型", sourceName: "官方博客", title: "A <模型> 发布", narration: "A 模型发布。成本减半。", points: ["成本减半", "用得起"], hasImage: true },
-      { key: "b", number: 2, section: "产品", sourceName: "媒体", title: "产品 B 上线", narration: "产品 B 上线。", points: [], hasImage: false },
-      { key: "c", number: 3, section: "行业", sourceName: "媒体", title: "行业 C 融资", narration: "行业 C 融资。", points: [], hasImage: true },
+      { key: ID_LEAD, narration: "旧版重点口播。", points: ["旧要点一"] },
+      { key: ID_RAPID2, narration: "旧版快讯。" },
     ],
-    egg: { key: "b", section: "产品", sourceName: "媒体", title: "产品 B 上线", narration: "最后来个彩蛋。等了好久。", hasImage: false },
+    egg: null,
+    closing: "明天见。",
+    caption: "AI 早报｜旧版",
   };
-  const html = composition({
-    spec, duration: 20,
-    scenes: [{ start: 0, end: 3 }, { start: 3, end: 9 }, { start: 9, end: 14 }, { start: 14, end: 17 }, { start: 17, end: 20 }],
-    points: [3.5, 6], briefs: [{ start: 9.5, end: 11.5 }, { start: 11.5, end: 13.5 }],
-    subtitles: [{ start: 1.8, end: 2.6, tokens: tokens("早上好").map((text, k) => ({ text, at: 1.8 + k * 0.2 })) }],
-    images: { a: "images/01.jpg", c: "images/03.jpg" },
-  }, "fonts");
-  assert.deepEqual([...html.matchAll(/class="clip scene (\w+)"/g)].map((m) => m[1]), ["opening", "lead", "briefs", "egg", "closing"]);
-  assert.equal(html.match(/class="clip sub"/g)?.length, 1);
-  assert.equal(html.match(/<ul class="points"><li>成本减半<\/li><li>用得起<\/li><\/ul>/g)?.length, 1, "the lead's points");
-  assert.equal(html.match(/class="briefs"/g)?.length, 1);
-  assert.match(html, /<h1 class="hero"[^>]*>A &lt;模型&gt; 发布<\/h1>/, "the first frame is the lead's title");
-  assert.match(html, /<div class="rest">还有 2 条快讯 · 彩蛋最后见<\/div>/, "and promises the rest");
-  assert.match(html, /data-duration="20\.000"/);
-  assert.match(html, /&lt;模型&gt;/);
-  assert.doesNotMatch(html, /undefined/);
-  assert.match(html, /images\/03\.jpg/, "a quick hit shows its picture small");
-  assert.match(html, /e-acc\.ai/);
-  assert.deepEqual(tokens("Earth AI 的 3 公里"), ["Earth", " ", "AI", " ", "的", " ", "3", " ", "公", "里"]);
+  await sql`UPDATE wechat_videos SET script = ${sql.json(legacy as never)}, status = 'done' WHERE report_key = ${TODAY}`;
+  const res = await app.inject({ method: "GET", url: `/api/wechat-video/${TODAY}`, headers: { authorization: `Bearer ${TOKEN}` } });
+  assert.equal(res.statusCode, 200);
+  const spec = res.json() as WechatVideoRenderSpec;
+  assert.equal(spec.schemaVersion, 2);
+  assert.equal(spec.visualStyle, "editorial_plate", "legacy v1 upgrades to default editorial_plate");
+  assert.ok(spec.beats.some((b) => b.section === "lead" && b.narrationDisplay === "旧版重点口播。"));
+  assert.ok(spec.meta.qualityReport.warnings.some((w) => /旧版/.test(w)));
+});
+
+test("autoWriteWechatVideoScript respects MODEL_CALLS_ENABLED, waits for enrichment within grace window, and is strictly idempotent", async () => {
+  assert.equal(EDITION_TIMES.daily, "07:00");
+  await sql`DELETE FROM wechat_videos WHERE report_key = ${TODAY}`;
+
+  // 1. Respects MODEL_CALLS_ENABLED safety valve
+  config.modelCallsEnabled = false;
+  try {
+    assert.deepEqual(await autoWriteWechatVideoScript(TODAY), { status: "disabled" });
+  } finally {
+    config.modelCallsEnabled = true;
+  }
+
+  // 2. Waits cleanly during 10-minute grace window when comments/topics are missing
+  await sql`DELETE FROM wechat_topics WHERE report_key = ${TODAY}`;
+  const editionMs = zonedDateTime(TODAY, EDITION_TIMES.daily, config.reportTimeZone).getTime();
+  assert.deepEqual(await autoWriteWechatVideoScript(TODAY, { now: editionMs + 5 * 60_000 }), { status: "waiting_enrichment" });
+
+  // 3. Proceeds automatically after 10-minute grace window, generates editorial_plate, and is idempotent on repeat
+  let hits = 0;
+  const model = await stub((hit) => {
+    hits = hit;
+    if (hit === 1) {
+      return {
+        id: `wv-auto-plan-${T}`,
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              archetype: "headline_deep_dive",
+              episodeThesis: "YouTube 取消纯 AI 音乐分成，行业迎来规则洗牌。",
+              bgmProfile: { genre: "morning_observatory", bpm: 108, moodArc: "hook -> deep -> cta" },
+              assignments: [
+                { n: 1, role: "lead", reason: "头条规则变化" },
+                { n: 2, role: "rapid_hit", reason: "检测器表态" },
+                { n: 3, role: "rapid_hit", reason: "极简开源反超" },
+              ],
+            }),
+          },
+        }],
+        usage: { prompt_tokens: 80, completion_tokens: 60 },
+      };
+    }
+    return {
+      id: `wv-auto-board-${T}`,
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            cover: {
+              eyebrow: "AI 规则剧变",
+              hookHeadline: "YouTube 断了 AI 音乐分成",
+              headlineLines: ["YouTube 断了", "AI 音乐分成"],
+              highlightWord: "AI 音乐",
+              teaserStrip: "检测器叠甲 · 开源框架反超",
+              entryN: 1,
+            },
+            beats: [
+              {
+                id: "hook", section: "hook", type: "cold_open_hook", entryN: 1, kicker: "规则变化",
+                headline: "平台取消 AI 音乐分成", colorMood: "heat_alert",
+                narrationDisplay: "YouTube 取消纯 AI 音乐分成，行业迎来新规。",
+                highlightKeywords: ["AI 音乐"],
+                delivery: { emotion: "hook_punch", pace: "fast", pauseBeforeMs: 150, pauseAfterMs: 260 },
+                sfxCue: "impact", bgmSection: "intro_sting",
+                visualIntent: { kind: "procedural", fallbackGraphic: "stat_poster" },
+              },
+              {
+                id: "lead-1", section: "lead", type: "source_evidence", entryN: 1, kicker: "平台新规",
+                headline: "YouTube 取消纯 AI 音乐分成", colorMood: "brand_default",
+                narrationDisplay: "YouTube 这次直接取消纯 AI 音乐频道的广告分成，给原创音乐人留出空间。",
+                highlightKeywords: ["广告分成"],
+                delivery: { emotion: "authoritative", pace: "medium", pauseBeforeMs: 180, pauseAfterMs: 220 },
+                sfxCue: "quote_chime", bgmSection: "bed_analytical",
+                sourceEvidence: { domain: "example.org", sourceName: "科技媒体", firstParty: false, highlightExcerpt: "YouTube 正取消 AI 音乐的变现资格" },
+                visualIntent: { kind: "procedural", fallbackGraphic: "quote_frame" },
+              },
+              {
+                id: "lead-2", section: "lead", type: "editorial_insight", entryN: 1, kicker: "影响判断",
+                headline: "原创与纯生成正式分层", colorMood: "brand_default",
+                narrationDisplay: "规则划清纯生成和人机协作的边界，平台正收紧低门槛套利空间。",
+                highlightKeywords: ["人机协作"],
+                delivery: { emotion: "analytical", pace: "medium", pauseBeforeMs: 160, pauseAfterMs: 220 },
+                sfxCue: "whoosh", bgmSection: "bed_analytical",
+                quote: { text: "给原创音乐人留出空间", attribution: "科技媒体" },
+                visualIntent: { kind: "procedural", fallbackGraphic: "quote_frame" },
+              },
+              {
+                id: "rapid-1", section: "rapid", type: "rapid_card", entryN: 2, kicker: "检测叠甲",
+                headline: "Pangram 提醒别当绝对准确", colorMood: "brand_default",
+                narrationDisplay: "Pangram 负责人公开提醒，用户不应把 AI 检测器当成百分百准确。",
+                highlightKeywords: ["Pangram"],
+                delivery: { emotion: "urgent_brisk", pace: "fast", pauseBeforeMs: 150, pauseAfterMs: 200 },
+                sfxCue: "rapid_tick", bgmSection: "bed_driving",
+                visualIntent: { kind: "procedural", fallbackGraphic: "quote_frame" },
+              },
+              {
+                id: "closing", section: "closing", type: "closing_cta", entryN: 1, kicker: "今日一问",
+                colorMood: "brand_default",
+                narrationDisplay: "平台该先停 AI 音乐分成吗？完整早报和原文出处见评论区，明天见。",
+                highlightKeywords: ["评论区"],
+                delivery: { emotion: "warm_cta", pace: "medium", pauseBeforeMs: 200, pauseAfterMs: 300 },
+                sfxCue: "closing_chime", bgmSection: "outro_swell",
+                cta: { question: "平台该先停 AI 音乐分成吗？", options: ["该停", "再观察"], siteLabel: "e-acc.ai", footerNote: `完整早报与每日 4K 壁纸见 e-acc.ai 邮件订阅` },
+                visualIntent: { kind: "procedural", fallbackGraphic: "versus_card" },
+              },
+            ],
+            publishing: {
+              debateQuestion: "平台该先停 AI 音乐分成吗？",
+              pinnedComment: "评论区投票，完整早报见 e-acc.ai。",
+              hashtags: ["#AI早报", "#人工智能", "#YouTube"],
+              caption: "YouTube 取消纯 AI 音乐分成，你怎么看？\n#AI早报 #人工智能",
+            },
+          }),
+        },
+      }],
+      usage: { prompt_tokens: 200, completion_tokens: 240 },
+    };
+  });
+  pointModels(model.url);
+  try {
+    const first = await autoWriteWechatVideoScript(TODAY, { now: editionMs + 11 * 60_000 });
+    assert.equal(first.status, "done", "auto writer generates storyboard after enrichment grace period");
+    const hitsAfterFirst = hits;
+    assert.ok(hitsAfterFirst >= 2);
+
+    const [row] = await sql<{ status: string; requested_by: string | null; script: WechatVideoStoryboard }[]>`
+      SELECT status, requested_by, script FROM wechat_videos WHERE report_key = ${TODAY}`;
+    assert.equal(row?.status, "done");
+    assert.equal(row?.requested_by, "system:auto");
+    assert.equal(row?.script.visualStyle, "editorial_plate");
+
+    // Second invocation is strictly idempotent (zero model calls)
+    const second = await autoWriteWechatVideoScript(TODAY, { now: editionMs + 20 * 60_000 });
+    assert.deepEqual(second, { status: "exists" });
+    assert.equal(hits, hitsAfterFirst, "idempotent repeat makes zero model calls");
+
+    // Editor-edited row is never overwritten even if status were failed
+    await sql`UPDATE wechat_videos SET edited_by = 'editor', status = 'failed' WHERE report_key = ${TODAY}`;
+    assert.deepEqual(await autoWriteWechatVideoScript(TODAY, { now: editionMs + 25 * 60_000 }), { status: "edited" });
+    assert.equal(hits, hitsAfterFirst, "editor-touched row makes zero model calls");
+  } finally {
+    await model.close();
+  }
+});
+
+test("extractDailyPlatePalette enforces WCAG-AA contrast across warm sakura, cool indigo, and invalid inputs", async () => {
+  // Composite warm sakura foreground beneath deep teal observatory sky
+  const sky = await sharp({ create: { width: 96, height: 42, channels: 3, background: { r: 22, g: 68, b: 92 } } }).png().toBuffer();
+  const sakura = await sharp({ create: { width: 96, height: 96, channels: 3, background: { r: 228, g: 158, b: 176 } } })
+    .composite([{ input: sky, top: 0, left: 0 }])
+    .png()
+    .toBuffer();
+  const warm = await extractDailyPlatePalette(sakura);
+  assert.equal(warm.mood, "warm", "sakura foreground yields warm mood despite dark teal sky");
+  for (const [fg, bg, label] of [
+    [warm.ink, warm.paperBg, "warm ink/paper"],
+    [warm.inkMuted, warm.paperBg, "warm inkMuted/paper"],
+    [warm.accent, warm.paperBg, "warm accent/paper"],
+    [warm.accent, warm.panelBg, "warm accent/panel"],
+    [warm.skyInk, warm.skyDark, "warm skyInk/skyDark"],
+  ] as const) {
+    assert.ok(contrastRatio(fg, bg) >= 4.5, `${label} contrast must be >= 4.5 (got ${contrastRatio(fg, bg).toFixed(2)})`);
+  }
+
+  // Cool indigo monolithic plate
+  const indigo = await sharp({ create: { width: 96, height: 96, channels: 3, background: { r: 78, g: 118, b: 196 } } }).png().toBuffer();
+  const cool = await extractDailyPlatePalette(indigo);
+  assert.equal(cool.mood, "cool", "indigo plate yields cool mood");
+  assert.ok(contrastRatio(cool.ink, cool.paperBg) >= 4.5);
+  assert.ok(contrastRatio(cool.accent, cool.paperBg) >= 4.5);
+  assert.ok(contrastRatio(cool.skyInk, cool.skyDark) >= 4.5);
+
+  // Bright yellow edge case (hardest WCAG contrast hue on pale paper)
+  const yellow = await sharp({ create: { width: 96, height: 96, channels: 3, background: { r: 245, g: 225, b: 60 } } }).png().toBuffer();
+  const bright = await extractDailyPlatePalette(yellow);
+  assert.ok(contrastRatio(bright.accent, bright.paperBg) >= 4.5, "bright yellow accent darkened to WCAG-AA");
+
+  // Invalid buffer falls back deterministically
+  const fallback = await extractDailyPlatePalette(Buffer.from("not-an-image"));
+  assert.deepEqual(fallback, DEFAULT_EDITORIAL_PALETTE);
 });

@@ -582,20 +582,55 @@ v1 默认目标语言仍为中文；英文主稿缺少有效中文 edition 时�
 
 ### 视频号视频
 
-视频号没有发布视频的接口，服务器上也没有配音模型，所以分两步：服务器上的 worker 写口播稿，编辑的电脑合成视频，编辑再手动发表。合成可以在 Apple 芯片的 Mac 上跑（mlx-audio），也可以在带 NVIDIA 显卡的 Linux 机器上跑（voxcpm 和 qwen-asr 两个包，8 GB 显存够用），脚本按系统选模型。
+视频号官方不提供发布视频的公开 API。服务器在每天 **07:00**（北京时间）发布日报后，于 **07:07** 自动生成并保存当日 v2 分镜脚本（`WechatVideoStoryboard`），再由常驻 **Mac mini**（8 GB 内存零显卡即可）通过 `launchd` 在 **07:10** 拉取分镜、以 ElevenLabs 克隆音色合成视频与双比例封面，并通过 Playwright 持久化浏览器会话完成上传、草稿保存或 **07:30** 定时发表。
 
-1. 服务器 `.env` 里设 `WECHAT_VIDEO_TOKEN`（至少 16 个字符的随机串，比如 `openssl rand -hex 24`），重启 api。
-2. Mac 上装好 ffmpeg（带 libx264）、Node.js，和一个装了 mlx-audio 与 soundfile 的 Python venv。第一次运行前，用 venv 里的 `hf download <模型>` 把三个模型下载好：配音 `mlx-community/VoxCPM2-bf16`，对字幕 `mlx-community/Qwen3-ForcedAligner-0.6B-8bit`，听写自检 `mlx-community/Qwen3-ASR-1.7B-8bit`（运行时不联网取模型）。画面用 `npx hyperframes@0.8.162` 渲染，第一次运行会下载它和一个 Chrome，脚本已关掉它的匿名统计。
-   用 NVIDIA 显卡的 Linux 机器时，venv 里装 `voxcpm`、`qwen-asr`、soundfile 和 scipy（带 CUDA 的 PyTorch），模型换成原版：`openbmb/VoxCPM2`、`Qwen/Qwen3-ForcedAligner-0.6B`、`Qwen/Qwen3-ASR-1.7B`。
-3. 在合成用的机器上仓库目录的 `.env` 里写同一个 `WECHAT_VIDEO_TOKEN`；venv 不在 `~/.local/share/voxcpm2-mlx/venv` 时设 `VOXCPM_PYTHON=<venv 里 python 的路径>`；用参考录音时把录音也放到那台机器上。
-   合成放在另一台机器上、在 Mac 上发起时，那台机器按上面装好、仓库克隆好（git 能拉 origin），Mac 的 `.env` 设 `WECHAT_VIDEO_HOST=<ssh 主机名>`（仓库不在它主目录的 `news-e-accs` 时再设 `WECHAT_VIDEO_HOST_DIR`），或者每次加 `--on <ssh 主机名>`：脚本在那台机器上把仓库更新到 origin/main、用它自己的 `.env` 合成，再把成片拷回 Mac 的输出目录（配音的中间文件不拷）。
-4. 在工作台“视频号”一栏生成并改好口播稿。重点自动取这一期里热榜排名最高的那条（热榜上一条都没有时，取工作台里排在最前的），其余按工作台的顺序。然后运行 `npm run wechat-video -- <日期>`。三四分钟后，`~/Movies/e-acc-daily/<日期>/` 里会有 mp4（1080×1920，一分钟出头）、视频号描述 `caption.txt`、封面 `cover.png`、每张卡片的缩略图 `contact-sheet.jpg` 和自检结果 `check.txt`。
-5. 看一眼自检：配音把名字念错了（比如把一个英文名念成别的词），或者某段听写出来和稿子对不上，脚本会先把这段重配，最多再配两次，留下听写最准的一次；还不对的列在 `check.txt` 和终端里。在工作台把那段改成好念的说法（国内公司用中文名），再合成一次。
-6. 在视频号助手（channels.weixin.qq.com）或手机上上传 mp4，粘贴描述。
+#### 日常时间线（北京时间）
 
-背景音乐由 `scripts/wechat-video-music.py` 现场合成（同一天的视频用同一段旋律），不涉及版权；人声说话时它自动压低，句子之间再回来。
+1. **07:00**：服务器生成当日中/英文 AI 日报（`EDITION_TIMES.daily = "07:00"`）与每日壁纸（晨报头图）。
+2. **07:07**：服务器 worker 自动触发当天视频号 v2 分镜生成（幂等，若编辑已在后台手动保存过则不覆盖），同时开放 `GET /api/wechat-video/:date` 与 `GET /api/wechat-video/:date/plate.jpg`（需携带 `WECHAT_VIDEO_TOKEN`）。
+3. **07:10**：Mac mini `launchd`（`ai.eacc.wechat-video`）启动 `npm run wechat-video:daily`：
+   - 每 30 秒轮询一次 `GET /api/wechat-video/:date`（最长等待 15 分钟），确认 07:07 分镜就绪；
+   - 默认以 `--backend hybrid --style editorial` 渲染成片与双比例封面（**零本地显存依赖**，仅依赖 ElevenLabs API + FFmpeg + HyperFrames）；
+   - 通过质量门槛与安全阀校验后，在视频号助手自动填写短标题、描述文案、封面与 `07:30` 定时发表（或安全降级为「保存草稿」）；
+   - 将带 3:4 封面图的成功/草稿/告警回执推送至 **Telegram** 和/或 **微信推送（Server酱 / PushPlus / 企业微信）**，并自动清理超过 14 天的历史渲染目录。
 
-声音默认按 `VOICE_DESCRIPTION` 的文字描述生成（VoxCPM2 的声音设计），不需要参考录音。要换成某个人的声音，就设 `VOICE_REF_AUDIO=<10–30 秒的清晰录音>` 和 `VOICE_REF_TEXT=<录音的逐字文本>`，而且只能用本人同意使用的录音，不要克隆公众人物或配音演员的声音。克隆的声音连录音里的语速也一起学去，录音念得慢时设 `VOICE_TEMPO`（例如 `1.15`）整体提速，音高不变。其他选填项：`WECHAT_VIDEO_BASE_URL`（默认站点地址）、`VOXCPM_MODEL`、`VOXCPM_TIMESTEPS`（默认 10）。配音约需成片时长的 1.5 倍，画面渲染一分多钟。
+#### 环境准备与后端模式
+
+1. 服务器 `.env` 里设 `WECHAT_VIDEO_TOKEN`（至少 16 个字符的随机串，比如 `openssl rand -hex 24`），重启 api；Mac mini `.env` 填同一个 `WECHAT_VIDEO_TOKEN` 以及 `WECHAT_VIDEO_BASE_URL=https://e-acc.ai`。
+2. Mac mini 装好 FFmpeg（8.0+，带 `libx264` 与 `loudnorm`/`sidechaincompress`）、Node.js 24+、Python 3 及 Playwright Chromium（`npx playwright install chromium`）；画面用 `npx hyperframes@0.8.162` 渲染（GSAP 离线缓存在 `~/.cache/e-acc-video/vendor/`）。
+3. 媒体合成后端支持三种模式（`--backend auto|hybrid|colab|ssh`，也可写进 `.env` 的 `WECHAT_VIDEO_BACKEND`）：
+   - **`hybrid`（Mac mini 零显卡默认首选）**：配置 `ELEVENLABS_API_KEY` 后调用 ElevenLabs `eleven_v3`（支持克隆本人授权的 `VOICE_REF_AUDIO`、自动同步 `industry/tts-lexicon.json` 的 W3C PLS 发音词典，以及 `/with-timestamps` 字符/词级对齐；若 v3 不可用自动平滑回退到 `eleven_multilingual_v2`），搭配 `scripts/wechat-video-sfx.py` 的 8 组微音效与晨报配乐，8 GB 内存 Mac mini 全程流畅运行。当配置了 `ELEVENLABS_API_KEY` 且未显式指定 `--gpu`/`COLAB_GPU`/`--ssh-host` 时，`--backend auto` 自动选中 `hybrid`。
+   - **`colab`（高算力云 GPU）**：调用 `colab` CLI（`COLAB_GPU=A100|H100|G4|L4`）运行统一的 `scripts/colab-media-worker.py`，依次加载与释放：配音（`Fun-CosyVoice3-0.5B-2512` / `openbmb/VoxCPM2` / `Qwen3-TTS-1.7B`）→ 词级对齐与听写自检（`Qwen3-ForcedAligner-0.6B` + `Qwen3-ASR-1.7B`）→ 编辑插画（`FLUX.2-klein-4B` / `Z-Image-Turbo`）→ 动态 B-Roll（`Wan2.2-I2V-A14B` / `LTX-2.3-Distilled`）→ 分段配乐（`ACE-Step 1.5`），按 SHA-256 断点续传，退出时自动清理会话。
+   - **`ssh`（NVIDIA CUDA 备用显卡机）**：设 `WECHAT_VIDEO_HOST=<ssh 主机名>` 与 `WECHAT_VIDEO_SSH_PYTHON=<venv python>`，上传轻量任务包离线运行同一份 `scripts/colab-media-worker.py`（8 GB 显存下支持 `VoxCPM2` + `Qwen3-ForcedAligner` + `Qwen3-ASR`）。
+4. 默认视觉风格为 **`editorial_plate`（晨报画刊）**——与邮件日报、每日壁纸同源的暖白浅纸宋体 + `morning_observatory` 晨光配乐，自动从 `/api/wechat-video/:date/plate.jpg` 下载当日壁纸并提取 WCAG-AA 色板（可用 `--style obsidian` 切回暗夜黑曜石风格，或 `--plate <路径>` 覆盖头图）。每次渲染在 `~/Movies/e-acc-daily/<日期>/` 产出：
+   - 成片 `AI早报-<日期>.mp4`（1080×1920，三总线广播母带：人声 EQ/齿音抑制/压缩 + 配乐人声频段挖槽与侧链闪避 + 8 组微音效 + 两遍线性 `-14 LUFS / -1.0 dBTP` 响度标准）；
+   - 双比例封面 `cover-9x16.png`（1080×1920）与 `cover-3x4.png`（1080×1440，居中裁切适配推荐流与主页）；
+   - 缩略图拼图 `contact-sheet.jpg`、描述文案 `caption.txt`、首条置顶评论 `pinned-comment.txt`、自检报告 `check.txt` 与质量指标 `metrics.json`。
+5. 声音克隆本人音色时，设 `VOICE_REF_AUDIO=<10–30 秒清晰录音>` 与 `VOICE_REF_TEXT=<逐字文本>`（仅限本人授权录音）；发音词典维护在 `industry/tts-lexicon.json`（覆盖 `128GB`、`SQLite`、`OpenAI`、`e-acc.ai` 等科技专有名词与单位读法，字幕仍保持标准展示写法）。
+
+#### Mac mini 无人值守部署与安全阀
+
+1. **配置通知渠道（Telegram / 微信推送，不依赖飞书）**：在 Mac mini 的 `.env` 中配置 `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`（支持直接附带 `cover-3x4.png` 图片预览），和/或 `WECHAT_NOTIFY_WEBHOOK`（自动识别 Server酱 `sctapi.ftqq.com`、PushPlus `pushplus.plus`、企业微信群机器人或通用 JSON Webhook）。先验证通知链路：
+   ```bash
+   npm run wechat-video:notify-test
+   ```
+2. **扫码保存视频号助手登录态**：
+   ```bash
+   npm run wechat-video:login
+   ```
+   命令会打开可见 Chromium 窗口并把 Cookie 持久化到 `WECHAT_VIDEO_CHANNELS_PROFILE`（默认 `~/.local/share/e-acc-video/channels-profile`）。之后每日自动运行如遇登录态过期或验证码风控，脚本会**立刻停止**（绝不尝试绕过登录或验证码）、截屏保存 `auth-expired.png`、通过 Telegram/微信推送提醒维护者重新执行 `wechat-video:login`，并以退出码 `20` 结束。
+3. **质量门槛与安全阀（默认只存草稿）**：
+   - 自动发表前必须全部通过质量检查：`check.txt === "没有发现问题。"`、`qaWarnings` 为空、分镜 `qualityScore >= 85`、时长 ≥ 10 秒、说话人 F0 偏移 ≤ 25%；任意一项不达标即自动降级为「保存草稿」并在通知中说明原因。
+   - 遵循安全阀原则，`.env` 中 **`WECHAT_VIDEO_AUTOPUBLISH_ENABLED=false`** 时永远只保存草稿而不点击最终「发表」。建议先用草稿模式连续试跑几天并确认成片质量与定位无误后，再将 `WECHAT_VIDEO_AUTOPUBLISH_ENABLED=true` 打开实现真正的 07:30 无人值守定时发表。
+   - 手动试跑单次上传门控检查（不启动浏览器）：`npm run wechat-video:publish -- --dir ~/Movies/e-acc-daily/<日期> --mode dry-run`。
+4. **安装 Mac mini `launchd` 定时任务**：
+   ```bash
+   npm run wechat-video:install-mini -- --dry-run   # 先预览生成的 LaunchAgent plist
+   npm run wechat-video:install-mini                # 写入 ~/Library/LaunchAgents/ai.eacc.wechat-video.plist 并加载（每天 07:10）
+   npm run wechat-video:install-mini -- --status    # 查看运行状态与最近日志
+   sudo pmset repeat wakeorpoweron MTWRFSU 07:05:00 # 可选：每天 07:05 自动唤醒 Mac mini
+   ```
+   如需卸载执行 `npm run wechat-video:install-mini -- --uninstall`；如需立刻手动触发一次完整日更执行 `npm run wechat-video:daily -- --date <日期> --mode draft`。
 
 ### Search Console 周读数
 

@@ -1,15 +1,17 @@
 // /api/admin/*: queries are GET, creation POST, edits PATCH, business commands POST.
 // Every route goes through adminHandler (session + CSRF); manual changes are audited in the modules.
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { AdminSourceUpdate } from "@aihot/contracts/admin";
+import { REPO_ROOT } from "@aihot/backend/config";
 import { actorOf } from "@aihot/backend/admin/auth";
 import { siteAnalyticsOverview, subscribeFunnel } from "@aihot/backend/admin/analytics";
 import { growthFunnel, growthJourneys, growthOverview, growthRetention } from "@aihot/backend/admin/growth";
 import { weeklyReadings } from "@aihot/backend/admin/metrics";
 import { newsletterOverview } from "@aihot/backend/admin/newsletter";
 import {
-  findWechatIllustrations, pushWechatDraft, removeWechatIllustration, requestWechatIllustration, requestWechatVideoScript, saveWechatEdits, saveWechatVideoScript, uploadWechatIllustration,
+  findWechatIllustrations, previewWechatVideoCoverHtml, previewWechatVideoHtml, pushWechatDraft, removeWechatIllustration, requestWechatIllustration, requestWechatVideoScript, saveWechatEdits, saveWechatVideoScript, uploadWechatIllustration,
   wechatCoverPng, wechatExport, wechatIllustrationJpeg, wechatIssues,
 } from "@aihot/backend/admin/wechat";
 import { navCounts } from "@aihot/backend/admin/navigation";
@@ -146,6 +148,44 @@ export function registerAdmin(app: FastifyInstance) {
   app.delete("/api/admin/wechat/:date/illustration", adminHandler(async (req, _reply, admin) => removeWechatIllustration(param(req, "date"), body<{ entry: string }>(req).entry, actorOf(admin))));
   app.post("/api/admin/wechat/:date/video", adminHandler(async (req, _reply, admin) => requestWechatVideoScript(param(req, "date"), actorOf(admin))));
   app.put("/api/admin/wechat/:date/video", adminHandler(async (req, _reply, admin) => saveWechatVideoScript(param(req, "date"), body(req), actorOf(admin))));
+  app.post("/api/admin/wechat/:date/video/preview", adminHandler(async (req, reply) => {
+    const b = body<{ script?: unknown; showSafeOverlay?: boolean; visualStyle?: string }>(req);
+    const out = await previewWechatVideoHtml(param(req, "date"), b);
+    if (!out) return notFound(req, reply);
+    reply.header("cache-control", "no-store");
+    const accept = String(req.headers.accept ?? "");
+    if (accept.includes("text/html") && !accept.includes("application/json")) return reply.type("text/html; charset=UTF-8").send(out.html);
+    return out;
+  }));
+  app.get("/api/admin/wechat/:date/video/preview", adminHandler(async (req, reply) => {
+    const query = q(req);
+    const out = await previewWechatVideoHtml(param(req, "date"), { showSafeOverlay: query.safe !== "0", visualStyle: query.visualStyle ?? query.style });
+    if (!out) return notFound(req, reply);
+    return reply.type("text/html; charset=UTF-8").header("cache-control", "no-store").send(out.html);
+  }));
+  app.post("/api/admin/wechat/:date/video/cover-preview", adminHandler(async (req, reply) => {
+    const b = body<{ script?: unknown; cropMode?: string; visualStyle?: string }>(req);
+    const out = await previewWechatVideoCoverHtml(param(req, "date"), b);
+    if (!out) return notFound(req, reply);
+    reply.header("cache-control", "no-store");
+    const accept = String(req.headers.accept ?? "");
+    if (accept.includes("text/html") && !accept.includes("application/json")) return reply.type("text/html; charset=UTF-8").send(out.html);
+    return out;
+  }));
+  app.get("/api/admin/wechat/:date/video/cover-preview", adminHandler(async (req, reply) => {
+    const query = q(req);
+    const out = await previewWechatVideoCoverHtml(param(req, "date"), { cropMode: query.crop, visualStyle: query.visualStyle ?? query.style });
+    if (!out) return notFound(req, reply);
+    return reply.type("text/html; charset=UTF-8").header("cache-control", "no-store").send(out.html);
+  }));
+  const VIDEO_FONTS = new Set(["noto-sans-sc-400.ttf", "noto-sans-sc-700.ttf"]);
+  app.get("/api/admin/wechat/video-font/:file", adminHandler(async (req, reply) => {
+    const file = param(req, "file");
+    if (!VIDEO_FONTS.has(file)) return notFound(req, reply);
+    const data = await readFile(path.join(REPO_ROOT, "assets/og-fonts", file)).catch(() => null);
+    if (!data) return notFound(req, reply);
+    return reply.type("font/ttf").header("cache-control", "private, max-age=31536000, immutable").send(data);
+  }));
   app.post("/api/admin/wechat/:date/draft", adminHandler(async (req, _reply, admin) => pushWechatDraft(param(req, "date"), actorOf(admin))));
   app.put("/api/admin/wechat/:date", adminHandler(async (req, _reply, admin) => saveWechatEdits(param(req, "date"), body(req), actorOf(admin))));
   app.get("/api/admin/analytics", adminHandler(async (req) => siteAnalyticsOverview(Number(q(req).days) || 30)));

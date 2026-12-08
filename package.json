@@ -18,6 +18,11 @@
   "scripts": {
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
     "wechat-video": "node --env-file-if-exists=.env scripts/wechat-video.ts",
+    "wechat-video:daily": "node --env-file-if-exists=.env scripts/wechat-video-daily.ts",
+    "wechat-video:login": "node --env-file-if-exists=.env scripts/wechat-video-publish.ts --login",
+    "wechat-video:publish": "node --env-file-if-exists=.env scripts/wechat-video-publish.ts",
+    "wechat-video:notify-test": "node --env-file-if-exists=.env scripts/wechat-video-notify.ts --test",
+    "wechat-video:install-mini": "node --env-file-if-exists=.env scripts/install-mini-schedule.ts",
     "dev:api": "npm run dev -w @aihot/api",
     "dev:worker": "npm run dev -w @aihot/worker",
     "dev:web": "npm run dev -w @aihot/web",

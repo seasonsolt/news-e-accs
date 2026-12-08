@@ -4,7 +4,23 @@
 // (providers/wechat-mp.ts), the 视频号 edition's voice-over script (newsletter/wechat-video.ts), and the
 // recent issues.
 import { createHash, randomUUID } from "node:crypto";
+import { z } from "zod";
 import { calendarDate } from "@aihot/contracts/time";
+import {
+  BGM_SECTIONS,
+  DELIVERY_EMOTIONS,
+  FALLBACK_GRAPHICS,
+  isStoryboardV2,
+  SFX_CUES,
+  VIDEO_VISUAL_STYLES,
+  VISUAL_BEAT_TYPES,
+  VISUAL_INTENT_KINDS,
+  WECHAT_VIDEO_LIMITS,
+  type ResolvedVisualAsset,
+  type VideoVisualStyle,
+  type WechatVideoRenderSpec,
+  type WechatVideoStoryboard,
+} from "@aihot/contracts/wechat-video";
 import { audit, Conflict } from "../audit.ts";
 import { config } from "../config.ts";
 import { sql, type Tx } from "../db.ts";
@@ -15,7 +31,20 @@ import { WECHAT_MIN_ENTRIES, wechatColumn } from "../newsletter/wechat-column.ts
 import { wechatComments } from "../newsletter/wechat-comments.ts";
 import { wechatTopics } from "../newsletter/wechat-topics.ts";
 import { drawingUnavailable, ILLUSTRATIONS, illustrationJpeg, illustrationSubject, wechatIllustrations, type IllustrationRow } from "../newsletter/wechat-illustrations.ts";
-import { scriptingUnavailable, VIDEO_CAPTION_MAX, VIDEO_ENTRIES, VIDEO_LINE_MAX, VIDEO_POINT_MAX, VIDEO_POINTS, wechatVideo, type WechatVideoRow, type WechatVideoScript } from "../newsletter/wechat-video.ts";
+import {
+  assembleVideoCandidates,
+  printedIssue,
+  resolveDailyPlate,
+  resolveVideoReading,
+  scriptingUnavailable,
+  upgradeLegacyScript,
+  VIDEO_ENTRIES,
+  wechatVideo,
+  type WechatVideoRow,
+} from "../newsletter/wechat-video.ts";
+import { auditStoryboard, normalizePronunciation } from "../newsletter/wechat-video-audit.ts";
+import { renderCoverHtml, renderVideoCompositionHtml } from "../newsletter/wechat-video-composition.ts";
+import { estimateStoryboardTiming } from "../newsletter/wechat-video-subtitles.ts";
 import { saveJpeg } from "../providers/codex.ts";
 import { ObjectStoreError } from "../lib/objects.ts";
 import { addWechatDraft, updateWechatDraft, uploadWechatArticleImage, uploadWechatImage, WechatApiError, wechatConfigured, type WechatDraftArticle } from "../providers/wechat-mp.ts";
@@ -370,43 +399,335 @@ export async function requestWechatVideoScript(date: string, actor: string): Pro
   return { request };
 }
 
-function line(value: unknown, name: string, max: number): string {
-  if (typeof value !== "string" || Array.from(value).length > max) throw bad(`${name} must be text of at most ${max} characters`);
-  return value;
+const boundedText = (max: number) => z.string().refine((s) => Array.from(s).length <= max, { message: `must be at most ${max} characters` });
+
+const StoryboardEditSchema = z.object({
+  schemaVersion: z.literal(2).default(2),
+  visualStyle: z.enum(VIDEO_VISUAL_STYLES).optional(),
+  archetype: z.enum(["headline_deep_dive", "thematic_clash", "big_release_special"]),
+  episodeThesis: boundedText(200),
+  targetDurationSec: z.number().min(10).max(300).optional(),
+  bgmProfile: z.object({
+    genre: boundedText(60),
+    bpm: z.number().int().min(60).max(180),
+    moodArc: boundedText(200),
+  }),
+  cover: z.object({
+    eyebrow: boundedText(30),
+    hookHeadline: boundedText(WECHAT_VIDEO_LIMITS.coverHeadlineMax),
+    headlineLines: z.tuple([boundedText(20), boundedText(20)]).optional(),
+    highlightWord: boundedText(24).optional(),
+    teaserStrip: boundedText(60),
+    entryKey: z.string().nullable(),
+    artPrompt: boundedText(800).optional(),
+  }),
+  beats: z.array(z.object({
+    id: z.string().min(1).max(48),
+    section: z.enum(["hook", "lead", "co_lead", "rapid", "egg", "closing"]),
+    type: z.enum(VISUAL_BEAT_TYPES),
+    entryKey: z.string().nullable(),
+    kicker: boundedText(24),
+    roleLabel: boundedText(28).optional(),
+    headline: boundedText(WECHAT_VIDEO_LIMITS.headlineMax).optional(),
+    subline: boundedText(64).optional(),
+    colorMood: z.enum(["brand_default", "heat_alert", "cool_analytical", "wry_contrast"]),
+    narrationDisplay: boundedText(WECHAT_VIDEO_LIMITS.narrationMax).refine((s) => s.trim().length > 0, { message: "narrationDisplay is required" }),
+    narrationSpoken: boundedText(WECHAT_VIDEO_LIMITS.narrationMax + 80).optional(),
+    pronunciationHints: z.array(z.object({ display: boundedText(80), spoken: boundedText(120) })).max(20).default([]),
+    highlightKeywords: z.array(boundedText(32)).max(WECHAT_VIDEO_LIMITS.maxKeywords).default([]),
+    delivery: z.object({
+      emotion: z.enum(DELIVERY_EMOTIONS),
+      pace: z.enum(["fast", "medium", "measured"]),
+      pauseBeforeMs: z.number().int().min(0).max(2000),
+      pauseAfterMs: z.number().int().min(0).max(2000),
+      instructOverride: boundedText(160).optional(),
+    }),
+    sfxCue: z.enum(SFX_CUES),
+    bgmSection: z.enum(BGM_SECTIONS),
+    metric: z.object({
+      value: boundedText(28),
+      unit: boundedText(20).optional(),
+      label: boundedText(40),
+      delta: boundedText(28).optional(),
+      sentiment: z.enum(["up", "alert", "neutral"]).optional(),
+      series: z.array(z.number().finite()).max(16).optional(),
+    }).optional(),
+    comparison: z.object({
+      beforeLabel: boundedText(28),
+      beforeText: boundedText(48),
+      afterLabel: boundedText(28),
+      afterText: boundedText(48),
+      verdict: boundedText(36).optional(),
+    }).optional(),
+    quote: z.object({
+      text: boundedText(100),
+      attribution: boundedText(48),
+      role: boundedText(36).optional(),
+    }).optional(),
+    bullets: z.array(boundedText(36)).max(WECHAT_VIDEO_LIMITS.maxBullets).optional(),
+    entities: z.array(z.object({ name: boundedText(36), role: boundedText(28).optional(), highlight: z.boolean().optional() })).max(6).optional(),
+    sourceEvidence: z.object({
+      domain: boundedText(80),
+      sourceName: boundedText(56),
+      firstParty: z.boolean(),
+      otherSources: z.number().int().min(0).optional(),
+      highlightExcerpt: boundedText(100).optional(),
+      focusBand: z.object({ yPct: z.number().min(0).max(100), hPct: z.number().min(1).max(100) }).optional(),
+    }).optional(),
+    cta: z.object({
+      question: boundedText(72),
+      options: z.tuple([boundedText(24), boundedText(24)]).optional(),
+      siteLabel: boundedText(48),
+      footerNote: boundedText(72),
+    }).optional(),
+    visualIntent: z.object({
+      kind: z.enum(VISUAL_INTENT_KINDS),
+      prompt: boundedText(800).optional(),
+      motionPrompt: boundedText(400).optional(),
+      fallbackGraphic: z.enum(FALLBACK_GRAPHICS),
+      sourceAssetRef: z.object({
+        kind: z.enum(["illustration", "article_media", "article_video", "preview"]),
+        ref: boundedText(500),
+        credit: boundedText(500).nullable().optional(),
+      }).optional(),
+    }),
+  })).min(1).max(WECHAT_VIDEO_LIMITS.maxBeats),
+  publishing: z.object({
+    debateQuestion: boundedText(100),
+    pinnedComment: boundedText(WECHAT_VIDEO_LIMITS.pinnedCommentMax),
+    hashtags: z.array(boundedText(36)).max(12),
+    caption: boundedText(WECHAT_VIDEO_LIMITS.captionMax),
+  }),
+});
+
+/** Validates an editor's v2 storyboard payload and syncs pronunciation hints cleanly. */
+export function checkWechatVideoStoryboard(input: unknown, base: WechatVideoStoryboard): WechatVideoStoryboard {
+  const parsed = StoryboardEditSchema.safeParse(input);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    throw bad(`${first?.path.join(".") || "script"}: ${first?.message ?? "invalid storyboard"}`);
+  }
+  const data = parsed.data;
+  const beats = data.beats.map((b) => {
+    const display = b.narrationDisplay.trim();
+    const { narrationSpoken, pronunciationHints } = normalizePronunciation(display, b.narrationSpoken, b.pronunciationHints);
+    return {
+      ...b,
+      narrationDisplay: display,
+      narrationSpoken,
+      pronunciationHints,
+    };
+  });
+  const visualStyle = data.visualStyle ?? base.visualStyle;
+  return {
+    schemaVersion: 2,
+    ...(visualStyle ? { visualStyle } : {}),
+    archetype: data.archetype,
+    episodeThesis: data.episodeThesis.trim(),
+    targetDurationSec: data.targetDurationSec ?? base.targetDurationSec,
+    bgmProfile: data.bgmProfile,
+    cover: {
+      ...data.cover,
+      ...(data.cover.highlightWord?.trim() ? { highlightWord: data.cover.highlightWord.trim() } : { highlightWord: undefined }),
+    },
+    beats,
+    publishing: {
+      ...data.publishing,
+      hashtags: data.publishing.hashtags.map((h) => "#" + h.trim().replace(/^#+/, "")).filter((h) => h.length > 1),
+    },
+    meta: base.meta,
+  };
 }
 
 /**
- * Replaces the finished script's words with the editor's; its paragraphs stay those of the same entries
- * and the last word that of its entry, which the editor may drop.
+ * Replaces the finished v2 storyboard with the editor's edits, re-running the deterministic quality
+ * auditor against live issue evidence so scores & warnings stay accurate in the Storyboard Studio.
  */
-export async function saveWechatVideoScript(date: string, input: { script?: unknown }, actor: string): Promise<{ ok: true }> {
+export async function saveWechatVideoScript(date: string, input: { script?: unknown }, actor: string): Promise<{ ok: true; script: WechatVideoStoryboard }> {
   const key = dateKey(date);
-  const s = input.script as Record<string, unknown> | undefined;
-  if (!s || typeof s !== "object" || !Array.isArray(s.segments)) throw bad("script must be an object with segments");
-  return sql.begin(async (tx) => {
-    const [before] = await tx<{ status: string; script: WechatVideoScript | null }[]>`SELECT status, script FROM wechat_videos WHERE report_key = ${key} FOR UPDATE`;
+  if (!input.script || typeof input.script !== "object") throw bad("script must be a storyboard object");
+  const printedNow = await printedIssue(key);
+  const candidates = printedNow ? await assembleVideoCandidates(key, printedNow) : [];
+  const byKey = new Map(candidates.map((c) => [c.key, c]));
+
+  const saved = await sql.begin(async (tx) => {
+    const [before] = await tx<{ status: string; script: unknown }[]>`SELECT status, script FROM wechat_videos WHERE report_key = ${key} FOR UPDATE`;
     // A failed rewrite keeps the script before it, which stays editable; one under way would replace the edits.
     if (!before?.script || before.status === "queued" || before.status === "writing") throw new Conflict("口播稿还没写好，等它写完再改。");
-    const given = new Map((s.segments as Array<Record<string, unknown>>).map((x) => [x?.key, x]));
-    const egg = s.egg as Record<string, unknown> | null | undefined;
-    const script: WechatVideoScript = {
-      opening: line(s.opening, "opening", VIDEO_LINE_MAX),
-      segments: before.script.segments.map((x, k) => {
-        const edit = given.get(x.key);
-        if (!edit) return x;
-        const narration = line(edit.narration, "narration", VIDEO_LINE_MAX);
-        if (k > 0) return { key: x.key, narration };
-        if (!Array.isArray(edit.points) || edit.points.length > VIDEO_POINTS) throw bad(`points must be a list of at most ${VIDEO_POINTS}`);
-        return { key: x.key, narration, points: edit.points.map((p) => line(p, "point", VIDEO_POINT_MAX)) };
-      }),
-      egg: before.script.egg && egg !== null ? { key: before.script.egg.key, narration: egg ? line(egg.narration, "egg", VIDEO_LINE_MAX) : before.script.egg.narration } : null,
-      closing: line(s.closing, "closing", VIDEO_LINE_MAX),
-      caption: line(s.caption, "caption", VIDEO_CAPTION_MAX),
-    };
-    await tx`UPDATE wechat_videos SET script = ${tx.json(script as never)}, edited_by = ${actor}, updated_at = now() WHERE report_key = ${key}`;
-    await audit(actor, "wechat.video.edit", `wechat:${key}`, null, before.script, script, { db: tx });
-    return { ok: true as const };
+    const base = isStoryboardV2(before.script) ? before.script : upgradeLegacyScript(key, before.script as never);
+    let next = checkWechatVideoStoryboard(input.script, base);
+    if (printedNow) {
+      const auditRes = auditStoryboard(next, byKey, {
+        date: key,
+        issueNumber: printedNow.issueNumber,
+        site: new URL(printedNow.article.readMoreUrl).host,
+      });
+      next = {
+        ...next,
+        targetDurationSec: auditRes.report.estimatedDurationSec,
+        meta: {
+          ...next.meta,
+          qualityReport: { ...auditRes.report, repairedBeats: next.meta.qualityReport.repairedBeats },
+        },
+      };
+    }
+    await tx`UPDATE wechat_videos SET script = ${tx.json(next as never)}, edited_by = ${actor}, updated_at = now() WHERE report_key = ${key}`;
+    await audit(actor, "wechat.video.edit", `wechat:${key}`, null, before.script, next, { db: tx });
+    return next;
   });
+  return { ok: true as const, script: saved };
+}
+
+const PREVIEW_FONTS = {
+  sans400: "/api/admin/wechat/video-font/noto-sans-sc-400.ttf",
+  sans700: "/api/admin/wechat/video-font/noto-sans-sc-700.ttf",
+  displaySerif: "/media/fonts/InstrumentSerif-Italic.woff2",
+  displayNumerals: "/media/fonts/BigShouldersDisplay-800-numerals.woff2",
+} as const;
+
+function normalizeVisualStyle(raw: unknown): VideoVisualStyle | undefined {
+  if (raw === "editorial_plate" || raw === "editorial") return "editorial_plate";
+  if (raw === "obsidian") return "obsidian";
+  return undefined;
+}
+
+async function previewSpecFor(date: string, draftScript?: unknown, visualStyleOverride?: VideoVisualStyle): Promise<{
+  spec: WechatVideoRenderSpec;
+  assets: Record<string, ResolvedVisualAsset>;
+  coverAsset: { src: string; aspectRatio?: number } | null;
+} | null> {
+  const key = dateKey(date);
+  const [storedRow, printedNow] = await Promise.all([wechatVideo(key), printedIssue(key)]);
+  if (!printedNow) return null;
+
+  let storyboard: WechatVideoStoryboard | null = storedRow?.script ?? null;
+  if (draftScript !== undefined && draftScript !== null) {
+    const fallbackBase: WechatVideoStoryboard = storyboard ?? {
+      schemaVersion: 2,
+      archetype: "headline_deep_dive",
+      episodeThesis: "",
+      targetDurationSec: 75,
+      bgmProfile: { genre: "modern_tech_pulse", bpm: 110, moodArc: "steady" },
+      cover: { eyebrow: "AI 早报", hookHeadline: "今日 AI 早报", teaserStrip: "", entryKey: null },
+      beats: [],
+      publishing: { debateQuestion: "", pinnedComment: "", hashtags: ["#AI早报"], caption: "" },
+      meta: {
+        curationDecisions: [],
+        qualityReport: { overallScore: 0, dimensions: { hookStrength: 0, insightDensity: 0, audioNaturalness: 0, visualVariety: 0, factGrounding: 0 }, hardViolations: [], warnings: [], repairedBeats: [], estimatedDurationSec: 75 },
+        promptVersions: { plan: "preview", storyboard: "preview" },
+        receiptIds: [],
+      },
+    };
+    storyboard = checkWechatVideoStoryboard(draftScript, fallbackBase);
+  }
+  if (!storyboard) return null;
+
+  const [candidates, plate, reading] = await Promise.all([
+    assembleVideoCandidates(key, printedNow),
+    resolveDailyPlate(key, "public"),
+    resolveVideoReading(),
+  ]);
+  const byKey = new Map(candidates.map((c) => [c.key, c]));
+  const beats = storyboard.beats.filter((b) => b.section === "hook" || b.section === "closing" || !b.entryKey || byKey.has(b.entryKey));
+  const seen = new Set<string>();
+  const stories: WechatVideoRenderSpec["stories"] = [];
+  for (const b of beats) {
+    if (!b.entryKey || seen.has(b.entryKey)) continue;
+    const cand = byKey.get(b.entryKey);
+    if (!cand) continue;
+    seen.add(b.entryKey);
+    stories.push({
+      key: cand.key,
+      role: b.section === "co_lead" ? "co_lead" : b.section === "rapid" ? "rapid_hit" : b.section === "egg" ? "egg" : "lead",
+      title: cand.title,
+      section: cand.section,
+      sourceName: cand.sourceName,
+      firstParty: cand.firstParty,
+      otherSources: cand.otherSources ?? 0,
+      hotRank: cand.hotRank,
+      heat: cand.heat,
+      trend: cand.trend,
+      sourceUrl: cand.sourceUrl,
+      sourceIconUrl: cand.sourceIconUrl,
+      hasIllustration: cand.hasIllustration,
+      illustrationOrigin: cand.illustrationOrigin,
+      illustrationCredit: cand.illustrationCredit,
+      sourceMedia: cand.sourceMedia,
+    });
+  }
+
+  const assets: Record<string, ResolvedVisualAsset> = {};
+  for (const b of beats) {
+    if (!b.entryKey) continue;
+    const illus = printedNow.illustrations.get(b.entryKey);
+    if (illus?.file) {
+      assets[b.id] = {
+        kind: "image",
+        src: illustrationUrl(key, b.entryKey, illus.file),
+        isDocumentOrChart: b.type === "source_evidence" || illus.origin === "source",
+        credit: illus.credit,
+      };
+    }
+  }
+  const coverIllus = storyboard.cover.entryKey ? printedNow.illustrations.get(storyboard.cover.entryKey) : undefined;
+  const coverAsset = coverIllus?.file ? { src: illustrationUrl(key, storyboard.cover.entryKey!, coverIllus.file) } : null;
+
+  const visualStyle = visualStyleOverride ?? storyboard.visualStyle ?? "editorial_plate";
+  return {
+    spec: {
+      ...storyboard,
+      visualStyle,
+      date: key,
+      issueNumber: printedNow.issueNumber,
+      theme: printedNow.article.theme,
+      site: new URL(printedNow.article.readMoreUrl).host,
+      stories,
+      beats,
+      plate,
+      reading,
+    },
+    assets,
+    coverAsset,
+  };
+}
+
+/** Admin-only instant interactive HTML preview of the storyboard (zero LLM calls, works offline). */
+export async function previewWechatVideoHtml(
+  date: string,
+  input: { script?: unknown; showSafeOverlay?: boolean; visualStyle?: unknown } = {},
+): Promise<{ html: string; durationSec: number; beats: Array<{ beatId: string; start: number; end: number }> } | null> {
+  const ctx = await previewSpecFor(date, input.script, normalizeVisualStyle(input.visualStyle));
+  if (!ctx) return null;
+  const timing = estimateStoryboardTiming(ctx.spec.beats);
+  const html = renderVideoCompositionHtml(ctx.spec, timing, {
+    mode: "preview",
+    fonts: PREVIEW_FONTS,
+    assets: ctx.assets,
+    coverAsset: ctx.coverAsset,
+    showSafeOverlay: input.showSafeOverlay ?? true,
+  });
+  return {
+    html,
+    durationSec: timing.duration,
+    beats: timing.beats.map((b) => ({ beatId: b.beatId, start: b.start, end: b.end })),
+  };
+}
+
+/** Admin-only instant HTML preview of the dedicated 9:16 / 3:4 / 6:7 magazine cover (zero LLM calls). */
+export async function previewWechatVideoCoverHtml(
+  date: string,
+  input: { script?: unknown; cropMode?: unknown; visualStyle?: unknown } = {},
+): Promise<{ html: string } | null> {
+  const ctx = await previewSpecFor(date, input.script, normalizeVisualStyle(input.visualStyle));
+  if (!ctx) return null;
+  const cropMode = input.cropMode === "3:4" || input.cropMode === "6:7" ? input.cropMode : "9:16";
+  const html = renderCoverHtml(ctx.spec, {
+    mode: "preview",
+    fonts: PREVIEW_FONTS,
+    coverAsset: ctx.coverAsset,
+    cropMode,
+  });
+  return { html };
 }
 
 /** The draft API's own limit on an article's body, in characters. */

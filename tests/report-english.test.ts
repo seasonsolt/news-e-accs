@@ -145,16 +145,16 @@ test('catch-up uses the configured local publication clock and never rewrites ex
         VALUES (${id}, 'en', ${`Catch-up report ${index}`}, 'A catch-up fixture summary.', ${catchUpSource}, 'news', ${`https://example.org/${id}`}, ${when}, ${when}, ${when}, ${when},
           true, false, ${when}, 'public', 70)`;
     }
-    const before = await catchUpReports(new Date('2097-03-10T11:59:00Z'), 1);
+    const before = await catchUpReports(new Date('2097-03-10T10:59:00Z'), 1);
     assert.ok(before.generated.includes('daily:2097-03-09'));
     assert.ok(!before.generated.includes('daily:2097-03-10'));
-    const due = await catchUpReports(new Date('2097-03-10T12:00:00Z'), 1);
+    const due = await catchUpReports(new Date('2097-03-10T11:00:00Z'), 1);
     assert.ok(due.generated.includes('daily:2097-03-10'));
     const [record] = await sql`SELECT revision,window_start,window_end,content FROM reports WHERE kind='daily' AND key='2097-03-10'`;
     assert.equal(record!.content.reportTimeZone, 'America/New_York');
-    assert.equal(record!.window_end.toISOString(), '2097-03-10T12:00:00.000Z');
+    assert.equal(record!.window_end.toISOString(), '2097-03-10T11:00:00.000Z');
     config.reportTimeZone = 'Asia/Shanghai';
-    await catchUpReports(new Date('2097-03-10T12:00:00Z'), 1);
+    await catchUpReports(new Date('2097-03-10T11:00:00Z'), 1);
     const [same] = await sql`SELECT revision,window_end,content FROM reports WHERE kind='daily' AND key='2097-03-10'`;
     assert.equal(same!.revision, record!.revision);
     assert.equal(same!.window_end.toISOString(), record!.window_end.toISOString());
@@ -165,14 +165,14 @@ test('catch-up uses the configured local publication clock and never rewrites ex
   }
 });
 
-test('report windows respect local 08:00 across DST and preserve the Shanghai default', async () => {
+test('report windows respect local EDITION_TIMES.daily (07:00) across DST and preserve the Shanghai default', async () => {
   const { dailyReportWindow, periodReportWindow } = await import('@aihot/backend/reports/compose');
   const spring = dailyReportWindow('2026-03-08', 'America/New_York');
-  assert.equal(spring.start.toISOString(), '2026-03-07T13:00:00.000Z');
-  assert.equal(spring.end.toISOString(), '2026-03-08T12:00:00.000Z');
+  assert.equal(spring.start.toISOString(), '2026-03-07T12:00:00.000Z');
+  assert.equal(spring.end.toISOString(), '2026-03-08T11:00:00.000Z');
   assert.equal((spring.end.getTime() - spring.start.getTime()) / 3600000, 23);
   const fall = dailyReportWindow('2026-11-01', 'America/New_York');
-  assert.equal(fall.end.toISOString(), '2026-11-01T13:00:00.000Z');
+  assert.equal(fall.end.toISOString(), '2026-11-01T12:00:00.000Z');
   assert.equal((fall.end.getTime() - fall.start.getTime()) / 3600000, 25);
   const weekly = periodReportWindow('2026-03-02', '2026-03-08', 'America/New_York');
   assert.equal(weekly.start.toISOString(), '2026-03-02T05:00:00.000Z');
@@ -181,7 +181,7 @@ test('report windows respect local 08:00 across DST and preserve the Shanghai de
   assert.equal(monthly.start.toISOString(), '2026-11-01T04:00:00.000Z');
   assert.equal(monthly.end.toISOString(), '2026-12-01T05:00:00.000Z');
   const shanghai = dailyReportWindow('2026-03-08', 'Asia/Shanghai');
-  assert.equal(shanghai.end.toISOString(), '2026-03-08T00:00:00.000Z');
+  assert.equal(shanghai.end.toISOString(), '2026-03-07T23:00:00.000Z');
 });
 
 test('legacy citation translations must cover exactly the requested IDs with unchanged numbers', async () => {

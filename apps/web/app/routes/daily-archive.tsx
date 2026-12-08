@@ -42,7 +42,7 @@ export default function DailyArchive() {
           kicker={<>{SITE.name} · {withSubject(tx("日报"))}<Text value="· 共" /><span className="num">{index[0]?.issueNumber ?? 0}</span><Text value="期" /></>}
           title={tx("日报合订本")}
           titleId="report-start"
-          description={tx("每天 08:00 一期，按月装订。")}
+          description={tx("每天 07:00 一期，按月装订。")}
         />
       }
     >

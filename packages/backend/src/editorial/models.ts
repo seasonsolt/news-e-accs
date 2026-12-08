@@ -33,7 +33,8 @@ export const CAPABILITIES = {
   digest: { label: "事件综述", env: "DIGEST_MODEL", default: DEFAULTS.digest ?? "default", purposes: ["story_digest"] },
   // Dailies are computed by rule; report_lead and report_daily remain for their older receipts.
   report: { label: "周报月报的总述与主题（日报由规则算出，不用模型）", env: "REPORT_MODEL", default: DEFAULTS.report ?? "default", purposes: ["report_weekly", "report_monthly", "report_lead", "report_daily"] },
-  wechat: { label: "公众号点评、主题与视频号口播稿（「AI 早报」每条一句点评、主题分组和跟进说明，由 worker 写好，后台导出时附上；工作台要时写视频口播稿）", env: "WECHAT_MODEL", default: DEFAULTS.wechat ?? "default", purposes: ["wechat_comment", "wechat_topics", "wechat_video"] },
+  wechat: { label: "公众号点评与主题（「AI 早报」每条一句点评、主题分组和跟进说明，由 worker 写好，后台导出时附上）", env: "WECHAT_MODEL", default: DEFAULTS.wechat ?? "default", purposes: ["wechat_comment", "wechat_topics"] },
+  wechatVideo: { label: "视频号编导与分镜脚本（视频号「AI 早报」选题编排、导演分镜口播与事实精修）", env: "WECHAT_VIDEO_MODEL", default: DEFAULTS.wechatVideo ?? "default", purposes: ["wechat_video_plan", "wechat_video_storyboard", "wechat_video_repair", "wechat_video"] },
   translate: { label: "精选全文翻译（含引用帖）", env: "TRANSLATE_MODEL", default: DEFAULTS.translate ?? "default", purposes: ["translate_body", "translate_quoted", "translate_content"] },
   feedback: { label: "反馈筛选（读者反馈有没有内容，没有内容的不转发）", env: "FEEDBACK_MODEL", default: DEFAULTS.feedback ?? "default", purposes: ["judge_feedback"] },
 } satisfies Record<string, Capability>;

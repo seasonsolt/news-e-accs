@@ -43,7 +43,7 @@ export function SubscribeCta({ source, sample, sticky = false, place }: {
         ) : (
           <>
             <h2 id={`subscribe-cta-${id}`} className={`font-display italic leading-tight text-ink [font-synthesis-style:none] ${aside ? "text-[24px]" : "text-[26px] sm:text-[30px]"}`}>
-              <Text value={aside ? "每天早上，把这样一份日报发到你邮箱" : source === "daily_inline" ? "明早 08:00 把这样一份日报发到你邮箱" : "每天一封，跟上 AI 的重要变化"} />
+              <Text value={aside ? "每天早上，把这样一份日报发到你邮箱" : source === "daily_inline" ? "明早 07:00 把这样一份日报发到你邮箱" : "每天一封，跟上 AI 的重要变化"} />
             </h2>
             <p className={`mt-2 max-w-[62ch] leading-relaxed text-ink-3 [text-wrap:pretty] ${aside ? "text-[13.5px]" : "text-[14.5px]"}`}>
               <Text value={aside ? "免费。点确认信之后才开始发送，每封都能一键退订。" : source === "daily_inline" ? "和上面这份一样：几件值得看的事。免费，点确认信之后才会开始发送，每封信都能一键退订。" : "模型发布、价格变化、算力进展，附原始来源。免费，确认后开始发送，随时一键退订。"} />
@@ -200,7 +200,7 @@ function StickyBar({ source, sample, inline }: { source: InlineSource; sample?: 
       ) : (
       <>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[14px] font-semibold leading-snug text-ink"><Text value="明早 08:00 发到你邮箱" /></p>
+        <p className="text-[14px] font-semibold leading-snug text-ink"><Text value="明早 07:00 发到你邮箱" /></p>
         <button
           type="button"
           aria-label={tx("关掉订阅提示")}

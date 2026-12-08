@@ -55,7 +55,7 @@ test("subscription ticket SSR has one final stamp, issue time and operable stub"
     const render = (path: string) => parseHTML(renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [path] }, createElement(TearTicket, { date: "2026-10-04" })))).document;
     const document = render("/zh/subscribe");
     const ticket = document.querySelector("[data-subscription-ticket]")!;
-    for (const text of ["e/acc 日报 · 订阅凭证", "每天 08:00", "2026-10-04", "撕下票根"]) assert.equal(ticket.textContent?.split(text).length, 2);
+    for (const text of ["e/acc 日报 · 订阅凭证", "每天 07:00", "2026-10-04", "撕下票根"]) assert.equal(ticket.textContent?.split(text).length, 2);
     assert.equal(ticket.querySelector("time")?.getAttribute("dateTime"), "2026-10-04");
     assert.equal(ticket.querySelector("button")?.getAttribute("aria-label"), "撕下票根");
     assert.equal(ticket.querySelector("button")?.hasAttribute("disabled"), false);
@@ -65,7 +65,7 @@ test("subscription ticket SSR has one final stamp, issue time and operable stub"
     assert.equal(ticket.hasAttribute("data-torn"), false);
     const english = render("/subscribe").querySelector("[data-subscription-ticket]")!;
     assert.match(english.textContent!, /e\/acc Daily · Subscription receipt/);
-    assert.match(english.textContent!, /Daily at 08:00/);
+    assert.match(english.textContent!, /Daily at 07:00/);
     assert.equal(english.querySelector("button")?.getAttribute("aria-label"), "Tear off the stub");
     assert.doesNotMatch(english.textContent!, /[\u3400-\u9fff]/u);
   } finally { await server.close(); }

@@ -136,13 +136,13 @@ test("a daily leads with its news and offers the form beside its list and after 
   assert.match(ctaOf(daily.html, "daily_inline", "aside").textContent ?? "", /每天早上，把这样一份日报发到你邮箱/);
   assert.equal(daily.html.indexOf("（本期完）") < daily.html.lastIndexOf('data-subscribe-cta="daily_inline"'), true);
   const dailyCta = ctaOf(daily.html, "daily_inline");
-  assert.match(dailyCta.textContent ?? "", /明早 08:00 把这样一份日报发到你邮箱/);
+  assert.match(dailyCta.textContent ?? "", /明早 07:00 把这样一份日报发到你邮箱/);
   assert.equal(dailyCta.querySelector("a")?.getAttribute("href"), "/zh/daily/2026-10-03");
   assert.doesNotMatch(daily.html, /noindex/);
 
   const english = await page("/daily/2026-10-04");
   const englishCta = ctaOf(english.html, "daily_inline");
-  assert.match(englishCta.textContent ?? "", /Tomorrow at 08:00, a briefing like this arrives in your inbox\./);
+  assert.match(englishCta.textContent ?? "", /Tomorrow at 07:00, a briefing like this arrives in your inbox\./);
   assert.equal(englishCta.querySelector("a")?.getAttribute("href"), "/daily/2026-10-03");
   assert.doesNotMatch(english.html, /noindex/);
 
