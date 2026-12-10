@@ -126,6 +126,11 @@ export const WECHAT_VIDEO_LIMITS = {
   headlineMax: 40,
   coverHeadlineMax: 24,
   spokenCharsPerSecond: 4.5,
+  hookTargetMaxSec: 3.5,
+  hookWarnMaxSec: 4.2,
+  targetMinSec: 60,
+  targetMaxSec: 80,
+  pacingWarnMaxSec: 95,
 } as const;
 
 /** Maps a display token ("128GB", "SQLite", "e-acc.ai") to its TTS phonetic rendering ("一百二十八 G", "S Q Lite"). */
@@ -239,6 +244,9 @@ export interface StoryboardBeat {
   sourceEvidence?: BeatSourceEvidence;
   cta?: BeatCta;
 
+  /** Primary article hero / og:image URL harvested from the source article when available. */
+  sourceImageUrl?: string;
+
   visualIntent: BeatVisualIntent;
 }
 
@@ -343,6 +351,84 @@ export interface WechatVideoStoryboard {
   meta: StoryboardMeta;
 }
 
+/** Fact-check status for the 5-second pre-publish red-flag checklist. */
+export type FactCheckStatus = "verified" | "check_time" | "needs_review";
+
+export type FactCheckCategory = "number" | "currency" | "version" | "time" | "superlative";
+
+export interface FactCheckClaim {
+  id: string;
+  beatId: string;
+  field: string;
+  category: FactCheckCategory;
+  claim: string;
+  status: FactCheckStatus;
+  context: string;
+  note: string;
+}
+
+export interface FactCheckReport {
+  totalClaims: number;
+  verifiedCount: number;
+  checkTimeCount: number;
+  needsReviewCount: number;
+  hasRedFlags: boolean;
+  claims: FactCheckClaim[];
+}
+
+export interface ChapterTimestamp {
+  time: string;
+  seconds: number;
+  beatId: string;
+  section: BeatSection;
+  title: string;
+}
+
+/** One-fish-many-eats multi-platform publishing package derived deterministically from a storyboard. */
+export interface PlatformPublishPack {
+  date: string;
+  issueNumber: number;
+  siteUrl: string;
+  dailyUrl: string;
+  estimatedDurationSec: number;
+  chapters: ChapterTimestamp[];
+  factCheck: FactCheckReport;
+  platforms: {
+    wechatChannels: {
+      shortTitle: string;
+      caption: string;
+      pinnedComment: string;
+      hashtags: string[];
+    };
+    x: {
+      tweet: string;
+      thread: string[];
+      hashtags: string[];
+    };
+    xiaohongshu: {
+      title: string;
+      body: string;
+      hashtags: string[];
+    };
+    bilibili: {
+      title: string;
+      description: string;
+      tags: string[];
+      chaptersText: string;
+    };
+    youtube: {
+      title: string;
+      description: string;
+      tags: string[];
+      chaptersText: string;
+    };
+    douyin: {
+      caption: string;
+      hashtags: string[];
+    };
+  };
+}
+
 /** Returned by `GET /api/wechat-video/:date` — the stored storyboard hydrated with live issue & story assets. */
 export interface WechatVideoRenderSpec extends WechatVideoStoryboard {
   date: string;
@@ -352,6 +438,8 @@ export interface WechatVideoRenderSpec extends WechatVideoStoryboard {
   stories: StoryRefAsset[];
   plate?: DailyPlateSpec | null;
   reading?: VideoReadingTelemetry | null;
+  factCheck?: FactCheckReport | null;
+  publishPack?: PlatformPublishPack | null;
 }
 
 // ── Media Pipeline & Visual Compositor Exchange Contracts ─────────────────────

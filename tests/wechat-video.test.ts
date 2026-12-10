@@ -22,9 +22,22 @@ import {
   applyFinalSafetyGuards,
   auditStoryboard,
   auditTextGrounding,
+  buildPlatformPublishPack,
+  extractFactCheckClaims,
+  formatFactCheckMarkdown,
+  formatPublishPackMarkdown,
   normalizePronunciation,
   type EvidenceCandidate,
 } from "@aihot/backend/newsletter/wechat-video-audit";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import {
+  extractOgImageFromHtml,
+  isPrivateOrReservedIp,
+  isSafePublicUrl,
+  writePublishPackArtifacts,
+} from "../scripts/wechat-video-generate-spec.ts";
 import { buildApp } from "../apps/api/src/app.ts";
 
 const T = tag();
@@ -815,4 +828,434 @@ test("extractDailyPlatePalette enforces WCAG-AA contrast across warm sakura, coo
   // Invalid buffer falls back deterministically
   const fallback = await extractDailyPlatePalette(Buffer.from("not-an-image"));
   assert.deepEqual(fallback, DEFAULT_EDITORIAL_PALETTE);
+});
+
+test("v3 auditStoryboard enforces tight 60-80s pacing, <= 3.5s hook gate, and expanded generic filler opener rejection", () => {
+  const candidates = new Map<string, EvidenceCandidate>([
+    [
+      "k1",
+      {
+        key: "k1",
+        title: "OpenAI 宣布 GPT-5.2 推理降价 50%",
+        body: "OpenAI 今日宣布 GPT-5.2 API 推理价格下调 50%，百万 token 成本降至 1.25 美元。",
+        comment: null,
+        sourceName: "OpenAI Blog",
+        badNews: false,
+      },
+    ],
+  ]);
+
+  const makeBoard = (hookDisplay: string, extraBeats = 0): WechatVideoStoryboard => ({
+    schemaVersion: 2,
+    visualStyle: "editorial_plate",
+    archetype: "big_release_special",
+    episodeThesis: "OpenAI 推理价格直接腰斩，倒逼全行业重算算力账。",
+    targetDurationSec: 70,
+    bgmProfile: { genre: "morning_observatory", bpm: 112, moodArc: "hook -> deep -> cta" },
+    cover: {
+      eyebrow: "AI 降价潮",
+      hookHeadline: "GPT-5.2 降价 50%",
+      teaserStrip: "百万 token 降至 1.25 美元",
+      entryKey: "k1",
+    },
+    beats: [
+      {
+        id: "hook",
+        section: "hook",
+        type: "cold_open_hook",
+        entryKey: "k1",
+        kicker: "今日冲击",
+        headline: "推理价直接腰斩",
+        colorMood: "heat_alert",
+        narrationDisplay: hookDisplay,
+        narrationSpoken: hookDisplay,
+        pronunciationHints: [],
+        highlightKeywords: [],
+        delivery: { emotion: "hook_punch", pace: "fast", pauseBeforeMs: 120, pauseAfterMs: 240 },
+        sfxCue: "impact",
+        bgmSection: "intro_sting",
+        visualIntent: { kind: "procedural", fallbackGraphic: "stat_poster" },
+      },
+      {
+        id: "lead-1",
+        section: "lead",
+        type: "kpi_metric",
+        entryKey: "k1",
+        kicker: "成本腰斩",
+        headline: "推理成本降 50%",
+        colorMood: "brand_default",
+        narrationDisplay: "OpenAI 把 GPT-5.2 API 推理价格直接砍掉 50%，百万 token 成本降到 1.25 美元，中小企业也能放心铺量。",
+        narrationSpoken: "OpenAI 把 GPT-5.2 API 推理价格直接砍掉 50%，百万 token 成本降到 1.25 美元，中小企业也能放心铺量。",
+        pronunciationHints: [],
+        highlightKeywords: ["50%"],
+        delivery: { emotion: "authoritative", pace: "medium", pauseBeforeMs: 160, pauseAfterMs: 220 },
+        sfxCue: "data_pop",
+        bgmSection: "bed_analytical",
+        metric: { value: "50%", label: "推理价格降幅", sentiment: "up" },
+        visualIntent: { kind: "procedural", fallbackGraphic: "stat_poster" },
+      },
+      {
+        id: "lead-2",
+        section: "lead",
+        type: "editorial_insight",
+        entryKey: "k1",
+        kicker: "行业洗牌",
+        headline: "套利窗口迅速收窄",
+        colorMood: "cool_analytical",
+        narrationDisplay: "当旗舰接口的成本跌到这个区间，只靠低价卖壳的小团队基本没有喘息空间。",
+        narrationSpoken: "当旗舰接口的成本跌到这个区间，只靠低价卖壳的小团队基本没有喘息空间。",
+        pronunciationHints: [],
+        highlightKeywords: ["成本"],
+        delivery: { emotion: "analytical", pace: "medium", pauseBeforeMs: 160, pauseAfterMs: 220 },
+        sfxCue: "whoosh",
+        bgmSection: "bed_analytical",
+        visualIntent: { kind: "procedural", fallbackGraphic: "quote_frame" },
+      },
+      ...Array.from({ length: extraBeats }, (_, idx) => ({
+        id: `rapid-${idx + 1}`,
+        section: "rapid" as const,
+        type: "rapid_card" as const,
+        entryKey: "k1",
+        kicker: `延伸 ${idx + 1}`,
+        headline: "推理降价推动落地加速",
+        colorMood: "brand_default" as const,
+        narrationDisplay:
+          "OpenAI 下调推理价格后，大量之前算不过账的实时语音、长文档检索和自动化代理场景都会迅速跨过盈亏平衡线，团队可以把省下的预算直接投入产品体验。",
+        narrationSpoken:
+          "OpenAI 下调推理价格后，大量之前算不过账的实时语音、长文档检索和自动化代理场景都会迅速跨过盈亏平衡线，团队可以把省下的预算直接投入产品体验。",
+        pronunciationHints: [],
+        highlightKeywords: ["推理价格"],
+        delivery: { emotion: "urgent_brisk" as const, pace: "fast" as const, pauseBeforeMs: 200, pauseAfterMs: 200 },
+        sfxCue: "rapid_tick" as const,
+        bgmSection: "bed_driving" as const,
+        visualIntent: { kind: "procedural" as const, fallbackGraphic: "entity_badge_matrix" as const },
+      })),
+      {
+        id: "closing",
+        section: "closing",
+        type: "closing_cta",
+        entryKey: "k1",
+        kicker: "今日一问",
+        colorMood: "brand_default",
+        narrationDisplay: "推理降价一半后，你最想先重构哪个流程？完整早报和原文出处见评论区，明天见。",
+        narrationSpoken: "推理降价一半后，你最想先重构哪个流程？完整早报和原文出处见评论区，明天见。",
+        pronunciationHints: [],
+        highlightKeywords: ["评论区"],
+        delivery: { emotion: "warm_cta", pace: "medium", pauseBeforeMs: 200, pauseAfterMs: 300 },
+        sfxCue: "closing_chime",
+        bgmSection: "outro_swell",
+        cta: { question: "推理降价一半后，你最想先重构哪个流程？", options: ["客服代理", "代码研发"], siteLabel: "e-acc.ai", footerNote: "完整早报见 e-acc.ai" },
+        visualIntent: { kind: "procedural", fallbackGraphic: "versus_card" },
+      },
+    ],
+    publishing: {
+      debateQuestion: "推理降价一半后，你最想先重构哪个流程？",
+      pinnedComment: "评论区说说你的场景，完整早报见 e-acc.ai。",
+      hashtags: ["#AI早报", "#人工智能", "#OpenAI"],
+      caption: "OpenAI 把 GPT-5.2 推理降价 50%，你会先用在哪？\n#AI早报 #OpenAI",
+    },
+    meta: {
+      curationDecisions: [],
+      qualityReport: {
+        overallScore: 0,
+        dimensions: { hookStrength: 0, insightDensity: 0, audioNaturalness: 0, visualVariety: 0, factGrounding: 0 },
+        hardViolations: [],
+        warnings: [],
+        repairedBeats: [],
+        estimatedDurationSec: 70,
+      },
+      promptVersions: { plan: "v3", storyboard: "v3" },
+      receiptIds: [],
+    },
+  });
+
+  // 1. Crisp <= 3.5s hook (15 chars + 0.36s pauses = 3.69s <= 4.2s) with concrete entity + number + contrast
+  const crisp = auditStoryboard(makeBoard("GPT-5.2 降价 50%"), candidates, { date: "2026-12-09", issueNumber: 77, site: "e-acc.ai" });
+  assert.equal(crisp.hardViolations.length, 0);
+  assert.equal(crisp.violations.filter((v) => v.kind === "hook_weak").length, 0);
+  assert.equal(crisp.report.dimensions.hookStrength, 20);
+
+  // 2. Generic filler opener triggers hard stale_opener
+  const filler = auditStoryboard(makeBoard("今天来看看最新AI新闻，非常精彩"), candidates, { date: "2026-12-09", issueNumber: 77, site: "e-acc.ai" });
+  assert.ok(filler.hardViolations.some((v) => v.kind === "stale_opener"), "generic filler opener must fail stale_opener hard gate");
+  assert.ok(filler.report.dimensions.hookStrength <= 5);
+
+  // 3. Hook > 4.2s AND missing concrete entity/number/contrast triggers hook_weak warnings + score deductions
+  const weakHook = auditStoryboard(makeBoard("这里有一些很特别的新变化，大家听完可能会觉得有点意思"), candidates, { date: "2026-12-09", issueNumber: 77, site: "e-acc.ai" });
+  const weakIssues = weakHook.violations.filter((v) => v.kind === "hook_weak");
+  assert.equal(weakIssues.length, 2, "expected both duration (>4.2s) and missing-signal hook_weak warnings");
+  assert.ok(weakHook.report.dimensions.hookStrength <= 9, `expected hookStrength <= 9, got ${weakHook.report.dimensions.hookStrength}`);
+
+  // 4. Bloated episode (> 95s) triggers pacing_warning and deducts audioNaturalness vs a tight 60-80s baseline
+  const tightBaseline = auditStoryboard(makeBoard("GPT-5.2 降价 50%", 2), candidates, { date: "2026-12-09", issueNumber: 77, site: "e-acc.ai" });
+  const longAudit = auditStoryboard(makeBoard("GPT-5.2 降价 50%", 6), candidates, { date: "2026-12-09", issueNumber: 77, site: "e-acc.ai" });
+  assert.ok(tightBaseline.report.estimatedDurationSec >= 45 && tightBaseline.report.estimatedDurationSec <= 95, `expected tight baseline 45..95s, got ${tightBaseline.report.estimatedDurationSec}`);
+  assert.ok(longAudit.report.estimatedDurationSec > 95, `expected > 95s, got ${longAudit.report.estimatedDurationSec}`);
+  assert.ok(longAudit.violations.some((v) => v.kind === "pacing_warning"), "expected pacing_warning above 95s");
+  assert.ok(longAudit.report.dimensions.audioNaturalness < tightBaseline.report.dimensions.audioNaturalness);
+});
+
+test("v3 extractFactCheckClaims & buildPlatformPublishPack produce red-flag checklist and 6-platform copy pack", async () => {
+  const sources = new Map<string, EvidenceCandidate>([
+    [
+      "s1",
+      {
+        key: "s1",
+        title: "OpenAI 宣布 GPT-5.2 推理降价 50%，估值 1 亿美元的对手受冲击",
+        body: "OpenAI 宣布 GPT-5.2 API 推理成本下调 50%，百万 token 成本降至 $1.25；去年估值 $100M 的竞品宣布裁撤部分线路。",
+        comment: null,
+        sourceName: "OpenAI Blog",
+        badNews: false,
+      },
+    ],
+    [
+      "s2",
+      {
+        key: "s2",
+        title: "微软开源 Freehand 支持 128GB 本地部署，评测达 71.8%",
+        body: "微软亚洲研究院开源 Freehand 框架，在 128GB 内存上跑出 71.8% 准确率。",
+        comment: null,
+        sourceName: "Microsoft Research",
+        badNews: false,
+      },
+    ],
+  ]);
+
+  const storyboard: WechatVideoStoryboard = {
+    schemaVersion: 2,
+    visualStyle: "editorial_plate",
+    archetype: "big_release_special",
+    episodeThesis: "算力价格腰斩叠加极简开源框架反超，AI 落地门槛正在加速归零。",
+    targetDurationSec: 68,
+    bgmProfile: { genre: "morning_observatory", bpm: 110, moodArc: "hook -> lead -> rapid -> cta" },
+    cover: {
+      eyebrow: "AI 降价潮",
+      hookHeadline: "GPT-5.2 降价 50%，百万 token 只要 1.25 美元",
+      teaserStrip: "微软开源 Freehand 71.8% 反超",
+      entryKey: "s1",
+    },
+    beats: [
+      {
+        id: "hook",
+        section: "hook",
+        type: "cold_open_hook",
+        entryKey: "s1",
+        kicker: "今日冲击",
+        headline: "GPT-5.2 价格腰斩",
+        colorMood: "heat_alert",
+        narrationDisplay: "今天 OpenAI 把 GPT-5.2 降价 50%，估值 1 亿美元的对手急了。",
+        narrationSpoken: "今天 OpenAI 把 GPT-5.2 降价 50%，估值一亿美元的对手急了。",
+        pronunciationHints: [],
+        highlightKeywords: ["50%"],
+        delivery: { emotion: "hook_punch", pace: "fast", pauseBeforeMs: 120, pauseAfterMs: 240 },
+        sfxCue: "impact",
+        bgmSection: "intro_sting",
+        visualIntent: { kind: "procedural", fallbackGraphic: "stat_poster" },
+      },
+      {
+        id: "lead-1",
+        section: "lead",
+        type: "kpi_metric",
+        entryKey: "s1",
+        kicker: "成本腰斩",
+        headline: "百万 token 降至 1.25 美元",
+        colorMood: "brand_default",
+        narrationDisplay: "OpenAI 刚刚把 GPT-5.2 推理降价 50%，拿下全球第一性价比，顺手抢跑 Claude 9.9，还退还 999 美元。",
+        narrationSpoken: "OpenAI 刚刚把 GPT-5.2 推理降价 50%，拿下全球第一性价比，顺手抢跑 Claude 9.9，还退还 999 美元。",
+        pronunciationHints: [],
+        highlightKeywords: ["50%"],
+        delivery: { emotion: "authoritative", pace: "medium", pauseBeforeMs: 160, pauseAfterMs: 220 },
+        sfxCue: "data_pop",
+        bgmSection: "bed_analytical",
+        metric: { value: "50%", label: "推理降价", sentiment: "up" },
+        visualIntent: { kind: "procedural", fallbackGraphic: "stat_poster" },
+      },
+      {
+        id: "rapid-1",
+        section: "rapid",
+        type: "rapid_card",
+        entryKey: "s2",
+        kicker: "极简开源",
+        headline: "Freehand 71.8% 反超",
+        colorMood: "cool_analytical",
+        narrationDisplay: "微软开源极简框架 Freehand，128GB 内存本地跑出 71.8% 准确率，小团队直接省掉大集群。",
+        narrationSpoken: "微软开源极简框架 Freehand，128GB 内存本地跑出 71.8% 准确率，小团队直接省掉大集群。",
+        pronunciationHints: [],
+        highlightKeywords: ["71.8%"],
+        delivery: { emotion: "urgent_brisk", pace: "fast", pauseBeforeMs: 180, pauseAfterMs: 200 },
+        sfxCue: "rapid_tick",
+        bgmSection: "bed_driving",
+        visualIntent: { kind: "procedural", fallbackGraphic: "entity_badge_matrix" },
+      },
+      {
+        id: "closing",
+        section: "closing",
+        type: "closing_cta",
+        entryKey: "s1",
+        kicker: "今日一问",
+        colorMood: "brand_default",
+        narrationDisplay: "推理降价一半后你会转向闭源接口还是继续开源本地部署？评论区见。",
+        narrationSpoken: "推理降价一半后你会转向闭源接口还是继续开源本地部署？评论区见。",
+        pronunciationHints: [],
+        highlightKeywords: ["评论区"],
+        delivery: { emotion: "warm_cta", pace: "medium", pauseBeforeMs: 200, pauseAfterMs: 300 },
+        sfxCue: "closing_chime",
+        bgmSection: "outro_swell",
+        cta: { question: "你会选降价闭源接口还是开源本地部署？", options: ["闭源降价", "开源本地"], siteLabel: "e-acc.ai", footerNote: "完整早报见 e-acc.ai" },
+        visualIntent: { kind: "procedural", fallbackGraphic: "versus_card" },
+      },
+    ],
+    publishing: {
+      debateQuestion: "你会选降价闭源接口还是开源本地部署？",
+      pinnedComment: "评论区投票！完整早报与同款每日 4K 壁纸见 e-acc.ai 邮件订阅。",
+      hashtags: ["#AI早报", "#人工智能", "#OpenAI", "#微软开源"],
+      caption: "GPT-5.2 降价 50%，开源 Freehand 71.8% 反超，你怎么选？\n#AI早报 #OpenAI",
+    },
+    meta: {
+      curationDecisions: [],
+      qualityReport: {
+        overallScore: 90,
+        dimensions: { hookStrength: 20, insightDensity: 22, audioNaturalness: 20, visualVariety: 15, factGrounding: 13 },
+        hardViolations: [],
+        warnings: [],
+        repairedBeats: [],
+        estimatedDurationSec: 68,
+      },
+      promptVersions: { plan: "v3", storyboard: "v3" },
+      receiptIds: [],
+    },
+  };
+
+  // 1. 5-second Fact-Check Extractor
+  const fc = extractFactCheckClaims(storyboard, sources);
+  assert.equal(fc.hasRedFlags, true);
+  assert.ok(fc.needsReviewCount >= 3, `expected >= 3 red flags, got ${fc.needsReviewCount}`);
+  assert.ok(fc.checkTimeCount >= 2, `expected >= 2 time checks (今天/刚刚), got ${fc.checkTimeCount}`);
+  assert.ok(fc.verifiedCount >= 4, `expected >= 4 verified claims (GPT-5.2/50%/1 亿美元/128GB/71.8%), got ${fc.verifiedCount}`);
+  // Red flags sorted first for 5-second visual scanning
+  assert.equal(fc.claims[0]?.status, "needs_review");
+  assert.ok(fc.claims.some((c) => c.category === "currency" && c.claim.includes("999") && c.status === "needs_review"));
+  assert.ok(fc.claims.some((c) => c.category === "version" && c.claim.includes("Claude 9.9") && c.status === "needs_review"));
+  assert.ok(fc.claims.some((c) => c.category === "superlative" && c.claim === "全球第一" && c.status === "needs_review"));
+  assert.ok(fc.claims.some((c) => c.category === "time" && c.claim === "刚刚" && c.status === "check_time"));
+  assert.ok(fc.claims.some((c) => c.category === "number" && c.claim === "71.8%" && c.status === "verified"));
+  assert.ok(fc.claims.some((c) => c.category === "version" && c.claim === "GPT-5.2" && c.status === "verified"));
+  const fcMd = formatFactCheckMarkdown(fc);
+  assert.match(fcMd, /🔴 待复核/);
+  assert.match(fcMd, /🟡 核对时效/);
+  assert.match(fcMd, /🟢 已核实/);
+
+  // 2. One-Fish-Many-Eats Multi-Platform Publish Pack with exact custom beatTimings
+  const pack = buildPlatformPublishPack(storyboard, {
+    date: "2026-12-09",
+    issueNumber: 77,
+    site: "e-acc.ai",
+    siteUrl: "https://e-acc.ai",
+    sourceItems: sources,
+    beatTimings: [
+      { beatId: "hook", start: 0, end: 3.4 },
+      { beatId: "lead-1", start: 3.4, end: 24.8 },
+      { beatId: "rapid-1", start: 24.8, end: 46.2 },
+      { beatId: "closing", start: 46.2, end: 64.0 },
+    ],
+  });
+
+  assert.equal(pack.dailyUrl, "https://e-acc.ai/daily/2026-12-09");
+  assert.equal(pack.estimatedDurationSec, 64);
+  assert.equal(pack.chapters[0]?.time, "00:00");
+  assert.equal(pack.chapters[1]?.time, "00:03");
+  assert.equal(pack.chapters[2]?.time, "00:25");
+  assert.equal(pack.chapters[3]?.time, "00:46");
+  assert.ok(Array.from(pack.platforms.wechatChannels.shortTitle).length <= 16, "WeChat Channels shortTitle <= 16 chars");
+  assert.ok(Array.from(pack.platforms.xiaohongshu.title).length <= 20, "Xiaohongshu title <= 20 chars");
+  assert.ok(Array.from(pack.platforms.bilibili.title).length <= 80);
+  assert.ok(Array.from(pack.platforms.youtube.title).length <= 100);
+  assert.match(pack.platforms.bilibili.description, /00:00/);
+  assert.match(pack.platforms.youtube.description, /Chapters:/);
+  assert.match(pack.platforms.x.tweet, /https:\/\/e-acc\.ai\/daily\/2026-12-09/);
+  assert.ok(pack.platforms.x.thread.length >= 3);
+  assert.ok(pack.platforms.douyin.caption.length > 20);
+
+  const md = formatPublishPackMarkdown(pack);
+  assert.match(md, /5 秒事实核查红旗清单/);
+  assert.match(md, /1\. 视频号/);
+  assert.match(md, /2\. X \/ Twitter/);
+  assert.match(md, /3\. 小红书/);
+  assert.match(md, /4\. B站/);
+  assert.match(md, /5\. YouTube/);
+  assert.match(md, /6\. 抖音/);
+
+  // 3. writePublishPackArtifacts emits all 3 files cleanly
+  const tmpDir = await mkdtemp(path.join(tmpdir(), "eacc-pack-test-"));
+  try {
+    const spec: WechatVideoRenderSpec = {
+      ...storyboard,
+      date: "2026-12-09",
+      issueNumber: 77,
+      theme: "amber",
+      site: "e-acc.ai",
+      stories: [],
+    };
+    const written = await writePublishPackArtifacts(tmpDir, spec, { sourceItems: sources });
+    const packJson = JSON.parse(await readFile(written.publishPackPath, "utf8"));
+    const fcJson = JSON.parse(await readFile(written.factCheckPath, "utf8"));
+    const packMd = await readFile(written.publishPackMdPath, "utf8");
+    assert.equal(packJson.issueNumber, 77);
+    assert.equal(fcJson.hasRedFlags, true);
+    assert.match(packMd, /多平台发布包/);
+  } finally {
+    await rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("v3 primary article visual harvester enforces SSRF guards and cleans og:image/twitter:image HTML extraction", async () => {
+  // SSRF IP guards
+  for (const blockedIp of [
+    "127.0.0.1",
+    "10.0.0.1",
+    "172.16.5.10",
+    "192.168.1.100",
+    "169.254.169.254",
+    "100.64.1.2",
+    "0.0.0.0",
+    "::1",
+    "fe80::1",
+    "fc00::1",
+    "::ffff:127.0.0.1",
+  ]) {
+    assert.equal(isPrivateOrReservedIp(blockedIp), true, `${blockedIp} must be blocked`);
+  }
+  assert.equal(isPrivateOrReservedIp("93.184.216.34"), false);
+  assert.equal(await isSafePublicUrl("http://127.0.0.1:8080/secret"), null);
+  assert.equal(await isSafePublicUrl("http://169.254.169.254/latest/meta-data/"), null);
+  assert.equal(await isSafePublicUrl("http://localhost:3000/admin"), null);
+  assert.equal(await isSafePublicUrl("file:///etc/passwd"), null);
+  assert.ok(await isSafePublicUrl("https://93.184.216.34/article"));
+
+  // HTML extraction & junk filtering
+  const goodHtml = `<html><head>
+    <meta content="/assets/hero.jpg?w=1200&amp;q=85" property="og:image">
+    <meta property="og:image:alt" content="Hero benchmark chart">
+  </head><body></body></html>`;
+  assert.deepEqual(extractOgImageFromHtml(goodHtml, "https://example.org/blog/post"), {
+    url: "https://example.org/assets/hero.jpg?w=1200&q=85",
+    alt: "Hero benchmark chart",
+  });
+
+  // Falls back from junk SVG og:image to clean twitter:image
+  const fallbackHtml = `<html><head>
+    <meta property="og:image" content="https://example.org/static/favicon.svg">
+    <meta name="twitter:image" content="https://cdn.example.org/cards/launch-2026.webp">
+  </head></html>`;
+  assert.deepEqual(extractOgImageFromHtml(fallbackHtml, "https://example.org/post"), {
+    url: "https://cdn.example.org/cards/launch-2026.webp",
+    alt: null,
+  });
+
+  // Rejects icon/logo/pixel-only pages
+  const junkHtml = `<html><head>
+    <meta property="og:image" content="https://example.org/img/logo.png">
+    <meta name="twitter:image" content="data:image/png;base64,iVBORw0KGgo=">
+  </head></html>`;
+  assert.equal(extractOgImageFromHtml(junkHtml, "https://example.org/post"), null);
 });

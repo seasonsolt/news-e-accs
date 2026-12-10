@@ -3,8 +3,16 @@
 // on spoken Chinese video scripts, and eliminates silent raw-title fallback degradation.
 import {
   WECHAT_VIDEO_LIMITS,
+  type BeatSection,
+  type ChapterTimestamp,
+  type FactCheckCategory,
+  type FactCheckClaim,
+  type FactCheckReport,
+  type FactCheckStatus,
+  type PlatformPublishPack,
   type PronunciationHint,
   type QualityReport,
+  type StoryRefAsset,
   type StoryboardBeat,
   type WechatVideoStoryboard,
 } from "@aihot/contracts/wechat-video";
@@ -39,6 +47,8 @@ export type ViolationKind =
   | "ungrounded_stat"
   | "banned_hype"
   | "stale_opener"
+  | "hook_weak"
+  | "pacing_warning"
   | "safety_mismatch"
   | "keyword_mismatch"
   | "title_echo"
@@ -84,9 +94,25 @@ const VIDEO_PLAIN_TECH_TERMS = new Set<string>([
 
 const BAD_NEWS_RE = /事故|伤亡|死亡|身亡|自杀|轻生|裁员|起诉|诉讼|受害|泄露|入侵|攻击|中毒|疾病|癌症|伤害|欺诈|诈骗|去世|遇难|破产清算|breach|hacked|lawsuit|layoff|layoffs|suicide|casualty|fatal|mortality|victim/iu;
 const BANNED_HYPE_RE = /[!！]|炸裂|颠覆|遥遥领先|王炸|震惊|史诗级|吊打|核弹|必看|全网刷屏|彻底变天/u;
-const STALE_OPENER_RE = /^(?:各位)?(?:早上好|上午好|中午好|晚上好|大家好|欢迎收看|欢迎来到|这里是[^，。]{0,12}早报)/u;
+const STALE_OPENER_RE = /^(?:各位)?(?:早上好|上午好|中午好|晚上好|大家好|哈喽|嗨|欢迎收看|欢迎来到|这里是[^，。]{0,12}早报|今天(?:我们)?(?:来)?(?:看看|聊聊|盘点|分享|说说|带你看|带你了解)(?:今天|今日|最新)?(?:的)?(?:AI|人工智能|科技)?(?:新闻|早报|热点|大事件|动态)|本期(?:AI|人工智能)?早报)/iu;
+const HOOK_CONTRAST_RE = /却|但|反而|反超|反转|砍|停|断|禁|降|涨|崩|翻车|告吹|关停|开源|免费|降价|翻倍|暴跌|暴涨|第一|榜首|唯一|首次|一半|三分之|直接|正式|突然|转头|认怂|打脸|清场|洗牌|vs|VS/u;
 const ANALYST_CLICHE_RE = /值得关注|引发热议|意义重大|才是看点|迈出重要一步|开启新篇章|氛围编程/u;
 const ART_PROMPT_TEXT_RE = /\b(?:headline|title text|caption text|with text saying|readable text|typography overlay)\b/i;
+
+function hasConcreteHookSignal(text: string): boolean {
+  const clean = text.trim();
+  if (!clean) return false;
+  if (/\d|%|\$|￥|¥|€|亿|万|倍|半|第一|首次/u.test(clean)) return true;
+  if (HOOK_CONTRAST_RE.test(clean)) return true;
+  for (const m of clean.matchAll(/[A-Za-z][A-Za-z0-9.+-]{1,}/g)) {
+    const tok = m[0].toLowerCase();
+    if (tok !== "ai" && tok !== "llm") return true;
+  }
+  const lower = clean.toLowerCase();
+  if (COMPANY_GROUPS.some((names) => names.some((n) => n.length >= 2 && lower.includes(n)))) return true;
+  if (IDENTITY_LEXICON.some((entry) => entry.patterns.some((p) => p.test(clean)))) return true;
+  return false;
+}
 
 export function isBadNewsEntry(input: { title: string; body?: string | null; excerpt?: string | null; tags?: string[] }): boolean {
   const hay = `${input.title}\n${input.body ?? ""}\n${(input.excerpt ?? "").slice(0, 500)}`;
@@ -508,8 +534,30 @@ export function auditStoryboard(
     if (displayLen > WECHAT_VIDEO_LIMITS.narrationMax) {
       violations.push({ beatId: b.id, field: "narrationDisplay", kind: "length_budget", hard: true, detail: `单段口播超过 ${WECHAT_VIDEO_LIMITS.narrationMax} 字` });
     }
-    if (b.section === "hook" && displayLen > 45) {
-      violations.push({ beatId: b.id, field: "narrationDisplay", kind: "length_budget", hard: true, detail: `开场钩子超过 45 字（当前 ${displayLen} 字），前 3 秒太拖沓` });
+    if (b.section === "hook") {
+      if (displayLen > 45) {
+        violations.push({ beatId: b.id, field: "narrationDisplay", kind: "length_budget", hard: true, detail: `开场钩子超过 45 字（当前 ${displayLen} 字），前 3 秒太拖沓` });
+      }
+      const hookEstSec = displayLen / WECHAT_VIDEO_LIMITS.spokenCharsPerSecond
+        + (b.delivery.pauseBeforeMs + b.delivery.pauseAfterMs) / 1000;
+      if (hookEstSec > WECHAT_VIDEO_LIMITS.hookWarnMaxSec) {
+        violations.push({
+          beatId: b.id,
+          field: "narrationDisplay",
+          kind: "hook_weak",
+          hard: false,
+          detail: `开场钩子预估 ${hookEstSec.toFixed(1)}s（${displayLen} 字），超过 ${WECHAT_VIDEO_LIMITS.hookWarnMaxSec}s 留存阈值（目标 ≤ ${WECHAT_VIDEO_LIMITS.hookTargetMaxSec}s / 12–20 字）`,
+        });
+      }
+      if (!STALE_OPENER_RE.test(b.narrationDisplay.trim()) && !hasConcreteHookSignal(b.narrationDisplay)) {
+        violations.push({
+          beatId: b.id,
+          field: "narrationDisplay",
+          kind: "hook_weak",
+          hard: false,
+          detail: "开场钩子缺少具体实体、硬数字或强反差冲突词，前 3.5 秒吸引力不足",
+        });
+      }
     }
 
     // Rapid-hit title echo check
@@ -567,6 +615,18 @@ export function auditStoryboard(
     violations.push({ beatId: "publishing", field: "publishing.debateQuestion", kind: "cliche_warning", hard: false, detail: "结尾缺少明确的疑问句互动提问" });
   }
 
+  const estimatedPauseSec = storyboard.beats.reduce((s, b) => s + (b.delivery.pauseBeforeMs + b.delivery.pauseAfterMs) / 1000, 0);
+  const estimatedDurationSec = Math.round(totalChars / WECHAT_VIDEO_LIMITS.spokenCharsPerSecond + estimatedPauseSec);
+  if (estimatedDurationSec > WECHAT_VIDEO_LIMITS.pacingWarnMaxSec) {
+    violations.push({
+      beatId: "episode",
+      field: "beats",
+      kind: "pacing_warning",
+      hard: false,
+      detail: `全片预估时长 ${estimatedDurationSec}s 超过 ${WECHAT_VIDEO_LIMITS.pacingWarnMaxSec}s 紧节奏上限，建议压缩至 ${WECHAT_VIDEO_LIMITS.targetMinSec}–${WECHAT_VIDEO_LIMITS.targetMaxSec}s（约 240–330 字）`,
+    });
+  }
+
   // ── 0–100 Deterministic Quality Rubric ──
   const deduped = deduplicateViolations(violations);
   const hardViolations = deduped.filter((v) => v.hard);
@@ -574,8 +634,20 @@ export function auditStoryboard(
 
   const hookBeat = storyboard.beats.find((b) => b.section === "hook") ?? storyboard.beats[0];
   const hookLen = hookBeat ? charLen(hookBeat.narrationDisplay) : 0;
+  const hookEstSec = hookBeat
+    ? hookLen / WECHAT_VIDEO_LIMITS.spokenCharsPerSecond + (hookBeat.delivery.pauseBeforeMs + hookBeat.delivery.pauseAfterMs) / 1000
+    : 0;
   const hookStale = hardViolations.some((v) => v.kind === "stale_opener");
-  const hookStrength = Math.max(0, 20 - (hookStale ? 15 : 0) - (hookLen < 10 || hookLen > 36 ? 5 : 0) - (charLen(storyboard.cover.hookHeadline) > 18 ? 4 : 0));
+  const hookTooLongOrShort = hookLen < 10 || hookEstSec > WECHAT_VIDEO_LIMITS.hookWarnMaxSec;
+  const hookLacksSignal = hookBeat ? !hasConcreteHookSignal(hookBeat.narrationDisplay) : true;
+  const hookStrength = Math.max(
+    0,
+    20
+      - (hookStale ? 15 : 0)
+      - (hookTooLongOrShort ? 5 : 0)
+      - (!hookStale && hookLacksSignal ? 6 : 0)
+      - (charLen(storyboard.cover.hookHeadline) > 18 ? 4 : 0),
+  );
 
   const leadBeats = storyboard.beats.filter((b) => b.section === "lead" || b.section === "co_lead").length;
   const insightDensity = Math.max(
@@ -587,10 +659,8 @@ export function auditStoryboard(
       - (rapidCount === 0 && leadBeats < 3 ? 5 : 0),
   );
 
-  const estimatedPauseSec = storyboard.beats.reduce((s, b) => s + (b.delivery.pauseBeforeMs + b.delivery.pauseAfterMs) / 1000, 0);
-  const estimatedDurationSec = Math.round(totalChars / WECHAT_VIDEO_LIMITS.spokenCharsPerSecond + estimatedPauseSec);
   const hypeHard = hardViolations.filter((v) => v.kind === "banned_hype").length;
-  const durationPenalty = estimatedDurationSec < 45 || estimatedDurationSec > 110 ? 5 : 0;
+  const durationPenalty = estimatedDurationSec < 45 || estimatedDurationSec > WECHAT_VIDEO_LIMITS.pacingWarnMaxSec ? 5 : 0;
   const audioNaturalness = Math.max(0, 20 - hypeHard * 8 - clicheCount * 3 - durationPenalty);
 
   const visualHard = hardViolations.filter((v) => v.kind === "gpu_budget" || v.kind === "missing_payload" || v.kind === "keyword_mismatch").length;
@@ -691,4 +761,779 @@ export function applyFinalSafetyGuards(
     cover: cleanCover,
     beats,
   };
+}
+
+// ── 5-Second Fact-Check Red-Flag Extractor ────────────────────────────────────
+
+export type FactCheckSourceItem =
+  | EvidenceCandidate
+  | {
+      key?: string;
+      entryKey?: string;
+      title?: string | null;
+      originalTitle?: string | null;
+      body?: string | null;
+      summary?: string | null;
+      comment?: string | null;
+      excerpt?: string | null;
+      storyDigest?: string | null;
+      factSummary?: string | null;
+      evidenceQuote?: string | null;
+      sourceName?: string | null;
+      followUpNote?: string | null;
+      related?: string[];
+    };
+
+const FC_CURRENCY_RE =
+  /(?:\$|US\$|USD\s*|￥|¥|€|£)\s*\d+(?:[.,]\d+)?\s*(?:[BMKTbmkt]|万亿|十亿|百万|亿|万|千|million|billion|trillion)?|\d+(?:[.,]\d+)?\s*(?:万亿|十亿|百万|亿|万|千)?\s*(?:美元|美金|人民币|元|欧元|英镑|美分)/gu;
+
+const FC_VERSION_RE =
+  /\b(?:(?:GPT|Claude|Gemini|DeepSeek|Qwen|Llama|Mistral|Grok|Sora|Veo|Kling|Flux|Nano\s+Banana|RTX|GTX|H\d{2,3}|B\d{2,3}|A\d{2,3}|M\d)[A-Za-z0-9.+-]*(?:\s+[-vV]?\d+(?:\.\d+)*[A-Za-z]?)?|[A-Za-z][A-Za-z0-9]*[-vV]\d+(?:\.\d+)*[A-Za-z]?|v\d+(?:\.\d+)+|\d+(?:\.\d+)?[BM])\b/g;
+
+const FC_NUMBER_RE =
+  /\d+(?:[.,]\d+)?\s*(?:%|GB|TB|MB|KB|ms|fps|Hz|kHz|x|X|倍|万亿|十亿|百万|亿|万|千|个|家|条|款|人|次|秒|分钟|小时|天|个月|年)?|百分之(?:[一二三四五六七八九十百千万零点两]+|\d+(?:\.\d+)?)|(?:十一|十二|二十|三十|五十|[一两二三四五六七八九十])\s*(?:万亿|十亿|百万|亿|万|千|倍)|一半|三分之一|四分之一/gu;
+
+const FC_RELATIVE_TIME_RE =
+  /(?:刚刚|刚才|今天|今日|昨天|昨日|昨晚|前天|本周|这周|上周|本月|上月|今年|去年|明年|最新|20\d{2}\s*年(?:\s*\d{1,2}\s*月)?|\d{1,2}\s*月\s*\d{1,2}\s*日)/gu;
+
+const FC_SUPERLATIVE_RE =
+  /(?:全球第一|世界第一|行业第一|全网第一|国内第一|排名第一|登顶|榜首|史上首次|全球首个|行业首个|首次|史无前例|唯一|百分百|百分之百|100%|绝对准确|全面取消|彻底|最快|最强|最便宜|最低价|最高|首个)/gu;
+
+const SUPERLATIVE_CORPUS_HINTS: Array<[RegExp, RegExp]> = [
+  [/全球第一|世界第一|行业第一|全网第一|国内第一|排名第一|登顶|榜首/u, /第一|榜首|登顶|#1|no\.?\s*1|rank(?:ed)?\s*(?:#?1|first)|top(?:\s+of)?|leader/i],
+  [/首次|史上首次|全球首个|行业首个|首个/u, /首次|首个|first(?:\s+ever)?|inaugural|debut/i],
+  [/唯一/u, /唯一|\bonly\b|sole/i],
+  [/百分百|百分之百|100%|绝对准确/u, /100%|百分百|百分之百|绝对准确|perfect|absolute/i],
+  [/最快|最强|最便宜|最低价|最高/u, /最快|最强|最便宜|最低|最高|fastest|strongest|cheapest|lowest|highest|record/i],
+  [/全面取消|彻底/u, /全面|彻底|取消|demonetiz|ban|end|stop|eliminate|cut/i],
+];
+
+function buildFlexibleSourceCorpus(item: FactCheckSourceItem): string {
+  if ("badNews" in item) return buildCandidateCorpus(item);
+  return [
+    item.title ?? "",
+    item.originalTitle ?? "",
+    item.body ?? "",
+    item.summary ?? "",
+    item.comment ?? "",
+    item.followUpNote ?? "",
+    ...(item.related ?? []),
+    item.sourceName ?? "",
+    item.excerpt ?? "",
+    item.storyDigest ?? "",
+    item.factSummary ?? "",
+    item.evidenceQuote ?? "",
+  ].filter(Boolean).join("\n");
+}
+
+function normalizeSourceMap(
+  sourceItems?: ReadonlyMap<string, FactCheckSourceItem> | readonly FactCheckSourceItem[],
+): Map<string, string> {
+  const byKey = new Map<string, string>();
+  if (!sourceItems) return byKey;
+  if (sourceItems instanceof Map || (typeof (sourceItems as ReadonlyMap<string, FactCheckSourceItem>).entries === "function" && !Array.isArray(sourceItems))) {
+    for (const [k, item] of (sourceItems as ReadonlyMap<string, FactCheckSourceItem>).entries()) {
+      byKey.set(k, buildFlexibleSourceCorpus(item));
+    }
+    return byKey;
+  }
+  for (let i = 0; i < (sourceItems as readonly FactCheckSourceItem[]).length; i++) {
+    const item = (sourceItems as readonly FactCheckSourceItem[])[i]!;
+    const key = ("key" in item && item.key) || ("entryKey" in item && item.entryKey) || `item-${i + 1}`;
+    byKey.set(key, buildFlexibleSourceCorpus(item));
+  }
+  return byKey;
+}
+
+function snippetAround(text: string, index: number, len: number): string {
+  const start = Math.max(0, index - 14);
+  const end = Math.min(text.length, index + len + 18);
+  const pre = start > 0 ? "…" : "";
+  const post = end < text.length ? "…" : "";
+  return `${pre}${text.slice(start, end).replace(/\s+/g, " ").trim()}${post}`;
+}
+
+function isTokenInCorpus(raw: string, corpus: string, corpusLower: string, corpusCompact: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  const lower = trimmed.toLowerCase();
+  if (corpusLower.includes(lower)) return true;
+  const compact = lower.replace(/[^a-z0-9\p{Script=Han}]+/gu, "");
+  if (compact.length >= 2 && corpusCompact.includes(compact)) return true;
+  const verDigits = /^v(\d+(?:\.\d+)+)$/i.exec(trimmed)?.[1];
+  if (verDigits && corpusLower.includes(verDigits)) return true;
+  const qs = extractQuantities(trimmed);
+  if (qs.length > 0) {
+    const corpusQs = extractQuantities(corpus);
+    return qs.every((q) => !q.significant || quantityGrounded(q, corpusQs, corpusLower));
+  }
+  return false;
+}
+
+const CLAIM_PRIORITY: Record<FactCheckStatus, number> = {
+  needs_review: 0,
+  check_time: 1,
+  verified: 2,
+};
+
+/**
+ * Extracts every concrete number, currency/valuation, model/version identifier, relative/date time claim,
+ * and superlative/ranking claim across the storyboard and cross-checks them against source evidence
+ * for a 5-second pre-publish red-flag review.
+ */
+export function extractFactCheckClaims(
+  storyboard: WechatVideoStoryboard,
+  sourceItems?: ReadonlyMap<string, FactCheckSourceItem> | readonly FactCheckSourceItem[],
+): FactCheckReport {
+  const corpusByKey = normalizeSourceMap(sourceItems);
+  const hasSources = corpusByKey.size > 0;
+  const fullCorpus = [...corpusByKey.values()].join("\n\n");
+
+  const targets: Array<{ beatId: string; field: string; entryKey: string | null; section: BeatSection | "cover" | "publishing"; text: string }> = [];
+  if (storyboard.cover.hookHeadline.trim()) {
+    targets.push({ beatId: "cover", field: "cover.hookHeadline", entryKey: storyboard.cover.entryKey, section: "cover", text: storyboard.cover.hookHeadline });
+  }
+  for (const b of storyboard.beats) {
+    if (b.narrationDisplay.trim()) {
+      targets.push({ beatId: b.id, field: "narrationDisplay", entryKey: b.entryKey, section: b.section, text: b.narrationDisplay });
+    }
+    if (b.headline?.trim()) {
+      targets.push({ beatId: b.id, field: "headline", entryKey: b.entryKey, section: b.section, text: b.headline });
+    }
+    if (b.metric) {
+      const mText = `${b.metric.value}${b.metric.unit ?? ""} ${b.metric.label} ${b.metric.delta ?? ""}`.trim();
+      if (mText) targets.push({ beatId: b.id, field: "metric", entryKey: b.entryKey, section: b.section, text: mText });
+    }
+    if (b.comparison) {
+      const cText = `${b.comparison.beforeText} ${b.comparison.afterText} ${b.comparison.verdict ?? ""}`.trim();
+      if (cText) targets.push({ beatId: b.id, field: "comparison", entryKey: b.entryKey, section: b.section, text: cText });
+    }
+    if (b.quote?.text?.trim()) {
+      targets.push({ beatId: b.id, field: "quote", entryKey: b.entryKey, section: b.section, text: b.quote.text });
+    }
+  }
+  if (storyboard.publishing.caption.trim()) {
+    targets.push({ beatId: "publishing", field: "publishing.caption", entryKey: null, section: "publishing", text: storyboard.publishing.caption });
+  }
+
+  const claims: FactCheckClaim[] = [];
+  const seen = new Set<string>();
+
+  const pushClaim = (
+    beatId: string,
+    field: string,
+    category: FactCheckCategory,
+    raw: string,
+    status: FactCheckStatus,
+    context: string,
+    note: string,
+  ) => {
+    const clean = raw.trim();
+    if (!clean) return;
+    const normKey = `${beatId}|${category}|${clean.toLowerCase().replace(/\s+/g, "")}`;
+    if (seen.has(normKey)) return;
+    // Avoid duplicating identical caption claims already tracked on a beat
+    if (beatId === "publishing" && claims.some((c) => c.category === category && c.claim.toLowerCase().replace(/\s+/g, "") === clean.toLowerCase().replace(/\s+/g, ""))) {
+      return;
+    }
+    seen.add(normKey);
+    claims.push({
+      id: `fc-${claims.length + 1}`,
+      beatId,
+      field,
+      category,
+      claim: clean,
+      status,
+      context,
+      note,
+    });
+  };
+
+  for (const t of targets) {
+    const corpus =
+      t.section === "hook" || t.section === "co_lead" || t.section === "closing" || t.section === "cover" || t.section === "publishing"
+        ? fullCorpus
+        : (t.entryKey ? corpusByKey.get(t.entryKey) : undefined) ?? fullCorpus;
+    const corpusLower = corpus.toLowerCase();
+    const corpusCompact = corpusLower.replace(/[^a-z0-9\p{Script=Han}]+/gu, "");
+    const usedRanges: Array<[number, number]> = [];
+    const overlaps = (start: number, end: number) => usedRanges.some(([s, e]) => start < e && end > s);
+
+    // 1. Currency / Valuation
+    for (const m of t.text.matchAll(FC_CURRENCY_RE)) {
+      const idx = m.index ?? 0;
+      const val = m[0];
+      usedRanges.push([idx, idx + val.length]);
+      const grounded = hasSources && isTokenInCorpus(val, corpus, corpusLower, corpusCompact);
+      pushClaim(
+        t.beatId,
+        t.field,
+        "currency",
+        val,
+        grounded ? "verified" : "needs_review",
+        snippetAround(t.text, idx, val.length),
+        grounded ? "金额/估值与来源一致" : hasSources ? "金额/估值未在来源证据中找到对应值，请核实" : "未提供来源语料，请核实金额/估值",
+      );
+    }
+
+    // 2. Superlatives & absolute ranking claims (before generic numbers so 100% is tagged clearly)
+    for (const m of t.text.matchAll(FC_SUPERLATIVE_RE)) {
+      const idx = m.index ?? 0;
+      const val = m[0];
+      const end = idx + val.length;
+      if (overlaps(idx, end)) continue;
+      usedRanges.push([idx, end]);
+      let grounded = false;
+      if (hasSources) {
+        if (corpusLower.includes(val.toLowerCase())) {
+          grounded = true;
+        } else {
+          for (const [zhRe, enRe] of SUPERLATIVE_CORPUS_HINTS) {
+            if (zhRe.test(val) && enRe.test(corpus)) {
+              grounded = true;
+              break;
+            }
+          }
+        }
+      }
+      pushClaim(
+        t.beatId,
+        t.field,
+        "superlative",
+        val,
+        grounded ? "verified" : "needs_review",
+        snippetAround(t.text, idx, val.length),
+        grounded ? "绝对/排名措辞有来源支撑，发布前确认边界" : hasSources ? "绝对/排名表述未在来源中直接证实，发布前 5 秒复核" : "未提供来源语料，请复核绝对/排名表述",
+      );
+    }
+
+    // 3. Relative & explicit time claims
+    for (const m of t.text.matchAll(FC_RELATIVE_TIME_RE)) {
+      const idx = m.index ?? 0;
+      const val = m[0];
+      const end = idx + val.length;
+      if (overlaps(idx, end)) continue;
+      usedRanges.push([idx, end]);
+      const isExplicitDate = /20\d{2}|\d{1,2}\s*月/.test(val);
+      let status: FactCheckStatus = "check_time";
+      let note = "相对时间表达，发布前确认时效是否仍然准确";
+      if (isExplicitDate) {
+        const grounded = !hasSources || isTokenInCorpus(val, corpus, corpusLower, corpusCompact);
+        status = grounded ? "check_time" : "needs_review";
+        note = grounded ? "明确日期/年份，发布前快速确认时效" : "日期/年份在来源中未直接出现，请核对";
+      }
+      pushClaim(t.beatId, t.field, "time", val, status, snippetAround(t.text, idx, val.length), note);
+    }
+
+    // 4. Model / chip / software version identifiers
+    for (const m of t.text.matchAll(FC_VERSION_RE)) {
+      const idx = m.index ?? 0;
+      const val = m[0].trim();
+      const end = idx + m[0].length;
+      if (overlaps(idx, end)) continue;
+      // Skip bare non-version words without any digit
+      if (!/\d/.test(val)) continue;
+      if (/^20\d{2}$/.test(val)) continue;
+      if (/^\d+(?:\.\d+)?(?:GB|TB|MB|KB|ms|fps|Hz|kHz|K)$/i.test(val)) continue;
+      usedRanges.push([idx, end]);
+      const grounded = hasSources && isTokenInCorpus(val, corpus, corpusLower, corpusCompact);
+      pushClaim(
+        t.beatId,
+        t.field,
+        "version",
+        val,
+        grounded ? "verified" : "needs_review",
+        snippetAround(t.text, idx, m[0].length),
+        grounded ? "模型/型号版本号与来源一致" : hasSources ? "模型/型号版本号未在来源中找到，请核对拼写与版本" : "未提供来源语料，请核对模型/版本号",
+      );
+    }
+
+    // 5. General numbers, percentages, hardware capacities, multipliers
+    for (const m of t.text.matchAll(FC_NUMBER_RE)) {
+      const idx = m.index ?? 0;
+      const val = m[0].trim();
+      const end = idx + m[0].length;
+      if (overlaps(idx, end)) continue;
+      // Ignore small single-digit ordinals without unit like "1" or "2" unless percentage/unit/scale present
+      const pureDigit = /^\d+$/.test(val);
+      if (pureDigit && Number(val) < 10) continue;
+      // Ignore episode numbers like 第 77 期 or date fragments like 2026-12-09
+      const around = t.text.slice(Math.max(0, idx - 3), Math.min(t.text.length, end + 3));
+      if (/第\s*\d+\s*期|\d{4}-\d{2}-\d{2}|#\d+/.test(around)) continue;
+      if (/^\d+K$/i.test(val) && /壁纸/.test(t.text.slice(end, end + 6))) continue;
+      usedRanges.push([idx, end]);
+      const grounded = hasSources && isTokenInCorpus(val, corpus, corpusLower, corpusCompact);
+      pushClaim(
+        t.beatId,
+        t.field,
+        "number",
+        val,
+        grounded ? "verified" : "needs_review",
+        snippetAround(t.text, idx, m[0].length),
+        grounded ? "关键数字/指标与来源一致" : hasSources ? "数字/指标未在来源中找到依据，请核对" : "未提供来源语料，请核对数字",
+      );
+    }
+  }
+
+  claims.sort((a, b) => CLAIM_PRIORITY[a.status] - CLAIM_PRIORITY[b.status]);
+
+  const verifiedCount = claims.filter((c) => c.status === "verified").length;
+  const checkTimeCount = claims.filter((c) => c.status === "check_time").length;
+  const needsReviewCount = claims.filter((c) => c.status === "needs_review").length;
+
+  return {
+    totalClaims: claims.length,
+    verifiedCount,
+    checkTimeCount,
+    needsReviewCount,
+    hasRedFlags: needsReviewCount > 0,
+    claims,
+  };
+}
+
+const FACT_CHECK_BADGE: Record<FactCheckStatus, string> = {
+  needs_review: "🔴 待复核",
+  check_time: "🟡 核对时效",
+  verified: "🟢 已核实",
+};
+
+const FACT_CHECK_CATEGORY_LABEL: Record<FactCheckCategory, string> = {
+  currency: "金额/估值",
+  number: "数字/指标",
+  version: "模型/版本",
+  time: "时间/时效",
+  superlative: "绝对/排名",
+};
+
+export function formatFactCheckMarkdown(report: FactCheckReport): string {
+  const lines: string[] = [
+    `- 总计提取声明 **${report.totalClaims}** 条：🔴 待复核 **${report.needsReviewCount}** ｜ 🟡 核对时效 **${report.checkTimeCount}** ｜ 🟢 已核实 **${report.verifiedCount}**`,
+  ];
+  if (report.claims.length === 0) {
+    lines.push("- 未检测到高风险数字、版本、时间或排名声明。");
+    return lines.join("\n");
+  }
+  lines.push("");
+  lines.push("| 状态 | 类型 | 声明 | 位置 | 上下文 / 备注 |");
+  lines.push("| --- | --- | --- | --- | --- |");
+  for (const c of report.claims) {
+    const safeCtx = c.context.replace(/\|/g, "｜");
+    const safeNote = c.note.replace(/\|/g, "｜");
+    const safeClaim = c.claim.replace(/\|/g, "｜");
+    lines.push(`| ${FACT_CHECK_BADGE[c.status]} | ${FACT_CHECK_CATEGORY_LABEL[c.category]} | \`${safeClaim}\` | ${c.beatId} | ${safeCtx}（${safeNote}） |`);
+  }
+  return lines.join("\n");
+}
+
+// ── One-Fish-Many-Eats Multi-Platform Publishing Pack ─────────────────────────
+
+export interface PublishPackBeatTiming {
+  beatId: string;
+  start: number;
+  end: number;
+}
+
+export interface BuildPublishPackOptions {
+  date: string;
+  issueNumber: number;
+  site?: string;
+  siteUrl?: string;
+  beatTimings?: readonly PublishPackBeatTiming[];
+  stories?: readonly StoryRefAsset[];
+  sourceItems?: ReadonlyMap<string, FactCheckSourceItem> | readonly FactCheckSourceItem[];
+  factCheck?: FactCheckReport;
+}
+
+function clipClean(text: string, maxChars: number): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const chars = Array.from(clean);
+  if (chars.length <= maxChars) return clean;
+  return chars.slice(0, maxChars).join("").replace(/[，。、：；！？,.;:·|\-—\s]+$/u, "").trim();
+}
+
+function formatMmSs(totalSeconds: number): string {
+  const sec = Math.max(0, Math.round(totalSeconds));
+  const mm = Math.floor(sec / 60);
+  const ss = sec % 60;
+  return `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+}
+
+function buildChapters(
+  storyboard: WechatVideoStoryboard,
+  beatTimings?: readonly PublishPackBeatTiming[],
+): { chapters: ChapterTimestamp[]; totalDurationSec: number } {
+  const timingById = new Map((beatTimings ?? []).map((t) => [t.beatId, t]));
+  let cursor = 0;
+  const resolved: Array<{ beat: StoryboardBeat; start: number; end: number }> = [];
+
+  for (const b of storyboard.beats) {
+    const exact = timingById.get(b.id);
+    if (exact) {
+      resolved.push({ beat: b, start: Math.max(0, exact.start), end: Math.max(exact.start, exact.end) });
+      cursor = Math.max(cursor, exact.end);
+    } else {
+      const dur = charLen(b.narrationDisplay) / WECHAT_VIDEO_LIMITS.spokenCharsPerSecond
+        + (b.delivery.pauseBeforeMs + b.delivery.pauseAfterMs) / 1000;
+      const start = cursor;
+      const end = cursor + Math.max(1.5, dur);
+      resolved.push({ beat: b, start, end });
+      cursor = end;
+    }
+  }
+
+  const chapters: ChapterTimestamp[] = [];
+  let sawLead = false;
+  let sawCoLead = false;
+
+  for (const item of resolved) {
+    const { beat, start } = item;
+    if (beat.section === "hook") {
+      chapters.push({
+        time: "00:00",
+        seconds: 0,
+        beatId: beat.id,
+        section: beat.section,
+        title: clipClean(storyboard.cover.hookHeadline || beat.headline || "今日开场", 26),
+      });
+      continue;
+    }
+    if (beat.section === "lead") {
+      if (sawLead) continue;
+      sawLead = true;
+      chapters.push({
+        time: formatMmSs(start),
+        seconds: Math.round(start),
+        beatId: beat.id,
+        section: beat.section,
+        title: `头条：${clipClean(beat.headline || beat.kicker || "深度拆解", 22)}`,
+      });
+      continue;
+    }
+    if (beat.section === "co_lead") {
+      if (sawCoLead) continue;
+      sawCoLead = true;
+      chapters.push({
+        time: formatMmSs(start),
+        seconds: Math.round(start),
+        beatId: beat.id,
+        section: beat.section,
+        title: `对照：${clipClean(beat.headline || beat.kicker || "镜像对照", 22)}`,
+      });
+      continue;
+    }
+    if (beat.section === "rapid") {
+      chapters.push({
+        time: formatMmSs(start),
+        seconds: Math.round(start),
+        beatId: beat.id,
+        section: beat.section,
+        title: `快讯：${clipClean(beat.headline || beat.kicker || "速递", 22)}`,
+      });
+      continue;
+    }
+    if (beat.section === "egg") {
+      chapters.push({
+        time: formatMmSs(start),
+        seconds: Math.round(start),
+        beatId: beat.id,
+        section: beat.section,
+        title: `彩蛋：${clipClean(beat.headline || beat.kicker || "今日反转", 22)}`,
+      });
+      continue;
+    }
+    if (beat.section === "closing") {
+      chapters.push({
+        time: formatMmSs(start),
+        seconds: Math.round(start),
+        beatId: beat.id,
+        section: beat.section,
+        title: `互动：${clipClean(storyboard.publishing.debateQuestion || beat.kicker || "今日一问", 22)}`,
+      });
+    }
+  }
+
+  // Guarantee first chapter starts at 00:00 for YouTube/Bilibili chapter parsers
+  if (chapters.length > 0 && chapters[0]!.seconds !== 0) {
+    chapters[0] = { ...chapters[0]!, seconds: 0, time: "00:00" };
+  }
+
+  return { chapters, totalDurationSec: Math.round(cursor) };
+}
+
+function normalizeTagList(tags: readonly string[], extra: readonly string[], limit: number): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of [...tags, ...extra]) {
+    const clean = "#" + raw.trim().replace(/^#+/, "").replace(/\s+/g, "");
+    if (clean.length <= 1) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/**
+ * Generates a ready-to-publish multi-platform copy pack (视频号 / X / 小红书 / B站 / YouTube / 抖音)
+ * with exact/estimated chapter timestamps and an embedded 5-second fact-check checklist.
+ */
+export function buildPlatformPublishPack(
+  storyboard: WechatVideoStoryboard,
+  options: BuildPublishPackOptions,
+): PlatformPublishPack {
+  const rawSiteUrl = (options.siteUrl || (options.site ? `https://${options.site.replace(/^https?:\/\//, "")}` : SITE.defaultUrl)).replace(/\/+$/, "");
+  const siteHost = options.site?.replace(/^https?:\/\//, "").replace(/\/+$/, "") || new URL(rawSiteUrl).host;
+  const dailyUrl = `${rawSiteUrl}/daily/${options.date}`;
+  const { chapters, totalDurationSec } = buildChapters(storyboard, options.beatTimings);
+  const chaptersText = chapters.map((c) => `${c.time} ${c.title}`).join("\n");
+
+  const factCheck = options.factCheck ?? extractFactCheckClaims(
+    storyboard,
+    options.sourceItems ?? options.stories?.map((s) => ({ key: s.key, title: s.title, sourceName: s.sourceName })),
+  );
+
+  const hookHeadline = storyboard.cover.hookHeadline.trim();
+  const thesis = storyboard.episodeThesis.trim();
+  const debate = storyboard.publishing.debateQuestion.trim() || "今天哪条 AI 进展最让你意外？";
+  const baseHashtags = normalizeTagList(storyboard.publishing.hashtags, ["#AI早报", "#人工智能"], 7);
+  const plainTags = baseHashtags.map((t) => t.replace(/^#+/, ""));
+
+  // Summarize key story points for structured social copy
+  const leadBeats = storyboard.beats.filter((b) => b.section === "lead" || b.section === "co_lead");
+  const rapidBeats = storyboard.beats.filter((b) => b.section === "rapid");
+  const eggBeat = storyboard.beats.find((b) => b.section === "egg");
+
+  const bulletPoints: string[] = [];
+  if (leadBeats[0]) {
+    bulletPoints.push(`头条｜${clipClean(leadBeats[0].headline || hookHeadline, 24)}：${clipClean(leadBeats[0].narrationDisplay, 46)}`);
+  }
+  for (const rb of rapidBeats.slice(0, 3)) {
+    bulletPoints.push(`快讯｜${clipClean(rb.headline || rb.kicker, 22)}：${clipClean(rb.narrationDisplay, 44)}`);
+  }
+  if (eggBeat) {
+    bulletPoints.push(`彩蛋｜${clipClean(eggBeat.headline || eggBeat.kicker, 22)}：${clipClean(eggBeat.narrationDisplay, 44)}`);
+  }
+
+  // 1. 视频号 (WeChat Channels)
+  const wechatShortTitle = clipClean(hookHeadline, 16);
+  const wechatCaption = storyboard.publishing.caption.trim()
+    || [
+      `${hookHeadline}｜${debate}`,
+      "",
+      ...bulletPoints.map((b) => `· ${b}`),
+      "",
+      baseHashtags.join(" "),
+    ].join("\n");
+  const wechatPinned = storyboard.publishing.pinnedComment.trim()
+    || `${debate} 完整早报与原文来源、同款每日 4K 壁纸见 ${siteHost} 邮件订阅，或微信搜一搜公众号「${SITE.name}」。`;
+
+  // 2. X / Twitter
+  const xHashtags = normalizeTagList(["#AI", "#AI早报", ...baseHashtags.filter((t) => t !== "#AI早报" && t !== "#人工智能")], [], 3);
+  const xCompactBullets = [
+    leadBeats[0] ? `• ${clipClean(leadBeats[0].headline || hookHeadline, 30)}` : "",
+    ...rapidBeats.slice(0, 2).map((rb) => `• ${clipClean(rb.headline || rb.kicker, 30)}`),
+  ].filter(Boolean);
+  const xTweet = [
+    `${SITE.name} AI 早报 #${options.issueNumber}（${options.date}）：${hookHeadline}`,
+    "",
+    ...xCompactBullets,
+    "",
+    `完整原文与数据：${dailyUrl}`,
+    xHashtags.join(" "),
+  ].join("\n");
+  const xThread: string[] = [
+    `1/ ${SITE.name} AI 早报 #${options.issueNumber}｜${hookHeadline}\n\n${thesis}\n\n完整早报：${dailyUrl}`,
+  ];
+  if (leadBeats.length > 0) {
+    xThread.push(`2/ 头条拆解：${leadBeats.map((b) => b.narrationDisplay).join(" ")}`);
+  }
+  if (rapidBeats.length > 0 || eggBeat) {
+    const rapidLines = rapidBeats.map((b) => `• ${b.narrationDisplay}`);
+    if (eggBeat) rapidLines.push(`• 彩蛋：${eggBeat.narrationDisplay}`);
+    xThread.push(`${xThread.length + 1}/ 今日高信号快讯：\n${rapidLines.join("\n")}`);
+  }
+  xThread.push(`${xThread.length + 1}/ ${debate}\n\n全部原文出处与每日 4K 画刊订阅：${dailyUrl} ${xHashtags.join(" ")}`);
+
+  // 3. 小红书 (Xiaohongshu)
+  const xhsTitle = clipClean(hookHeadline, 20);
+  const xhsHashtags = normalizeTagList(baseHashtags, ["#AI工具", "#科技前沿", "#每日AI"], 7);
+  const xhsBody = [
+    `📌 今日主线：${thesis}`,
+    "",
+    ...bulletPoints.map((b) => `🔹 ${b}`),
+    "",
+    `💬 聊聊你的看法：${debate}`,
+    `📎 完整早报与原文链接搜「${SITE.name}」或访问 ${siteHost}`,
+    "",
+    xhsHashtags.join(" "),
+  ].join("\n");
+
+  // 4. B站 (Bilibili)
+  const teaser = storyboard.cover.teaserStrip.trim();
+  const biliTitle = clipClean(
+    `【AI早报 #${options.issueNumber}】${hookHeadline}${teaser ? `｜${teaser}` : ""}`,
+    80,
+  );
+  const biliDesc = [
+    `${thesis}`,
+    "",
+    "章节时间轴：",
+    chaptersText,
+    "",
+    `今日讨论：${debate}`,
+    `完整文字版早报、全部一手原文出处与同款每日 4K 壁纸：${dailyUrl}`,
+  ].join("\n");
+  const biliTags = [...new Set(["AI早报", "人工智能", "科技", "AI", ...plainTags])].slice(0, 10);
+
+  // 5. YouTube / Shorts
+  const ytTitle = clipClean(`${hookHeadline} | ${SITE.name} AI Daily #${options.issueNumber} (${options.date})`, 100);
+  const ytTags = [...new Set(["AI News", "AI Daily", "AI早报", "Artificial Intelligence", ...plainTags])].slice(0, 12);
+  const ytHashLine = normalizeTagList(["#AINews", "#AI早报", ...baseHashtags.slice(2, 4)], [], 3).join(" ");
+  const ytDesc = [
+    `${hookHeadline} — ${thesis}`,
+    "",
+    "Chapters:",
+    chaptersText,
+    "",
+    `Debate: ${debate}`,
+    `Full daily briefing, primary source links & 4K daily plate: ${dailyUrl}`,
+    "",
+    ytHashLine,
+  ].join("\n");
+
+  // 6. 抖音 (Douyin)
+  const douyinHashtags = normalizeTagList(baseHashtags, ["#AI早报", "#人工智能", "#科技"], 5);
+  const douyinCaption = [
+    `${hookHeadline}。${clipClean(thesis, 48)} ${debate}`,
+    douyinHashtags.join(" "),
+  ].join("\n");
+
+  return {
+    date: options.date,
+    issueNumber: options.issueNumber,
+    siteUrl: rawSiteUrl,
+    dailyUrl,
+    estimatedDurationSec: totalDurationSec || storyboard.meta.qualityReport.estimatedDurationSec,
+    chapters,
+    factCheck,
+    platforms: {
+      wechatChannels: {
+        shortTitle: wechatShortTitle,
+        caption: wechatCaption,
+        pinnedComment: wechatPinned,
+        hashtags: baseHashtags,
+      },
+      x: {
+        tweet: xTweet,
+        thread: xThread,
+        hashtags: xHashtags,
+      },
+      xiaohongshu: {
+        title: xhsTitle,
+        body: xhsBody,
+        hashtags: xhsHashtags,
+      },
+      bilibili: {
+        title: biliTitle,
+        description: biliDesc,
+        tags: biliTags,
+        chaptersText,
+      },
+      youtube: {
+        title: ytTitle,
+        description: ytDesc,
+        tags: ytTags,
+        chaptersText,
+      },
+      douyin: {
+        caption: douyinCaption,
+        hashtags: douyinHashtags,
+      },
+    },
+  };
+}
+
+export function formatPublishPackMarkdown(pack: PlatformPublishPack): string {
+  const { platforms } = pack;
+  return [
+    `# ${SITE.name} AI 早报 #${pack.issueNumber} 多平台发布包（${pack.date}）`,
+    "",
+    `- 预估时长：**${pack.estimatedDurationSec}s**`,
+    `- 完整早报与原文来源：${pack.dailyUrl}`,
+    `- 事实核查状态：${pack.factCheck.hasRedFlags ? `⚠️ 有 ${pack.factCheck.needsReviewCount} 项待复核` : "✅ 无红旗项"}（共 ${pack.factCheck.totalClaims} 条声明，🟡 时效核对 ${pack.factCheck.checkTimeCount} 条）`,
+    "",
+    "## ⏱️ 5 秒事实核查红旗清单（发布前先扫一眼）",
+    "",
+    formatFactCheckMarkdown(pack.factCheck),
+    "",
+    "## 📍 章节时间轴（B站 / YouTube 通用）",
+    "",
+    "```text",
+    platforms.bilibili.chaptersText,
+    "```",
+    "",
+    "## 1. 视频号（WeChat Channels）",
+    "",
+    `**短标题（≤16字）**：\`${platforms.wechatChannels.shortTitle}\``,
+    "",
+    "**正文描述**：",
+    "```text",
+    platforms.wechatChannels.caption,
+    "```",
+    "",
+    "**置顶评论**：",
+    "```text",
+    platforms.wechatChannels.pinnedComment,
+    "```",
+    "",
+    "## 2. X / Twitter",
+    "",
+    "**单条快发**：",
+    "```text",
+    platforms.x.tweet,
+    "```",
+    "",
+    "**展开串推（Thread）**：",
+    ...platforms.x.thread.flatMap((post, idx) => [`**Post ${idx + 1}**`, "```text", post, "```"]),
+    "",
+    "## 3. 小红书（Xiaohongshu）",
+    "",
+    `**标题（≤20字）**：\`${platforms.xiaohongshu.title}\``,
+    "",
+    "**正文**：",
+    "```text",
+    platforms.xiaohongshu.body,
+    "```",
+    "",
+    "## 4. B站（Bilibili）",
+    "",
+    `**标题**：\`${platforms.bilibili.title}\``,
+    "",
+    `**标签**：${platforms.bilibili.tags.join(" / ")}`,
+    "",
+    "**简介（含章节时间轴）**：",
+    "```text",
+    platforms.bilibili.description,
+    "```",
+    "",
+    "## 5. YouTube / Shorts",
+    "",
+    `**Title**：\`${platforms.youtube.title}\``,
+    "",
+    `**Tags**：${platforms.youtube.tags.join(", ")}`,
+    "",
+    "**Description**：",
+    "```text",
+    platforms.youtube.description,
+    "```",
+    "",
+    "## 6. 抖音（Douyin）",
+    "",
+    "```text",
+    platforms.douyin.caption,
+    "```",
+    "",
+  ].join("\n");
 }

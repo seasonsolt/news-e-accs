@@ -18,10 +18,11 @@
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { calendarDate } from "@aihot/contracts/time";
 import {
   isStoryboardV2,
@@ -40,21 +41,26 @@ import { SITE } from "@aihot/site";
 import { extractDailyPlatePalette } from "../packages/backend/src/newsletter/daily-palette.ts";
 import {
   COVER_3X4_CROP,
+  renderCover16x9Html,
   renderCoverHtml,
+  renderVideoComposition16x9Html,
   renderVideoCompositionHtml,
   type CompositionFonts,
 } from "../packages/backend/src/newsletter/wechat-video-composition.ts";
-import { buildBeatSubtitles } from "../packages/backend/src/newsletter/wechat-video-subtitles.ts";
+import { buildBeatSubtitles, mergeSubtitlesForLandscape, SUBTITLE_MAX_EM_16X9 } from "../packages/backend/src/newsletter/wechat-video-subtitles.ts";
 import {
   assembleSectionAwareBgm,
   extendBrollForTrack0,
   masterBroadcastAudio,
   probeMediaDuration,
+  tightenBeatVoice,
   type BgmSectionSpan,
   type SfxEvent,
 } from "./wechat-video-audio.ts";
 import { synthesizeWithElevenLabs } from "./wechat-video-elevenlabs.ts";
+import { isSafePublicUrl, writePublishPackArtifacts } from "./wechat-video-generate-spec.ts";
 import { loadTtsLexicon, normalizeForTts, verifyAsrTranscript } from "./wechat-video-phonetics.ts";
+import { runVisualQa } from "./wechat-video-qa.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..");
@@ -114,6 +120,67 @@ function run(
 
 async function existsNonEmpty(filePath: string, minBytes = 64): Promise<boolean> {
   return stat(filePath).then((s) => s.size >= minBytes).catch(() => false);
+}
+
+/** Parses `--formats` / WECHAT_VIDEO_FORMATS ("9x16,16x9"). 9:16 is always rendered as the primary WeChat Channels master. */
+function parseFormats(raw: string | undefined): { landscape: boolean } {
+  const tokens = (raw ?? "9x16,16x9")
+    .toLowerCase()
+    .split(/[\s,]+/)
+    .map((t) => t.replace(":", "x"))
+    .filter(Boolean);
+  return { landscape: tokens.includes("16x9") };
+}
+
+/**
+ * SSRF-safe download of a harvested article og:image into the render workdir so Chromium/HyperFrames loads it
+ * locally (public http/https only, redirects re-validated, raster JPEG/PNG/WebP only, 6s timeout, <= 8 MB).
+ */
+async function downloadSourceImage(rawUrl: string, destBase: string): Promise<string | null> {
+  if (/(?:^|[\/_.-])(?:favicon|icon|logo|avatar|sprite|pixel)(?:[\/_.-]|$)/i.test(rawUrl.split("?")[0] ?? rawUrl)) return null;
+  const proxied = /\/api\/img-proxy\?/.test(rawUrl) ? new URL(rawUrl).searchParams.get("u") ?? "" : "";
+  if (proxied && /(?:^|[\/_.-])(?:favicon|icon|logo|avatar|sprite|pixel)(?:[\/_.-]|$)/i.test(proxied.split("?")[0] ?? proxied)) return null;
+  let current = rawUrl;
+  try {
+    for (let hop = 0; hop <= 3; hop++) {
+      const safe = await isSafePublicUrl(current);
+      if (!safe) return null;
+      const res = await fetch(safe.href, {
+        redirect: "manual",
+        headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) e-acc.ai video renderer", accept: "image/avif,image/webp,image/png,image/jpeg,*/*;q=0.5" },
+        signal: AbortSignal.timeout(6_000),
+      });
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get("location");
+        if (!loc) return null;
+        current = new URL(loc, safe).href;
+        continue;
+      }
+      if (!res.ok) return null;
+      const ct = (res.headers.get("content-type") ?? "").toLowerCase();
+      const len = Number(res.headers.get("content-length") ?? 0);
+      if (len > 8 * 1024 * 1024) return null;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length < 4096 || buf.length > 8 * 1024 * 1024) return null;
+      const isJpeg = buf[0] === 0xff && buf[1] === 0xd8;
+      const isPng = buf.subarray(0, 4).toString("hex") === "89504e47";
+      const isWebp = buf.subarray(0, 4).toString("ascii") === "RIFF" && buf.subarray(8, 12).toString("ascii") === "WEBP";
+      if (!isJpeg && !isPng && !isWebp) return null;
+      if (ct.includes("svg")) return null;
+      const ext = isPng ? ".png" : isWebp ? ".webp" : ".jpg";
+      // Reject site icons / logos / tiny trackers: editorial frames need a real photo-sized raster.
+      const meta = await sharp(buf).metadata().catch(() => null);
+      if (!meta?.width || !meta.height || meta.width < 480 || meta.height < 250) return null;
+      const ratio = meta.width / meta.height;
+      if (ratio < 0.45 || ratio > 3.2) return null;
+      const target = `${destBase}${ext}`;
+      await writeFile(target, buf);
+      return target;
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 /** Downloads GSAP 3.14.2 once into ~/.cache/e-acc-video/vendor/ for deterministic offline HyperFrames renders. */
@@ -812,6 +879,10 @@ async function main(): Promise<void> {
   const styleArg = arg("--style")?.trim().toLowerCase();
   const plateArg = arg("--plate");
   const serifFontArg = arg("--serif-font") ?? null;
+  const formats = parseFormats(arg("--formats") ?? process.env.WECHAT_VIDEO_FORMATS);
+  const speechTempoRaw = Number(arg("--speech-tempo") ?? process.env.WECHAT_VIDEO_SPEECH_TEMPO ?? 1.14);
+  const speechTempo = Math.min(1.3, Math.max(1.0, Number.isFinite(speechTempoRaw) ? speechTempoRaw : 1.14));
+  const trimSilence = process.env.WECHAT_VIDEO_TRIM_SILENCE !== "false" && !hasFlag("--no-trim-silence");
 
   // 1. Load Storyboard Spec (either local JSON via --spec or authenticated live API).
   let rawSpec: unknown;
@@ -977,17 +1048,52 @@ async function main(): Promise<void> {
     usedTtsEngine = "elevenlabs";
     for (const b of spec.beats) {
       const v = elOut.beats[b.id]!;
-      // ElevenLabs returns exact alignment against spokenText directly; log phonetic check cleanly.
-      const check = verifyAsrTranscript(b.narrationDisplay, b.narrationSpoken, b.narrationSpoken, b.pronunciationHints);
+      // ElevenLabs returns direct character-level timestamps without a separate ASR pass.
+      // Never run verifyAsrTranscript() against placeholder text; validate actual audio duration instead.
+      const beatWarnings = v.durationSec < 0.4 ? [`音频时长异常偏短（${v.durationSec.toFixed(2)}s）`] : [];
       beatVoiceMap.set(b.id, {
         wavPath: v.wavPath,
         durationSec: v.durationSec,
         wordsSpoken: v.wordsSpoken,
         asrHeard: "(ElevenLabs direct alignment)",
-        asrWarnings: check.problems,
+        asrWarnings: beatWarnings,
         attempts: 1,
       });
     }
+  }
+
+  // 4b. Broadcast cadence: compress breaths/long pauses + crisp speech tempo (pure Node PCM + FFmpeg atempo).
+  // VOICE_TEMPO may already have sped up synthesis (ElevenLabs speed / worker tempo), so only apply the remainder.
+  const postTempo = Math.min(1.3, Math.max(1.0, speechTempo / Math.max(1.0, tempo)));
+  let silenceTrimmedSec = 0;
+  let rawVoiceSec = 0;
+  let tightVoiceSec = 0;
+  if (trimSilence || postTempo !== 1) {
+    const tightDir = path.join(workDir, "voice-tight");
+    await mkdir(tightDir, { recursive: true });
+    for (const b of spec.beats) {
+      const v = beatVoiceMap.get(b.id)!;
+      try {
+        const tight = await tightenBeatVoice({
+          inWav: v.wavPath,
+          outWav: path.join(tightDir, `${b.id}.wav`),
+          words: v.wordsSpoken,
+          tempo: postTempo,
+          trimSilence,
+        });
+        rawVoiceSec += v.durationSec;
+        tightVoiceSec += tight.durationSec;
+        silenceTrimmedSec += tight.removedSilenceSec;
+        beatVoiceMap.set(b.id, { ...v, wavPath: tight.wavPath, durationSec: tight.durationSec, wordsSpoken: tight.words });
+      } catch (err) {
+        console.warn(`  ⚠️ 节拍 ${b.id} 节奏收紧失败，保留原始配音：${err instanceof Error ? err.message.slice(0, 160) : String(err)}`);
+        rawVoiceSec += v.durationSec;
+        tightVoiceSec += v.durationSec;
+      }
+    }
+    console.log(
+      `节奏收紧：去除冗长气口 ${silenceTrimmedSec.toFixed(2)}s，语速 ×${postTempo.toFixed(2)}（人声 ${rawVoiceSec.toFixed(1)}s → ${tightVoiceSec.toFixed(1)}s）`,
+    );
   }
 
   // 5. Compute Exact Frame-Accurate Timeline (`VideoCutTiming`) & Word-Safe Subtitles.
@@ -1033,8 +1139,14 @@ async function main(): Promise<void> {
     subtitleClips.push(...clips);
     alignmentRatios.push(foundRatio);
 
-    if (foundRatio < 0.8) qaReport.push(`节拍 ${b.id}：字幕对齐率 ${Math.round(foundRatio * 100)}%，请核对时间轴`);
-    for (const w of v.asrWarnings) qaReport.push(`节拍 ${b.id}：${w}（听写：「${v.asrHeard}」）`);
+    const alignThreshold = usedTtsEngine === "elevenlabs" ? 0.85 : 0.8;
+    if (foundRatio < alignThreshold) {
+      qaReport.push(`节拍 ${b.id}：字幕对齐率 ${Math.round(foundRatio * 100)}%，请核对时间轴`);
+    }
+    const skipPlaceholderAsr = usedTtsEngine === "elevenlabs" || v.asrHeard === "(ElevenLabs direct alignment)";
+    for (const w of v.asrWarnings) {
+      qaReport.push(skipPlaceholderAsr ? `节拍 ${b.id}：${w}` : `节拍 ${b.id}：${w}（听写：「${v.asrHeard}」）`);
+    }
     cursor = end;
   }
 
@@ -1109,6 +1221,10 @@ async function main(): Promise<void> {
     return { src: rel, aspectRatio: ar };
   };
 
+  const harvestedImages = new Map<string, string>();
+  let harvestedUsed = 0;
+  await mkdir(path.join(workDir, "harvested"), { recursive: true });
+
   if (injected.cover) {
     coverAsset = await copyCover(injected.cover);
   } else if (workerOut?.art.cover) {
@@ -1122,7 +1238,6 @@ async function main(): Promise<void> {
     const b = spec.beats[i]!;
     const bt = beatTimings[i]!;
     const beatDur = bt.end - bt.start;
-
     // 6a. GPU I2V B-roll, plate-intro MP4 (on hook), or injected MP4 -> pre-extend seamlessly for HyperFrames Track-0!
     const rawBroll = workerOut?.broll[b.id]
       ? path.join(workerExtractDir, workerOut.broll[b.id]!.src)
@@ -1166,8 +1281,34 @@ async function main(): Promise<void> {
         aspectRatio: meta?.aspectRatio,
         isDocumentOrChart: meta?.isDocumentOrChart ?? (b.type === "source_evidence"),
       };
+      continue;
+    }
+
+    // 6d. Harvested primary-article og:image (cached locally so HyperFrames never depends on the network).
+    const ogUrl = b.sourceImageUrl?.trim();
+    if (ogUrl && /^https?:\/\//i.test(ogUrl)) {
+      const cacheKey = sha256(ogUrl);
+      // e-acc.ai img-proxy `mode=card` serves ~336 px thumbnails; prefer the full-size original (`u`), then the proxy.
+      let inner: string | null = null;
+      if (/\/api\/img-proxy\?/.test(ogUrl)) {
+        try { inner = new URL(ogUrl).searchParams.get("u"); } catch { inner = null; }
+      }
+      const candidates = inner && /^https?:\/\//i.test(inner) ? [inner, ogUrl] : [ogUrl];
+      let local = harvestedImages.get(cacheKey) ?? null;
+      for (const cand of candidates) {
+        if (local) break;
+        local = await downloadSourceImage(cand, path.join(workDir, "harvested", `og-${cacheKey}`));
+      }
+      if (local) {
+        harvestedImages.set(cacheKey, local);
+        const rel = `media/og-${b.id}${path.extname(local)}`;
+        await copyFile(local, path.join(projectDir, rel));
+        resolvedAssets[b.id] = { kind: "image", src: rel, isDocumentOrChart: b.type === "source_evidence" };
+        harvestedUsed += 1;
+      }
     }
   }
+  if (harvestedUsed) console.log(`  已本地缓存 ${harvestedUsed} 张原文配图（og:image）供 9:16 / 16:9 画面使用。`);
 
   // 7. Section-Aware BGM Assembly + 3-Bus Mobile Broadcast Mastering (-14 LUFS / -1.0 dBTP).
   const bgmMood: "default" | "morning_observatory" = visualStyle === "editorial_plate" ? "morning_observatory" : "default";
@@ -1233,7 +1374,37 @@ async function main(): Promise<void> {
   );
 
   console.log("HyperFrames 严格预检（lint --json）…");
-  for (const dir of [projectDir, coverProjectDir]) {
+  const projectDir16 = path.join(out, "_composition_16x9");
+  const coverProjectDir16 = path.join(out, "_cover_composition_16x9");
+  const lintDirs = [projectDir, coverProjectDir];
+  if (formats.landscape) {
+    // Clone the fully-populated 9:16 projects (media, fonts, vendored GSAP) and swap in native 16:9 compositions.
+    await rm(projectDir16, { recursive: true, force: true });
+    await rm(coverProjectDir16, { recursive: true, force: true });
+    await cp(projectDir, projectDir16, { recursive: true });
+    await cp(coverProjectDir, coverProjectDir16, { recursive: true });
+    await writeFile(
+      path.join(projectDir16, "index.html"),
+      renderVideoComposition16x9Html(spec, mergeSubtitlesForLandscape(cutTiming, SUBTITLE_MAX_EM_16X9), {
+        mode: "render",
+        visualStyle,
+        fonts: videoFonts,
+        gsapSrc: gsapRel,
+        assets: resolvedAssets,
+        plateSrc,
+        coverAsset,
+        fps,
+      }),
+      "utf8",
+    );
+    await writeFile(
+      path.join(coverProjectDir16, "index.html"),
+      renderCover16x9Html(spec, { mode: "render", visualStyle, fonts: coverFonts, plateSrc, coverAsset }),
+      "utf8",
+    );
+    lintDirs.push(projectDir16, coverProjectDir16);
+  }
+  for (const dir of lintDirs) {
     const { stdout } = await run("npx", ["-y", HYPERFRAMES, "lint", dir, "--json"], {
       env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: "1" },
     });
@@ -1273,6 +1444,33 @@ async function main(): Promise<void> {
     cover3x4,
   ]);
 
+  // 9b. Native 16:9 landscape master (same single audio master, zero extra TTS cost) + 16:9 thumbnail.
+  let finalVideo16x9: string | null = null;
+  let cover16x9: string | null = null;
+  if (formats.landscape) {
+    console.log(`渲染 16:9 横屏成片（1920×1080，共享同一条母带音轨）…`);
+    const picture16 = path.join(workDir, "picture-16x9.mp4");
+    await renderHyperframes(projectDir16, picture16, ["--fps", String(fps)]);
+    finalVideo16x9 = path.join(out, `AI早报-${date}-16x9.mp4`);
+    await run("ffmpeg", [
+      "-y", "-loglevel", "error",
+      "-i", picture16, "-i", masteredAudioPath,
+      "-map", "0:v", "-map", "1:a",
+      "-c:v", "copy", "-c:a", "copy",
+      "-shortest", "-movflags", "+faststart", finalVideo16x9,
+    ]);
+    const coverFrames16 = path.join(workDir, "cover-frames-16x9");
+    await mkdir(coverFrames16, { recursive: true });
+    await renderHyperframes(coverProjectDir16, coverFrames16, ["--fps", "30", "--format", "png-sequence"]);
+    const pngs16 = (await readdir(coverFrames16)).filter((f) => f.endsWith(".png")).sort();
+    if (pngs16.length) {
+      cover16x9 = path.join(out, "cover-16x9.png");
+      await copyFile(path.join(coverFrames16, pngs16[0]!), cover16x9);
+    } else {
+      qaReport.push("16:9 封面渲染未输出 PNG 帧");
+    }
+  }
+
   // 10. Contact sheet (midpoint frame of every beat) + Publishing metadata + Metrics.
   const midFrames = beatTimings.map((bt) => Math.max(0, Math.round(((bt.start + bt.end) / 2) * fps)));
   const cols = Math.min(4, Math.max(1, midFrames.length));
@@ -1282,6 +1480,44 @@ async function main(): Promise<void> {
     "-vf", `select='${midFrames.map((f) => `eq(n\\,${f})`).join("+")}',scale=270:480,tile=${cols}x${rows}:padding=8`,
     "-fps_mode", "vfr", "-frames:v", "1", path.join(out, "contact-sheet.jpg"),
   ]);
+
+  // 10b. 9-frame automated visual QA (blank / frozen / low-variance frames + covers) -> qa-contact-sheet.jpg.
+  const finalDurForQa = await probeMediaDuration(finalVideo);
+  let visualQa: Awaited<ReturnType<typeof runVisualQa>> | null = null;
+  try {
+    visualQa = await runVisualQa({
+      outDir: out,
+      video916: finalVideo,
+      video169: finalVideo16x9,
+      durationSec: finalDurForQa,
+      beats: beatTimings.map((bt) => {
+        const b = spec.beats.find((x) => x.id === bt.beatId);
+        return { id: bt.beatId, type: b?.type ?? "", start: bt.start, end: bt.end };
+      }),
+      covers: [cover9x16, cover3x4, ...(cover16x9 ? [cover16x9] : [])],
+    });
+    for (const issue of visualQa.issues) qaReport.push(`画面质检：${issue}`);
+    console.log(`画面质检：${visualQa.frameCount - visualQa.blankFrames}/${visualQa.frameCount} 帧正常（${visualQa.contactSheetPath}）`);
+  } catch (err) {
+    qaReport.push(`画面质检未能完成：${err instanceof Error ? err.message.slice(0, 160) : String(err)}`);
+  }
+
+  // 10c. One-fish-many-eats publish pack + fact-check with exact final rendered chapter timestamps.
+  let publishPackPaths: { publishPackPath: string; publishPackMdPath: string; factCheckPath: string } | null = null;
+  let factCheckSummary: { needsReview: number; checkTime: number; verified: number } | null = null;
+  try {
+    const pack = await writePublishPackArtifacts(out, spec, {
+      beatTimings: beatTimings.map((bt) => ({ beatId: bt.beatId, start: bt.start, end: bt.end })),
+    });
+    publishPackPaths = { publishPackPath: pack.publishPackPath, publishPackMdPath: pack.publishPackMdPath, factCheckPath: pack.factCheckPath };
+    factCheckSummary = {
+      needsReview: pack.factCheck.needsReviewCount,
+      checkTime: pack.factCheck.checkTimeCount,
+      verified: pack.factCheck.verifiedCount,
+    };
+  } catch (err) {
+    console.warn(`  ⚠️ 多平台文案包/事实核验生成失败：${err instanceof Error ? err.message.slice(0, 200) : String(err)}`);
+  }
 
   await writeFile(path.join(out, "caption.txt"), spec.publishing.caption.trim() + "\n", "utf8");
   await writeFile(path.join(out, "pinned-comment.txt"), spec.publishing.pinnedComment.trim() + "\n", "utf8");
@@ -1331,6 +1567,23 @@ async function main(): Promise<void> {
     fps,
     durationSec: Number(finalDur.toFixed(2)),
     beatCount: spec.beats.length,
+    formats: formats.landscape ? ["9x16", "16x9"] : ["9x16"],
+    landscapeVideo: finalVideo16x9 ? path.basename(finalVideo16x9) : null,
+    cadence: {
+      speechTempo: postTempo,
+      requestedSpeechTempo: speechTempo,
+      silenceTrimmed: trimSilence,
+      silenceTrimmedSec: Number(silenceTrimmedSec.toFixed(2)),
+      rawVoiceSec: Number(rawVoiceSec.toFixed(2)),
+      tightVoiceSec: Number(tightVoiceSec.toFixed(2)),
+    },
+    visualQa: visualQa
+      ? { ok: visualQa.ok, frameCount: visualQa.frameCount, blankFrames: visualQa.blankFrames, contactSheet: path.basename(visualQa.contactSheetPath) }
+      : null,
+    factCheck: factCheckSummary,
+    publishPack: publishPackPaths
+      ? { json: path.basename(publishPackPaths.publishPackPath), markdown: path.basename(publishPackPaths.publishPackMdPath), factCheck: path.basename(publishPackPaths.factCheckPath) }
+      : null,
     loudness: masterResult.loudness,
     speakerConsistency,
     totalElapsedMs: Date.now() - t0,
@@ -1355,12 +1608,18 @@ async function main(): Promise<void> {
     rm(workDir, { recursive: true, force: true }),
     rm(projectDir, { recursive: true, force: true }),
     rm(coverProjectDir, { recursive: true, force: true }),
+    rm(projectDir16, { recursive: true, force: true }),
+    rm(coverProjectDir16, { recursive: true, force: true }),
   ]);
 
   console.log(`\n✅ 完成：${finalVideo}（${finalDur.toFixed(1)} 秒，${fps}fps，后端：${resolvedBackend}${gpuName ? ` / ${gpuName}` : ""}，配音：${usedTtsEngine}）`);
+  if (finalVideo16x9) console.log(`  16:9 横屏：${finalVideo16x9}`);
   console.log(`  9:16 封面：${cover9x16}`);
   console.log(`  3:4  封面：${cover3x4}`);
+  if (cover16x9) console.log(`  16:9 封面：${cover16x9}`);
   console.log(`  分镜缩略图：${path.join(out, "contact-sheet.jpg")}`);
+  if (visualQa) console.log(`  画面质检：${visualQa.contactSheetPath}`);
+  if (publishPackPaths) console.log(`  多平台文案：${publishPackPaths.publishPackMdPath}`);
   console.log(`  描述文案：${path.join(out, "caption.txt")}`);
   console.log(`  置顶评论：${path.join(out, "pinned-comment.txt")}`);
   console.log(`  母带指标：目标 ${masterResult.loudness.targetI} LUFS / ${masterResult.loudness.targetTp} dBTP（输入 ${masterResult.loudness.inputI} LUFS）`);

@@ -2,7 +2,7 @@
 // Implements 3-bus broadcast mixing (Voice EQ/De-ess/Comp + BGM Vocal-Pocket EQ Carve & Smooth Sidechain +
 // Sample-Accurate Unducked Micro-SFX Bus) + 2-Pass Linear Loudnorm (-14 LUFS, -1.0 dBTP, LRA 7).
 import { spawn } from "node:child_process";
-import { mkdir, rm, stat } from "node:fs/promises";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { BgmSection, SfxCue } from "@aihot/contracts/wechat-video";
 
@@ -35,6 +35,221 @@ export async function probeMediaDuration(filePath: string): Promise<number> {
     "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", filePath,
   ]);
   return Number(stdout.trim()) || 0;
+}
+
+function runCmdBuffer(cmd: string, args: string[]): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"] });
+    const chunks: Buffer[] = [];
+    let stderr = "";
+    child.stdout.on("data", (d: Buffer) => { chunks.push(d); });
+    child.stderr.on("data", (d: Buffer) => { stderr = (stderr + d.toString()).slice(-3000); });
+    child.on("error", reject);
+    child.on("close", (code) =>
+      code === 0 ? resolve(Buffer.concat(chunks)) : reject(new Error(`${cmd} exited ${code}\n${stderr}`)),
+    );
+  });
+}
+
+const TIGHTEN_SR = 48_000;
+
+function encodeMonoWav(samples: Int16Array, sampleRate: number): Buffer {
+  const dataBytes = samples.length * 2;
+  const buf = Buffer.alloc(44 + dataBytes);
+  buf.write("RIFF", 0, "ascii");
+  buf.writeUInt32LE(36 + dataBytes, 4);
+  buf.write("WAVE", 8, "ascii");
+  buf.write("fmt ", 12, "ascii");
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sampleRate, 24);
+  buf.writeUInt32LE(sampleRate * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write("data", 36, "ascii");
+  buf.writeUInt32LE(dataBytes, 40);
+  for (let i = 0; i < samples.length; i++) buf.writeInt16LE(samples[i]!, 44 + i * 2);
+  return buf;
+}
+
+export interface TightenVoiceOptions {
+  inWav: string;
+  outWav: string;
+  words: ReadonlyArray<readonly [string, number, number]>;
+  /** Final playback speed applied with FFmpeg native `atempo` (1.00..1.30). */
+  tempo: number;
+  trimSilence: boolean;
+  /** Frames quieter than this count as silence (default -38 dBFS). */
+  silenceDb?: number;
+  /** Internal pauses longer than this are compressed (default 280 ms). */
+  maxInternalGapMs?: number;
+  /** Length an over-long internal pause is compressed to (default 110 ms). */
+  keepInternalGapMs?: number;
+  /** Leading/trailing silence longer than this is trimmed (default 90 ms). */
+  maxEdgeSilenceMs?: number;
+  /** Leading/trailing silence kept after trimming (default 45 ms). */
+  keepEdgeSilenceMs?: number;
+  /** Linear crossfade at every cut joint (default 15 ms). */
+  crossfadeMs?: number;
+}
+
+export interface TightenVoiceResult {
+  wavPath: string;
+  durationSec: number;
+  words: Array<[string, number, number]>;
+  sourceDurationSec: number;
+  removedSilenceSec: number;
+  cuts: number;
+  tempo: number;
+}
+
+/**
+ * Tightens one synthesized beat for brisk broadcast delivery without rubberband:
+ * 1. Pure-Node 10 ms RMS scan compresses internal pauses > 280 ms to 110 ms and trims edge silence > 90 ms
+ *    to 45 ms, joining kept segments with a 15 ms linear crossfade (click-free).
+ * 2. Speeds speech up with FFmpeg native `atempo`.
+ * 3. Remaps every word timing through the exact piecewise cut map, then divides by tempo, so forced-aligned
+ *    subtitles never drift from the tightened audio.
+ */
+export async function tightenBeatVoice(opts: TightenVoiceOptions): Promise<TightenVoiceResult> {
+  const tempo = Math.min(1.3, Math.max(1.0, Number.isFinite(opts.tempo) ? opts.tempo : 1.0));
+  const silenceDb = opts.silenceDb ?? -38;
+  const frame = Math.round(TIGHTEN_SR * 0.01);
+  const toSamples = (ms: number) => Math.round((ms / 1000) * TIGHTEN_SR);
+  const maxInternal = toSamples(opts.maxInternalGapMs ?? 280);
+  const keepInternal = toSamples(opts.keepInternalGapMs ?? 110);
+  const maxEdge = toSamples(opts.maxEdgeSilenceMs ?? 90);
+  const keepEdge = toSamples(opts.keepEdgeSilenceMs ?? 45);
+  const xfade = Math.max(1, toSamples(opts.crossfadeMs ?? 15));
+
+  await mkdir(path.dirname(opts.outWav), { recursive: true });
+  const raw = await runCmdBuffer("ffmpeg", [
+    "-v", "error", "-i", opts.inWav, "-ac", "1", "-ar", String(TIGHTEN_SR), "-f", "s16le", "-acodec", "pcm_s16le", "pipe:1",
+  ]);
+  const sampleCount = Math.floor(raw.byteLength / 2);
+  const src = raw.byteOffset % 2 === 0
+    ? new Int16Array(raw.buffer, raw.byteOffset, sampleCount)
+    : Int16Array.from({ length: sampleCount }, (_, i) => raw.readInt16LE(i * 2));
+  const total = src.length;
+  const sourceDurationSec = total / TIGHTEN_SR;
+
+  // Kept segments in source samples: [start, end).
+  let segments: Array<[number, number]> = [[0, total]];
+  if (opts.trimSilence && total > frame * 4) {
+    const threshold = 32768 * 10 ** (silenceDb / 20);
+    const frames = Math.ceil(total / frame);
+    const silent = new Uint8Array(frames);
+    for (let f = 0; f < frames; f++) {
+      const s0 = f * frame;
+      const s1 = Math.min(total, s0 + frame);
+      let acc = 0;
+      for (let i = s0; i < s1; i++) acc += src[i]! * src[i]!;
+      silent[f] = Math.sqrt(acc / Math.max(1, s1 - s0)) < threshold ? 1 : 0;
+    }
+    const runs: Array<[number, number]> = [];
+    for (let f = 0; f < frames; ) {
+      if (!silent[f]) { f++; continue; }
+      let g = f;
+      while (g < frames && silent[g]) g++;
+      runs.push([f * frame, Math.min(total, g * frame)]);
+      f = g;
+    }
+    const removed: Array<[number, number]> = [];
+    for (const [rs, re] of runs) {
+      const len = re - rs;
+      if (rs === 0 && re >= total) break; // fully silent clip: leave untouched
+      if (rs === 0) {
+        if (len > maxEdge) removed.push([0, re - keepEdge]);
+      } else if (re >= total) {
+        if (len > maxEdge) removed.push([rs + keepEdge, total]);
+      } else if (len > maxInternal) {
+        const half = Math.floor(keepInternal / 2);
+        removed.push([rs + half, re - (keepInternal - half)]);
+      }
+    }
+    if (removed.length) {
+      segments = [];
+      let cursor = 0;
+      for (const [a, b] of removed) {
+        if (a > cursor) segments.push([cursor, a]);
+        cursor = Math.max(cursor, b);
+      }
+      if (cursor < total) segments.push([cursor, total]);
+      segments = segments.filter(([a, b]) => b - a > 0);
+      if (!segments.length) segments = [[0, total]];
+    }
+  }
+
+  // Stitch kept segments with linear crossfades at internal joints.
+  const outStarts: number[] = [];
+  let outLen = 0;
+  for (let k = 0; k < segments.length; k++) {
+    const [a, b] = segments[k]!;
+    const len = b - a;
+    const overlap = k === 0 ? 0 : Math.min(xfade, len, segments[k - 1]![1] - segments[k - 1]![0]);
+    const start = Math.max(0, outLen - overlap);
+    outStarts.push(start);
+    outLen = start + len;
+  }
+  const out = new Int16Array(outLen);
+  const mix = new Float64Array(outLen);
+  for (let k = 0; k < segments.length; k++) {
+    const [a, b] = segments[k]!;
+    const len = b - a;
+    const start = outStarts[k]!;
+    const fadeIn = k === 0 ? 0 : Math.min(xfade, len, outLen);
+    const nextStart = k + 1 < segments.length ? outStarts[k + 1]! : start + len;
+    const fadeOut = Math.max(0, start + len - nextStart);
+    for (let i = 0; i < len; i++) {
+      let gain = 1;
+      if (fadeIn > 0 && i < fadeIn) gain *= i / fadeIn;
+      if (fadeOut > 0 && i >= len - fadeOut) gain *= (len - i) / fadeOut;
+      mix[start + i] = mix[start + i]! + src[a + i]! * gain;
+    }
+  }
+  for (let i = 0; i < outLen; i++) out[i] = Math.max(-32768, Math.min(32767, Math.round(mix[i]!)));
+
+  const mapTime = (t: number): number => {
+    const s = t * TIGHTEN_SR;
+    for (let k = 0; k < segments.length; k++) {
+      const [a, b] = segments[k]!;
+      if (s < a) return outStarts[k]! / TIGHTEN_SR;
+      if (s <= b) return (outStarts[k]! + (s - a)) / TIGHTEN_SR;
+    }
+    return outLen / TIGHTEN_SR;
+  };
+
+  const trimmedWav = tempo === 1 ? opts.outWav : `${opts.outWav}.trim.wav`;
+  await writeFile(trimmedWav, encodeMonoWav(out, TIGHTEN_SR));
+  if (tempo !== 1) {
+    try {
+      await runCmd("ffmpeg", [
+        "-y", "-loglevel", "error", "-i", trimmedWav,
+        "-af", `atempo=${tempo.toFixed(4)}`,
+        "-ar", String(TIGHTEN_SR), "-ac", "1", "-c:a", "pcm_s16le", opts.outWav,
+      ]);
+    } finally {
+      await rm(trimmedWav, { force: true });
+    }
+  }
+
+  const durationSec = (await probeMediaDuration(opts.outWav)) || outLen / TIGHTEN_SR / tempo;
+  const words: Array<[string, number, number]> = opts.words.map(([w, s, e]) => {
+    const ns = Math.min(durationSec, mapTime(Math.max(0, s)) / tempo);
+    const ne = Math.min(durationSec, Math.max(ns, mapTime(Math.max(0, e)) / tempo));
+    return [w, Number(ns.toFixed(3)), Number(ne.toFixed(3))];
+  });
+
+  return {
+    wavPath: opts.outWav,
+    durationSec,
+    words,
+    sourceDurationSec,
+    removedSilenceSec: Math.max(0, sourceDurationSec - outLen / TIGHTEN_SR),
+    cuts: Math.max(0, segments.length - 1) + (segments[0]![0] > 0 ? 1 : 0) + (segments.at(-1)![1] < total ? 1 : 0),
+    tempo,
+  };
 }
 
 /**

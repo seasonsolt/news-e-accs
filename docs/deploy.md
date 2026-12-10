@@ -588,11 +588,12 @@ v1 默认目标语言仍为中文；英文主稿缺少有效中文 edition 时�
 
 1. **07:00**：服务器生成当日中/英文 AI 日报（`EDITION_TIMES.daily = "07:00"`）与每日壁纸（晨报头图）。
 2. **07:07**：服务器 worker 自动触发当天视频号 v2 分镜生成（幂等，若编辑已在后台手动保存过则不覆盖），同时开放 `GET /api/wechat-video/:date` 与 `GET /api/wechat-video/:date/plate.jpg`（需携带 `WECHAT_VIDEO_TOKEN`）。
-3. **07:10**：Mac mini `launchd`（`ai.eacc.wechat-video`）启动 `npm run wechat-video:daily`：
-   - 每 30 秒轮询一次 `GET /api/wechat-video/:date`（最长等待 15 分钟），确认 07:07 分镜就绪；
+3. **07:10**：Mac mini `launchd`（`ai.eacc.wechat-video`）启动 `npm run wechat-video:daily`（默认 `--mode draft --wait-minutes 85`）：
+   - 带当日锁文件与幂等保护（当日成片已存在时跳过重复生成与配音，传 `--force` 强制重跑）；
+   - 优先探测服务器 `GET /api/wechat-video/:date`；若线上尚未部署 v2 接口，则自动转为**本机自闭环模式**——轮询公开 `GET /api/v1/dailies/:date?lang=zh`（最长等待 85 分钟，同时兼容现网 08:00 与新版 07:00 出刊），就绪后调用 `npm run wechat-video:spec`（`scripts/wechat-video-generate-spec.ts`）通过本机 `agy` 或 OpenAI 兼容模型生成当日 v2 分镜与 4K 晨报头图；
    - 默认以 `--backend hybrid --style editorial` 渲染成片与双比例封面（**零本地显存依赖**，仅依赖 ElevenLabs API + FFmpeg + HyperFrames）；
-   - 通过质量门槛与安全阀校验后，在视频号助手自动填写短标题、描述文案、封面与 `07:30` 定时发表（或安全降级为「保存草稿」）；
-   - 将带 3:4 封面图的成功/草稿/告警回执推送至 **Telegram** 和/或 **微信推送（Server酱 / PushPlus / 企业微信）**，并自动清理超过 14 天的历史渲染目录。
+   - 默认以**草稿箱预置模式（`--mode draft`）**将 MP4、3:4 封面、短标题与描述文案推进视频号助手草稿箱，并产出 `REVIEW.md` 人工审核单（含成片路径、质量分、母带响度、文案与一键复制置顶评论），维护者最终审核后只需点一次「发表」（若需全自动定时发表，显式开启 `WECHAT_VIDEO_AUTOPUBLISH_ENABLED=true` 且传 `--mode publish`）；
+   - 将带 3:4 封面图的草稿就绪/登录续期/失败告警推送至 **Telegram** 和/或 **微信推送（Server酱 / PushPlus / 企业微信）**，并自动清理超过 14 天的历史渲染目录。
 
 #### 环境准备与后端模式
 
@@ -603,34 +604,41 @@ v1 默认目标语言仍为中文；英文主稿缺少有效中文 edition 时�
    - **`colab`（高算力云 GPU）**：调用 `colab` CLI（`COLAB_GPU=A100|H100|G4|L4`）运行统一的 `scripts/colab-media-worker.py`，依次加载与释放：配音（`Fun-CosyVoice3-0.5B-2512` / `openbmb/VoxCPM2` / `Qwen3-TTS-1.7B`）→ 词级对齐与听写自检（`Qwen3-ForcedAligner-0.6B` + `Qwen3-ASR-1.7B`）→ 编辑插画（`FLUX.2-klein-4B` / `Z-Image-Turbo`）→ 动态 B-Roll（`Wan2.2-I2V-A14B` / `LTX-2.3-Distilled`）→ 分段配乐（`ACE-Step 1.5`），按 SHA-256 断点续传，退出时自动清理会话。
    - **`ssh`（NVIDIA CUDA 备用显卡机）**：设 `WECHAT_VIDEO_HOST=<ssh 主机名>` 与 `WECHAT_VIDEO_SSH_PYTHON=<venv python>`，上传轻量任务包离线运行同一份 `scripts/colab-media-worker.py`（8 GB 显存下支持 `VoxCPM2` + `Qwen3-ForcedAligner` + `Qwen3-ASR`）。
 4. 默认视觉风格为 **`editorial_plate`（晨报画刊）**——与邮件日报、每日壁纸同源的暖白浅纸宋体 + `morning_observatory` 晨光配乐，自动从 `/api/wechat-video/:date/plate.jpg` 下载当日壁纸并提取 WCAG-AA 色板（可用 `--style obsidian` 切回暗夜黑曜石风格，或 `--plate <路径>` 覆盖头图）。每次渲染在 `~/Movies/e-acc-daily/<日期>/` 产出：
-   - 成片 `AI早报-<日期>.mp4`（1080×1920，三总线广播母带：人声 EQ/齿音抑制/压缩 + 配乐人声频段挖槽与侧链闪避 + 8 组微音效 + 两遍线性 `-14 LUFS / -1.0 dBTP` 响度标准）；
+   - 成片 `AI早报-<日期>.mp4`（1080×1920，三总线广播母带：人声 EQ/齿音抑制/压缩 + 配乐人声频段挖槽与侧链闪避 + 8 组微音效 + 两遍线性 `-14 LUFS / -1.0 dBTP` 响度标准）；口播先压缩超过 280ms 的停顿与首尾空白，再用 FFmpeg `atempo` 统一提速到 `WECHAT_VIDEO_SPEECH_TEMPO`（默认 1.14），字幕时间轴随剪切点精确重映射；
+   - 横屏成片 `AI早报-<日期>-16x9.mp4`（1920×1080，原生左右分栏编排，与竖屏共用同一条母带，不增加配音费用；`WECHAT_VIDEO_FORMATS=9x16` 可关闭）与 `cover-16x9.png`；有原文配图（og:image）的节拍会先按公网地址校验后下载到本地再渲染；
    - 双比例封面 `cover-9x16.png`（1080×1920）与 `cover-3x4.png`（1080×1440，居中裁切适配推荐流与主页）；
-   - 缩略图拼图 `contact-sheet.jpg`、描述文案 `caption.txt`、首条置顶评论 `pinned-comment.txt`、自检报告 `check.txt` 与质量指标 `metrics.json`。
+   - 缩略图拼图 `contact-sheet.jpg`、描述文案 `caption.txt`、首条置顶评论 `pinned-comment.txt`、自检报告 `check.txt` 与质量指标 `metrics.json`；
+   - 画面质检 `qa-contact-sheet.jpg`（3×3 关键帧：竖屏 6 帧 + 横屏 3 帧）与 `qa-visual.json`：全黑、全白或近乎纯色的帧和封面会写进 `check.txt`，无人值守发表会因此降级为草稿（也可单独运行 `npm run wechat-video:qa -- --dir <目录>`）；
+   - 多平台文案包 `publish-pack.json` / `PUBLISH_PACK.md`（视频号、X、小红书、B 站、YouTube、抖音，章节时间戳按最终成片计算）与五秒事实核验清单 `fact-check.json`。
 5. 声音克隆本人音色时，设 `VOICE_REF_AUDIO=<10–30 秒清晰录音>` 与 `VOICE_REF_TEXT=<逐字文本>`（仅限本人授权录音）；发音词典维护在 `industry/tts-lexicon.json`（覆盖 `128GB`、`SQLite`、`OpenAI`、`e-acc.ai` 等科技专有名词与单位读法，字幕仍保持标准展示写法）。
 
-#### Mac mini 无人值守部署与安全阀
+#### Mac mini 无人值守部署、Telegram 手机审片与安全阀
 
-1. **配置通知渠道（Telegram / 微信推送，不依赖飞书）**：在 Mac mini 的 `.env` 中配置 `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`（支持直接附带 `cover-3x4.png` 图片预览），和/或 `WECHAT_NOTIFY_WEBHOOK`（自动识别 Server酱 `sctapi.ftqq.com`、PushPlus `pushplus.plus`、企业微信群机器人或通用 JSON Webhook）。先验证通知链路：
+1. **配置通知与 Telegram 手机一键审片/远程发表（不依赖飞书）**：在 Mac mini 的 `.env` 中配置 `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`（每日自动发送**可播放成片预览 + 3:4 封面 + 画面质检拼图 + 审片卡**：时长、画幅（9:16 + 16:9）、关键帧是否正常、事实核验红黄绿计数；常驻守护进程 `ai.eacc.wechat-video-bot` 响应 `✅ 立即发表`、`⏰ 定时 07:30`、`🔍 事实核验`、`📦 多平台文案`、`📋 置顶评论`、`📊 数据复盘`、`🗑️ 仅留草稿` 与 `/status` `/latest` `/pack` `/analytics` `/login` `/run`），和/或 `WECHAT_NOTIFY_WEBHOOK`（自动识别 Server酱 / PushPlus / 企业微信 / 通用 JSON）。先验证通知链路：
    ```bash
    npm run wechat-video:notify-test
+   npm run wechat-video:review -- ~/Movies/e-acc-daily/<日期>   # 手动向 Telegram 推送当日审片包
    ```
-2. **扫码保存视频号助手登录态**：
+   Telegram 机器人严格单人白名单：仅响应 `chat.id === TELEGRAM_CHAT_ID` 的指令；点击 `✅ 立即发表` 时仅对该次经本人确认的发表子进程临时开启 `WECHAT_VIDEO_AUTOPUBLISH_ENABLED=true`。
+2. **扫码登录与一键入草稿箱（`wechat-video:login` / `wechat-video:stage-today`）**：
    ```bash
-   npm run wechat-video:login
+   npm run wechat-video:login         # 打开可见 Chromium 扫码保存会话到 ~/.local/share/e-acc-video/channels-profile
+   npm run wechat-video:stage-today   # 一键把今日成片推入草稿箱；若视频号短会话已过期则自动弹窗等待扫码（3 分钟）后立刻继续上传
    ```
-   命令会打开可见 Chromium 窗口并把 Cookie 持久化到 `WECHAT_VIDEO_CHANNELS_PROFILE`（默认 `~/.local/share/e-acc-video/channels-profile`）。之后每日自动运行如遇登录态过期或验证码风控，脚本会**立刻停止**（绝不尝试绕过登录或验证码）、截屏保存 `auth-expired.png`、通过 Telegram/微信推送提醒维护者重新执行 `wechat-video:login`，并以退出码 `20` 结束。
+   无人值守定时运行时若遇视频号登录态过期或验证码风控，脚本会**立刻停止**（绝不尝试绕过登录或验证码）、截屏保存 `auth-expired.png`、产出 `REVIEW.md`、将可播放审片包与提醒推送至 Telegram/微信，并以退出码 `20` 结束。注意视频号网页端开启「定时发表」时无法保存草稿，因此 `--mode draft` 默认保持「不定时」。
 3. **质量门槛与安全阀（默认只存草稿）**：
    - 自动发表前必须全部通过质量检查：`check.txt === "没有发现问题。"`、`qaWarnings` 为空、分镜 `qualityScore >= 85`、时长 ≥ 10 秒、说话人 F0 偏移 ≤ 25%；任意一项不达标即自动降级为「保存草稿」并在通知中说明原因。
-   - 遵循安全阀原则，`.env` 中 **`WECHAT_VIDEO_AUTOPUBLISH_ENABLED=false`** 时永远只保存草稿而不点击最终「发表」。建议先用草稿模式连续试跑几天并确认成片质量与定位无误后，再将 `WECHAT_VIDEO_AUTOPUBLISH_ENABLED=true` 打开实现真正的 07:30 无人值守定时发表。
+   - 遵循安全阀原则，`.env` 中 **`WECHAT_VIDEO_AUTOPUBLISH_ENABLED=false`** 时永远只保存草稿而不点击最终「发表」。建议保持 `false` 配合草稿箱或 Telegram 手机端人工确认发表。
    - 手动试跑单次上传门控检查（不启动浏览器）：`npm run wechat-video:publish -- --dir ~/Movies/e-acc-daily/<日期> --mode dry-run`。
-4. **安装 Mac mini `launchd` 定时任务**：
+4. **安装 Mac mini `launchd` 定时任务、Telegram 常驻服务与每周数据复盘**：
    ```bash
-   npm run wechat-video:install-mini -- --dry-run   # 先预览生成的 LaunchAgent plist
-   npm run wechat-video:install-mini                # 写入 ~/Library/LaunchAgents/ai.eacc.wechat-video.plist 并加载（每天 07:10）
-   npm run wechat-video:install-mini -- --status    # 查看运行状态与最近日志
+   npm run wechat-video:install-mini -- --dry-run   # 预览每日 07:10 任务、Telegram Bot 常驻服务与每周复盘三份 plist
+   npm run wechat-video:install-mini                # 安装 ai.eacc.wechat-video（每天 07:10）、ai.eacc.wechat-video-bot（配置了 Telegram 密钥时自动启用）与 ai.eacc.wechat-video-analytics（每周日 20:30）
+   npm run wechat-video:install-mini -- --status    # 查看三项服务运行状态与最近日志
    sudo pmset repeat wakeorpoweron MTWRFSU 07:05:00 # 可选：每天 07:05 自动唤醒 Mac mini
    ```
    如需卸载执行 `npm run wechat-video:install-mini -- --uninstall`；如需立刻手动触发一次完整日更执行 `npm run wechat-video:daily -- --date <日期> --mode draft`。
+5. **视频号数据复盘（`npm run wechat-video:analytics`）**：用同一个已登录的 `channels-profile` 只读打开视频号助手的数据页与作品列表，采集近期作品的播放、完播率、平均观看时长、点赞、转发、收藏、评论与关注变化，追加到 `~/Movies/e-acc-daily/_analytics/history.jsonl`，并结合各期分镜（开场钩子、时长、节拍结构）用 `agy`（不可用时回退 OpenAI 兼容接口，都没有就用规则统计）写出 `weekly-review-<日期>.md`：表现排名、钩子/时长/封面诊断与下周 3 条优化规则。登录过期时只写基线并以退出码 `20` 结束；加 `--telegram-live-login` 会把实时二维码发到 Telegram 等本人扫码，加 `--notify` 把摘要推送到 Telegram。
 
 ### Search Console 周读数
 

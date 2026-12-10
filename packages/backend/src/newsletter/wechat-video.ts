@@ -62,6 +62,8 @@ import {
   applyFinalSafetyGuards,
   auditStoryboard,
   buildCandidateCorpus,
+  buildPlatformPublishPack,
+  extractFactCheckClaims,
   isBadNewsEntry,
   normalizePronunciation,
   type EvidenceCandidate,
@@ -1451,29 +1453,32 @@ export async function videoSpec(key: string): Promise<WechatVideoRenderSpec | nu
   }).map((b) => {
     const cand = b.entryKey ? byKey.get(b.entryKey) : undefined;
     if (!cand) return b;
+    const primaryMedia = cand.sourceMedia[0];
+    const sourceImageUrl = b.sourceImageUrl ?? (primaryMedia ? (primaryMedia.poster ?? primaryMedia.url) : undefined);
     // Keep sourceAssetRef live if illustration was uploaded/found after script generation
     if (b.visualIntent.kind === "source_screenshot" && !b.visualIntent.sourceAssetRef) {
       if (cand.hasIllustration) {
         return {
           ...b,
+          ...(sourceImageUrl ? { sourceImageUrl } : {}),
           visualIntent: {
             ...b.visualIntent,
             sourceAssetRef: { kind: "illustration" as const, ref: cand.key, credit: cand.illustrationCredit },
           },
         };
       }
-      if (cand.sourceMedia[0]) {
-        const m = cand.sourceMedia[0];
+      if (primaryMedia) {
         return {
           ...b,
+          ...(sourceImageUrl ? { sourceImageUrl } : {}),
           visualIntent: {
             ...b.visualIntent,
-            sourceAssetRef: { kind: m.kind === "video" ? "article_video" as const : "article_media" as const, ref: m.poster ?? m.url, credit: cand.sourceUrl },
+            sourceAssetRef: { kind: primaryMedia.kind === "video" ? "article_video" as const : "article_media" as const, ref: primaryMedia.poster ?? primaryMedia.url, credit: cand.sourceUrl },
           },
         };
       }
     }
-    return b;
+    return sourceImageUrl && !b.sourceImageUrl ? { ...b, sourceImageUrl } : b;
   });
 
   const roleByKey = new Map<string, StoryRole>();
@@ -1509,16 +1514,34 @@ export async function videoSpec(key: string): Promise<WechatVideoRenderSpec | nu
     });
   }
 
-  return {
+  const siteHost = new URL(issue.article.readMoreUrl).host;
+  const siteOrigin = new URL(issue.article.readMoreUrl).origin;
+  const hydratedStoryboard: WechatVideoStoryboard = {
     ...storyboard,
     visualStyle: storyboard.visualStyle ?? "editorial_plate",
+    beats,
+  };
+  const factCheck = extractFactCheckClaims(hydratedStoryboard, byKey);
+  const publishPack = buildPlatformPublishPack(hydratedStoryboard, {
+    date: key,
+    issueNumber: issue.issueNumber,
+    site: siteHost,
+    siteUrl: siteOrigin,
+    stories,
+    sourceItems: byKey,
+    factCheck,
+  });
+
+  return {
+    ...hydratedStoryboard,
     date: key,
     issueNumber: issue.issueNumber,
     theme: issue.article.theme,
-    site: new URL(issue.article.readMoreUrl).host,
+    site: siteHost,
     stories,
-    beats,
     plate,
     reading,
+    factCheck,
+    publishPack,
   };
 }

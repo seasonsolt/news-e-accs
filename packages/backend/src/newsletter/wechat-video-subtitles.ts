@@ -17,8 +17,10 @@ import {
   type VideoCutTiming,
 } from "@aihot/contracts/wechat-video";
 
-/** Maximum visual width of one subtitle line inside the full-width 976px centered stage at 52px Noto Sans SC. */
+/** Maximum visual width of one subtitle line inside the full-width 976px centered 9:16 stage at 52px Noto Sans SC. */
 export const SUBTITLE_MAX_EM = 15.5;
+/** Maximum visual width of one subtitle line inside the 1920×1080 16:9 landscape lower-third at 44px Noto Sans SC. */
+export const SUBTITLE_MAX_EM_16X9 = 24;
 /** Minimum preferred visual width for a trailing split chunk, preventing ugly 1–2 char orphan lines. */
 const SUBTITLE_MIN_TAIL_EM = 2.4;
 /** Perceptual look-ahead lead-in (seconds) so word highlight pops feel dead-on sync with audio onset. */
@@ -728,10 +730,53 @@ export function estimateBeatSubtitles(input: {
 }
 
 /**
+ * Merges consecutive same-beat subtitle clips whose combined visual width fits inside `maxEm`
+ * (default `SUBTITLE_MAX_EM_16X9 = 24`), allowing a single 9:16 forced-aligned `VideoCutTiming`
+ * to render crisp wider lower-third subtitles in 16:9 landscape without re-running alignment.
+ */
+export function mergeSubtitlesForLandscape(
+  timing: VideoCutTiming,
+  maxEm: number = SUBTITLE_MAX_EM_16X9,
+): VideoCutTiming {
+  const merged: SubtitleClip[] = [];
+  for (const clip of timing.subtitles) {
+    const prev = merged.at(-1);
+    const clipText = clip.tokens.map((t) => t.text).join("");
+    const prevText = prev ? prev.tokens.map((t) => t.text).join("") : "";
+    const gap = prev ? clip.start - prev.end : Number.POSITIVE_INFINITY;
+    const prevEndsSentence = /[。！？!?]$/.test(prevText.trim());
+    if (
+      prev
+      && prev.beatId === clip.beatId
+      && !prevEndsSentence
+      && gap >= -0.05
+      && gap <= 0.35
+      && visualWidth(prevText) + visualWidth(clipText) + 0.35 <= maxEm
+    ) {
+      const needsSpace = /[A-Za-z0-9]$/.test(prevText) && /^[A-Za-z0-9]/.test(clipText);
+      const joinTok: SubtitleToken[] = needsSpace ? [{ text: " ", at: clip.start, end: clip.start }] : [];
+      merged[merged.length - 1] = {
+        beatId: prev.beatId,
+        start: prev.start,
+        end: Math.max(prev.end, clip.end),
+        tokens: [...prev.tokens, ...joinTok, ...clip.tokens],
+      };
+    } else {
+      merged.push(clip);
+    }
+  }
+  return { ...timing, subtitles: merged };
+}
+
+/**
  * Synthesizes a full `VideoCutTiming` directly from storyboard beats using speech-rate estimation
  * (~4.5 chars/sec + per-beat pauses) for instant 60fps browser preview in the Admin Storyboard Studio.
  */
-export function estimateStoryboardTiming(beats: ReadonlyArray<StoryboardBeat>): VideoCutTiming {
+export function estimateStoryboardTiming(
+  beats: ReadonlyArray<StoryboardBeat>,
+  options: { maxEm?: number } = {},
+): VideoCutTiming {
+  const maxEm = options.maxEm ?? SUBTITLE_MAX_EM;
   const paceRate: Record<StoryboardBeat["delivery"]["pace"], number> = {
     fast: WECHAT_VIDEO_LIMITS.spokenCharsPerSecond * 1.12,
     medium: WECHAT_VIDEO_LIMITS.spokenCharsPerSecond,
@@ -760,6 +805,7 @@ export function estimateStoryboardTiming(beats: ReadonlyArray<StoryboardBeat>): 
         highlightKeywords: beat.highlightKeywords,
         beatStartSec: audioStart,
         durationSec: spokenSec,
+        maxEm,
       }),
     );
     cursor = end;

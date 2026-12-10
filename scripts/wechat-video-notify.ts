@@ -143,6 +143,40 @@ function sendMacosNotification(payload: NotifyPayload): Promise<ChannelStatus | 
 }
 
 /** Sends notification to Telegram, WeChat webhook (if configured), and macOS Notification Center fallback. */
+/** Sends a direct Telegram photo or text message without triggering macOS/WeChat fallback channels. */
+export async function sendTelegramDirect(options: { text: string; imagePath?: string }): Promise<ChannelStatus | null> {
+  const token = (process.env.TELEGRAM_BOT_TOKEN ?? "").trim();
+  const chatId = (process.env.TELEGRAM_CHAT_ID ?? "").trim();
+  if (!token || !chatId) return null;
+
+  try {
+    if (options.imagePath && (await fileExists(options.imagePath))) {
+      const imgBytes = await readFile(options.imagePath);
+      const ext = path.extname(options.imagePath).toLowerCase();
+      const mime = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg";
+      const form = new FormData();
+      form.append("chat_id", chatId);
+      form.append("photo", new Blob([imgBytes], { type: mime }), path.basename(options.imagePath));
+      form.append("caption", options.text.slice(0, 1000));
+      const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+        method: "POST",
+        body: form,
+        signal: AbortSignal.timeout(25_000),
+      });
+      return { channel: "telegram", ok: res.ok, detail: res.ok ? "sendPhoto ok" : `sendPhoto HTTP ${res.status}` };
+    }
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text: options.text.slice(0, 4000), disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    return { channel: "telegram", ok: res.ok, detail: res.ok ? "sendMessage ok" : `sendMessage HTTP ${res.status}` };
+  } catch (err) {
+    return { channel: "telegram", ok: false, detail: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 export async function notifyVideoEvent(payload: NotifyPayload): Promise<NotifyResult> {
   const [tg, wx, mac] = await Promise.all([
     sendTelegram(payload),
