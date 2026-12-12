@@ -22,6 +22,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { addDays, beijingIso, calendarDate, isValidDate } from "@aihot/contracts/time";
+import { sanitizeWechatShortTitle } from "@aihot/contracts/wechat-video";
 import { SITE } from "@aihot/site";
 import { notifyVideoEvent } from "./wechat-video-notify.ts";
 import { EXIT_AUTH_REQUIRED, type PublishStatusRecord, type VideoRenderMetrics } from "./wechat-video-publish.ts";
@@ -218,9 +219,11 @@ async function writeReviewMarkdown(options: {
     optionalFile("PUBLISH_PACK.md"),
     optionalFile("fact-check.json"),
   ]);
-  const shortTitle = (metrics.coverHookHeadline ?? captionRaw.split("\n")[0] ?? `AI早报 ${options.date}`)
-    .replace(/[，。！？、：；\s]+/g, " ")
-    .trim();
+  const hasSubtitles = await fileExists(path.join(options.outDir, "subtitles.srt"), 1);
+  const shortTitle = sanitizeWechatShortTitle(
+    metrics.coverHookHeadline ?? captionRaw.split("\n")[0] ?? "",
+    options.date,
+  );
 
   const pub = options.publishStatus;
   let statusBanner: string;
@@ -268,6 +271,7 @@ async function writeReviewMarkdown(options: {
     `- **全片分镜缩略图**：\`${contactSheet}\``,
     ...(landscapeMp4 ? [`- **16:9 横屏成片**：\`${landscapeMp4}\``] : []),
     ...(cover16x9 ? [`- **16:9 横屏封面**：\`${cover16x9}\``] : []),
+    ...(hasSubtitles ? [`- [逐句字幕](./subtitles.srt)`] : []),
     ...(qaSheet ? [`- **画面质检拼图**：\`${qaSheet}\``] : []),
     ...(publishPackMd ? [`- **多平台文案包**：\`${publishPackMd}\``] : []),
     ...(factCheckJson ? [`- **事实核验清单**：\`${factCheckJson}\``] : []),
@@ -283,11 +287,18 @@ async function writeReviewMarkdown(options: {
     `| 成片时长 / 帧率 | ${metrics.durationSec ?? "?"}s · ${metrics.fps ?? 30} fps (1080×1920) |`,
     `| 分镜质量分 | ${metrics.qualityScore ?? "N/A"} / 100 |`,
     `| 字幕对齐覆盖率 | ${typeof metrics.alignmentCoverage === "number" ? `${Math.round(metrics.alignmentCoverage * 100)}%` : "N/A"} |`,
-    `| 听写自检 (\`check.txt\`) | ${checkRaw.trim() || "（空）"} |`,
+    ...(metrics.pacing ? [`| 开场时长 | ${metrics.pacing.hookSec.toFixed(2)} 秒 |`] : []),
+    `| 成片自检 | ${checkRaw.trim().replaceAll("|", "｜").replaceAll("\n", "<br>") || "未生成"} |`,
+    `| 编码后实测 | ${metrics.loudness?.outputI ?? "?"} LUFS / ${metrics.loudness?.outputTp ?? "?"} dBTP |`,
     `| 母带响度目标 | ${metrics.loudness?.targetI ?? -14} LUFS / ${metrics.loudness?.targetTp ?? -1} dBTP（输入 ${metrics.loudness?.inputI ?? "?"} LUFS） |`,
     `| 视频号助手状态 | ${pub ? `${pub.status}（${pub.detail}）` : options.publishSkipped ? "skipped" : "unknown"} |`,
     "",
+    ...(metrics.pacing?.note ? [metrics.pacing.note, ""] : []),
     "## 3. 下一步操作",
+    "",
+    "- [ ] 静音看开头，确认看得懂主角和变化。只听声音再过一遍，复听产品名和数字。",
+    "- [ ] 逐条对照来源，确认版本、单位、测试条件和时间。区分原话与编辑判断。",
+    "- [ ] 核对封面问题在正文中有答案，检查字幕和视频号按钮是否重叠。",
     "",
     nextAction,
     "",

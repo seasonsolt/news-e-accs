@@ -8,9 +8,13 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import sharp from "sharp";
+import { evaluatePublishGate } from "../scripts/wechat-video-publish.ts";
+import { pickKeyMoments, reviewPacing } from "../scripts/wechat-video-qa.ts";
+import { buildBeatSubtitles, estimateStoryboardTiming, formatSubtitlesSrt } from "../packages/backend/src/newsletter/wechat-video-subtitles.ts";
+import { renderVideoCompositionHtml } from "../packages/backend/src/newsletter/wechat-video-composition.ts";
 import { beijingDate, zonedDateTime } from "@aihot/contracts/time";
 import { EDITION_TIMES } from "@aihot/site";
-import { isStoryboardV2, type WechatVideoRenderSpec, type WechatVideoStoryboard } from "@aihot/contracts/wechat-video";
+import { isStoryboardV2, sanitizeWechatShortTitle, type WechatVideoRenderSpec, type WechatVideoStoryboard } from "@aihot/contracts/wechat-video";
 import { config } from "@aihot/backend/config";
 import { closeDb, sql } from "@aihot/backend/db";
 import { stopBoss } from "@aihot/backend/jobs/queue";
@@ -1140,10 +1144,20 @@ test("v3 extractFactCheckClaims & buildPlatformPublishPack produce red-flag chec
   assert.ok(fc.claims.some((c) => c.category === "time" && c.claim === "刚刚" && c.status === "check_time"));
   assert.ok(fc.claims.some((c) => c.category === "number" && c.claim === "71.8%" && c.status === "verified"));
   assert.ok(fc.claims.some((c) => c.category === "version" && c.claim === "GPT-5.2" && c.status === "verified"));
+  const changed = structuredClone(storyboard);
+  changed.beats[0]!.subline = "71.8%";
+  changed.beats[1]!.sourceEvidence = { domain: "example.org", sourceName: "测试", firstParty: true, highlightExcerpt: "25 美元" };
+  changed.beats[2]!.bullets = ["1.8%", "71.9%", "28GB"];
+  changed.publishing.pinnedComment = "GPT-5.21";
+  const review = extractFactCheckClaims(changed, sources);
+  for (const claim of ["71.8%", "25 美元", "1.8%", "71.9%", "28GB", "GPT-5.21"]) {
+    assert.ok(review.claims.some((c) => c.claim === claim && c.status === "needs_review"), claim);
+  }
+  assert.ok(fc.claims.some((c) => c.claim === "一半" && c.status === "verified"));
   const fcMd = formatFactCheckMarkdown(fc);
   assert.match(fcMd, /🔴 待复核/);
   assert.match(fcMd, /🟡 核对时效/);
-  assert.match(fcMd, /🟢 已核实/);
+  assert.match(fcMd, /🟢 来源有匹配/);
 
   // 2. One-Fish-Many-Eats Multi-Platform Publish Pack with exact custom beatTimings
   const pack = buildPlatformPublishPack(storyboard, {
@@ -1196,7 +1210,20 @@ test("v3 extractFactCheckClaims & buildPlatformPublishPack produce red-flag chec
       site: "e-acc.ai",
       stories: [],
     };
+    const timing = estimateStoryboardTiming(spec.beats);
+    for (const aspect of ["9:16", "16:9"] as const) {
+      const render = () => renderVideoCompositionHtml(spec, timing, { aspect, fonts: { sans400: "", sans700: "" } });
+      const metric = spec.beats[1]!.metric!;
+      assert.doesNotMatch(render(), /指标序列 /);
+      metric.series = [18, 25, 50];
+      assert.match(render(), /指标序列 18、25、50/);
+      delete metric.series;
+    }
     const written = await writePublishPackArtifacts(tmpDir, spec, { sourceItems: sources });
+    spec.factCheck = written.factCheck;
+    spec.beats[1]!.subline = "突然涨价 888 美元";
+    const edited = await writePublishPackArtifacts(tmpDir, spec);
+    assert.ok(edited.factCheck.claims.some((c) => c.claim === "888 美元" && c.status === "needs_review"));
     const packJson = JSON.parse(await readFile(written.publishPackPath, "utf8"));
     const fcJson = JSON.parse(await readFile(written.factCheckPath, "utf8"));
     const packMd = await readFile(written.publishPackMdPath, "utf8");
@@ -1258,4 +1285,60 @@ test("v3 primary article visual harvester enforces SSRF guards and cleans og:ima
     <meta name="twitter:image" content="data:image/png;base64,iVBORw0KGgo=">
   </head></html>`;
   assert.equal(extractOgImageFromHtml(junkHtml, "https://example.org/post"), null);
+});
+
+test("compressed voice alignment keeps each subtitle visible on its own track interval", () => {
+  const text = "这个语音模型能在笔记本上离线运行，支持多种语言，还能标记时间。";
+  const { clips } = buildBeatSubtitles({
+    beatId: "lead", displayText: text, spokenText: text, words: [[text, 0, 0.3]], pronunciationHints: [],
+    highlightKeywords: [], beatStartSec: 2, spokenDurationSec: 0.3, maxEndSec: 2.5, maxEm: 7,
+  });
+  assert.ok(clips.length > 2);
+  const srt = formatSubtitlesSrt(clips);
+  assert.match(srt, /^1\n00:00:02,000 --> /);
+  assert.equal(srt.trim().split("\n\n").length, clips.length);
+  for (const [i, clip] of clips.entries()) {
+    assert.ok(clip.start >= (clips[i - 1]?.end ?? 2) && clip.end > clip.start && clip.end <= 2.500001);
+    assert.ok(clip.tokens.every((t) => t.at >= clip.start && t.at < clip.end));
+  }
+});
+
+test("review uses measured pauses, samples every beat and flags incomplete checks", () => {
+  const beats = Array.from({ length: 9 }, (_, i) => ({
+    id: String(i), beatId: String(i), type: "", start: i * 10, end: i * 10 + 10, audioStart: i * 10 + 0.1, audioEnd: i * 10 + 9,
+  }));
+  const moments = pickKeyMoments(beats, 90, 9);
+  assert.ok(beats.every((b) => moments.some((m) => m.t >= b.start && m.t < b.end)));
+  assert.match(reviewPacing(beats, 90).warnings.join(" "), /开场/);
+  assert.equal(reviewPacing(beats, 96).warnings.length, 2);
+  const artifacts = {
+    dir: ".", date: "2026-12-08", videoPath: "video.mp4", cover3x4Path: "cover.png", cover9x16Path: null,
+    caption: "早报", shortTitle: "早报", pinnedComment: "", checkText: "没有发现问题。",
+    metrics: { qualityScore: 100, durationSec: 75, visualQa: { ok: true }, factCheck: { needsReview: 0 }, qaWarnings: [] },
+  };
+  assert.equal(evaluatePublishGate("dry-run", artifacts).passed, true);
+  assert.equal(evaluatePublishGate("dry-run", { ...artifacts, checkText: "" }).passed, false);
+  artifacts.metrics.factCheck.needsReview++;
+  assert.equal(evaluatePublishGate("dry-run", artifacts).passed, false);
+});
+
+test("sanitizeWechatShortTitle enforces WeChat Channels whitelist, natural decimals, and 6-16 char bounds", () => {
+  const allowedRe = /^[0-9A-Za-z\u4e00-\u9fff 《》“”：:+？%℃]+$/u;
+  const cases: Array<[string, string | undefined, string]> = [
+    ["GPT-6.3 提速不涨价，对手却踩刹车", "2026-12-12", "GPT6点3 提速不涨价"],
+    ["Cohere 450M 开源语音，笔记本离线跑！", "2026-12-08", "Cohere 450M 开源语音"],
+    ["450M模型：速度+40%，成本降3.5倍！", "2026-12-08", "450M模型：速度+40%"],
+    ["「OpenAI」发布《新模型》？", "2026-12-10", "“OpenAI”发布《新模型》？"],
+    ["GPT-5", "2026-12-12", "AI早报 GPT5"],
+    ["", "2026-12-12", "AI早报 12月12日"],
+    ["视频一秒0.01元，降价715×！", "2026-12-10", "视频一秒0点01元 降价715倍"],
+  ];
+
+  for (const [raw, date, expected] of cases) {
+    const out = sanitizeWechatShortTitle(raw, date);
+    assert.equal(out, expected, `raw=${raw}`);
+    const len = Array.from(out).length;
+    assert.ok(len >= 6 && len <= 16, `expected 6..16 chars, got ${len}: "${out}"`);
+    assert.match(out, allowedRe, `disallowed char remained in "${out}"`);
+  }
 });

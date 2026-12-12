@@ -368,6 +368,7 @@ export interface FactCheckClaim {
 }
 
 export interface FactCheckReport {
+  copyHash?: string;
   totalClaims: number;
   verifiedCount: number;
   checkTimeCount: number;
@@ -524,4 +525,102 @@ export interface VideoCutTiming {
 export function isStoryboardV2(value: unknown): value is WechatVideoStoryboard {
   return !!value && typeof value === "object" && (value as { schemaVersion?: unknown }).schemaVersion === 2
     && Array.isArray((value as { beats?: unknown }).beats);
+}
+
+// WeChat Channels (视频号助手) short-title rules:
+// - Length: 6–16 characters
+// - Allowed punctuation ONLY: 书名号(《》), 引号(“”), 冒号(：), 加号(+), 问号(？), 百分号(%), 摄氏度(℃), and space (replaces comma).
+// - Disallowed: hyphens (-), periods (.), slashes (/), exclamation marks (!/！), parentheses, currency symbols, etc.
+const WECHAT_SHORT_TITLE_DISALLOWED_RE = /[^0-9A-Za-z\u4e00-\u9fff 《》“”：:+？%℃]/gu;
+
+function stripUnbalancedPairs(input: string, open: string, close: string): string {
+  const chars = Array.from(input);
+  const stack: number[] = [];
+  const drop = new Set<number>();
+  for (let i = 0; i < chars.length; i += 1) {
+    if (chars[i] === open) {
+      stack.push(i);
+    } else if (chars[i] === close) {
+      if (stack.length > 0) stack.pop();
+      else drop.add(i);
+    }
+  }
+  for (const idx of stack) drop.add(idx);
+  return drop.size === 0 ? input : chars.filter((_, i) => !drop.has(i)).join("");
+}
+
+function formatSafeFallbackDate(date?: string): string {
+  const m = date?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return `${Number(m[2])}月${Number(m[3])}日`;
+  return "今日速览";
+}
+
+/**
+ * Sanitizes any headline into a strictly valid WeChat Channels `短标题` (6–16 chars, official symbol whitelist only).
+ * Converts version/decimal patterns naturally (e.g. `GPT-6.3` -> `GPT6点3`, `4.39%` -> `4点39%`) and trims on
+ * clause boundaries when possible to avoid dangling truncated fragments.
+ */
+export function sanitizeWechatShortTitle(raw: string, fallbackDate?: string): string {
+  let s = (raw ?? "")
+    .normalize("NFKC")
+    // Model/version hyphen between letter and digit: GPT-6.3 -> GPT6.3, Llama-4 -> Llama4
+    .replace(/([A-Za-z])-(\d)/g, "$1$2")
+    // Decimal or version dot between digits: 6.3 -> 6点3, 4.39% -> 4点39%
+    .replace(/(\d)\.(\d)/g, "$1点$2")
+    // Multiplier symbol to natural Chinese
+    .replace(/×/g, "倍")
+    // Normalize allowed punctuation to WeChat Channels' accepted forms
+    .replace(/[「『]/g, "“")
+    .replace(/[」』]/g, "”")
+    .replace(/:/g, "：")
+    .replace(/\?/g, "？")
+    .replace(/＋/g, "+")
+    .replace(/％/g, "%")
+    // Replace commas, clause separators, dashes, slashes, and sentence-ending punctuation with spaces
+    .replace(/[，,、；;｜|／/·•—–\-~～。.！!\n\r\t]+/g, " ")
+    // Strip everything outside the strict WeChat Channels whitelist
+    .replace(WECHAT_SHORT_TITLE_DISALLOWED_RE, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // Balance quotes & book-title marks before measuring length
+  s = stripUnbalancedPairs(stripUnbalancedPairs(s, "《", "》"), "“", "”").replace(/\s+/g, " ").trim();
+
+  // Fit within 16 characters, preferring clean space-separated clause drops over mid-word slicing
+  if (Array.from(s).length > 16) {
+    const tokens = s.split(" ").filter(Boolean);
+    let fitted = "";
+    if (tokens.length > 1) {
+      let acc = "";
+      for (const tok of tokens) {
+        const candidate = acc ? `${acc} ${tok}` : tok;
+        if (Array.from(candidate).length <= 16) {
+          acc = candidate;
+        } else {
+          break;
+        }
+      }
+      if (Array.from(acc).length >= 6) {
+        fitted = acc;
+      }
+    }
+    if (!fitted) {
+      fitted = Array.from(s).slice(0, 16).join("").trim();
+    }
+    s = stripUnbalancedPairs(stripUnbalancedPairs(fitted, "《", "》"), "“", "”")
+      .replace(/[：:+]+$/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  // Enforce WeChat Channels' minimum 6-character requirement
+  if (Array.from(s).length < 6) {
+    const prefix = s ? `AI早报 ${s}` : `AI早报 ${formatSafeFallbackDate(fallbackDate)}`;
+    s = Array.from(prefix).slice(0, 16).join("").trim();
+    if (Array.from(s).length < 6) {
+      s = `AI早报 ${formatSafeFallbackDate(fallbackDate)}`;
+    }
+  }
+
+  return s;
 }

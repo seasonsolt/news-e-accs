@@ -3,6 +3,7 @@
 // on spoken Chinese video scripts, and eliminates silent raw-title fallback degradation.
 import {
   WECHAT_VIDEO_LIMITS,
+  sanitizeWechatShortTitle,
   type BeatSection,
   type ChapterTimestamp,
   type FactCheckCategory,
@@ -18,6 +19,7 @@ import {
 } from "@aihot/contracts/wechat-video";
 import { ENTITIES, IDENTITY_LEXICON, PLAIN_TERMS } from "@aihot/industry/taxonomy";
 import { SITE } from "@aihot/site";
+import { sha256, stableJson } from "../lib/ids.ts";
 import { entityNames } from "../editorial/vocabulary.ts";
 
 export interface EvidenceCandidate {
@@ -281,16 +283,10 @@ export function extractQuantities(text: string): ParsedQuantity[] {
   return out;
 }
 
-function quantityGrounded(q: ParsedQuantity, corpusQuantities: ParsedQuantity[], knownLower: string): boolean {
-  if (knownLower.includes(q.raw.toLowerCase().replace(/\s+/g, "")) || knownLower.includes(q.raw.toLowerCase())) return true;
-  // Also match raw digits stripped of scale suffix if plain number appears
-  for (const cq of corpusQuantities) {
-    if (q.isPercent !== cq.isPercent) continue;
-    if (cq.value === 0 && q.value === 0) return true;
-    const rel = Math.abs(q.value - cq.value) / Math.max(Math.abs(cq.value), 1e-9);
-    if (rel <= 0.015) return true;
-  }
-  return false;
+function quantityGrounded(q: ParsedQuantity, corpusQuantities: ParsedQuantity[]): boolean {
+  return corpusQuantities.some((cq) => q.isPercent === cq.isPercent && (
+    q.value === cq.value || (q.isPercent && Number.isInteger(q.value) && Math.round(cq.value) === q.value)
+  ));
 }
 
 // ── Layered Fact-Grounding Auditor (All 7 Legacy Bugs Fixed) ──────────────────
@@ -403,7 +399,7 @@ export function auditTextGrounding(
   const corpusQuantities = extractQuantities(corpus);
   for (const q of extractQuantities(clean)) {
     if (!q.significant) continue;
-    if (!quantityGrounded(q, corpusQuantities, knownLower)) {
+    if (!quantityGrounded(q, corpusQuantities)) {
       const kind: ViolationKind = field.startsWith("metric") || field.startsWith("comparison") ? "ungrounded_stat" : "ungrounded_number";
       violations.push({
         beatId, field, kind, hard: true, token: q.raw,
@@ -464,14 +460,14 @@ export function auditStoryboard(
   const episodeCorpus = [episodeHeader, ...[...candidates.values()].map(buildCandidateCorpus)].join("\n\n");
 
   const corpusForBeat = (beat: StoryboardBeat): string => {
-    if (beat.section === "hook" || beat.section === "co_lead" || beat.section === "closing") return episodeCorpus;
+    if (beat.section === "closing" || !beat.entryKey) return episodeCorpus;
     const cand = beat.entryKey ? candidates.get(beat.entryKey) : undefined;
-    return cand ? `${episodeHeader}\n${buildCandidateCorpus(cand)}` : episodeCorpus;
+    return cand ? buildCandidateCorpus(cand) : "";
   };
 
   // ── Cover checks ──
   const coverCand = storyboard.cover.entryKey ? candidates.get(storyboard.cover.entryKey) : undefined;
-  const coverCorpus = coverCand ? `${episodeHeader}\n${buildCandidateCorpus(coverCand)}\n${episodeCorpus}` : episodeCorpus;
+  const coverCorpus = coverCand ? buildCandidateCorpus(coverCand) : episodeCorpus;
   violations.push(...auditTextGrounding(storyboard.cover.hookHeadline, coverCorpus, "cover", "cover.hookHeadline"));
   if (BANNED_HYPE_RE.test(storyboard.cover.hookHeadline)) {
     violations.push({ beatId: "cover", field: "cover.hookHeadline", kind: "banned_hype", hard: true, detail: "封面标题含感叹号或禁用营销词" });
@@ -497,10 +493,13 @@ export function auditStoryboard(
     const corpus = corpusForBeat(b);
     const cand = b.entryKey ? candidates.get(b.entryKey) : undefined;
     const displayLen = charLen(b.narrationDisplay);
-    totalChars += displayLen;
+    const spokenLen = charLen(b.narrationSpoken || b.narrationDisplay);
+    totalChars += spokenLen;
 
     // Grounding across narration + visible copy + structured payloads
     violations.push(...auditTextGrounding(b.narrationDisplay, corpus, b.id, "narrationDisplay"));
+    if (b.subline) violations.push(...auditTextGrounding(b.subline, corpus, b.id, "subline"));
+    if (b.sourceEvidence?.highlightExcerpt) violations.push(...auditTextGrounding(b.sourceEvidence.highlightExcerpt, corpus, b.id, "sourceEvidence.highlightExcerpt"));
     if (b.headline) violations.push(...auditTextGrounding(b.headline, corpus, b.id, "headline"));
     if (b.metric) {
       violations.push(...auditTextGrounding(`${b.metric.value}${b.metric.unit ?? ""} ${b.metric.label} ${b.metric.delta ?? ""}`, corpus, b.id, "metric"));
@@ -538,7 +537,7 @@ export function auditStoryboard(
       if (displayLen > 45) {
         violations.push({ beatId: b.id, field: "narrationDisplay", kind: "length_budget", hard: true, detail: `开场钩子超过 45 字（当前 ${displayLen} 字），前 3 秒太拖沓` });
       }
-      const hookEstSec = displayLen / WECHAT_VIDEO_LIMITS.spokenCharsPerSecond
+      const hookEstSec = spokenLen / WECHAT_VIDEO_LIMITS.spokenCharsPerSecond
         + (b.delivery.pauseBeforeMs + b.delivery.pauseAfterMs) / 1000;
       if (hookEstSec > WECHAT_VIDEO_LIMITS.hookWarnMaxSec) {
         violations.push({
@@ -546,7 +545,7 @@ export function auditStoryboard(
           field: "narrationDisplay",
           kind: "hook_weak",
           hard: false,
-          detail: `开场钩子预估 ${hookEstSec.toFixed(1)}s（${displayLen} 字），超过 ${WECHAT_VIDEO_LIMITS.hookWarnMaxSec}s 留存阈值（目标 ≤ ${WECHAT_VIDEO_LIMITS.hookTargetMaxSec}s / 12–20 字）`,
+          detail: `开场钩子预估 ${hookEstSec.toFixed(1)}s（口播 ${spokenLen} 字），超过 ${WECHAT_VIDEO_LIMITS.hookWarnMaxSec}s 留存阈值（目标 ≤ ${WECHAT_VIDEO_LIMITS.hookTargetMaxSec}s / 12–15 个音节）`,
         });
       }
       if (!STALE_OPENER_RE.test(b.narrationDisplay.trim()) && !hasConcreteHookSignal(b.narrationDisplay)) {
@@ -633,7 +632,7 @@ export function auditStoryboard(
   const groundingHard = hardViolations.filter((v) => v.kind === "ungrounded_entity" || v.kind === "ungrounded_number" || v.kind === "ungrounded_stat").length;
 
   const hookBeat = storyboard.beats.find((b) => b.section === "hook") ?? storyboard.beats[0];
-  const hookLen = hookBeat ? charLen(hookBeat.narrationDisplay) : 0;
+  const hookLen = hookBeat ? charLen(hookBeat.narrationSpoken || hookBeat.narrationDisplay) : 0;
   const hookEstSec = hookBeat
     ? hookLen / WECHAT_VIDEO_LIMITS.spokenCharsPerSecond + (hookBeat.delivery.pauseBeforeMs + hookBeat.delivery.pauseAfterMs) / 1000
     : 0;
@@ -853,19 +852,21 @@ function snippetAround(text: string, index: number, len: number): string {
   return `${pre}${text.slice(start, end).replace(/\s+/g, " ").trim()}${post}`;
 }
 
-function isTokenInCorpus(raw: string, corpus: string, corpusLower: string, corpusCompact: string): boolean {
-  const trimmed = raw.trim();
-  if (!trimmed) return true;
-  const lower = trimmed.toLowerCase();
-  if (corpusLower.includes(lower)) return true;
-  const compact = lower.replace(/[^a-z0-9\p{Script=Han}]+/gu, "");
-  if (compact.length >= 2 && corpusCompact.includes(compact)) return true;
-  const verDigits = /^v(\d+(?:\.\d+)+)$/i.exec(trimmed)?.[1];
-  if (verDigits && corpusLower.includes(verDigits)) return true;
-  const qs = extractQuantities(trimmed);
-  if (qs.length > 0) {
-    const corpusQs = extractQuantities(corpus);
-    return qs.every((q) => !q.significant || quantityGrounded(q, corpusQs, corpusLower));
+// Match complete tokens, preserving decimals, units and version boundaries (4.39% ≠ 14.39%).
+function isTokenInCorpus(raw: string, corpus: string, pattern: RegExp): boolean {
+  const normalize = (value: string) => value.trim() === "一半" ? "50%" : value.toLowerCase().replace(/\s+/g, "");
+  const token = normalize(raw);
+  for (const match of corpus.matchAll(pattern)) {
+    const candidate = normalize(match[0]);
+    if (candidate === token) return true;
+    if (pattern === FC_NUMBER_RE && /^\d+%$/.test(token) && /^\d+\.\d+%$/.test(candidate)
+        && Math.round(parseFloat(candidate)) === parseFloat(token)) return true;
+    if (pattern === FC_CURRENCY_RE) {
+      const usd = /^(?:us\$|usd|\$)|美[元金]$/;
+      if (!usd.test(token) || !usd.test(candidate)) continue;
+      const amount = (value: string) => extractQuantities(value.replace(usd, ""))[0]?.value;
+      if (amount(token) !== undefined && amount(token) === amount(candidate)) return true;
+    }
   }
   return false;
 }
@@ -876,24 +877,22 @@ const CLAIM_PRIORITY: Record<FactCheckStatus, number> = {
   verified: 2,
 };
 
-/**
- * Extracts every concrete number, currency/valuation, model/version identifier, relative/date time claim,
- * and superlative/ranking claim across the storyboard and cross-checks them against source evidence
- * for a 5-second pre-publish red-flag review.
- */
-export function extractFactCheckClaims(
-  storyboard: WechatVideoStoryboard,
-  sourceItems?: ReadonlyMap<string, FactCheckSourceItem> | readonly FactCheckSourceItem[],
-): FactCheckReport {
-  const corpusByKey = normalizeSourceMap(sourceItems);
-  const hasSources = corpusByKey.size > 0;
-  const fullCorpus = [...corpusByKey.values()].join("\n\n");
-
+function factCheckTargets(storyboard: WechatVideoStoryboard) {
   const targets: Array<{ beatId: string; field: string; entryKey: string | null; section: BeatSection | "cover" | "publishing"; text: string }> = [];
   if (storyboard.cover.hookHeadline.trim()) {
     targets.push({ beatId: "cover", field: "cover.hookHeadline", entryKey: storyboard.cover.entryKey, section: "cover", text: storyboard.cover.hookHeadline });
   }
+  if (storyboard.cover.teaserStrip?.trim()) {
+    targets.push({ beatId: "teaser", field: "cover.teaserStrip", entryKey: null, section: "cover", text: storyboard.cover.teaserStrip });
+  }
   for (const b of storyboard.beats) {
+    for (const [field, text] of Object.entries({
+      kicker: b.kicker, subline: b.subline, bullets: b.bullets?.join("。"),
+      "sourceEvidence.highlightExcerpt": b.sourceEvidence?.highlightExcerpt,
+      "cta.question": b.cta?.question,
+    })) {
+      if (text?.trim()) targets.push({ beatId: b.id, field, entryKey: b.entryKey, section: b.section, text });
+    }
     if (b.narrationDisplay.trim()) {
       targets.push({ beatId: b.id, field: "narrationDisplay", entryKey: b.entryKey, section: b.section, text: b.narrationDisplay });
     }
@@ -916,6 +915,31 @@ export function extractFactCheckClaims(
     targets.push({ beatId: "publishing", field: "publishing.caption", entryKey: null, section: "publishing", text: storyboard.publishing.caption });
   }
 
+  if (storyboard.publishing.pinnedComment.trim()) {
+    targets.push({ beatId: "pinned", field: "publishing.pinnedComment", entryKey: null, section: "publishing", text: storyboard.publishing.pinnedComment });
+  }
+  return targets;
+}
+
+// An editor can change the exported JSON after the full-evidence check but before rendering.
+export function matchesCheckedCopy(storyboard: WechatVideoStoryboard, report: FactCheckReport): boolean {
+  return report.copyHash === sha256(stableJson(factCheckTargets(storyboard)));
+}
+
+/**
+ * Extracts every concrete number, currency/valuation, model/version identifier, relative/date time claim,
+ * and superlative/ranking claim across the storyboard and cross-checks them against source evidence
+ * for a 5-second pre-publish red-flag review.
+ */
+export function extractFactCheckClaims(
+  storyboard: WechatVideoStoryboard,
+  sourceItems?: ReadonlyMap<string, FactCheckSourceItem> | readonly FactCheckSourceItem[],
+): FactCheckReport {
+  const corpusByKey = normalizeSourceMap(sourceItems);
+  const hasSources = corpusByKey.size > 0;
+  const fullCorpus = [...corpusByKey.values()].join("\n\n");
+
+  const targets = factCheckTargets(storyboard);
   const claims: FactCheckClaim[] = [];
   const seen = new Set<string>();
 
@@ -950,12 +974,8 @@ export function extractFactCheckClaims(
   };
 
   for (const t of targets) {
-    const corpus =
-      t.section === "hook" || t.section === "co_lead" || t.section === "closing" || t.section === "cover" || t.section === "publishing"
-        ? fullCorpus
-        : (t.entryKey ? corpusByKey.get(t.entryKey) : undefined) ?? fullCorpus;
+    const corpus = t.entryKey && t.section !== "closing" ? corpusByKey.get(t.entryKey) ?? "" : fullCorpus;
     const corpusLower = corpus.toLowerCase();
-    const corpusCompact = corpusLower.replace(/[^a-z0-9\p{Script=Han}]+/gu, "");
     const usedRanges: Array<[number, number]> = [];
     const overlaps = (start: number, end: number) => usedRanges.some(([s, e]) => start < e && end > s);
 
@@ -964,7 +984,7 @@ export function extractFactCheckClaims(
       const idx = m.index ?? 0;
       const val = m[0];
       usedRanges.push([idx, idx + val.length]);
-      const grounded = hasSources && isTokenInCorpus(val, corpus, corpusLower, corpusCompact);
+      const grounded = hasSources && isTokenInCorpus(val, corpus, FC_CURRENCY_RE);
       pushClaim(
         t.beatId,
         t.field,
@@ -1018,7 +1038,7 @@ export function extractFactCheckClaims(
       let status: FactCheckStatus = "check_time";
       let note = "相对时间表达，发布前确认时效是否仍然准确";
       if (isExplicitDate) {
-        const grounded = !hasSources || isTokenInCorpus(val, corpus, corpusLower, corpusCompact);
+        const grounded = !hasSources || isTokenInCorpus(val, corpus, FC_RELATIVE_TIME_RE);
         status = grounded ? "check_time" : "needs_review";
         note = grounded ? "明确日期/年份，发布前快速确认时效" : "日期/年份在来源中未直接出现，请核对";
       }
@@ -1036,7 +1056,7 @@ export function extractFactCheckClaims(
       if (/^20\d{2}$/.test(val)) continue;
       if (/^\d+(?:\.\d+)?(?:GB|TB|MB|KB|ms|fps|Hz|kHz|K)$/i.test(val)) continue;
       usedRanges.push([idx, end]);
-      const grounded = hasSources && isTokenInCorpus(val, corpus, corpusLower, corpusCompact);
+      const grounded = hasSources && isTokenInCorpus(val, corpus, FC_VERSION_RE);
       pushClaim(
         t.beatId,
         t.field,
@@ -1062,7 +1082,7 @@ export function extractFactCheckClaims(
       if (/第\s*\d+\s*期|\d{4}-\d{2}-\d{2}|#\d+/.test(around)) continue;
       if (/^\d+K$/i.test(val) && /壁纸/.test(t.text.slice(end, end + 6))) continue;
       usedRanges.push([idx, end]);
-      const grounded = hasSources && isTokenInCorpus(val, corpus, corpusLower, corpusCompact);
+      const grounded = hasSources && isTokenInCorpus(val, corpus, FC_NUMBER_RE);
       pushClaim(
         t.beatId,
         t.field,
@@ -1082,6 +1102,7 @@ export function extractFactCheckClaims(
   const needsReviewCount = claims.filter((c) => c.status === "needs_review").length;
 
   return {
+    copyHash: sha256(stableJson(targets)),
     totalClaims: claims.length,
     verifiedCount,
     checkTimeCount,
@@ -1094,7 +1115,7 @@ export function extractFactCheckClaims(
 const FACT_CHECK_BADGE: Record<FactCheckStatus, string> = {
   needs_review: "🔴 待复核",
   check_time: "🟡 核对时效",
-  verified: "🟢 已核实",
+  verified: "🟢 来源有匹配",
 };
 
 const FACT_CHECK_CATEGORY_LABEL: Record<FactCheckCategory, string> = {
@@ -1107,7 +1128,7 @@ const FACT_CHECK_CATEGORY_LABEL: Record<FactCheckCategory, string> = {
 
 export function formatFactCheckMarkdown(report: FactCheckReport): string {
   const lines: string[] = [
-    `- 总计提取声明 **${report.totalClaims}** 条：🔴 待复核 **${report.needsReviewCount}** ｜ 🟡 核对时效 **${report.checkTimeCount}** ｜ 🟢 已核实 **${report.verifiedCount}**`,
+    `- 总计提取声明 **${report.totalClaims}** 条：🔴 待复核 **${report.needsReviewCount}** ｜ 🟡 核对时效 **${report.checkTimeCount}** ｜ 🟢 来源有匹配 **${report.verifiedCount}**`,
   ];
   if (report.claims.length === 0) {
     lines.push("- 未检测到高风险数字、版本、时间或排名声明。");
@@ -1317,7 +1338,7 @@ export function buildPlatformPublishPack(
   }
 
   // 1. 视频号 (WeChat Channels)
-  const wechatShortTitle = clipClean(hookHeadline, 16);
+  const wechatShortTitle = sanitizeWechatShortTitle(hookHeadline, options.date);
   const wechatCaption = storyboard.publishing.caption.trim()
     || [
       `${hookHeadline}｜${debate}`,

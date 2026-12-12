@@ -16,8 +16,9 @@
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
-import { chromium, type BrowserContext, type Page } from "@playwright/test";
+import { chromium, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { beijingAt, beijingDate, beijingIso } from "@aihot/contracts/time";
+import { sanitizeWechatShortTitle } from "@aihot/contracts/wechat-video";
 import { notifyVideoEvent, sendTelegramDirect } from "./wechat-video-notify.ts";
 
 export const EXIT_AUTH_REQUIRED = 20;
@@ -39,8 +40,11 @@ export interface VideoRenderMetrics {
   qualityScore?: number | null;
   alignmentCoverage?: number;
   qaWarnings?: string[];
+  factCheck?: { needsReview: number } | null;
+  visualQa?: { ok: boolean } | null;
   speakerConsistency?: { refF0Hz?: number | null; maxDeviationPct?: number | null };
-  loudness?: { inputI?: number; targetI?: number; targetTp?: number };
+  loudness?: { inputI?: number; targetI?: number; targetTp?: number; outputI?: number; outputTp?: number };
+  pacing?: { hookSec: number; note: string };
 }
 
 export interface PublishGateResult {
@@ -87,6 +91,10 @@ export function evaluatePublishGate(
 
   // Soft automated QA checks — strictly block unattended 07:10 auto-publish, overridable after human review.
   const cleanCheck = artifacts.checkText.trim();
+  if (!cleanCheck) softReasons.push("缺少成片自检结果 check.txt");
+  if (!artifacts.metrics.visualQa?.ok) softReasons.push("画面质检缺失或未通过");
+  const pending = artifacts.metrics.factCheck?.needsReview;
+  if (pending !== 0) softReasons.push(pending == null ? "缺少事实核对结果" : `有 ${pending} 项事实待复核`);
   if (cleanCheck && cleanCheck !== "没有发现问题。") {
     softReasons.push(`check.txt 含告警：${cleanCheck.slice(0, 140)}`);
   }
@@ -155,9 +163,9 @@ export async function loadPublishArtifacts(dirPath: string): Promise<PublishArti
     stat(path.join(dir, name)).then((s) => (s.size > 512 ? path.join(dir, name) : null)).catch(() => null);
   const [cover3x4Path, cover9x16Path] = await Promise.all([checkFile("cover-3x4.png"), checkFile("cover-9x16.png")]);
 
-  // WeChat Channels short title: 6–16 characters, clean punctuation.
-  const rawHook = (metrics.coverHookHeadline ?? captionRaw.split("\n")[0] ?? `AI早报 ${date}`).replace(/[，。！？、：；\s]+/g, " ").trim();
-  const shortTitle = Array.from(rawHook).slice(0, 16).join("").trim();
+  // WeChat Channels short title: strictly 6–16 characters, official punctuation whitelist only.
+  const rawHook = metrics.coverHookHeadline ?? captionRaw.split("\n")[0] ?? "";
+  const shortTitle = sanitizeWechatShortTitle(rawHook, date);
 
   return {
     dir,
@@ -675,12 +683,75 @@ async function runUploadFlow(options: {
         console.log(`  已填入视频描述（${artifacts.caption.length} 字）。`);
       }
     }
-    if (artifacts.shortTitle) {
+    // Collect ONLY visible inline form errors or visible dialogs (ignores hidden leave-guard dialogs).
+    const collectVisibleFormErrors = async (): Promise<string[]> => {
+      const messages = new Set<string>();
+      const errSelectors = [
+        ".weui-desktop-form__error",
+        ".form-item-error",
+        '[class*="error-tip"]',
+        '[class*="err-tip"]',
+        '[class*="form-error"]',
+        '[class*="short-title"] [class*="err"]',
+        '[class*="short-title"] [class*="error"]',
+      ];
+      for (const sel of errSelectors) {
+        const loc = root.locator(sel);
+        const count = await loc.count().catch(() => 0);
+        for (let i = 0; i < Math.min(count, 6); i += 1) {
+          const item = loc.nth(i);
+          if (await item.isVisible().catch(() => false)) {
+            const txt = (await item.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+            if (txt) messages.add(txt);
+          }
+        }
+      }
+      const shadowText = await root.innerText().catch(() => "");
+      for (const line of shadowText.split("\n").map((l) => l.trim()).filter(Boolean)) {
+        if (/标题包含特殊字符|符号仅支持|短标题.*字|不能超过|至少需要|请先上传|视频转码中|上传失败/.test(line)) {
+          messages.add(line.slice(0, 160));
+        }
+      }
+      const dialogs = root.locator(".weui-desktop-dialog");
+      const dialogCount = await dialogs.count().catch(() => 0);
+      for (let i = 0; i < Math.min(dialogCount, 4); i += 1) {
+        const dlg = dialogs.nth(i);
+        if (await dlg.isVisible().catch(() => false)) {
+          const txt = (await dlg.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+          if (txt) messages.add(txt.slice(0, 180));
+        }
+      }
+      return [...messages];
+    };
+
+    const isButtonEffectivelyDisabled = async (btn: Locator): Promise<boolean> => {
+      if (await btn.isDisabled().catch(() => false)) return true;
+      const cls = (await btn.getAttribute("class").catch(() => "")) ?? "";
+      const ariaDisabled = (await btn.getAttribute("aria-disabled").catch(() => "")) ?? "";
+      return /\b(weui-desktop-btn_disabled|disabled|is-disabled)\b/.test(cls) || ariaDisabled === "true";
+    };
+
+    let appliedShortTitle = artifacts.shortTitle;
+    if (appliedShortTitle) {
       const shortInput = root.locator('input[placeholder*="填写短标题"], input[placeholder*="短标题"]').first();
       if (await waitVisible(shortInput, 6_000)) {
-        await shortInput.fill(artifacts.shortTitle);
-        await page.waitForTimeout(300);
-        console.log(`  已填入短标题：${artifacts.shortTitle}`);
+        await shortInput.fill(appliedShortTitle);
+        await page.waitForTimeout(400);
+        console.log(`  已填入短标题：${appliedShortTitle}`);
+
+        // Self-heal once if WeChat Channels still flags a short-title validation error (e.g. policy update).
+        const shortErrors = (await collectVisibleFormErrors()).filter((m) => /标题包含特殊字符|符号仅支持|短标题/.test(m));
+        if (shortErrors.length > 0) {
+          const ultraSafe = sanitizeWechatShortTitle(
+            appliedShortTitle.replace(/[^0-9A-Za-z\u4e00-\u9fff ]/g, " "),
+            artifacts.date,
+          );
+          console.warn(`  检测到短标题校验告警（${shortErrors[0]}），自动降级为纯文本短标题：${ultraSafe}`);
+          appliedShortTitle = ultraSafe;
+          artifacts.shortTitle = ultraSafe;
+          await shortInput.fill(ultraSafe);
+          await page.waitForTimeout(400);
+        }
       }
     }
 
@@ -789,13 +860,27 @@ async function runUploadFlow(options: {
         await page.waitForTimeout(1000);
       }
 
-      // Failed to verify: capture visible dialog/toast text for clear diagnostics!
-      const dialogText = await root.locator(".weui-desktop-dialog").first().innerText().catch(() => "");
-      const snippet = (dialogText || (await root.innerText().catch(() => ""))).replace(/\s+/g, " ").trim().slice(0, 260);
+      // Failed to verify: prioritize visible form errors & visible dialogs (never hidden leave-guard dialogs).
+      const visibleErrors = await collectVisibleFormErrors();
+      const snippet = visibleErrors.length > 0
+        ? visibleErrors.join("；").slice(0, 260)
+        : (await root.innerText().catch(() => "")).replace(/\s+/g, " ").trim().slice(0, 260);
       return {
         ok: false,
         reason: `点击「${action === "publish" ? "发表" : "保存草稿"}」20 秒后仍停留在 ${page.url()}，未确认提交成功（页面可见提示：${snippet || "无"}）`,
       };
+    };
+
+    const waitForEnabledButton = async (btn: Locator, label: string): Promise<{ ok: true } | { ok: false; reason: string }> => {
+      await btn.waitFor({ state: "visible", timeout: 15_000 });
+      const enableDeadline = Date.now() + 20_000;
+      while (Date.now() < enableDeadline) {
+        if (!(await isButtonEffectivelyDisabled(btn))) return { ok: true };
+        await page.waitForTimeout(1000);
+      }
+      const visibleErrors = await collectVisibleFormErrors();
+      const detail = visibleErrors.length > 0 ? visibleErrors.join("；") : "按钮保持禁用状态（可能视频转码未完或表单校验未通过）";
+      return { ok: false, reason: `「${label}」按钮不可点击：${detail}` };
     };
 
     // 5. Execute final action: draft (`保存草稿`) OR publish (`发表` — ONLY if safety valve & quality gate passed).
@@ -814,7 +899,28 @@ async function runUploadFlow(options: {
         }
       }
       const pubBtn = root.locator("button.weui-desktop-btn_primary", { hasText: /^发表$/ }).first();
-      await pubBtn.waitFor({ state: "visible", timeout: 15_000 });
+      const enabledCheck = await waitForEnabledButton(pubBtn, "发表");
+      if (!enabledCheck.ok) {
+        const failShot = path.join(artifacts.dir, "publish-result.png");
+        await page.screenshot({ path: failShot, fullPage: true }).catch(() => {});
+        await writePublishStatus(artifacts.dir, {
+          date: artifacts.date,
+          updatedAt: beijingIso(Date.now()),
+          requestedMode: options.mode,
+          effectiveAction: gate.effectiveAction,
+          status: "failed",
+          detail: enabledCheck.reason,
+          qualityGatePassed: gate.passed,
+          safetyValveEnabled: gate.safetyValveEnabled,
+          gateReasons: gate.reasons,
+          shortTitle: artifacts.shortTitle,
+          videoPath: artifacts.videoPath,
+          cover3x4Path: artifacts.cover3x4Path,
+          screenshotPath: failShot,
+          profileDir,
+        });
+        throw new Error(enabledCheck.reason);
+      }
       await pubBtn.click();
       console.log("  已点击「发表」，等待弹窗确认与跳转校验…");
       const verify = await handlePostSubmitAndVerify("publish");
