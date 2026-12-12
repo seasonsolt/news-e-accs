@@ -1,6 +1,5 @@
 // Extracts a WCAG-AA-verified Morning Editorial Paper palette from a daily editorial plate / wallpaper
 // image (shared across Email Newsletter, Daily Wallpaper, and WeChat Channels Video Daily).
-import sharp from "sharp";
 import type { DailyPlatePalette } from "@aihot/contracts/wechat-video";
 
 /** Deterministic fallback modeled on the Sakura Observatory morning editorial paper aesthetic. */
@@ -135,6 +134,7 @@ function isWarmHue(h: number): boolean {
 export async function extractDailyPlatePalette(imageBuffer: Buffer): Promise<DailyPlatePalette> {
   try {
     const SIZE = 96;
+    const { default: sharp } = await import("sharp");
     const { data, info } = await sharp(imageBuffer)
       .resize(SIZE, SIZE, { fit: "cover" })
       .removeAlpha()

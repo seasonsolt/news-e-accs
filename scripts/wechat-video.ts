@@ -47,7 +47,7 @@ import {
   renderVideoCompositionHtml,
   type CompositionFonts,
 } from "../packages/backend/src/newsletter/wechat-video-composition.ts";
-import { buildBeatSubtitles, mergeSubtitlesForLandscape, SUBTITLE_MAX_EM_16X9 } from "../packages/backend/src/newsletter/wechat-video-subtitles.ts";
+import { buildBeatSubtitles, formatSubtitlesSrt, mergeSubtitlesForLandscape, SUBTITLE_MAX_EM_16X9 } from "../packages/backend/src/newsletter/wechat-video-subtitles.ts";
 import {
   assembleSectionAwareBgm,
   extendBrollForTrack0,
@@ -60,7 +60,7 @@ import {
 import { synthesizeWithElevenLabs } from "./wechat-video-elevenlabs.ts";
 import { isSafePublicUrl, writePublishPackArtifacts } from "./wechat-video-generate-spec.ts";
 import { loadTtsLexicon, normalizeForTts, verifyAsrTranscript } from "./wechat-video-phonetics.ts";
-import { runVisualQa } from "./wechat-video-qa.ts";
+import { reviewPacing, runVisualQa } from "./wechat-video-qa.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..");
@@ -1101,7 +1101,7 @@ async function main(): Promise<void> {
   const subtitleClips: SubtitleClip[] = [];
   const bgmSpans: BgmSectionSpan[] = [];
   const sfxEvents: SfxEvent[] = [];
-  const qaReport: string[] = [];
+  const qaReport: string[] = (spec.meta?.qualityReport?.hardViolations ?? []).map((issue) => `分镜待修正：${issue}`);
   const alignmentRatios: number[] = [];
   let cursor = 0;
 
@@ -1481,15 +1481,20 @@ async function main(): Promise<void> {
     "-fps_mode", "vfr", "-frames:v", "1", path.join(out, "contact-sheet.jpg"),
   ]);
 
-  // 10b. 9-frame automated visual QA (blank / frozen / low-variance frames + covers) -> qa-contact-sheet.jpg.
-  const finalDurForQa = await probeMediaDuration(finalVideo);
+  // 10b. Per-beat visual QA (blank / low-variance frames + covers) -> qa-contact-sheet.jpg.
+  const { outputI, outputTp } = masterResult.loudness;
+  if (outputTp >= 0) qaReport.push(`编码后真峰值 ${outputTp} dBTP，存在削波风险，请降低峰值后复听。`);
+  const finalDur = await probeMediaDuration(finalVideo);
+  const pacing = reviewPacing(beatTimings, finalDur);
+  qaReport.push(...pacing.warnings);
+  if (pacing.note) console.log(pacing.note);
   let visualQa: Awaited<ReturnType<typeof runVisualQa>> | null = null;
   try {
     visualQa = await runVisualQa({
       outDir: out,
       video916: finalVideo,
       video169: finalVideo16x9,
-      durationSec: finalDurForQa,
+      durationSec: finalDur,
       beats: beatTimings.map((bt) => {
         const b = spec.beats.find((x) => x.id === bt.beatId);
         return { id: bt.beatId, type: b?.type ?? "", start: bt.start, end: bt.end };
@@ -1516,14 +1521,16 @@ async function main(): Promise<void> {
       verified: pack.factCheck.verifiedCount,
     };
   } catch (err) {
+    qaReport.push("事实核对清单未生成，请检查原始分镜与信源。");
     console.warn(`  ⚠️ 多平台文案包/事实核验生成失败：${err instanceof Error ? err.message.slice(0, 200) : String(err)}`);
   }
 
+  if (factCheckSummary?.needsReview) qaReport.push(`有 ${factCheckSummary.needsReview} 项未匹配来源，见 fact-check.json。请核对版本、单位和评测条件。`);
+  await writeFile(path.join(out, "subtitles.srt"), formatSubtitlesSrt(subtitleClips), "utf8");
   await writeFile(path.join(out, "caption.txt"), spec.publishing.caption.trim() + "\n", "utf8");
   await writeFile(path.join(out, "pinned-comment.txt"), spec.publishing.pinnedComment.trim() + "\n", "utf8");
   await writeFile(path.join(out, "check.txt"), (qaReport.length ? qaReport.join("\n") : "没有发现问题。") + "\n", "utf8");
 
-  const finalDur = await probeMediaDuration(finalVideo);
   const beatManifest: Record<string, MediaBeatResult> = {};
   for (let i = 0; i < spec.beats.length; i++) {
     const b = spec.beats[i]!;
@@ -1531,8 +1538,8 @@ async function main(): Promise<void> {
     beatManifest[b.id] = {
       wavPath: `voice/${b.id}.wav`,
       durationSec: v.durationSec,
-      pauseBeforeSec: (b.delivery.pauseBeforeMs ?? 200) / 1000,
-      pauseAfterSec: (b.delivery.pauseAfterMs ?? 280) / 1000,
+      pauseBeforeSec: beatTimings[i]!.audioStart - beatTimings[i]!.start,
+      pauseAfterSec: beatTimings[i]!.end - beatTimings[i]!.audioEnd,
       wordsDisplay: v.wordsSpoken.map(([text, start, end]) => ({ text, start, end })),
       asrHeard: v.asrHeard,
       asrWarnings: v.asrWarnings,
@@ -1580,6 +1587,7 @@ async function main(): Promise<void> {
     visualQa: visualQa
       ? { ok: visualQa.ok, frameCount: visualQa.frameCount, blankFrames: visualQa.blankFrames, contactSheet: path.basename(visualQa.contactSheetPath) }
       : null,
+    pacing,
     factCheck: factCheckSummary,
     publishPack: publishPackPaths
       ? { json: path.basename(publishPackPaths.publishPackPath), markdown: path.basename(publishPackPaths.publishPackMdPath), factCheck: path.basename(publishPackPaths.factCheckPath) }
@@ -1622,11 +1630,11 @@ async function main(): Promise<void> {
   if (publishPackPaths) console.log(`  多平台文案：${publishPackPaths.publishPackMdPath}`);
   console.log(`  描述文案：${path.join(out, "caption.txt")}`);
   console.log(`  置顶评论：${path.join(out, "pinned-comment.txt")}`);
-  console.log(`  母带指标：目标 ${masterResult.loudness.targetI} LUFS / ${masterResult.loudness.targetTp} dBTP（输入 ${masterResult.loudness.inputI} LUFS）`);
+  console.log(`  AAC 实测：${outputI} LUFS / ${outputTp} dBTP`);
   if (qaReport.length) {
-    console.log(`\n⚠️  听写自检发现 ${qaReport.length} 处提醒（详见 check.txt）：\n${qaReport.map((r) => `  · ${r}`).join("\n")}`);
+    console.log(`\n⚠️  成片自检发现 ${qaReport.length} 处提醒（详见 check.txt）：\n${qaReport.map((r) => `  · ${r}`).join("\n")}`);
   } else {
-    console.log("\n✅ 听写自检：所有节拍与科技专有名词全部通过。");
+    console.log("\n✅ 成片自检未发现异常。发布前请复听人名、数字和英文缩写。");
   }
 }
 

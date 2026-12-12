@@ -608,9 +608,16 @@ v1 默认目标语言仍为中文；英文主稿缺少有效中文 edition 时�
    - 横屏成片 `AI早报-<日期>-16x9.mp4`（1920×1080，原生左右分栏编排，与竖屏共用同一条母带，不增加配音费用；`WECHAT_VIDEO_FORMATS=9x16` 可关闭）与 `cover-16x9.png`；有原文配图（og:image）的节拍会先按公网地址校验后下载到本地再渲染；
    - 双比例封面 `cover-9x16.png`（1080×1920）与 `cover-3x4.png`（1080×1440，居中裁切适配推荐流与主页）；
    - 缩略图拼图 `contact-sheet.jpg`、描述文案 `caption.txt`、首条置顶评论 `pinned-comment.txt`、自检报告 `check.txt` 与质量指标 `metrics.json`；
-   - 画面质检 `qa-contact-sheet.jpg`（3×3 关键帧：竖屏 6 帧 + 横屏 3 帧）与 `qa-visual.json`：全黑、全白或近乎纯色的帧和封面会写进 `check.txt`，无人值守发表会因此降级为草稿（也可单独运行 `npm run wechat-video:qa -- --dir <目录>`）；
+   - 画面质检 `qa-contact-sheet.jpg`（竖屏逐段抽帧，另有横屏时加查横屏 3 帧）与 `qa-visual.json`：全黑、全白或近乎纯色的帧和封面会写进 `check.txt`，无人值守发表会因此降级为草稿（也可单独运行 `npm run wechat-video:qa -- --dir <目录>`）；
+   - `subtitles.srt` 与竖屏字幕使用同一份配音时间轴，可在剪辑软件里逐句定位。视频已烧录字幕，上传时不用再叠一层。
    - 多平台文案包 `publish-pack.json` / `PUBLISH_PACK.md`（视频号、X、小红书、B 站、YouTube、抖音，章节时间戳按最终成片计算）与五秒事实核验清单 `fact-check.json`。
 5. 声音克隆本人音色时，设 `VOICE_REF_AUDIO=<10–30 秒清晰录音>` 与 `VOICE_REF_TEXT=<逐字文本>`（仅限本人授权录音）；发音词典维护在 `industry/tts-lexicon.json`（覆盖 `128GB`、`SQLite`、`OpenAI`、`e-acc.ai` 等科技专有名词与单位读法，字幕仍保持标准展示写法）。
+
+#### 每日审片
+
+先静音看前三秒。画面应交代主角与变化，预告条提出的问题在正文回答。只听一遍，确认人名、数字和缩写听得懂。打开 `REVIEW.md`，对照 `fact-check.json` 复核版本、单位、适用范围和时效。绿色只表示在来源里找到匹配项，仍要人工判断它是否支持这句话。编辑导出的分镜后，旧核对结果失效，没有完整语料时只用随片的条目标题和来源名重查。
+
+分镜分数基于文稿。成片另看 `metrics.json` 的 `pacing` 与 `loudness.outputI/outputTp`。实测开场含停顿超过 4.2 秒、全片超过 95 秒、编码后真峰值达到 0 dBTP、存在分镜硬性违规或有事实待复核时，写入 `check.txt`。全片超过 80 秒会提示建议精简的秒数与最长正文段的位置。优先删重复信息，保留数字的适用条件。
 
 #### Mac mini 无人值守部署、Telegram 手机审片与安全阀
 
@@ -627,7 +634,7 @@ v1 默认目标语言仍为中文；英文主稿缺少有效中文 edition 时�
    ```
    无人值守定时运行时若遇视频号登录态过期或验证码风控，脚本会**立刻停止**（绝不尝试绕过登录或验证码）、截屏保存 `auth-expired.png`、产出 `REVIEW.md`、将可播放审片包与提醒推送至 Telegram/微信，并以退出码 `20` 结束。注意视频号网页端开启「定时发表」时无法保存草稿，因此 `--mode draft` 默认保持「不定时」。
 3. **质量门槛与安全阀（默认只存草稿）**：
-   - 自动发表前必须全部通过质量检查：`check.txt === "没有发现问题。"`、`qaWarnings` 为空、分镜 `qualityScore >= 85`、时长 ≥ 10 秒、说话人 F0 偏移 ≤ 25%；任意一项不达标即自动降级为「保存草稿」并在通知中说明原因。
+   - 自动发表需要画面质检通过、事实核对结果存在且待复核项为零，并满足以下条件。`check.txt === "没有发现问题。"`、`qaWarnings` 为空、分镜 `qualityScore >= 85`、时长 ≥ 10 秒、说话人 F0 偏移 ≤ 25%；任意一项不达标即自动降级为「保存草稿」并在通知中说明原因。
    - 遵循安全阀原则，`.env` 中 **`WECHAT_VIDEO_AUTOPUBLISH_ENABLED=false`** 时永远只保存草稿而不点击最终「发表」。建议保持 `false` 配合草稿箱或 Telegram 手机端人工确认发表。
    - 手动试跑单次上传门控检查（不启动浏览器）：`npm run wechat-video:publish -- --dir ~/Movies/e-acc-daily/<日期> --mode dry-run`。
 4. **安装 Mac mini `launchd` 定时任务、Telegram 常驻服务与每周数据复盘**：

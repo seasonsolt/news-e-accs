@@ -57,6 +57,7 @@ import {
   auditStoryboard,
   buildPlatformPublishPack,
   extractFactCheckClaims,
+  matchesCheckedCopy,
   formatPublishPackMarkdown,
   isBadNewsEntry,
   normalizePronunciation,
@@ -1076,7 +1077,7 @@ export async function writePublishPackArtifacts(
 ): Promise<PublishPackArtifactResult> {
   const sourceItems = opts?.sourceItems
     ?? spec.stories.map((s) => ({ key: s.key, title: s.title, sourceName: s.sourceName }));
-  const factCheck = spec.factCheck && !opts?.sourceItems
+  const factCheck = spec.factCheck && !opts?.sourceItems && matchesCheckedCopy(spec, spec.factCheck)
     ? spec.factCheck
     : extractFactCheckClaims(spec, sourceItems);
   const publishPack = buildPlatformPublishPack(spec, {
@@ -1355,7 +1356,7 @@ export async function generateWechatVideoSpec(opts: GenerateSpecOptions): Promis
   const boardUser = [
     `日期：${opts.date}（${monthDay(opts.date)}，第 ${issueNumber} 期）｜站点：${siteHost}`,
     `视觉风格：editorial_plate（与今日邮件日报及每日画刊同源的浅色晨报杂志风；封面与冷开场已自带今日 4K 画刊插画，全片其他 beat 优先用 procedural 信息动效卡并填齐对应结构化字段 metric/comparison/sourceEvidence/quote/cta，轮换 sfxCue，杜绝空白卡片）。`,
-    `节奏硬指标：全片紧节奏 60–80 秒（约 240–330 字，绝不超 95 秒）；开场 hook 严格 12–20 字（≤ 3.5 秒读完）且首句直抛具体实体+硬数字/价格性能反差/核心冲突，严禁寒暄或“今天来看看AI新闻”类套话。`,
+    `节奏硬指标：全片紧节奏 60–80 秒（约 240–330 字，绝不超 95 秒）；开场 hook 按数字和缩写展开后的实际读音控制在 12–15 个音节（≤ 3.5 秒读完）且首句直抛具体实体+硬数字/价格性能反差/核心冲突，严禁寒暄或“今天来看看AI新闻”类套话。`,
     `节目结构：${plan.archetype}`,
     `本期核心主线：${plan.episodeThesis}`,
     `配乐气质：morning_observatory (${plan.bgmProfile.bpm} BPM, ${plan.bgmProfile.moodArc})`,

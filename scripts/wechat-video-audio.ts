@@ -411,8 +411,23 @@ export interface LoudnessMetrics {
   inputI: number;
   inputTp: number;
   inputLra: number;
+  outputI: number;
+  outputTp: number;
   targetI: number;
   targetTp: number;
+}
+
+async function measureLoudness(input: string) {
+  const { stderr } = await runCmd("ffmpeg", [
+    "-nostats", "-i", input, "-vn", "-af", "loudnorm=I=-14:TP=-1.0:LRA=7:print_format=json", "-f", "null", "-",
+  ]);
+  const match = stderr.match(/\{\s*"input_i"[\s\S]*?\}/);
+  if (!match) throw new Error("未读取到音轨响度");
+  const stats = JSON.parse(match[0]) as Record<string, string>;
+  if (!Number.isFinite(Number(stats.input_i)) || !Number.isFinite(Number(stats.input_tp))) {
+    throw new Error("无法测量响度，请检查音轨是否静音");
+  }
+  return stats;
 }
 
 /**
@@ -514,18 +529,10 @@ export async function masterBroadcastAudio(options: {
     ]);
 
     // Pass 1: Measure true integrated loudness, true peak, LRA, threshold & offset.
-    const pass1 = await runCmd("ffmpeg", [
-      "-y", "-i", premasterWav,
-      "-af", "loudnorm=I=-14:TP=-1.0:LRA=7:print_format=json",
-      "-f", "null", "-",
-    ]);
-    const jsonMatch = pass1.stderr.match(/\{\s*"input_i"[\s\S]*?\}/);
-    const stats = jsonMatch ? (JSON.parse(jsonMatch[0]) as Record<string, string>) : null;
+    const stats = await measureLoudness(premasterWav);
 
-    // Pass 2: True linear broadcast loudnorm + gentle safety true-peak limiter -> 48kHz AAC 192k.
-    const loudnormFilter = stats && Number.isFinite(Number(stats.input_i))
-      ? `loudnorm=I=-14:TP=-1.0:LRA=7:measured_I=${stats.input_i}:measured_TP=${stats.input_tp}:measured_LRA=${stats.input_lra}:measured_thresh=${stats.input_thresh}:offset=${stats.target_offset}:linear=true:print_format=summary`
-      : "loudnorm=I=-14:TP=-1.0:LRA=7";
+    // Pass 2: Normalize, limit and encode. Measure the decoded AAC because encoding changes peaks.
+    const loudnormFilter = `loudnorm=I=-14:TP=-1.0:LRA=7:measured_I=${stats.input_i}:measured_TP=${stats.input_tp}:measured_LRA=${stats.input_lra}:measured_thresh=${stats.input_thresh}:offset=${stats.target_offset}:linear=true:print_format=summary`;
     const aacCodec = process.platform === "darwin" ? "aac_at" : "aac";
 
     await runCmd("ffmpeg", [
@@ -534,12 +541,15 @@ export async function masterBroadcastAudio(options: {
       "-ar", "48000", "-ac", "2", "-c:a", aacCodec, "-b:a", "192k", options.outPath,
     ]);
 
+    const encoded = await measureLoudness(options.outPath);
     return {
       outPath: options.outPath,
       loudness: {
-        inputI: Number(stats?.input_i ?? -14),
-        inputTp: Number(stats?.input_tp ?? -1.0),
-        inputLra: Number(stats?.input_lra ?? 7),
+        inputI: Number(stats.input_i),
+        inputTp: Number(stats.input_tp),
+        inputLra: Number(stats.input_lra),
+        outputI: Number(encoded.input_i),
+        outputTp: Number(encoded.input_tp),
         targetI: -14,
         targetTp: -1.0,
       },

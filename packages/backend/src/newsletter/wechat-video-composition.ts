@@ -345,18 +345,19 @@ function fallbackEntitiesFromBeat(beat: StoryboardBeat, story?: StoryRefAsset): 
   }));
 }
 
-function fallbackQuoteFromBeat(beat: StoryboardBeat, story?: StoryRefAsset): BeatQuote {
+function fallbackQuoteFromBeat(beat: StoryboardBeat): BeatQuote {
   if (beat.quote) return beat.quote;
   return {
     text: beat.subline || beat.headline || beat.narrationDisplay,
-    attribution: story?.sourceName || SITE.name,
-    role: story?.section || beat.kicker,
+    attribution: SITE.name,
+    role: "编辑解读",
   };
 }
 
-/** Animated SVG sparkline/bars for kpi_metric and stat_poster. */
+/** Only draw a trend when the storyboard supplies observations. */
 function renderMetricSvg(series: readonly number[] | undefined, sentiment: BeatMetric["sentiment"]): string {
-  const vals = series && series.length >= 2 ? series : sentiment === "alert" ? [84, 76, 68, 42, 18, 6] : [22, 34, 41, 58, 74, 92];
+  if (!series || series.length < 2 || !series.every(Number.isFinite)) return "";
+  const vals = series;
   const min = Math.min(...vals);
   const max = Math.max(...vals);
   const span = Math.max(1e-6, max - min);
@@ -374,7 +375,7 @@ function renderMetricSvg(series: readonly number[] | undefined, sentiment: BeatM
   const stroke = sentiment === "up" ? "var(--up)" : sentiment === "alert" ? "var(--alert)" : "var(--heat)";
   const barW = Math.min(36, Math.floor((W - padX * 2) / (vals.length * 1.9)));
 
-  return `<svg class="kpi-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+  return `<svg class="kpi-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="指标序列 ${vals.join("、")}">
     <defs>
       <linearGradient id="kpiGrad-${sentiment ?? "n"}" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="${stroke}" stop-opacity="0.34"/>
@@ -402,7 +403,6 @@ function renderZeroImageGraphic(
   if (kind === "stat_poster") {
     const m = fallbackMetricFromBeat(beat, story);
     const valSize = fitFontSize(m.value, [[4, compact ? 136 : 168], [7, compact ? 110 : 138], [11, compact ? 88 : 108]], compact ? 74 : 88);
-    const bars = [38, 62, 48, 86, 70, 96, 58];
     return `<div class="proc-card proc-stat ${compact ? "compact" : ""}">
       <svg class="radar-svg" viewBox="0 0 420 420" aria-hidden="true">
         <circle cx="210" cy="210" r="190" fill="none" stroke="var(--brass)" stroke-opacity="0.14" stroke-width="1.5" stroke-dasharray="6 8"/>
@@ -411,10 +411,9 @@ function renderZeroImageGraphic(
         <line x1="20" y1="210" x2="400" y2="210" stroke="var(--brass)" stroke-opacity="0.12" stroke-width="1"/>
         <line x1="210" y1="20" x2="210" y2="400" stroke="var(--brass)" stroke-opacity="0.12" stroke-width="1"/>
       </svg>
-      <div class="proc-eyebrow">SIGNAL METRIC · ${escapeHtml(story?.section || beat.kicker)}</div>
+      <div class="proc-eyebrow">关键数字 · ${escapeHtml(story?.section || beat.kicker)}</div>
       <div class="proc-stat-val num-display" style="font-size:${valSize}px">${escapeHtml(m.value)}${m.unit ? `<span class="proc-stat-unit">${escapeHtml(m.unit)}</span>` : ""}</div>
       <div class="proc-stat-label">${renderWordSafeHtml(m.label, { highlightWords: beat.highlightKeywords })}</div>
-      <div class="proc-bars">${bars.map((h) => `<i style="height:${h}%"></i>`).join("")}</div>
     </div>`;
   }
 
@@ -439,7 +438,7 @@ function renderZeroImageGraphic(
   if (kind === "entity_badge_matrix") {
     const entities = fallbackEntitiesFromBeat(beat, story);
     return `<div class="proc-card proc-entities ${compact ? "compact" : ""}">
-      <div class="proc-eyebrow">ENTITY SIGNAL · VERIFIED</div>
+      <div class="proc-eyebrow">相关机构与人物</div>
       <div class="entity-grid count-${entities.length}">
         ${entities.map((e) => `<div class="entity-tile ${e.highlight ? "primary" : ""}">
           <span class="entity-role">${escapeHtml(e.role || "ENTITY")}</span>
@@ -452,10 +451,10 @@ function renderZeroImageGraphic(
   }
 
   // quote_frame
-  const q = fallbackQuoteFromBeat(beat, story);
+  const q = fallbackQuoteFromBeat(beat);
   const qSize = fitFontSize(q.text, [[24, compact ? 40 : 48], [44, compact ? 34 : 40]], compact ? 30 : 34);
   return `<div class="proc-card proc-quote ${compact ? "compact" : ""}">
-    <div class="quote-mark" aria-hidden="true">“</div>
+    <div class="quote-mark" aria-hidden="true">${beat.quote ? "“" : ""}</div>
     <div class="quote-body" style="font-size:${qSize}px">${renderWordSafeHtml(q.text, { highlightWords: beat.highlightKeywords })}</div>
     <div class="quote-attr">
       <span class="quote-rule"></span>
@@ -493,19 +492,19 @@ function renderSourceEvidenceMockup(
     </div>`;
   }
 
-  // Zero-image verified dossier fallback inside the browser mockup (avoid repeating beat.headline verbatim)
+  // Zero-image source summary fallback inside the browser mockup (avoid repeating beat.headline verbatim)
   const rawExcerpt = ev?.highlightExcerpt?.trim() || beat.subline?.trim() || "";
   const excerpt = rawExcerpt && rawExcerpt !== beat.headline?.trim() ? rawExcerpt : beat.narrationDisplay;
   return `<div class="evidence-window dossier ${compact ? "compact" : ""}">
     <div class="evidence-chrome">
       <span class="win-dots"><i></i><i></i><i></i></span>
       <span class="win-domain">${escapeHtml(domain)}</span>
-      <span class="win-badge">${isFirst ? "一手信源" : "信源核验"}${others > 0 ? ` · +${others}家` : ""}</span>
+      <span class="win-badge">${isFirst ? "一手信源" : "报道来源"}${others > 0 ? ` · +${others}家` : ""}</span>
     </div>
     <div class="dossier-body">
-      <div class="dossier-kicker">VERIFIED DISPATCH · ${escapeHtml(ev?.sourceName || story?.sourceName || SITE.name)}</div>
+      <div class="dossier-kicker">资料摘要 · ${escapeHtml(ev?.sourceName || story?.sourceName || SITE.name)}</div>
       <div class="dossier-excerpt">${renderWordSafeHtml(excerpt, { highlightWords: beat.highlightKeywords })}</div>
-      <div class="dossier-lines" aria-hidden="true"><span></span><span></span><span class="short"></span></div>
+      ${evidenceNote(beat, excerpt)}
     </div>
   </div>`;
 }
@@ -535,6 +534,23 @@ function renderMediaOrProcedural(
     </div>`;
   }
   return renderZeroImageGraphic(beat.visualIntent.fallbackGraphic || "stat_poster", beat, story, compact);
+}
+
+function openingTeaser(spec: WechatVideoRenderSpec): string {
+  const teaser = spec.cover.teaserStrip?.trim();
+  if (teaser && Array.from(teaser).length <= 22) return teaser;
+  const rapidCount = spec.beats.filter((b) => b.type === "rapid_card").length;
+  return [
+    spec.archetype === "thematic_clash" ? "双焦点对照" : "今日重点",
+    rapidCount ? `${rapidCount} 条快讯` : "",
+    spec.beats.some((b) => b.type === "egg_punchline") ? "片尾彩蛋" : "",
+  ].filter(Boolean).join(" · ");
+}
+
+function evidenceNote(beat: StoryboardBeat, excerpt: string): string {
+  const note = beat.subline?.trim();
+  if (!note || note === excerpt || note === beat.headline || Array.from(note + excerpt).length > 64) return "";
+  return `<div class="dossier-note">${renderWordSafeHtml(note, { highlightWords: beat.highlightKeywords })}</div>`;
 }
 
 /** Renders the persistent context header for lead / co-lead beats (e.g. 今日头条 · 01/04). */
@@ -603,18 +619,12 @@ function renderBeatMarkup(
   },
 ): string {
   const isEditorial = meta.visualStyle === "editorial_plate";
-  const rapidCount = spec.beats.filter((b) => b.type === "rapid_card").length;
-  const hasEgg = spec.beats.some((b) => b.type === "egg_punchline");
 
   switch (beat.type) {
     case "cold_open_hook": {
       const headline = beat.headline || spec.cover.hookHeadline;
       const [, mm, dd] = spec.date.split("-");
-      const teaser = [
-        spec.archetype === "thematic_clash" ? "双焦点对撞" : "深度头条拆解",
-        rapidCount ? `${rapidCount} 条高能快讯` : "",
-        hasEgg ? "文末彩蛋" : "",
-      ].filter(Boolean).join(" · ");
+      const teaser = openingTeaser(spec);
 
       if (isEditorial) {
         const size = fitFontSize(headline, [[14, 86], [22, 74], [30, 64]], 56);
@@ -677,7 +687,6 @@ function renderBeatMarkup(
       const m = fallbackMetricFromBeat(beat, story);
       const valSize = fitFontSize(m.value, [[4, 212], [7, 174], [10, 140]], 112);
       const sentiment = m.sentiment ?? "neutral";
-      const isNumeric = /^[$¥€£+-]?\d/.test(m.value.trim());
       return `<div class="stage action-stage kpi-stage">
         ${renderBeatHeader(beat, story, meta.leadStep)}
         ${beat.headline ? `<h2 class="beat-title compact">${renderWordSafeHtml(beat.headline, { highlightWords: beat.highlightKeywords })}</h2>` : ""}
@@ -687,7 +696,7 @@ function renderBeatMarkup(
             ${m.delta ? `<span class="delta-pill ${sentiment}">${escapeHtml(m.delta)}</span>` : ""}
           </div>
           <div class="kpi-hero-row">
-            <span class="kpi-value num-display" style="font-size:${valSize}px"${isNumeric ? ` data-count-raw="${escapeHtml(m.value)}"` : ""}>${escapeHtml(m.value)}</span>
+            <span class="kpi-value num-display" style="font-size:${valSize}px">${escapeHtml(m.value)}</span>
             ${m.unit ? `<span class="kpi-unit">${escapeHtml(m.unit)}</span>` : ""}
           </div>
           <div class="kpi-label">${renderWordSafeHtml(
@@ -737,13 +746,13 @@ function renderBeatMarkup(
     }
 
     case "editorial_insight": {
-      const q = fallbackQuoteFromBeat(beat, story);
+      const q = fallbackQuoteFromBeat(beat);
       const size = fitFontSize(q.text, [[24, 58], [40, 50], [60, 44]], 38);
       return `<div class="stage action-stage insight-stage">
         ${renderBeatHeader(beat, story, meta.leadStep)}
         <div class="insight-slab">
           <div class="insight-kicker"><span class="rule"></span>${escapeHtml(SITE.name)} 洞察 · ${escapeHtml(beat.kicker || "WHY IT MATTERS")}</div>
-          <div class="insight-quote-mark" aria-hidden="true">“</div>
+          <div class="insight-quote-mark" aria-hidden="true">${beat.quote ? "“" : ""}</div>
           <blockquote class="insight-copy" style="font-size:${size}px">${renderWordSafeHtml(q.text, { highlightWords: beat.highlightKeywords })}</blockquote>
           <div class="insight-foot">
             <span class="insight-attr">${escapeHtml(q.attribution)}</span>
@@ -1474,7 +1483,9 @@ ${BRAND_WORDMARK_CSS}
 /* 3. KPI Metric Beat */
 .kpi-panel { margin-top: 26px; flex: 1; border-radius: 28px; padding: 38px 40px; background: var(--glass);
   border: 1.5px solid var(--glass-border); box-shadow: 0 28px 72px rgba(0,0,0,0.52);
-  display: flex; flex-direction: column; justify-content: space-between; }
+  display: flex; flex-direction: column; justify-content: center; }
+.kpi-panel .kpi-top-row { margin-bottom: auto; }
+.kpi-panel .kpi-label { margin-bottom: auto; }
 .kpi-top-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .kpi-kicker { font-family: var(--font-mono); font-size: 24px; letter-spacing: 3px; color: var(--brass); text-transform: uppercase; }
 .delta-pill { padding: 8px 20px; border-radius: 999px; font-size: 28px; font-weight: 700; }
@@ -1490,7 +1501,7 @@ ${BRAND_WORDMARK_CSS}
 .kpi-chart { width: 100%; height: 148px; margin-top: 22px; display: block; overflow: visible; }
 .chart-line { stroke-dasharray: 100; stroke-dashoffset: 100; }
 .chart-bar { transform-origin: center bottom; }
-.kpi-note { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,217,160,0.14); font-size: 32px; color: var(--dim); }
+.kpi-note { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,217,160,0.14); font-size: 38px; line-height: 1.4; color: var(--dim); }
 
 /* 4. Comparison Split Beat */
 .cmp-stack { margin-top: 28px; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
@@ -1525,10 +1536,8 @@ ${BRAND_WORDMARK_CSS}
 .dossier-body { flex: 1; padding: 36px 38px; display: flex; flex-direction: column; justify-content: center; gap: 22px;
   background: radial-gradient(circle at 90% 10%, ${C.heat}1a, transparent 55%), #130f0c; }
 .dossier-kicker { font-family: var(--font-mono); font-size: 23px; letter-spacing: 3px; color: var(--brass); }
-.dossier-excerpt { font-size: 44px; font-weight: 700; line-height: 1.4; color: var(--ink); text-wrap: balance; }
-.dossier-lines { display: flex; flex-direction: column; gap: 10px; opacity: 0.25; }
-.dossier-lines span { height: 8px; border-radius: 4px; background: var(--dim); width: 88%; }
-.dossier-lines span.short { width: 52%; }
+.dossier-note { margin-top: 20px; padding-top: 22px; border-top: 2px solid currentColor; font-size: 38px; line-height: 1.4; }
+.dossier-excerpt { font-size: 48px; font-weight: 700; line-height: 1.4; color: var(--ink); text-wrap: balance; }
 
 /* 6. Editorial Insight Beat */
 .insight-stage { justify-content: flex-start; }
@@ -1580,8 +1589,6 @@ ${BRAND_WORDMARK_CSS}
 .proc-stat-val { margin-top: 10px; line-height: 0.96; color: var(--gold); text-shadow: 0 0 42px ${C.heat}55; position: relative; z-index: 2; }
 .proc-stat-unit { font-family: var(--font-sans); font-size: 40px; color: var(--dim); margin-left: 10px; }
 .proc-stat-label { margin-top: 14px; font-size: 38px; font-weight: 700; line-height: 1.32; color: var(--ink); position: relative; z-index: 2; text-wrap: balance; }
-.proc-bars { margin-top: 24px; height: 54px; display: flex; align-items: flex-end; gap: 12px; position: relative; z-index: 2; }
-.proc-bars i { width: 22px; border-radius: 6px; background: linear-gradient(180deg, var(--gold), var(--heat)); opacity: 0.85; }
 .proc-vs { gap: 14px; }
 .vs-box { padding: 20px 24px; border-radius: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); }
 .vs-box.after { background: ${C.heat}1d; border-color: ${C.heat}66; border-left: 6px solid var(--heat); }
@@ -1878,10 +1885,10 @@ ${BRAND_WORDMARK_CSS}
 #root.style-editorial .evidence-blur { filter: blur(26px) brightness(1.06) opacity(0.32); }
 #root.style-editorial .focus-band { background: ${E.accentSoft}88; border-color: var(--ed-accent); box-shadow: none; }
 #root.style-editorial .evidence-credit { background: var(--ed-paper); color: var(--ed-muted); border-top-color: var(--ed-line); }
+#root.style-editorial .dossier-note { color: var(--ed-accent); border-color: var(--ed-line); }
 #root.style-editorial .dossier-body { background: var(--ed-panel); }
 #root.style-editorial .dossier-kicker { color: var(--ed-accent); }
 #root.style-editorial .dossier-excerpt { font-family: var(--font-serif-zh); color: var(--ed-ink); }
-#root.style-editorial .dossier-lines span { background: var(--ed-line); opacity: 1; }
 
 /* Literary Pull-Quote Insight Slab */
 #root.style-editorial .insight-slab {
@@ -1923,7 +1930,6 @@ ${BRAND_WORDMARK_CSS}
 #root.style-editorial .proc-stat-val { color: var(--ed-accent); text-shadow: none; }
 #root.style-editorial .proc-stat-unit { color: var(--ed-muted); }
 #root.style-editorial .proc-stat-label { font-family: var(--font-serif-zh); color: var(--ed-ink); }
-#root.style-editorial .proc-bars i { background: linear-gradient(180deg, var(--ed-accent), ${E.accent}88); opacity: 0.82; }
 #root.style-editorial .vs-box { background: var(--ed-paper); border-color: var(--ed-line); }
 #root.style-editorial .vs-box.after { background: var(--ed-panel); border-color: var(--ed-line); border-left: 6px solid var(--ed-accent); }
 #root.style-editorial .vs-tag { color: var(--ed-muted); }
@@ -2158,30 +2164,12 @@ D.beats.forEach((b) => {
     tl.fromTo(sel + " .beat-title .tk", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.28, ease: "power2.out", stagger: 0.018 }, b.start + 0.08);
     tl.fromTo(sel + " .art-img", { scale: 1.0 }, { scale: 1.08, duration: dur, ease: "none" }, b.start);
   } else if (b.type === "kpi_metric") {
-    const valEl = document.querySelector(sel + " .kpi-value[data-count-raw]");
-    if (valEl) {
-      const raw = valEl.getAttribute("data-count-raw") || "";
-      const match = raw.match(/^([^0-9.-]*)([0-9.,]+)(.*)$/);
-      if (match) {
-        const prefix = match[1] || "";
-        const numStr = match[2] || "0";
-        const suffix = match[3] || "";
-        const target = parseFloat(numStr.replace(/,/g, ""));
-        const dec = numStr.includes(".") ? numStr.split(".")[1].length : 0;
-        const counter = { v: 0 };
-        if (Number.isFinite(target)) {
-          tl.fromTo(counter, { v: 0 }, {
-            v: target, duration: 0.65, ease: "expo.out",
-            onUpdate: () => {
-              const formatted = dec > 0 ? counter.v.toFixed(dec) : Math.round(counter.v).toLocaleString("en-US");
-              valEl.textContent = prefix + formatted + suffix;
-            },
-          }, b.start + 0.08);
-        }
-      }
+    // Preserve the exact printed value even when the viewer pauses mid-transition.
+    tl.fromTo(sel + " .kpi-hero-row", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.32, ease: "power3.out" }, b.start + 0.06);
+    if (document.querySelector(sel + " .kpi-chart")) {
+      tl.fromTo(sel + " .chart-line", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.72, ease: "power2.out" }, b.start + 0.14);
+      tl.fromTo(sel + " .chart-bar", { scaleY: 0 }, { scaleY: 1, duration: 0.48, ease: "power3.out", stagger: 0.05 }, b.start + 0.12);
     }
-    tl.fromTo(sel + " .chart-line", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.72, ease: "power2.out" }, b.start + 0.14);
-    tl.fromTo(sel + " .chart-bar", { scaleY: 0 }, { scaleY: 1, duration: 0.48, ease: "power3.out", stagger: 0.05 }, b.start + 0.12);
     tl.fromTo(sel + " .delta-pill", { scale: 0.75, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.36, ease: "back.out(2)" }, b.start + 0.24);
   } else if (b.type === "comparison_split") {
     tl.fromTo(sel + " .cmp-before", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.32, ease: "power3.out" }, b.start + 0.06);
@@ -2774,13 +2762,7 @@ function renderLandscapeBeatMarkup(
   if (beat.type === "cold_open_hook") {
     const headline = beat.headline || spec.cover.hookHeadline || spec.episodeThesis;
     const hSize = fitFontSize(headline, [[14, 86], [22, 76], [30, 66]], 56);
-    const rapidCount = spec.beats.filter((b) => b.type === "rapid_card").length;
-    const hasEgg = spec.beats.some((b) => b.type === "egg_punchline");
-    const teaser = [
-      spec.archetype === "thematic_clash" ? "双题深度对撞" : "深度头条拆解",
-      rapidCount > 0 ? `${rapidCount} 条高能快讯` : "",
-      hasEgg ? "文末彩蛋" : "",
-    ].filter(Boolean).join(" · ");
+    const teaser = openingTeaser(spec);
     const hookStat = fallbackMetricFromBeat(beat, story);
     const showStat = /\d/.test(hookStat.value);
     const bgImg = asset?.kind === "video" ? null : (meta.plateSrc || (asset?.kind === "image" ? asset.src : null));
@@ -2908,7 +2890,6 @@ function renderLandscapeBeatMarkup(
       const m = fallbackMetricFromBeat(beat, story);
       const valSize = fitFontSize(m.value, [[4, 152], [7, 126], [10, 102]], 84);
       const sentiment = m.sentiment ?? "neutral";
-      const isNumeric = /^[$¥€£+-]?\d/.test(m.value.trim());
       const labelText = m.label.trim() === (beat.kicker ?? "").trim() && beat.narrationDisplay ? beat.narrationDisplay : m.label;
       leftBody = `${renderBeatHeader(beat, story, meta.leadStep)}
         ${beat.headline ? `<h2 class="ls-title compact">${renderWordSafeHtml(beat.headline, { highlightWords: beat.highlightKeywords })}</h2>` : ""}
@@ -2918,7 +2899,7 @@ function renderLandscapeBeatMarkup(
             ${m.delta ? `<span class="delta-pill ${sentiment}">${escapeHtml(m.delta)}</span>` : ""}
           </div>
           <div class="kpi-hero-row">
-            <span class="kpi-value num-display" style="font-size:${valSize}px"${isNumeric ? ` data-count-raw="${escapeHtml(m.value)}"` : ""}>${escapeHtml(m.value)}</span>
+            <span class="kpi-value num-display" style="font-size:${valSize}px">${escapeHtml(m.value)}</span>
             ${m.unit ? `<span class="kpi-unit ls-kpi-unit">${escapeHtml(m.unit)}</span>` : ""}
           </div>
           <div class="kpi-label ls-kpi-label">${renderWordSafeHtml(labelText, { highlightWords: beat.highlightKeywords })}</div>
@@ -2966,24 +2947,24 @@ function renderLandscapeBeatMarkup(
           <div class="evidence-chrome">
             <span class="win-dots"><i></i><i></i><i></i></span>
             <span class="win-domain">${escapeHtml(domain)}</span>
-            <span class="win-badge">${isFirst ? "一手信源" : "信源核验"}${others > 0 ? ` · +${others}家` : ""}</span>
+            <span class="win-badge">${isFirst ? "一手信源" : "报道来源"}${others > 0 ? ` · +${others}家` : ""}</span>
           </div>
           <div class="dossier-body ls-dossier-body">
-            <div class="dossier-kicker">VERIFIED DISPATCH · ${escapeHtml(ev?.sourceName || story?.sourceName || SITE.name)}</div>
+            <div class="dossier-kicker">资料摘要 · ${escapeHtml(ev?.sourceName || story?.sourceName || SITE.name)}</div>
             <div class="dossier-excerpt ls-dossier-excerpt">${renderWordSafeHtml(excerpt, { highlightWords: beat.highlightKeywords })}</div>
-            <div class="dossier-lines" aria-hidden="true"><span></span><span></span><span class="short"></span></div>
+            ${evidenceNote(beat, excerpt)}
           </div>
         </div>`;
       break;
     }
 
     case "editorial_insight": {
-      const q = fallbackQuoteFromBeat(beat, story);
+      const q = fallbackQuoteFromBeat(beat);
       const qSize = fitFontSize(q.text, [[24, 46], [42, 40], [60, 35]], 32);
       leftBody = `${renderBeatHeader(beat, story, meta.leadStep)}
         <div class="insight-slab ls-insight-slab">
           <div class="insight-kicker"><span class="rule"></span>${escapeHtml(SITE.name)} 洞察 · ${escapeHtml(beat.kicker || "WHY IT MATTERS")}</div>
-          <div class="insight-quote-mark" aria-hidden="true">“</div>
+          <div class="insight-quote-mark" aria-hidden="true">${beat.quote ? "“" : ""}</div>
           <blockquote class="insight-copy" style="font-size:${qSize}px">${renderWordSafeHtml(q.text, { highlightWords: beat.highlightKeywords })}</blockquote>
           <div class="insight-foot">
             <span class="insight-attr">${escapeHtml(q.attribution)}</span>
@@ -3380,7 +3361,9 @@ ${BRAND_WORDMARK_CSS}
 
 /* KPI Panel (16:9 Left Column) */
 .kpi-panel { margin-top: 20px; flex: 1; border-radius: 24px; padding: 28px 32px; background: var(--glass);
-  border: 1.5px solid var(--glass-border); box-shadow: 0 22px 54px rgba(0,0,0,0.45); display: flex; flex-direction: column; justify-content: space-between; }
+  border: 1.5px solid var(--glass-border); box-shadow: 0 22px 54px rgba(0,0,0,0.45); display: flex; flex-direction: column; justify-content: center; }
+.kpi-panel .kpi-top-row { margin-bottom: auto; }
+.kpi-panel .kpi-label { margin-bottom: auto; }
 .kpi-top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .kpi-kicker { font-family: var(--font-mono); font-size: 21px; letter-spacing: 2.5px; color: var(--brass); text-transform: uppercase; }
 .delta-pill { padding: 6px 16px; border-radius: 999px; font-size: 23px; font-weight: 700; }
@@ -3429,10 +3412,8 @@ ${BRAND_WORDMARK_CSS}
 .evidence-credit { padding: 9px 18px; font-family: var(--font-mono); font-size: 19px; color: var(--dim); background: rgba(0,0,0,0.45); border-top: 1px solid rgba(255,255,255,0.06); }
 .ls-dossier-body { flex: 1; padding: 34px 36px; display: flex; flex-direction: column; justify-content: center; gap: 20px; background: #130f0c; }
 .dossier-kicker { font-family: var(--font-mono); font-size: 21px; letter-spacing: 2.5px; color: var(--brass); }
+.dossier-note { padding-top: 16px; border-top: 1px solid currentColor; font-size: 29px; }
 .ls-dossier-excerpt { font-size: 36px; font-weight: 700; line-height: 1.45; color: var(--ink); text-wrap: balance; }
-.dossier-lines { display: flex; flex-direction: column; gap: 9px; opacity: 0.25; }
-.dossier-lines span { height: 7px; border-radius: 4px; background: var(--dim); width: 88%; }
-.dossier-lines span.short { width: 52%; }
 
 /* Insight Slab & What's Next (16:9 Left Column) */
 .ls-insight-slab { margin-top: 22px; flex: 1; border-radius: 26px; padding: 38px 38px; background: var(--glass);
@@ -3479,8 +3460,6 @@ ${BRAND_WORDMARK_CSS}
 .proc-stat-val { position: relative; z-index: 2; margin-top: 6px; line-height: 0.94; color: var(--gold); }
 .proc-stat-unit { font-family: var(--font-sans); font-size: 30px; font-weight: 700; color: var(--dim); margin-left: 8px; }
 .proc-stat-label { position: relative; z-index: 2; margin-top: 10px; font-size: 28px; font-weight: 700; color: var(--ink); line-height: 1.3; }
-.proc-bars { position: relative; z-index: 2; margin-top: 16px; height: 42px; display: flex; align-items: flex-end; gap: 9px; }
-.proc-bars i { width: 16px; border-radius: 5px; background: linear-gradient(180deg, var(--gold), var(--heat)); opacity: 0.78; }
 .proc-vs { gap: 10px; padding: 20px 24px; }
 .vs-box { padding: 14px 18px; border-radius: 14px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.10); }
 .vs-box.after { background: ${C.heat}20; border-color: ${C.heat}70; }
@@ -3701,8 +3680,8 @@ ${BRAND_WORDMARK_CSS}
 #root.style-editorial .win-badge { background: var(--ed-accent-soft); color: var(--ed-accent); }
 #root.style-editorial .evidence-viewport,
 #root.style-editorial .evidence-credit { background: var(--ed-paper); color: var(--ed-muted); }
+#root.style-editorial .dossier-note { color: var(--ed-accent); border-color: var(--ed-line); }
 #root.style-editorial .ls-dossier-body { background: var(--ed-panel); }
-#root.style-editorial .dossier-lines span { background: var(--ed-line); opacity: 1; }
 #root.style-editorial .ls-insight-slab { border-left: 8px solid var(--ed-accent); }
 #root.style-editorial .insight-kicker .rule,
 #root.style-editorial .punch-bar,
@@ -3718,7 +3697,6 @@ ${BRAND_WORDMARK_CSS}
 #root.style-editorial .rapid-watermark { color: var(--ed-accent); opacity: 0.08; }
 #root.style-editorial .ls-rapid-punch { background: var(--ed-accent-soft); border-color: var(--ed-line); color: var(--ed-accent); }
 #root.style-editorial .radar-svg circle, #root.style-editorial .radar-svg line { stroke: var(--ed-accent); }
-#root.style-editorial .proc-bars i { background: linear-gradient(180deg, var(--ed-accent), ${E.accent}88); }
 #root.style-editorial .vs-box { background: var(--ed-paper); border-color: var(--ed-line); }
 #root.style-editorial .vs-box.after { background: var(--ed-panel); border-color: var(--ed-line); border-left: 6px solid var(--ed-accent); }
 #root.style-editorial .vs-tag { color: var(--ed-muted); }
@@ -3863,30 +3841,12 @@ D.beats.forEach((b) => {
 
   // Beat-specific kinetic micro-choreography
   if (b.type === "kpi_metric") {
-    const valEl = document.querySelector(sel + " .kpi-value[data-count-raw]");
-    if (valEl) {
-      const raw = valEl.getAttribute("data-count-raw") || "";
-      const match = raw.match(/^([^0-9.-]*)([0-9.,]+)(.*)$/);
-      if (match) {
-        const prefix = match[1] || "";
-        const numStr = match[2] || "0";
-        const suffix = match[3] || "";
-        const target = parseFloat(numStr.replace(/,/g, ""));
-        const dec = numStr.includes(".") ? numStr.split(".")[1].length : 0;
-        const counter = { v: 0 };
-        if (Number.isFinite(target)) {
-          tl.fromTo(counter, { v: 0 }, {
-            v: target, duration: 0.65, ease: "expo.out",
-            onUpdate: () => {
-              const formatted = dec > 0 ? counter.v.toFixed(dec) : Math.round(counter.v).toLocaleString("en-US");
-              valEl.textContent = prefix + formatted + suffix;
-            },
-          }, b.start + 0.08);
-        }
-      }
+    // Preserve the exact printed value even when the viewer pauses mid-transition.
+    tl.fromTo(sel + " .kpi-hero-row", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.32, ease: "power3.out" }, b.start + 0.06);
+    if (document.querySelector(sel + " .kpi-chart")) {
+      tl.fromTo(sel + " .chart-line", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.72, ease: "power2.out" }, b.start + 0.14);
+      tl.fromTo(sel + " .chart-bar", { scaleY: 0 }, { scaleY: 1, duration: 0.48, ease: "power3.out", stagger: 0.05 }, b.start + 0.12);
     }
-    tl.fromTo(sel + " .chart-line", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.72, ease: "power2.out" }, b.start + 0.14);
-    tl.fromTo(sel + " .chart-bar", { scaleY: 0 }, { scaleY: 1, duration: 0.48, ease: "power3.out", stagger: 0.05 }, b.start + 0.12);
   } else if (b.type === "comparison_split") {
     tl.fromTo(sel + " .cmp-before", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.30, ease: "power3.out" }, b.start + 0.06);
     tl.fromTo(sel + " .cmp-after", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.34, ease: "expo.out" }, b.start + 0.26);

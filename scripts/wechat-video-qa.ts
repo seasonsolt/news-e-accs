@@ -1,8 +1,8 @@
-// Automated 9-frame visual QA for the rendered 视频号 「AI 早报」 masters.
+// Automated per-beat visual QA for the rendered 视频号 「AI 早报」 masters.
 //   - Picks representative keyframes (hook @0.5s, beat midpoints, egg flip, closing card) across the 9:16 master,
 //     plus 3 landscape frames when the native 16:9 master exists.
 //   - Flags broken frames (all-black / all-white / near-flat: max channel stdev < 6.0) and broken covers via sharp stats.
-//   - Stitches a labeled 3×3 `qa-contact-sheet.jpg` (~1800 px wide) and writes `qa-visual.json`.
+//   - Stitches a labeled three-column `qa-contact-sheet.jpg` (~1800 px wide) and writes `qa-visual.json`.
 //
 // Usage (standalone):
 //   node scripts/wechat-video-qa.ts --dir ~/Movies/e-acc-daily/2026-12-10
@@ -12,6 +12,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { WECHAT_VIDEO_LIMITS, type BeatTiming } from "@aihot/contracts/wechat-video";
 
 const BLANK_STDEV_THRESHOLD = 6.0;
 const SHEET_COLS = 3;
@@ -56,6 +57,21 @@ export interface VisualQaResult {
   covers: Array<{ path: string; maxStdev: number; blank: boolean }>;
 }
 
+/** Use the final voice edit, including the pauses the viewer actually hears. */
+export function reviewPacing(beats: BeatTiming[], durationSec: number) {
+  const { hookWarnMaxSec, targetMinSec, targetMaxSec, pacingWarnMaxSec } = WECHAT_VIDEO_LIMITS;
+  const hookSec = beats[0]?.end ?? 0;
+  const warnings: string[] = [];
+  if (hookSec > hookWarnMaxSec) warnings.push(`开场实测 ${hookSec.toFixed(2)} 秒，超过 ${hookWarnMaxSec} 秒。保留第一句，型号和第二个数字移入正文。`);
+  const longest = beats.slice(1).sort((a, b) => (b.end - b.start) - (a.end - a.start))[0];
+  const trim = longest ? `先看 ${longest.beatId}（${longest.start.toFixed(1)} 秒起，长 ${(longest.end - longest.start).toFixed(1)} 秒）。` : "";
+  const note = durationSec > targetMaxSec
+    ? `全片 ${durationSec.toFixed(1)} 秒，建议精简 ${Math.ceil(durationSec - targetMaxSec)} 秒。${trim}`
+    : durationSec < targetMinSec ? "低于目标时长，检查是否漏段。" : "";
+  if (durationSec > pacingWarnMaxSec) warnings.push(note);
+  return { hookSec, durationSec, note, warnings };
+}
+
 function runFfmpeg(args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn("ffmpeg", args, { stdio: ["ignore", "ignore", "pipe"] });
@@ -84,7 +100,7 @@ export function pickKeyMoments(beats: VisualQaBeat[], durationSec: number, count
   const clamp = (t: number) => Math.max(0.2, Math.min(Math.max(0.3, durationSec - 0.25), t));
   const picks = new Map<string, { t: number; label: string }>();
   const hook = beats[0]!;
-  picks.set(`${hook.id}@hook`, { t: clamp(Math.min(0.5, hook.end - 0.05)), label: `${hook.id} (hook)` });
+  picks.set(hook.id, { t: clamp(Math.min(0.5, hook.end - 0.05)), label: `${hook.id} (hook)` });
   const closing = beats.at(-1)!;
   if (closing !== hook && picks.size < count) picks.set(closing.id, { t: clamp(mid(closing)), label: `${closing.id} (closing)` });
   const egg = beats.find((b) => b.type === "egg_punchline" || /egg/i.test(b.id));
@@ -99,11 +115,19 @@ export function pickKeyMoments(beats: VisualQaBeat[], durationSec: number, count
       if (!picks.has(b.id)) picks.set(b.id, { t: clamp(mid(b)), label: b.id });
     }
   }
-  // Still short (very few beats): sample additional evenly spaced timestamps.
-  for (let i = 1; picks.size < count && i <= count * 2; i++) {
-    const t = clamp((durationSec * i) / (count * 2 + 1));
-    const key = `t${t.toFixed(2)}`;
-    if (![...picks.values()].some((p) => Math.abs(p.t - t) < 0.3)) picks.set(key, { t, label: fmtTime(t) });
+  // Fill the widest unsampled interval first so a short cut isn't sampled mostly at the start.
+  while (picks.size < count) {
+    const times = [0, ...[...picks.values()].map((p) => p.t).sort((a, b) => a - b), durationSec];
+    let gap = 0;
+    let t = 0;
+    for (let i = 1; i < times.length; i++) {
+      const width = times[i]! - times[i - 1]!;
+      if (width <= gap) continue;
+      gap = width;
+      t = clamp(times[i - 1]! + width / 2);
+    }
+    if (gap < 0.6 || picks.has(`t${t.toFixed(2)}`)) break;
+    picks.set(`t${t.toFixed(2)}`, { t, label: "sample" });
   }
   return [...picks.values()].sort((a, b) => a.t - b.t).slice(0, count);
 }
@@ -152,7 +176,7 @@ export async function runVisualQa(input: VisualQaInput): Promise<VisualQaResult>
   await mkdir(framesDir, { recursive: true });
 
   const hasLandscape = Boolean(input.video169) && await stat(input.video169!).then((s) => s.size > 50_000).catch(() => false);
-  const portraitCount = hasLandscape ? 6 : 9;
+  const portraitCount = Math.max(input.beats.length, hasLandscape ? 6 : 9);
   const plan: Array<{ video: string; aspect: "9:16" | "16:9"; t: number; label: string }> = [
     ...pickKeyMoments(input.beats, input.durationSec, portraitCount).map((m) => ({ video: input.video916, aspect: "9:16" as const, ...m })),
   ];
@@ -260,7 +284,7 @@ async function main(): Promise<void> {
     video169,
     durationSec: metrics.durationSec ?? cursor,
     beats,
-    covers: ["cover-9x16.png", "cover-3x4.png", "cover-16x9.png"].map((f) => path.join(dir, f)),
+    covers: ["cover-9x16.png", "cover-3x4.png", ...(await stat(video169).catch(() => null) ? ["cover-16x9.png"] : [])].map((f) => path.join(dir, f)),
   });
   console.log(JSON.stringify({ ok: result.ok, frameCount: result.frameCount, blankFrames: result.blankFrames, issues: result.issues, contactSheetPath: result.contactSheetPath }, null, 2));
 }

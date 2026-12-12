@@ -14,7 +14,6 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import sharp from "sharp";
 import { z } from "zod";
 import { calendarDate, zonedDateTime } from "@aihot/contracts/time";
 import {
@@ -1387,6 +1386,7 @@ export async function dailyPlateImage(date: string): Promise<{ body: Buffer; con
   const src = await loadDailyPlateSource(date);
   if (!src.bytes) return null;
   if (src.contentType === "image/jpeg") return { body: src.bytes, contentType: "image/jpeg" };
+  const { default: sharp } = await import("sharp");
   const jpeg = await sharp(src.bytes).jpeg({ quality: 92 }).toBuffer();
   return { body: jpeg, contentType: "image/jpeg" };
 }

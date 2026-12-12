@@ -26,7 +26,8 @@ interface VideoRenderMetrics {
   qualityScore?: number | null;
   alignmentCoverage?: number;
   qaWarnings?: string[];
-  loudness?: { inputI?: number; targetI?: number; targetTp?: number };
+  loudness?: { outputI?: number; outputTp?: number };
+  pacing?: { hookSec: number; note: string };
   formats?: string[];
   landscapeVideo?: string | null;
   cadence?: { speechTempo?: number; silenceTrimmedSec?: number };
@@ -438,9 +439,11 @@ function buildReviewCaption(info: Awaited<ReturnType<typeof loadDirSummary>>): s
   const dur = typeof info.metrics?.durationSec === "number" ? `${info.metrics.durationSec.toFixed(1)}s` : "未知";
   const score = typeof info.metrics?.qualityScore === "number" ? `${info.metrics.qualityScore}/100` : "—";
   const check = info.checkText ? info.checkText.split("\n")[0]!.slice(0, 60) : "未检";
-  const lufs = typeof info.metrics?.loudness?.targetI === "number"
-    ? `${info.metrics.loudness.targetI.toFixed(1)} LUFS`
-    : "-14 LUFS";
+  const audio = info.metrics?.loudness;
+  const lufs = typeof audio?.outputI === "number" && typeof audio.outputTp === "number"
+    ? `${audio.outputI.toFixed(1)} LUFS / ${audio.outputTp.toFixed(1)} dBTP`
+    : "未实测";
+  const pacing = info.metrics?.pacing;
   const sizeMb = info.mp4Bytes > 0 ? `${(info.mp4Bytes / 1024 / 1024).toFixed(1)} MB` : "—";
   const formats = info.hasLandscape ? "9:16 + 16:9" : "9:16";
   const vqa = info.metrics?.visualQa;
@@ -453,7 +456,8 @@ function buildReviewCaption(info: Awaited<ReturnType<typeof loadDirSummary>>): s
   return [
     `🎬 AI 早报 · ${info.date}`,
     `📌 ${info.title}`,
-    `⏱️ 时长：${dur} (${sizeMb}) ｜ ${formats} ｜ 质量分：${score}`,
+    `⏱️ 时长：${dur} (${sizeMb}) ｜ ${formats} ｜ 分镜分：${score}`,
+    ...(pacing ? [`开场 ${pacing.hookSec.toFixed(1)} 秒 ${pacing.note}`.trim()] : []),
     `🔊 响度：${lufs} ｜ ${qaBadge}`,
     `🧪 质检：${check}`,
     `🔍 ${factLine}`,
@@ -519,7 +523,7 @@ export async function sendTelegramReviewPackage(outDir: string): Promise<ReviewP
     await rm(thumbPath, { force: true }).catch(() => {});
   }
 
-  // Visual QA 3×3 contact sheet so the owner can scan all key frames (9:16 + 16:9) before approving.
+  // Visual QA per-beat contact sheet so the owner can scan all key frames (9:16 + 16:9) before approving.
   if (info.qaContactSheetPath) {
     const vqa = info.metrics?.visualQa;
     await tgSendPhoto(
@@ -994,6 +998,7 @@ async function runDaemon(outRoot: string): Promise<void> {
         return;
       }
       const info = await loadDirSummary(latestDir);
+      const pacing = info.metrics?.pacing;
       const dur = typeof info.metrics?.durationSec === "number" ? `${info.metrics.durationSec.toFixed(1)}s` : "未知";
       const score = typeof info.metrics?.qualityScore === "number" ? `${info.metrics.qualityScore}/100` : "—";
       await tgSendMessage(
@@ -1002,7 +1007,8 @@ async function runDaemon(outRoot: string): Promise<void> {
           `📊 mini 状态（${today} ${nowTime}）`,
           `📅 最近一期：${info.date}`,
           `📌 标题：${info.title}`,
-          `🎬 成片：${dur} (${(info.mp4Bytes / 1024 / 1024).toFixed(1)} MB) ｜ 质量分：${score}`,
+          `🎬 成片：${dur} (${(info.mp4Bytes / 1024 / 1024).toFixed(1)} MB) ｜ 分镜分：${score}`,
+          ...(pacing ? [`开场 ${pacing.hookSec.toFixed(1)} 秒 ${pacing.note}`.trim()] : []),
           `🔍 质检：${info.checkText || "未检"}`,
           `📮 发布状态：${formatStatusLabel(info.publishStatus)}${info.publishStatus?.updatedAt ? ` (${info.publishStatus.updatedAt})` : ""}`,
           `💾 磁盘：${disk}`,

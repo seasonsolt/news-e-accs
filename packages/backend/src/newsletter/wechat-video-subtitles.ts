@@ -690,6 +690,19 @@ export function buildBeatSubtitles(input: {
     };
   });
 
+  // Several display lines can map to a single aligned word. Share its time without stacking captions.
+  const minHold = Math.min(0.28, (ceiling - beatStartSec) / clips.length);
+  let previousEnd = beatStartSec;
+  for (const [i, clip] of clips.entries()) {
+    const latest = ceiling - (clips.length - i) * minHold;
+    clip.start = Math.max(previousEnd, Math.min(clip.start, latest));
+    clip.end = Math.min(latest + minHold, Math.max(clip.start + minHold, clip.end));
+    for (const token of clip.tokens) {
+      token.at = Math.max(clip.start, Math.min(token.at, clip.end - Math.min(0.08, minHold)));
+      token.end = Math.min(clip.end, Math.max(token.at, token.end ?? clip.end));
+    }
+    previousEnd = clip.end;
+  }
   return { clips, foundRatio: bridged.foundRatio };
 }
 
@@ -790,7 +803,7 @@ export function estimateStoryboardTiming(
     const beat = beats[i]!;
     const preSec = Math.max(i === 0 ? 0.15 : 0.12, (beat.delivery.pauseBeforeMs ?? 200) / 1000);
     const postSec = Math.max(i === beats.length - 1 ? 1.2 : 0.22, (beat.delivery.pauseAfterMs ?? 300) / 1000);
-    const chars = Math.max(4, Array.from(beat.narrationDisplay.trim()).length);
+    const chars = Math.max(4, Array.from((beat.narrationSpoken || beat.narrationDisplay).trim()).length);
     const rate = paceRate[beat.delivery.pace] ?? WECHAT_VIDEO_LIMITS.spokenCharsPerSecond;
     const spokenSec = Math.max(1.8, chars / rate);
     const start = cursor;
@@ -812,4 +825,15 @@ export function estimateStoryboardTiming(
   }
 
   return { duration: Math.max(1, cursor), beats: beatTimings, subtitles };
+}
+
+/** Export the actual cut for copy review or editing without a second transcription. */
+export function formatSubtitlesSrt(clips: readonly SubtitleClip[]): string {
+  const timestamp = (sec: number) => new Date(Math.round(sec * 1000)).toISOString().slice(11, 23).replace(".", ",");
+  return clips.map((clip, i) => [
+    String(i + 1),
+    `${timestamp(clip.start)} --> ${timestamp(clip.end)}`,
+    clip.tokens.map((t) => t.text).join("").replace(/\s+/g, " ").trim(),
+    "",
+  ].join("\n")).join("\n");
 }
