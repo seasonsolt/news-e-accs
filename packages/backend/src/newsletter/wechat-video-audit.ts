@@ -101,9 +101,15 @@ const HOOK_CONTRAST_RE = /却|但|反而|反超|反转|砍|停|断|禁|降|涨|�
 const ANALYST_CLICHE_RE = /值得关注|引发热议|意义重大|才是看点|迈出重要一步|开启新篇章|氛围编程/u;
 const ART_PROMPT_TEXT_RE = /\b(?:headline|title text|caption text|with text saying|readable text|typography overlay)\b/i;
 
-function hasConcreteHookSignal(text: string): boolean {
+const PERSONAL_STAKES_RE = /我(?:宁愿|宁可|更愿意|不买|拒绝|受够|付什么钱)|凭什么|还得|白花|白干|白忙|划算|账单|谁买单|谁来付|值不值|舍不得|省下来/u;
+const BULLETIN_RE = /发布|推出|上线|宣布|开源|正式开放|(?:降价|涨价|下调|上调)\s*\d+(?:\.\d+)?[%％]/u;
+const EMPTY_QUESTION_RE = /^(?:对此|这事|那么)?(?:你们?|大家)(?:怎么看|觉得呢|站哪边|最关注哪(?:一)?条|怎么选|同意吗)[?？]*$/u;
+
+function hasConcreteHookSignal(text: string, badNews = false): boolean {
   const clean = text.trim();
   if (!clean) return false;
+  if (PERSONAL_STAKES_RE.test(clean)) return true;
+  if (!badNews && BULLETIN_RE.test(clean) && !/却|但|反而|竟然|代价|还要|为何|为什么|值得吗|有用吗/u.test(clean)) return false;
   if (/\d|%|\$|￥|¥|€|亿|万|倍|半|第一|首次/u.test(clean)) return true;
   if (HOOK_CONTRAST_RE.test(clean)) return true;
   for (const m of clean.matchAll(/[A-Za-z][A-Za-z0-9.+-]{1,}/g)) {
@@ -548,13 +554,13 @@ export function auditStoryboard(
           detail: `开场钩子预估 ${hookEstSec.toFixed(1)}s（口播 ${spokenLen} 字），超过 ${WECHAT_VIDEO_LIMITS.hookWarnMaxSec}s 留存阈值（目标 ≤ ${WECHAT_VIDEO_LIMITS.hookTargetMaxSec}s / 12–15 个音节）`,
         });
       }
-      if (!STALE_OPENER_RE.test(b.narrationDisplay.trim()) && !hasConcreteHookSignal(b.narrationDisplay)) {
+      if (!STALE_OPENER_RE.test(b.narrationDisplay.trim()) && !hasConcreteHookSignal(b.narrationDisplay, cand?.badNews)) {
         violations.push({
           beatId: b.id,
           field: "narrationDisplay",
           kind: "hook_weak",
           hard: false,
-          detail: "开场钩子缺少具体实体、硬数字或强反差冲突词，前 3.5 秒吸引力不足",
+          detail: "开头缺少具体处境或冲突。只报产品和数字不够，点出谁要多花钱、白忙或终于能自己做主。敏感事件先交代事实。",
         });
       }
     }
@@ -609,9 +615,11 @@ export function auditStoryboard(
 
   // Publishing check
   const closingBeat = storyboard.beats.find((b) => b.section === "closing" || b.type === "closing_cta");
-  const hasDebateQuestion = /[?？]/.test(storyboard.publishing.debateQuestion) || /[?？]/.test(closingBeat?.narrationDisplay ?? "");
+  const questions = [storyboard.publishing.debateQuestion, closingBeat?.narrationDisplay ?? ""];
+  const hasDebateQuestion = questions.some((q) => /[?？]/.test(q))
+    && !questions.some((q) => EMPTY_QUESTION_RE.test(q.replace(/[\s，,。]/gu, "")));
   if (!hasDebateQuestion) {
-    violations.push({ beatId: "publishing", field: "publishing.debateQuestion", kind: "cliche_warning", hard: false, detail: "结尾缺少明确的疑问句互动提问" });
+    violations.push({ beatId: "publishing", field: "publishing.debateQuestion", kind: "cliche_warning", hard: false, detail: "结尾和发布文案别只问「你怎么看」。回到开头，让观众在两种代价间选择或用亲身经历反驳本期主张。" });
   }
 
   const estimatedPauseSec = storyboard.beats.reduce((s, b) => s + (b.delivery.pauseBeforeMs + b.delivery.pauseAfterMs) / 1000, 0);
@@ -638,7 +646,7 @@ export function auditStoryboard(
     : 0;
   const hookStale = hardViolations.some((v) => v.kind === "stale_opener");
   const hookTooLongOrShort = hookLen < 10 || hookEstSec > WECHAT_VIDEO_LIMITS.hookWarnMaxSec;
-  const hookLacksSignal = hookBeat ? !hasConcreteHookSignal(hookBeat.narrationDisplay) : true;
+  const hookLacksSignal = hookBeat ? !hasConcreteHookSignal(hookBeat.narrationDisplay, candidates.get(hookBeat.entryKey ?? "")?.badNews) : true;
   const hookStrength = Math.max(
     0,
     20

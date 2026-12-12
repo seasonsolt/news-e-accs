@@ -973,11 +973,21 @@ test("v3 auditStoryboard enforces tight 60-80s pacing, <= 3.5s hook gate, and ex
     },
   });
 
-  // 1. Crisp <= 3.5s hook (15 chars + 0.36s pauses = 3.69s <= 4.2s) with concrete entity + number + contrast
-  const crisp = auditStoryboard(makeBoard("GPT-5.2 降价 50%"), candidates, { date: "2026-12-09", issueNumber: 77, site: "e-acc.ai" });
+  const meta = { date: "2026-12-09", issueNumber: 77, site: "e-acc.ai" };
+  const crisp = auditStoryboard(makeBoard("单价砍半，账单就能砍半吗？"), candidates, meta);
   assert.equal(crisp.hardViolations.length, 0);
-  assert.equal(crisp.violations.filter((v) => v.kind === "hook_weak").length, 0);
   assert.equal(crisp.report.dimensions.hookStrength, 20);
+  for (const text of ["GPT-5.2 降价 50%", "OpenAI 发布 GPT-5.2"]) {
+    const bulletin = auditStoryboard(makeBoard(text), candidates, meta);
+    assert.ok(bulletin.violations.some((v) => v.kind === "hook_weak" && v.detail.includes("处境")));
+    assert.ok(bulletin.report.dimensions.hookStrength < 20);
+  }
+  const sensitive = new Map([["k1", { ...candidates.get("k1")!, badNews: true }]]);
+  assert.ok(!auditStoryboard(makeBoard("OpenAI 宣布裁员"), sensitive, meta).violations.some((v) => v.kind === "hook_weak"));
+  const board = makeBoard("录音还得重听，我付什么钱？");
+  assert.equal(auditStoryboard(board, candidates, meta).report.dimensions.hookStrength, 20);
+  board.publishing.debateQuestion = "你怎么看？";
+  assert.ok(auditStoryboard(board, candidates, meta).violations.some((v) => v.field === "publishing.debateQuestion"));
 
   // 2. Generic filler opener triggers hard stale_opener
   const filler = auditStoryboard(makeBoard("今天来看看最新AI新闻，非常精彩"), candidates, { date: "2026-12-09", issueNumber: 77, site: "e-acc.ai" });

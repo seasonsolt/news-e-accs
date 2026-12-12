@@ -1133,16 +1133,22 @@ export async function writeWechatVideoScript(job: { date: string; request: strin
     let repairedBeats: string[] = [];
     let usedRepair = false;
 
-    // ── Pass 3: Conditional Surgical Repair (only on hard violations or low quality score) ──
-    if (audit.hardViolations.length > 0 || audit.report.overallScore < 72) {
+    // Give weak openings and generic questions one rewrite even on a high-scoring board.
+    const repairIssues = audit.violations.filter((v) =>
+      v.hard || audit.report.overallScore < 72 || v.kind === "hook_weak" || v.field === "publishing.debateQuestion",
+    );
+    if (repairIssues.length || audit.report.overallScore < 72) {
       const failingBeatIds = new Set(
-        audit.violations
-          .filter((v) => v.hard || audit.report.overallScore < 72)
+        repairIssues
           .map((v) => v.beatId)
           .filter((id) => id !== "cover" && id !== "publishing" && id !== "episode"),
       );
       const needsCover = audit.violations.some((v) => v.beatId === "cover" && v.hard);
       const needsPublishing = audit.violations.some((v) => v.beatId === "publishing");
+      if (needsPublishing) {
+        const closing = storyboard.beats.find((b) => b.section === "closing" || b.type === "closing_cta");
+        if (closing) failingBeatIds.add(closing.id);
+      }
       const targetBeats = failingBeatIds.size
         ? storyboard.beats.filter((b) => failingBeatIds.has(b.id))
         : storyboard.beats;
@@ -1163,6 +1169,7 @@ export async function writeWechatVideoScript(job: { date: string; request: strin
           subject: `wechat-video-repair:${job.date}@${sha256(stableJson({ violations: audit.violations, ids: [...failingBeatIds] }))}`,
           system: promptText("wechat-video-repair"),
           user: [
+            `本期主张：${plan.episodeThesis}`,
             "未通过质检的违规项：",
             ...audit.violations.map((v) => `- [${v.hard ? "硬错误" : "警告"}][${v.beatId}.${v.field}] ${v.detail}`),
             "",

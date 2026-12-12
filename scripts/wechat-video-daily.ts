@@ -263,6 +263,8 @@ async function writeReviewMarkdown(options: {
     `> **当前状态**：${statusBanner}`,
     `> **更新时间**：${beijingIso(Date.now())}`,
     "",
+    "> 试着复述开头的主张。它说出了谁的委屈或痛快？反对它的人有什么好理由？哪句原文能撑住这个判断？",
+    "",
     "## 1. 交付文件",
     "",
     `- **成片 MP4**：\`${mp4Path}\``,

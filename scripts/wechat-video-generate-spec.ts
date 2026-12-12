@@ -1309,7 +1309,7 @@ export async function generateWechatVideoSpec(opts: GenerateSpecOptions): Promis
   const leadHint = slate.find((c) => c.isDailyLead);
   const planUser = [
     `日期：${opts.date}（${monthDay(opts.date)}，第 ${issueNumber} 期）`,
-    leadHint ? `说明：本期邮件日报头版头条为「${leadHint.title}」，优先与邮件头版联动作为 lead，再挑选当日最具信息密度与反差感的快讯与可选彩蛋（标注【坏消息/禁彩蛋】的条目绝不能作为彩蛋）。` : "",
+    leadHint ? `说明：本期邮件日报头版头条为「${leadHint.title}」，供选题参考。优先选择有真实利害、能替观众表达态度的头条，不必照搬邮件排序（标注【坏消息/禁彩蛋】的条目绝不能作为彩蛋）。` : "",
     `今日全部候选条目（共 ${slate.length} 条）：`,
     "",
     ...slate.map((c, idx) =>
@@ -1356,11 +1356,11 @@ export async function generateWechatVideoSpec(opts: GenerateSpecOptions): Promis
   const boardUser = [
     `日期：${opts.date}（${monthDay(opts.date)}，第 ${issueNumber} 期）｜站点：${siteHost}`,
     `视觉风格：editorial_plate（与今日邮件日报及每日画刊同源的浅色晨报杂志风；封面与冷开场已自带今日 4K 画刊插画，全片其他 beat 优先用 procedural 信息动效卡并填齐对应结构化字段 metric/comparison/sourceEvidence/quote/cta，轮换 sfxCue，杜绝空白卡片）。`,
-    `节奏硬指标：全片紧节奏 60–80 秒（约 240–330 字，绝不超 95 秒）；开场 hook 按数字和缩写展开后的实际读音控制在 12–15 个音节（≤ 3.5 秒读完）且首句直抛具体实体+硬数字/价格性能反差/核心冲突，严禁寒暄或“今天来看看AI新闻”类套话。`,
+    `节奏硬指标：全片紧节奏 60–80 秒（约 240–330 字，绝不超 95 秒）；开场 hook 按数字和缩写展开后的实际读音控制在 12–15 个音节（≤ 3.5 秒读完）。先讲观众的切身利害和鲜明判断，下一拍再报新闻证据，严禁寒暄或“今天来看看AI新闻”类套话。`,
     `节目结构：${plan.archetype}`,
     `本期核心主线：${plan.episodeThesis}`,
     `配乐气质：morning_observatory (${plan.bgmProfile.bpm} BPM, ${plan.bgmProfile.moodArc})`,
-    `出刊节奏：${EDITION_WHEN.daily}（北京时间）；closing_cta 结尾口播自然以「完整早报和原文出处见评论区，明天见。」收尾，不念网址；cta.footerNote 与 pinnedComment 简洁邀请「完整早报与同款每日 4K 壁纸见 ${siteHost} 邮件订阅」。`,
+    `出刊节奏：${EDITION_WHEN.daily}（北京时间）；closing_cta 口播以头条里的真实两难或反例征集收尾，不念网址和固定告别词；cta.footerNote 与 pinnedComment 简洁邀请「完整早报与同款每日 4K 壁纸见 ${siteHost} 邮件订阅」。`,
     "硬性自检提醒：所有数字、百分比、英文专有名词与引语必须严格出自对应条目证据，绝不补造原文未出现的英文缩写（如原文写词错误率则写词错误率，不要自造 WER）；中英文/数字间加自然空格，方便字幕切分；egg_punchline 的 kicker 绝不写「今日彩蛋」。",
     "",
     `入选条目完整资料（共 ${plan.selected.length} 条，严格只写这些条目并依据下方证据）：`,
@@ -1481,6 +1481,10 @@ export async function generateWechatVideoSpec(opts: GenerateSpecOptions): Promis
     );
     const needsCover = audit.violations.some((v) => v.beatId === "cover");
     const needsPublishing = audit.violations.some((v) => v.beatId === "publishing");
+    if (needsPublishing) {
+      const closing = storyboard.beats.find((b) => b.section === "closing" || b.type === "closing_cta");
+      if (closing) failingBeatIds.add(closing.id);
+    }
     const targetBeats = (hasEpisodeIssue || failingBeatIds.size === 0)
       ? storyboard.beats
       : storyboard.beats.filter((b) => failingBeatIds.has(b.id));
@@ -1492,6 +1496,7 @@ export async function generateWechatVideoSpec(opts: GenerateSpecOptions): Promis
     };
 
     const repairUser = [
+      `本期主张：${plan.episodeThesis}`,
       `修复轮次 ${attempt}/${MAX_REPAIR_ATTEMPTS} —— 请精准修复以下问题；只返回需要修改的 beat（其余合规 beat 不要回传），不要输出 sourceImageUrl 或 sourceAssetRef：`,
       ...audit.report.hardViolations.map((v) => `- [HARD 必改] ${v}`),
       ...audit.report.warnings.map((w) => `- [WARN 建议改] ${w}`),
