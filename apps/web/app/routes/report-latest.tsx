@@ -2,7 +2,7 @@ import { hasAlternateEdition } from "../lib/edition-meta.server";
 import { contentHtmlLanguage } from "../lib/content-language";
 import { localePath, requestLocale } from "../lib/locale";
 import { localeFromMatches, Text, translate, useTranslate } from "../lib/i18n";
-import { REPORTS, SEO_TITLES, SITE } from "@aihot/site";
+import { EDITION_TIMES, REPORTS, SEO_TITLES, SITE } from "@aihot/site";
 import { redirect, useLoaderData, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/report-latest";
 import { reportDateLabel, type ReportLatestPage as ReportLatest } from "@aihot/contracts/site";
@@ -43,7 +43,7 @@ export function meta({ matches, loaderData }: Route.MetaArgs) {
   const locale = localeFromMatches(matches ?? []);
   const report = loaderData?.report;
   // What this issue says, so a search result shows its date and news rather than what the page is.
-  const description = (report && !loaderData?.at && reportDescription(report, locale)) || (locale === "en" ? kind === "daily" ? `${SITE.name} daily AI briefing, published at 08:00 (${report?.reportTimeZone ?? "Asia/Shanghai"}).` : kind === "weekly" ? "A weekly review." : "A monthly review." : `${REPORTS.descriptions[kind]}。`);
+  const description = (report && !loaderData?.at && reportDescription(report, locale)) || (locale === "en" ? kind === "daily" ? `${SITE.name} daily AI briefing, published at ${EDITION_TIMES.daily} (${report?.reportTimeZone ?? "Asia/Shanghai"}).` : kind === "weekly" ? "A weekly review." : "A monthly review." : `${REPORTS.descriptions[kind]}。`);
   const article = !!report && !loaderData?.at;
   // One address however it was written (/daily/, a different case): the router matches them all.
   const path = KIND_PATH[kind];

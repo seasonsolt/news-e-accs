@@ -9,7 +9,7 @@
 // over the generated column, and an entry with an illustration (wechat-illustrations.ts) prints it under
 // its title.
 import type { ReportCitation, ReportDetail } from "@aihot/contracts/site";
-import { REPORTS, SITE, subjectAfter } from "@aihot/site";
+import { EDITION_WHEN, REPORTS, SITE, subjectAfter } from "@aihot/site";
 import { beijingWeekday } from "@aihot/contracts/time";
 import { editionPath } from "../publication/distribution.ts";
 import { siteUrl } from "../publication/links.ts";
@@ -244,7 +244,7 @@ export function wechatArticle(
   const greeting = `早上好，今天 ${entries.length} 条 AI 新闻，约 ${minutes} 分钟读完。`;
   const invite = "你最关注今天哪一条？欢迎在评论区聊聊。";
   const closing = "点击文末「阅读原文」，查看网页版早报和每条消息的原文出处。";
-  const signature = `${WECHAT_COLUMN}每天 08:00 更新 · ${host}`;
+  const signature = `${WECHAT_COLUMN}${EDITION_WHEN.daily} 更新 · ${host}`;
 
   // The site's look in the editor's terms: the deck (a dark band with the issue's kicker, headline and
   // figures) opens the article, hairlines part the entries, a short bar leads each spaced label, and a

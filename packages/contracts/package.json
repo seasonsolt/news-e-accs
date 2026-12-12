@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./wechat-video": "./src/wechat-video.ts",
     "./*": "./src/*.ts"
   },
   "dependencies": {

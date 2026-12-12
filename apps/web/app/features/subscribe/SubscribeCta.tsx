@@ -27,7 +27,7 @@ const INLINE_COPY: Record<InlineSource, { title: string; body: string }> = {
   chronicle_inline: DEFAULT_INLINE_COPY,
   story_inline: DEFAULT_INLINE_COPY,
   daily_inline: {
-    title: "明早 08:00 把这样一份日报发到你邮箱",
+    title: "明早 07:00 把这样一份日报发到你邮箱",
     body: "和上面这份一样：几件值得看的事。免费，点确认信之后才会开始发送，每封信都能一键退订。",
   },
   item_inline: {
@@ -236,7 +236,7 @@ function StickyBar({ source, sample, inline }: { source: InlineSource; sample?: 
       ) : (
       <>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[14px] font-semibold leading-snug text-ink"><Text value="明早 08:00 发到你邮箱" /></p>
+        <p className="text-[14px] font-semibold leading-snug text-ink"><Text value="明早 07:00 发到你邮箱" /></p>
         <button
           type="button"
           aria-label={tx("关掉订阅提示")}

@@ -12,7 +12,23 @@ set -euo pipefail
 HOST=${HOST:-dmit}
 HERE=$(cd "$(dirname "$0")" && pwd)
 
-remote() { ssh -x "$HOST" "bash -s -- $*" <"$HERE/remote.sh"; }
+# The launchd origin has its own native build/switch/rollback implementation.
+# Keep the same main ancestry, live baseline and verification checks for both origins.
+remote() {
+  case "${DEPLOY_TARGET:-systemd}" in
+    systemd) ssh -x "$HOST" "bash -s -- $*" <"$HERE/remote.sh" ;;
+    launchd)
+      case "$1" in
+        status) ssh -x "$HOST" '~/eacc-site/bin/update --status' ;;
+        deploy) ssh -x "$HOST" "~/eacc-site/bin/update $2" ;;
+        rollback)
+          [[ -z "${2:-}" || "$2" =~ ^[0-9a-f]{40}$ ]] || return 1
+          ssh -x "$HOST" "~/eacc-site/bin/update --rollback ${2:-}" ;;
+        *) echo "unsupported launchd operation: $1" >&2; return 1 ;;
+      esac ;;
+    *) echo "unknown DEPLOY_TARGET" >&2; return 1 ;;
+  esac
+}
 # The two workers share one database and must run the same build (docs/deploy.md).
 models_needed() {
   [ "$(remote status | sed -n 's/^==> worker role: //p')" = core ] || return 1

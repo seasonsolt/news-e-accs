@@ -1,6 +1,7 @@
 import "./setup.ts";
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
+import { EDITION_TIMES } from "@aihot/site";
 import { beijingAt } from "@aihot/contracts/time";
 import { closeDb, sql } from "@aihot/backend/db";
 import { getBoss, stopBoss } from "@aihot/backend/jobs/queue";
@@ -41,10 +42,11 @@ test("midnight preserves a missing edition; each date recovers only when its rep
 test("recent gap detection uses report activity and each edition's overdue time", async () => {
   await sql`INSERT INTO job_runs(job,started_at,status) VALUES('reports.compose',${new Date(at("2026-10-05"))},'failed')`;
   await report("2026-10-06");
-  const findings = await collectFindings(at("2026-10-07", "09:59"));
+  const due = at("2026-10-07", EDITION_TIMES.daily) + 2 * 3600_000;
+  const findings = await collectFindings(due - 60_000);
   assert.deepEqual(daily(findings.map(f => f.key)), [key("2026-10-05")]);
   await report("2026-09-01");
-  assert.deepEqual(daily((await collectFindings(at("2026-10-07"))).map(f => f.key)),
+  assert.deepEqual(daily((await collectFindings(due)).map(f => f.key)),
     [1,2,3,4,5,7].map(d => key(`2026-10-0${d}`)));
 });
 
