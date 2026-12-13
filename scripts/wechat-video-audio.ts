@@ -80,17 +80,17 @@ export interface TightenVoiceOptions {
   /** Final playback speed applied with FFmpeg native `atempo` (1.00..1.30). */
   tempo: number;
   trimSilence: boolean;
-  /** Frames quieter than this count as silence (default -38 dBFS). */
+  /** Frames quieter than this count as silence (default -42 dBFS, preserving soft human breaths). */
   silenceDb?: number;
-  /** Internal pauses longer than this are compressed (default 280 ms). */
+  /** Internal pauses longer than this are gently shortened (default 550 ms, preserving natural rhetorical beats). */
   maxInternalGapMs?: number;
-  /** Length an over-long internal pause is compressed to (default 110 ms). */
+  /** Length an abnormally long internal pause is shortened to (default 260 ms). */
   keepInternalGapMs?: number;
-  /** Leading/trailing silence longer than this is trimmed (default 90 ms). */
+  /** Leading/trailing silence longer than this is trimmed (default 180 ms). */
   maxEdgeSilenceMs?: number;
-  /** Leading/trailing silence kept after trimming (default 45 ms). */
+  /** Leading/trailing silence kept after trimming (default 80 ms). */
   keepEdgeSilenceMs?: number;
-  /** Linear crossfade at every cut joint (default 15 ms). */
+  /** Linear crossfade at every cut joint (default 20 ms). */
   crossfadeMs?: number;
 }
 
@@ -114,14 +114,14 @@ export interface TightenVoiceResult {
  */
 export async function tightenBeatVoice(opts: TightenVoiceOptions): Promise<TightenVoiceResult> {
   const tempo = Math.min(1.3, Math.max(1.0, Number.isFinite(opts.tempo) ? opts.tempo : 1.0));
-  const silenceDb = opts.silenceDb ?? -38;
+  const silenceDb = opts.silenceDb ?? -42;
   const frame = Math.round(TIGHTEN_SR * 0.01);
   const toSamples = (ms: number) => Math.round((ms / 1000) * TIGHTEN_SR);
-  const maxInternal = toSamples(opts.maxInternalGapMs ?? 280);
-  const keepInternal = toSamples(opts.keepInternalGapMs ?? 110);
-  const maxEdge = toSamples(opts.maxEdgeSilenceMs ?? 90);
-  const keepEdge = toSamples(opts.keepEdgeSilenceMs ?? 45);
-  const xfade = Math.max(1, toSamples(opts.crossfadeMs ?? 15));
+  const maxInternal = toSamples(opts.maxInternalGapMs ?? 550);
+  const keepInternal = toSamples(opts.keepInternalGapMs ?? 260);
+  const maxEdge = toSamples(opts.maxEdgeSilenceMs ?? 180);
+  const keepEdge = toSamples(opts.keepEdgeSilenceMs ?? 80);
+  const xfade = Math.max(1, toSamples(opts.crossfadeMs ?? 20));
 
   await mkdir(path.dirname(opts.outWav), { recursive: true });
   const raw = await runCmdBuffer("ffmpeg", [
@@ -483,18 +483,17 @@ export async function masterBroadcastAudio(options: {
     sfxLabels.push(`[sx${j}]`);
   }
 
-  // Bus 1: Broadcast Voice Chain (HPF 85Hz -> De-mud 240Hz -> Presence +2.5dB@3.2kHz -> Air -> De-esser -> 3:1 Comp)
+  // Bus 1: Natural Broadcast Voice Chain (gentle HPF + de-mud + warm presence + light 1.8:1 comp to preserve human LRA 4.5-6.5 LU)
   const voiceJoin = vCount === 1
     ? "[v0]"
     : `${Array.from({ length: vCount }, (_, i) => `[v${i}]`).join("")}amix=inputs=${vCount}:duration=first:dropout_transition=0:normalize=0`;
   fc.push(
     `${voiceJoin},` +
-      `highpass=f=85:p=2,` +
-      `equalizer=f=240:t=q:w=1.2:g=-2.5,` +
-      `equalizer=f=3200:t=q:w=1.0:g=2.5,` +
-      `treble=g=1.5:f=10000,` +
-      `deesser=i=0.35:m=0.45:f=0.5:s=o,` +
-      `acompressor=threshold=-18dB:ratio=3:attack=8:release=120:makeup=2.5dB,` +
+      `highpass=f=75:p=2,` +
+      `equalizer=f=220:t=q:w=1.2:g=-1.8,` +
+      `equalizer=f=3000:t=q:w=1.1:g=1.4,` +
+      `deesser=i=0.25:m=0.45:f=0.5:s=o,` +
+      `acompressor=threshold=-15dB:ratio=1.8:attack=15:release=180:makeup=1.5dB,` +
       `pan=stereo|c0=c0|c1=c0,asplit=2[voice_dry][voice_key]`,
   );
 

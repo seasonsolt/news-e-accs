@@ -61,6 +61,11 @@ import { synthesizeWithElevenLabs } from "./wechat-video-elevenlabs.ts";
 import { isSafePublicUrl, writePublishPackArtifacts } from "./wechat-video-generate-spec.ts";
 import { loadTtsLexicon, normalizeForTts, verifyAsrTranscript } from "./wechat-video-phonetics.ts";
 import { reviewPacing, runVisualQa } from "./wechat-video-qa.ts";
+import {
+  resolveHybridTtsProvider,
+  synthesizeWithMiniMax,
+  synthesizeWithVolcengine,
+} from "./wechat-video-tts-cn.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..");
@@ -880,8 +885,9 @@ async function main(): Promise<void> {
   const plateArg = arg("--plate");
   const serifFontArg = arg("--serif-font") ?? null;
   const formats = parseFormats(arg("--formats") ?? process.env.WECHAT_VIDEO_FORMATS);
-  const speechTempoRaw = Number(arg("--speech-tempo") ?? process.env.WECHAT_VIDEO_SPEECH_TEMPO ?? 1.14);
-  const speechTempo = Math.min(1.3, Math.max(1.0, Number.isFinite(speechTempoRaw) ? speechTempoRaw : 1.14));
+  // Default 1.00: let neural TTS control natural speed natively (avoid FFmpeg WSOLA atempo robotic artifacts!).
+  const speechTempoRaw = Number(arg("--speech-tempo") ?? process.env.WECHAT_VIDEO_SPEECH_TEMPO ?? 1.0);
+  const speechTempo = Math.min(1.3, Math.max(1.0, Number.isFinite(speechTempoRaw) ? speechTempoRaw : 1.0));
   const trimSilence = process.env.WECHAT_VIDEO_TRIM_SILENCE !== "false" && !hasFlag("--no-trim-silence");
 
   // 1. Load Storyboard Spec (either local JSON via --spec or authenticated live API).
@@ -963,9 +969,14 @@ async function main(): Promise<void> {
 
   const explicitGpu = Boolean(arg("--gpu") || process.env.COLAB_GPU);
   const explicitSsh = Boolean(arg("--ssh-host") || arg("--on"));
-  const hasElevenKey = Boolean((process.env.ELEVENLABS_API_KEY ?? "").trim());
-  const preferHybridAuto = backendPref === "auto" && hasElevenKey && !explicitGpu && !explicitSsh && (voiceEnginePref === "auto" || voiceEnginePref === "elevenlabs");
-  const tryColab = backendPref === "colab" || (backendPref === "auto" && !preferHybridAuto && voiceEnginePref !== "elevenlabs");
+  const hasHybridKey = Boolean(
+    (process.env.VOLCENGINE_TTS_API_KEY ?? "").trim()
+    || ((process.env.VOLCENGINE_TTS_APP_ID ?? "").trim() && (process.env.VOLCENGINE_TTS_ACCESS_KEY ?? "").trim())
+    || (process.env.MINIMAX_API_KEY ?? "").trim()
+    || (process.env.ELEVENLABS_API_KEY ?? "").trim(),
+  );
+  const preferHybridAuto = backendPref === "auto" && hasHybridKey && !explicitGpu && !explicitSsh && (voiceEnginePref === "auto" || voiceEnginePref === "elevenlabs" || voiceEnginePref === "volcengine" || voiceEnginePref === "minimax");
+  const tryColab = backendPref === "colab" || (backendPref === "auto" && !preferHybridAuto && !["elevenlabs", "volcengine", "minimax"].includes(voiceEnginePref));
   const trySsh = backendPref === "ssh" || (backendPref === "auto" && !preferHybridAuto && Boolean(sshHost));
 
   if (tryColab) {
@@ -1028,37 +1039,89 @@ async function main(): Promise<void> {
       });
     }
   } else {
-    // Hybrid / Zero-GPU Voice via active ElevenLabs `eleven_v3` Creator API.
-    console.log("配音：ElevenLabs eleven_v3（Creator API + W3C PLS 发音词典 + /with-timestamps）");
-    const elOut = await synthesizeWithElevenLabs({
-      beats: spec.beats.map((b) => ({
-        id: b.id,
-        narrationDisplay: b.narrationDisplay,
-        narrationSpoken: b.narrationSpoken,
-        pronunciationHints: b.pronunciationHints,
-        emotion: b.delivery.emotion,
-        pace: b.delivery.pace,
-      })),
-      outDir: workDir,
-      refAudioPath: refAudioLocal,
-      tempo,
-      onProgress: (bid, sec, cached) => console.log(`  [ElevenLabs] ${bid} (${sec.toFixed(2)}s${cached ? ", 命中缓存" : ""})`),
-    });
-    resolvedBackend = workerOut ? resolvedBackend : "api-hybrid";
-    usedTtsEngine = "elevenlabs";
-    for (const b of spec.beats) {
-      const v = elOut.beats[b.id]!;
-      // ElevenLabs returns direct character-level timestamps without a separate ASR pass.
-      // Never run verifyAsrTranscript() against placeholder text; validate actual audio duration instead.
-      const beatWarnings = v.durationSec < 0.4 ? [`音频时长异常偏短（${v.durationSec.toFixed(2)}s）`] : [];
-      beatVoiceMap.set(b.id, {
-        wavPath: v.wavPath,
-        durationSec: v.durationSec,
-        wordsSpoken: v.wordsSpoken,
-        asrHeard: "(ElevenLabs direct alignment)",
-        asrWarnings: beatWarnings,
-        attempts: 1,
+    // Hybrid / Zero-GPU Voice: auto-prefers native Chinese SOTA (Volcengine Seed-TTS 2.0 -> MiniMax Speech-2.8-HD -> ElevenLabs eleven_v3).
+    const ttsProvider =
+      voiceEnginePref === "volcengine" ? "volcengine"
+        : voiceEnginePref === "minimax" ? "minimax"
+          : voiceEnginePref === "elevenlabs" ? "elevenlabs"
+            : resolveHybridTtsProvider();
+
+    const beatInputs = spec.beats.map((b) => ({
+      id: b.id,
+      narrationDisplay: b.narrationDisplay,
+      narrationSpoken: b.narrationSpoken,
+      pronunciationHints: b.pronunciationHints,
+      emotion: b.delivery.emotion,
+      pace: b.delivery.pace,
+    }));
+
+    if (ttsProvider === "volcengine") {
+      console.log("配音：火山引擎豆包语音 Seed-TTS 2.0（原生中文韵律 + context_texts 语气控制）");
+      const vOut = await synthesizeWithVolcengine({
+        beats: beatInputs,
+        outDir: workDir,
+        tempo,
+        onProgress: (bid, sec, cached) => console.log(`  [Seed-TTS 2.0] ${bid} (${sec.toFixed(2)}s${cached ? ", 命中缓存" : ""})`),
       });
+      resolvedBackend = workerOut ? resolvedBackend : "api-hybrid";
+      usedTtsEngine = "volcengine-seed-tts";
+      for (const b of spec.beats) {
+        const v = vOut.beats[b.id]!;
+        const beatWarnings = v.durationSec < 0.4 ? [`音频时长异常偏短（${v.durationSec.toFixed(2)}s）`] : [];
+        beatVoiceMap.set(b.id, {
+          wavPath: v.wavPath,
+          durationSec: v.durationSec,
+          wordsSpoken: v.wordsSpoken,
+          asrHeard: "(Direct HTTP TTS alignment)",
+          asrWarnings: beatWarnings,
+          attempts: 1,
+        });
+      }
+    } else if (ttsProvider === "minimax") {
+      console.log("配音：MiniMax Speech-2.8-HD（原生中文韵律 + 词级时间戳）");
+      const mOut = await synthesizeWithMiniMax({
+        beats: beatInputs,
+        outDir: workDir,
+        tempo,
+        onProgress: (bid, sec, cached) => console.log(`  [MiniMax] ${bid} (${sec.toFixed(2)}s${cached ? ", 命中缓存" : ""})`),
+      });
+      resolvedBackend = workerOut ? resolvedBackend : "api-hybrid";
+      usedTtsEngine = "minimax-speech";
+      for (const b of spec.beats) {
+        const v = mOut.beats[b.id]!;
+        const beatWarnings = v.durationSec < 0.4 ? [`音频时长异常偏短（${v.durationSec.toFixed(2)}s）`] : [];
+        beatVoiceMap.set(b.id, {
+          wavPath: v.wavPath,
+          durationSec: v.durationSec,
+          wordsSpoken: v.wordsSpoken,
+          asrHeard: "(Direct HTTP TTS alignment)",
+          asrWarnings: beatWarnings,
+          attempts: 1,
+        });
+      }
+    } else {
+      console.log("配音：ElevenLabs eleven_v3（Creator API + 上下文韵律连贯 + W3C PLS 发音词典）");
+      const elOut = await synthesizeWithElevenLabs({
+        beats: beatInputs,
+        outDir: workDir,
+        refAudioPath: refAudioLocal,
+        tempo,
+        onProgress: (bid, sec, cached) => console.log(`  [ElevenLabs] ${bid} (${sec.toFixed(2)}s${cached ? ", 命中缓存" : ""})`),
+      });
+      resolvedBackend = workerOut ? resolvedBackend : "api-hybrid";
+      usedTtsEngine = "elevenlabs";
+      for (const b of spec.beats) {
+        const v = elOut.beats[b.id]!;
+        const beatWarnings = v.durationSec < 0.4 ? [`音频时长异常偏短（${v.durationSec.toFixed(2)}s）`] : [];
+        beatVoiceMap.set(b.id, {
+          wavPath: v.wavPath,
+          durationSec: v.durationSec,
+          wordsSpoken: v.wordsSpoken,
+          asrHeard: "(ElevenLabs direct alignment)",
+          asrWarnings: beatWarnings,
+          attempts: 1,
+        });
+      }
     }
   }
 
@@ -1139,11 +1202,12 @@ async function main(): Promise<void> {
     subtitleClips.push(...clips);
     alignmentRatios.push(foundRatio);
 
-    const alignThreshold = usedTtsEngine === "elevenlabs" ? 0.85 : 0.8;
+    const isDirectHttpTts = usedTtsEngine === "elevenlabs" || usedTtsEngine === "volcengine-seed-tts" || usedTtsEngine === "minimax-speech";
+    const alignThreshold = isDirectHttpTts ? 0.85 : 0.8;
     if (foundRatio < alignThreshold) {
       qaReport.push(`节拍 ${b.id}：字幕对齐率 ${Math.round(foundRatio * 100)}%，请核对时间轴`);
     }
-    const skipPlaceholderAsr = usedTtsEngine === "elevenlabs" || v.asrHeard === "(ElevenLabs direct alignment)";
+    const skipPlaceholderAsr = isDirectHttpTts || v.asrHeard === "(ElevenLabs direct alignment)" || v.asrHeard === "(Direct HTTP TTS alignment)";
     for (const w of v.asrWarnings) {
       qaReport.push(skipPlaceholderAsr ? `节拍 ${b.id}：${w}` : `节拍 ${b.id}：${w}（听写：「${v.asrHeard}」）`);
     }

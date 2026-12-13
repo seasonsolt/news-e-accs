@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import sharp from "sharp";
 import { detectAuthTextBlock, evaluatePublishGate, resolveOriginalDeclarationConfig } from "../scripts/wechat-video-publish.ts";
+import { buildProportionalWordTimings, resolveHybridTtsProvider } from "../scripts/wechat-video-tts-cn.ts";
 import { pickKeyMoments, reviewPacing } from "../scripts/wechat-video-qa.ts";
 import { buildBeatSubtitles, estimateStoryboardTiming, formatSubtitlesSrt } from "../packages/backend/src/newsletter/wechat-video-subtitles.ts";
 import { renderVideoCompositionHtml } from "../packages/backend/src/newsletter/wechat-video-composition.ts";
@@ -1370,4 +1371,22 @@ test("resolveOriginalDeclarationConfig enables creator original declaration by d
 
   assert.equal(resolveOriginalDeclarationConfig({ WECHAT_VIDEO_DECLARE_ORIGINAL: "false" }).enabled, false);
   assert.equal(resolveOriginalDeclarationConfig({ WECHAT_VIDEO_DECLARE_ORIGINAL: "0" }).enabled, false);
+});
+
+test("resolveHybridTtsProvider prioritizes native Chinese engines and builds proportional word timings", () => {
+  assert.equal(resolveHybridTtsProvider({ ELEVENLABS_API_KEY: "k1" }), "elevenlabs");
+  assert.equal(resolveHybridTtsProvider({ ELEVENLABS_API_KEY: "k1", MINIMAX_API_KEY: "k2" }), "minimax");
+  assert.equal(
+    resolveHybridTtsProvider({ ELEVENLABS_API_KEY: "k1", MINIMAX_API_KEY: "k2", VOLCENGINE_TTS_API_KEY: "k3" }),
+    "volcengine",
+  );
+  assert.equal(
+    resolveHybridTtsProvider({ WECHAT_VIDEO_TTS_PROVIDER: "minimax", VOLCENGINE_TTS_API_KEY: "k3", MINIMAX_API_KEY: "k2" }),
+    "minimax",
+  );
+
+  const words = buildProportionalWordTimings("视频生成一秒一分钱，Nano Banana 3 来了！", 4.0);
+  assert.ok(words.length >= 10);
+  assert.ok(words.some(([w]) => w === "Nano"));
+  assert.ok(words.every(([, s, e]) => s >= 0 && e >= s && e <= 4.001));
 });
