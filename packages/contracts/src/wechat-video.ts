@@ -479,7 +479,7 @@ export interface MediaExecutionResult {
   date: string;
   backend: "colab" | "ssh" | "api-hybrid";
   gpuName: string | null;
-  ttsEngine: "cosyvoice3" | "voxcpm2-ctrl" | "qwen3-tts" | "elevenlabs" | "volcengine-seed-tts" | "minimax-speech";
+  ttsEngine: "cosyvoice3" | "voxcpm2-ctrl" | "qwen3-tts" | "elevenlabs" | "volcengine-seed-tts" | "minimax-speech" | "ark-seed-audio";
   beats: Record<string, MediaBeatResult>;
   coverAsset: { src: string; aspectRatio: number } | null;
   bgmStems: {

@@ -1381,7 +1381,11 @@ test("resolveHybridTtsProvider prioritizes native Chinese engines and builds pro
     "volcengine",
   );
   assert.equal(
-    resolveHybridTtsProvider({ WECHAT_VIDEO_TTS_PROVIDER: "minimax", VOLCENGINE_TTS_API_KEY: "k3", MINIMAX_API_KEY: "k2" }),
+    resolveHybridTtsProvider({ ELEVENLABS_API_KEY: "k1", VOLCENGINE_TTS_API_KEY: "k3", VOLCENGINE_ARK_API_KEY: "ark-1" }),
+    "ark-seed-audio",
+  );
+  assert.equal(
+    resolveHybridTtsProvider({ WECHAT_VIDEO_TTS_PROVIDER: "minimax", VOLCENGINE_ARK_API_KEY: "ark-1", MINIMAX_API_KEY: "k2" }),
     "minimax",
   );
 

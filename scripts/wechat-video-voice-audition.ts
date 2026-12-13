@@ -14,6 +14,7 @@ import path from "node:path";
 import { synthesizeWithElevenLabs } from "./wechat-video-elevenlabs.ts";
 import {
   resolveHybridTtsProvider,
+  synthesizeWithArkSeedAudio,
   synthesizeWithMiniMax,
   synthesizeWithVolcengine,
   type CnTtsBeatInput,
@@ -36,6 +37,11 @@ interface VoiceCandidate {
 }
 
 const DEFAULT_CANDIDATES: Record<HybridTtsProvider, VoiceCandidate[]> = {
+  "ark-seed-audio": [
+    { slot: "A", voiceId: "clone", label: "本人音色克隆（参考 voice-ref-2.wav）", envHint: "VOLCENGINE_ARK_AUDIO_PRESET=clone" },
+    { slot: "B", voiceId: "tech_male", label: "Seed Audio 1.5 · 松弛锐利科技男声", envHint: "VOLCENGINE_ARK_AUDIO_PRESET=tech_male" },
+    { slot: "C", voiceId: "tech_female", label: "Seed Audio 1.5 · 干脆利落科技女声", envHint: "VOLCENGINE_ARK_AUDIO_PRESET=tech_female" },
+  ],
   volcengine: [
     { slot: "A", voiceId: "zh_male_m191_uranus_bigtts", label: "云舟 2.0 · 松弛科技男声", envHint: "VOLCENGINE_TTS_SPEAKER=zh_male_m191_uranus_bigtts" },
     { slot: "B", voiceId: "zh_female_vv_uranus_bigtts", label: "Vivi 2.0 · 灵动科技女声", envHint: "VOLCENGINE_TTS_SPEAKER=zh_female_vv_uranus_bigtts" },
@@ -142,13 +148,16 @@ async function sendTelegramAudio(mp3Path: string, title: string, performer: stri
 async function main(): Promise<void> {
   const providerArg = arg("--provider")?.trim().toLowerCase();
   const provider: HybridTtsProvider =
-    providerArg === "volcengine" || providerArg === "doubao" ? "volcengine"
-      : providerArg === "minimax" ? "minimax"
-        : providerArg === "elevenlabs" ? "elevenlabs"
-          : resolveHybridTtsProvider();
+    providerArg === "ark-seed-audio" || providerArg === "seed-audio" || providerArg === "ark" ? "ark-seed-audio"
+      : providerArg === "volcengine" || providerArg === "doubao" ? "volcengine"
+        : providerArg === "minimax" ? "minimax"
+          : providerArg === "elevenlabs" ? "elevenlabs"
+            : resolveHybridTtsProvider();
 
   const outDir = expand(arg("--out-dir") ?? path.join(homedir(), "Movies", "e-acc-daily", "_audition", provider));
   await mkdir(outDir, { recursive: true });
+  const refAudioArg = arg("--ref-audio") ?? process.env.VOICE_REF_AUDIO;
+  const refAudioLocal = refAudioArg ? expand(refAudioArg) : null;
 
   const customIds = arg("--voices")?.split(",").map((s) => s.trim()).filter(Boolean);
   const baseCandidates = DEFAULT_CANDIDATES[provider];
@@ -157,12 +166,28 @@ async function main(): Promise<void> {
         slot: (["A", "B", "C"] as const)[idx]!,
         voiceId: id,
         label: `自定义音色 ${(["A", "B", "C"] as const)[idx]} (${id})`,
-        envHint: provider === "volcengine" ? `VOLCENGINE_TTS_SPEAKER=${id}` : provider === "minimax" ? `MINIMAX_VOICE_ID=${id}` : `ELEVENLABS_VOICE_ID=${id}`,
+        envHint: provider === "ark-seed-audio"
+          ? `VOLCENGINE_ARK_AUDIO_PRESET=${id}`
+          : provider === "volcengine"
+            ? `VOLCENGINE_TTS_SPEAKER=${id}`
+            : provider === "minimax"
+              ? `MINIMAX_VOICE_ID=${id}`
+              : `ELEVENLABS_VOICE_ID=${id}`,
       }))
     : baseCandidates;
 
   const sendTg = hasFlag("--send-telegram");
   console.log(`🎙️ 生成 3 版 15 秒人声盲听对比（引擎：${provider}，目录：${outDir}）…`);
+
+  // For Seed Audio 1.5, synthesize the entire 15s monologue in ONE continuous pass so intonation flows like a real host!
+  const arkSinglePassBeat: CnTtsBeatInput = {
+    id: "monologue",
+    narrationDisplay: AUDITION_BEATS.map((b) => b.narrationDisplay).join(" "),
+    narrationSpoken: AUDITION_BEATS.map((b) => b.narrationSpoken).join(" "),
+    pronunciationHints: [],
+    emotion: "conversational",
+    pace: "fast",
+  };
 
   const produced: Array<{ candidate: VoiceCandidate; mp3Path: string; totalSec: number }> = [];
   for (const cand of candidates) {
@@ -172,7 +197,16 @@ async function main(): Promise<void> {
 
     let beatWavs: string[] = [];
     let totalSec = 0;
-    if (provider === "volcengine") {
+    if (provider === "ark-seed-audio") {
+      const res = await synthesizeWithArkSeedAudio({
+        beats: [arkSinglePassBeat],
+        outDir: workDir,
+        preset: cand.voiceId,
+        refAudioPath: cand.voiceId === "clone" ? refAudioLocal : null,
+      });
+      beatWavs = [res.beats.monologue!.wavPath];
+      totalSec = res.beats.monologue!.durationSec;
+    } else if (provider === "volcengine") {
       const res = await synthesizeWithVolcengine({ beats: AUDITION_BEATS, outDir: workDir, speaker: cand.voiceId, tempo: 1.0 });
       beatWavs = AUDITION_BEATS.map((b) => res.beats[b.id]!.wavPath);
       totalSec = AUDITION_BEATS.reduce((s, b) => s + res.beats[b.id]!.durationSec, 0);
@@ -200,9 +234,10 @@ async function main(): Promise<void> {
 
   if (sendTg) {
     const providerTitle =
-      provider === "volcengine" ? "火山豆包 Seed-TTS 2.0"
-        : provider === "minimax" ? "MiniMax Speech-2.8-HD"
-          : "ElevenLabs eleven_v3（去机械感升级版）";
+      provider === "ark-seed-audio" ? "火山方舟 Seed Audio 1.5"
+        : provider === "volcengine" ? "火山豆包 Seed-TTS 2.0"
+          : provider === "minimax" ? "MiniMax Speech-2.8-HD"
+            : "ElevenLabs eleven_v3（去机械感升级版）";
     for (const item of produced) {
       await sendTelegramAudio(
         item.mp3Path,

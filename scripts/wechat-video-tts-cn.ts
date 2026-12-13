@@ -14,7 +14,7 @@ import type { DeliveryEmotion, DeliveryPace, PronunciationHint } from "@aihot/co
 
 const CACHE_ROOT = path.join(homedir(), ".cache", "e-acc-video");
 
-export type HybridTtsProvider = "volcengine" | "minimax" | "elevenlabs";
+export type HybridTtsProvider = "ark-seed-audio" | "volcengine" | "minimax" | "elevenlabs";
 
 export interface CnTtsBeatInput {
   id: string;
@@ -34,25 +34,28 @@ export interface CnTtsBeatOutput {
 }
 
 export interface CnTtsRunOutput {
-  provider: "volcengine" | "minimax";
-  ttsEngine: "volcengine-seed-tts" | "minimax-speech";
+  provider: "ark-seed-audio" | "volcengine" | "minimax";
+  ttsEngine: "ark-seed-audio" | "volcengine-seed-tts" | "minimax-speech";
   voiceId: string;
   modelId: string;
   beats: Record<string, CnTtsBeatOutput>;
 }
 
-/** Resolves which HTTP TTS provider to use (`auto` prefers native Chinese: volcengine -> minimax -> elevenlabs). */
+/** Resolves which HTTP TTS provider to use (`auto` prefers native Chinese: ark-seed-audio -> volcengine -> minimax -> elevenlabs). */
 export function resolveHybridTtsProvider(env: NodeJS.ProcessEnv = process.env): HybridTtsProvider {
   const pref = (env.WECHAT_VIDEO_TTS_PROVIDER ?? "auto").trim().toLowerCase();
+  const hasArk = Boolean((env.VOLCENGINE_ARK_API_KEY ?? "").trim());
   const hasVolc = Boolean((env.VOLCENGINE_TTS_API_KEY ?? "").trim()
     || ((env.VOLCENGINE_TTS_APP_ID ?? "").trim() && (env.VOLCENGINE_TTS_ACCESS_KEY ?? "").trim()));
   const hasMinimax = Boolean((env.MINIMAX_API_KEY ?? "").trim());
   const hasEleven = Boolean((env.ELEVENLABS_API_KEY ?? "").trim());
 
+  if (pref === "ark-seed-audio" || pref === "seed-audio" || pref === "ark") return "ark-seed-audio";
   if (pref === "volcengine" || pref === "doubao" || pref === "seed-tts") return "volcengine";
   if (pref === "minimax") return "minimax";
   if (pref === "elevenlabs") return "elevenlabs";
 
+  if (hasArk) return "ark-seed-audio";
   if (hasVolc) return "volcengine";
   if (hasMinimax) return "minimax";
   if (hasEleven) return "elevenlabs";
@@ -519,6 +522,217 @@ export async function synthesizeWithMiniMax(options: {
     ttsEngine: "minimax-speech",
     voiceId,
     modelId: activeModel,
+    beats: beatsOut,
+  };
+}
+
+// ── 3. Volcengine Ark Seed Audio 1.5 (`doubao-seed-audio-1-5-261128`) ─────────
+
+export const ARK_SEED_AUDIO_PRESETS: Record<string, string> = {
+  clone: "参考音频中的真实音色，自然松弛的自媒体科技博主口播节奏，1.15倍轻快语速，清晰重音与自然呼吸停顿，绝不播音腔",
+  tech_male: "一位30岁左右、声音有磁性和松弛感的中文科技博主男声，像和懂行朋友面对面拆解 AI 热点一样自然口播，1.15倍轻快语速，有明显抑扬顿挫和呼吸停顿，绝不播音腔",
+  tech_female: "一位声音干脆利落、明快有锐度但不甜腻的年轻中文科技女主播，像顶级科技播客主持人一样自然松弛口播，1.15倍轻快语速，重音清晰带真实呼吸感，绝不播音腔",
+};
+
+const ARK_EMOTION_CUE: Record<DeliveryEmotion, string> = {
+  hook_punch: "开场直接抛悬念与反差，语气上扬有抓力、重音落在数字和冲突词上",
+  authoritative: "笃定从容地讲清核心进展，有轻重缓急",
+  analytical: "像朋友聊天讲透背后逻辑，在转折处自然停顿加重",
+  urgent_brisk: "节奏明快干脆、信息密度高，保持口语松弛感",
+  conversational: "自然随和、有抑扬顿挫和真实呼吸停顿",
+  deadpan_wry: "带着不动声色的冷幽默和反差感，前面平实铺垫、反转处轻挑语调",
+  sober_factual: "语气平实克制、真诚清晰，不夸张不播音腔",
+  warm_cta: "轻松热情地向观众抛出互动问题，尾音自然带笑意",
+};
+
+async function encodeRefAudioDataUrl(audioPath: string, workDir: string): Promise<{ dataUrl: string; hash: string }> {
+  const bytes = await readFile(audioPath);
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+  const tmpMp3 = path.join(workDir, `ark-ref-${hash}.mp3`);
+  try {
+    await runFfmpeg([
+      "-y", "-loglevel", "error", "-i", audioPath,
+      "-t", "12", "-ac", "1", "-ar", "24000", "-b:a", "128k",
+      tmpMp3,
+    ]);
+    const mp3Bytes = await readFile(tmpMp3);
+    return {
+      dataUrl: `data:audio/mp3;base64,${mp3Bytes.toString("base64")}`,
+      hash,
+    };
+  } finally {
+    await rm(tmpMp3, { force: true }).catch(() => {});
+  }
+}
+
+export async function synthesizeWithArkSeedAudio(options: {
+  beats: CnTtsBeatInput[];
+  outDir: string;
+  refAudioPath?: string | null;
+  preset?: string;
+  model?: string;
+  onProgress?: (beatId: string, seconds: number, cached: boolean) => void;
+}): Promise<CnTtsRunOutput> {
+  const apiKey = (process.env.VOLCENGINE_ARK_API_KEY ?? "").trim();
+  if (!apiKey) throw new Error("未配置 VOLCENGINE_ARK_API_KEY。");
+
+  const baseUrl = (process.env.VOLCENGINE_ARK_BASE_URL ?? "https://ark.cn-beijing.volces.com/api/v3").trim().replace(/\/+$/, "");
+  const model = (options.model ?? process.env.VOLCENGINE_ARK_AUDIO_MODEL ?? "doubao-seed-audio-1-5-261128").trim();
+  const presetKey = (options.preset ?? process.env.VOLCENGINE_ARK_AUDIO_PRESET ?? "clone").trim() || "clone";
+
+  const voiceDir = path.join(options.outDir, "voice");
+  const cacheDir = path.join(CACHE_ROOT, "ark-seed-audio-beats");
+  await mkdir(voiceDir, { recursive: true });
+  await mkdir(cacheDir, { recursive: true });
+
+  let refAudioDataUrl: string | null = null;
+  let refHash = "none";
+  const wantClone = presetKey === "clone" && Boolean(options.refAudioPath);
+  if (wantClone && options.refAudioPath) {
+    try {
+      const st = await stat(options.refAudioPath);
+      if (st.isFile() && st.size > 2048) {
+        const enc = await encodeRefAudioDataUrl(options.refAudioPath, voiceDir);
+        refAudioDataUrl = enc.dataUrl;
+        refHash = enc.hash;
+      }
+    } catch {
+      // fall back to prompt persona if reference wav is missing
+    }
+  }
+
+  const personaDesc = refAudioDataUrl
+    ? ARK_SEED_AUDIO_PRESETS.clone!
+    : (ARK_SEED_AUDIO_PRESETS[presetKey] ?? (presetKey === "clone" ? ARK_SEED_AUDIO_PRESETS.tech_male! : presetKey));
+
+  console.log(`  [ark-seed-audio] 模型：${model}｜音色：${refAudioDataUrl ? `clone:${path.basename(options.refAudioPath!)}` : presetKey}`);
+
+  // When generating without a local reference WAV, anchor Beat 0's output as reference_audio for Beats 1..N
+  // so speaker identity stays 100% locked across the entire episode!
+  let anchorRefDataUrl: string | null = refAudioDataUrl;
+  let anchorRefHash = refHash;
+  const beatsOut: Record<string, CnTtsBeatOutput> = {};
+
+  for (let i = 0; i < options.beats.length; i++) {
+    const beat = options.beats[i]!;
+    const emotionCue = ARK_EMOTION_CUE[beat.emotion] ?? ARK_EMOTION_CUE.conversational;
+    const paceCue = beat.pace === "fast" ? "节奏偏快干脆" : beat.pace === "measured" ? "节奏略从容有停顿" : "节奏自然流畅";
+    const textPrompt = [
+      "纯人声干声，绝对不要任何背景音乐、不要任何环境底噪、不要任何音效，高人声清晰度。",
+      anchorRefDataUrl
+        ? `严格克隆参考音频中的说话人音色与声线，${personaDesc}；本段情绪要求：${emotionCue}，${paceCue}。`
+        : `${personaDesc}；本段情绪要求：${emotionCue}，${paceCue}。`,
+      `严格逐字自然朗读引号内全部台词，不增字、不漏字、不加前缀开场白：「${beat.narrationSpoken}」`,
+    ].join("\n");
+
+    const keyHash = sha256(JSON.stringify({
+      v: "ark-seed-audio-v1",
+      model,
+      presetKey,
+      anchorRefHash,
+      text: beat.narrationSpoken,
+      emotion: beat.emotion,
+      pace: beat.pace,
+    }));
+    const cachedWav = path.join(cacheDir, `${keyHash}.wav`);
+    const cachedMeta = path.join(cacheDir, `${keyHash}.json`);
+    const destWav = path.join(voiceDir, `${beat.id}.wav`);
+
+    let hitCache = false;
+    try {
+      const st = await stat(cachedWav);
+      if (st.size > 1024) {
+        const meta = JSON.parse(await readFile(cachedMeta, "utf8")) as { durationSec: number; wordsSpoken: Array<[string, number, number]>; modelId: string };
+        await writeFile(destWav, await readFile(cachedWav));
+        beatsOut[beat.id] = { wavPath: destWav, durationSec: meta.durationSec, wordsSpoken: meta.wordsSpoken, modelId: meta.modelId, cached: true };
+        options.onProgress?.(beat.id, meta.durationSec, true);
+        hitCache = true;
+      }
+    } catch {
+      // cache miss
+    }
+
+    if (!hitCache) {
+      const contentItems: Array<Record<string, unknown>> = [{ type: "text", text: textPrompt }];
+      if (anchorRefDataUrl) {
+        contentItems.push({
+          type: "audio_url",
+          audio_url: { url: anchorRefDataUrl },
+          role: "reference_audio",
+        });
+      }
+
+      let audioUrl = "";
+      let lastErr = "";
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const res = await fetch(`${baseUrl}/contents/generations`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({ model, content: contentItems }),
+          signal: AbortSignal.timeout(120_000),
+        });
+        const raw = await res.text();
+        type ArkAudioResp = {
+          content?: { audios?: Array<{ url?: string }> };
+          error?: { code?: string; message?: string };
+        };
+        let parsed: ArkAudioResp | null = null;
+        try {
+          parsed = JSON.parse(raw) as ArkAudioResp;
+        } catch {
+          // non-json
+        }
+        const url = parsed?.content?.audios?.[0]?.url ?? "";
+        if (res.ok && url) {
+          audioUrl = url;
+          break;
+        }
+        lastErr = `HTTP ${res.status}: ${parsed?.error?.message ?? raw.slice(0, 260)}`;
+      }
+      if (!audioUrl) {
+        throw new Error(`Volcengine Ark Seed Audio 1.5 failed on beat ${beat.id}: ${lastErr}`);
+      }
+
+      const audioRes = await fetch(audioUrl, { signal: AbortSignal.timeout(45_000) });
+      if (!audioRes.ok) {
+        throw new Error(`Failed to download Ark Seed Audio WAV (${audioRes.status}) on beat ${beat.id}`);
+      }
+      const tmpRaw = path.join(voiceDir, `${beat.id}.ark-raw.wav`);
+      await writeFile(tmpRaw, Buffer.from(await audioRes.arrayBuffer()));
+      try {
+        await runFfmpeg([
+          "-y", "-loglevel", "error", "-i", tmpRaw,
+          "-af", "aresample=48000,aformat=channel_layouts=mono",
+          "-c:a", "pcm_s16le", destWav,
+        ]);
+      } finally {
+        await rm(tmpRaw, { force: true }).catch(() => {});
+      }
+
+      const durationSec = await probeDuration(destWav);
+      const wordsSpoken = buildProportionalWordTimings(beat.narrationSpoken, durationSec);
+      await writeFile(cachedWav, await readFile(destWav));
+      await writeFile(cachedMeta, JSON.stringify({ durationSec, wordsSpoken, modelId: model }, null, 2));
+      beatsOut[beat.id] = { wavPath: destWav, durationSec, wordsSpoken, modelId: model, cached: false };
+      options.onProgress?.(beat.id, durationSec, false);
+    }
+
+    // Lock Beat 0's generated voice as reference anchor for Beats 1..N when no external ref WAV was supplied.
+    if (!anchorRefDataUrl && i === 0) {
+      const enc = await encodeRefAudioDataUrl(destWav, voiceDir);
+      anchorRefDataUrl = enc.dataUrl;
+      anchorRefHash = `self-${enc.hash}`;
+    }
+  }
+
+  return {
+    provider: "ark-seed-audio",
+    ttsEngine: "ark-seed-audio",
+    voiceId: refAudioDataUrl ? `clone:${path.basename(options.refAudioPath!)}` : presetKey,
+    modelId: model,
     beats: beatsOut,
   };
 }

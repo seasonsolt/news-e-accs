@@ -63,6 +63,7 @@ import { loadTtsLexicon, normalizeForTts, verifyAsrTranscript } from "./wechat-v
 import { reviewPacing, runVisualQa } from "./wechat-video-qa.ts";
 import {
   resolveHybridTtsProvider,
+  synthesizeWithArkSeedAudio,
   synthesizeWithMiniMax,
   synthesizeWithVolcengine,
 } from "./wechat-video-tts-cn.ts";
@@ -970,13 +971,14 @@ async function main(): Promise<void> {
   const explicitGpu = Boolean(arg("--gpu") || process.env.COLAB_GPU);
   const explicitSsh = Boolean(arg("--ssh-host") || arg("--on"));
   const hasHybridKey = Boolean(
-    (process.env.VOLCENGINE_TTS_API_KEY ?? "").trim()
+    (process.env.VOLCENGINE_ARK_API_KEY ?? "").trim()
+    || (process.env.VOLCENGINE_TTS_API_KEY ?? "").trim()
     || ((process.env.VOLCENGINE_TTS_APP_ID ?? "").trim() && (process.env.VOLCENGINE_TTS_ACCESS_KEY ?? "").trim())
     || (process.env.MINIMAX_API_KEY ?? "").trim()
     || (process.env.ELEVENLABS_API_KEY ?? "").trim(),
   );
-  const preferHybridAuto = backendPref === "auto" && hasHybridKey && !explicitGpu && !explicitSsh && (voiceEnginePref === "auto" || voiceEnginePref === "elevenlabs" || voiceEnginePref === "volcengine" || voiceEnginePref === "minimax");
-  const tryColab = backendPref === "colab" || (backendPref === "auto" && !preferHybridAuto && !["elevenlabs", "volcengine", "minimax"].includes(voiceEnginePref));
+  const preferHybridAuto = backendPref === "auto" && hasHybridKey && !explicitGpu && !explicitSsh && (voiceEnginePref === "auto" || voiceEnginePref === "elevenlabs" || voiceEnginePref === "volcengine" || voiceEnginePref === "minimax" || voiceEnginePref === "ark-seed-audio");
+  const tryColab = backendPref === "colab" || (backendPref === "auto" && !preferHybridAuto && !["elevenlabs", "volcengine", "minimax", "ark-seed-audio"].includes(voiceEnginePref));
   const trySsh = backendPref === "ssh" || (backendPref === "auto" && !preferHybridAuto && Boolean(sshHost));
 
   if (tryColab) {
@@ -1039,12 +1041,13 @@ async function main(): Promise<void> {
       });
     }
   } else {
-    // Hybrid / Zero-GPU Voice: auto-prefers native Chinese SOTA (Volcengine Seed-TTS 2.0 -> MiniMax Speech-2.8-HD -> ElevenLabs eleven_v3).
+    // Hybrid / Zero-GPU Voice: auto-prefers native Chinese SOTA (Ark Seed Audio 1.5 -> Volcengine Seed-TTS 2.0 -> MiniMax Speech-2.8-HD -> ElevenLabs eleven_v3).
     const ttsProvider =
-      voiceEnginePref === "volcengine" ? "volcengine"
-        : voiceEnginePref === "minimax" ? "minimax"
-          : voiceEnginePref === "elevenlabs" ? "elevenlabs"
-            : resolveHybridTtsProvider();
+      voiceEnginePref === "ark-seed-audio" ? "ark-seed-audio"
+        : voiceEnginePref === "volcengine" ? "volcengine"
+          : voiceEnginePref === "minimax" ? "minimax"
+            : voiceEnginePref === "elevenlabs" ? "elevenlabs"
+              : resolveHybridTtsProvider();
 
     const beatInputs = spec.beats.map((b) => ({
       id: b.id,
@@ -1055,7 +1058,29 @@ async function main(): Promise<void> {
       pace: b.delivery.pace,
     }));
 
-    if (ttsProvider === "volcengine") {
+    if (ttsProvider === "ark-seed-audio") {
+      console.log("配音：火山方舟 Seed Audio 1.5（doubao-seed-audio-1-5-261128 原生中文韵律 + 参考音色克隆）");
+      const aOut = await synthesizeWithArkSeedAudio({
+        beats: beatInputs,
+        outDir: workDir,
+        refAudioPath: refAudioLocal,
+        onProgress: (bid, sec, cached) => console.log(`  [Seed Audio 1.5] ${bid} (${sec.toFixed(2)}s${cached ? ", 命中缓存" : ""})`),
+      });
+      resolvedBackend = workerOut ? resolvedBackend : "api-hybrid";
+      usedTtsEngine = "ark-seed-audio";
+      for (const b of spec.beats) {
+        const v = aOut.beats[b.id]!;
+        const beatWarnings = v.durationSec < 0.4 ? [`音频时长异常偏短（${v.durationSec.toFixed(2)}s）`] : [];
+        beatVoiceMap.set(b.id, {
+          wavPath: v.wavPath,
+          durationSec: v.durationSec,
+          wordsSpoken: v.wordsSpoken,
+          asrHeard: "(Direct HTTP TTS alignment)",
+          asrWarnings: beatWarnings,
+          attempts: 1,
+        });
+      }
+    } else if (ttsProvider === "volcengine") {
       console.log("配音：火山引擎豆包语音 Seed-TTS 2.0（原生中文韵律 + context_texts 语气控制）");
       const vOut = await synthesizeWithVolcengine({
         beats: beatInputs,
@@ -1202,7 +1227,7 @@ async function main(): Promise<void> {
     subtitleClips.push(...clips);
     alignmentRatios.push(foundRatio);
 
-    const isDirectHttpTts = usedTtsEngine === "elevenlabs" || usedTtsEngine === "volcengine-seed-tts" || usedTtsEngine === "minimax-speech";
+    const isDirectHttpTts = usedTtsEngine === "elevenlabs" || usedTtsEngine === "volcengine-seed-tts" || usedTtsEngine === "minimax-speech" || usedTtsEngine === "ark-seed-audio";
     const alignThreshold = isDirectHttpTts ? 0.85 : 0.8;
     if (foundRatio < alignThreshold) {
       qaReport.push(`节拍 ${b.id}：字幕对齐率 ${Math.round(foundRatio * 100)}%，请核对时间轴`);
