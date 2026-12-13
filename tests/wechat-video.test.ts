@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import sharp from "sharp";
-import { evaluatePublishGate } from "../scripts/wechat-video-publish.ts";
+import { detectAuthTextBlock, evaluatePublishGate } from "../scripts/wechat-video-publish.ts";
 import { pickKeyMoments, reviewPacing } from "../scripts/wechat-video-qa.ts";
 import { buildBeatSubtitles, estimateStoryboardTiming, formatSubtitlesSrt } from "../packages/backend/src/newsletter/wechat-video-subtitles.ts";
 import { renderVideoCompositionHtml } from "../packages/backend/src/newsletter/wechat-video-composition.ts";
@@ -1341,4 +1341,14 @@ test("sanitizeWechatShortTitle enforces WeChat Channels whitelist, natural decim
     assert.ok(len >= 6 && len <= 16, `expected 6..16 chars, got ${len}: "${out}"`);
     assert.match(out, allowedRe, `disallowed char remained in "${out}"`);
   }
+});
+
+test("detectAuthTextBlock recognizes WeChat multi-device kick-out login modal and ignores normal form text", () => {
+  assert.match(
+    detectAuthTextBlock("账号已在其他设备登录\n使用手机微信扫码或 PC 微信重新登录") ?? "",
+    /其他设备登录/,
+  );
+  assert.match(detectAuthTextBlock("使用手机微信扫码或 PC 微信重新登录") ?? "", /微信扫码登录/);
+  assert.match(detectAuthTextBlock("安全验证 请拖动下方滑块") ?? "", /安全验证/);
+  assert.equal(detectAuthTextBlock("视频描述 短标题 位置 声明原创 保存草稿 发表"), null);
 });
