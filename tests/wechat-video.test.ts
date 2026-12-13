@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import sharp from "sharp";
-import { detectAuthTextBlock, evaluatePublishGate } from "../scripts/wechat-video-publish.ts";
+import { detectAuthTextBlock, evaluatePublishGate, resolveOriginalDeclarationConfig } from "../scripts/wechat-video-publish.ts";
 import { pickKeyMoments, reviewPacing } from "../scripts/wechat-video-qa.ts";
 import { buildBeatSubtitles, estimateStoryboardTiming, formatSubtitlesSrt } from "../packages/backend/src/newsletter/wechat-video-subtitles.ts";
 import { renderVideoCompositionHtml } from "../packages/backend/src/newsletter/wechat-video-composition.ts";
@@ -1351,4 +1351,23 @@ test("detectAuthTextBlock recognizes WeChat multi-device kick-out login modal an
   assert.match(detectAuthTextBlock("使用手机微信扫码或 PC 微信重新登录") ?? "", /微信扫码登录/);
   assert.match(detectAuthTextBlock("安全验证 请拖动下方滑块") ?? "", /安全验证/);
   assert.equal(detectAuthTextBlock("视频描述 短标题 位置 声明原创 保存草稿 发表"), null);
+});
+
+test("resolveOriginalDeclarationConfig enables creator original declaration by default with 科技 category fallback", () => {
+  const def = resolveOriginalDeclarationConfig({});
+  assert.equal(def.enabled, true);
+  assert.equal(def.originalType, "科技");
+  assert.equal(def.fallbackTypes[0], "科技");
+  assert.ok(def.fallbackTypes.includes("知识"));
+
+  const custom = resolveOriginalDeclarationConfig({
+    WECHAT_VIDEO_DECLARE_ORIGINAL: "true",
+    WECHAT_VIDEO_ORIGINAL_TYPE: "知识科普",
+  });
+  assert.equal(custom.enabled, true);
+  assert.equal(custom.originalType, "知识科普");
+  assert.equal(custom.fallbackTypes[0], "知识科普");
+
+  assert.equal(resolveOriginalDeclarationConfig({ WECHAT_VIDEO_DECLARE_ORIGINAL: "false" }).enabled, false);
+  assert.equal(resolveOriginalDeclarationConfig({ WECHAT_VIDEO_DECLARE_ORIGINAL: "0" }).enabled, false);
 });
