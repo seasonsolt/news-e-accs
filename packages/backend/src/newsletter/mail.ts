@@ -186,7 +186,7 @@ const ISSUE = {
     daily: `${SITE.subject} 日报`, issue: (n: number) => `第 ${n} 期`, minutes: (n: number) => `约 ${n} 分钟`,
     index: (n: number) => `今天这 ${n} 件`, figures: [(n: number) => `${n} 家信源`, (n: number) => `${n} 件一手`], lead: "头条", briefs: "快讯",
     forward: ["有用的话，转给一位同事", "直接转发这封信就行。他们想每天收到，可以在这里订阅："], more: (n: number) => `另有 ${n} 家信源报道`, firstParty: "一手",
-    story: "阅读全文 →", full: "在网页上阅读全文 →", online: "网页版", unsubscribe: "退订",
+    story: "查看详细脉络 →", full: "在网页上阅读完整日报 →", online: "网页版", unsubscribe: "退订",
     footer: `你收到这封邮件，是因为在 ${host()} 订阅了 ${SITE.name} 日报。`,
     reading: "今日读数 · 智能体时代", now: "现在", span: "大爆炸 → 现在 → 预测 · 对数时间", tagline: ["降临不是一个日期，", "而是一条曲线。"], log: "我们每天记下这条曲线走到了哪里。", explore: "走进加速史 →",
   },

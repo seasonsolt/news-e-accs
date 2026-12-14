@@ -74,7 +74,7 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
             <>
               <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
               <IntentLink viewTransition to={`/items/${leadStory.itemId}`} className="group inline-flex items-center gap-0.5 transition-colors hover:text-[var(--deck-ink)]">
-                <Text value="阅读全文" />
+                <Text value="查看详细脉络" />
                 <IconChevronRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
               </IntentLink>
             </>

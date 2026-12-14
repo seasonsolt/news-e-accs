@@ -186,6 +186,7 @@ export default function ItemPage() {
   const showOutline = item.outline.length >= 3;
   const fromX = item.channel === "x";
   const originalLabel = fromX ? tx("在 X 查看原推") : tx("打开原文");
+  const hasInSiteReading = Boolean((item.body && bodyHtml) || item.story?.digest);
 
   const related = item.relatedStories.filter((s) => s.publicId !== item.story?.publicId);
   const daily = item.daily && { to: `/daily/${item.daily.key}`, name: dailyName(item.daily, tx) };
@@ -327,7 +328,7 @@ export default function ItemPage() {
           </>}
         >
           <div className="flex flex-wrap items-center gap-2.5">
-            <a href={item.links.original} target="_blank" rel="noopener noreferrer" {...outboundLink(item.links.original)} className="deck-button is-primary min-h-10 gap-2 px-4 text-[14px]">
+            <a href={item.links.original} target="_blank" rel="noopener noreferrer" {...outboundLink(item.links.original)} className={`${hasInSiteReading ? "deck-button" : "deck-button is-primary"} min-h-10 gap-2 px-4 text-[14px]`}>
               {originalLabel} <IconExternal size={14} />
             </a>
             <StarPill item={item} deck />
@@ -370,9 +371,6 @@ export default function ItemPage() {
             </figure>
           )}
 
-          {/* A post's own lines are its quote, and the line under the title already says who posted it when. */}
-          {item.fact && !summaryOnly && !isPost && <FactCard fact={item.fact} />}
-
           {summaryText && (!isPost || summaryText.replace(/\s+/g, " ").trim() !== item.title) && (
             <section className={item.body ? "mt-7" : "mt-8"}>
               <h2 className="flex items-center gap-2 text-[11.5px] font-semibold tracking-[0.1em] uppercase text-accent">
@@ -388,12 +386,23 @@ export default function ItemPage() {
             </section>
           )}
 
+          {!item.body && isX && item.x!.media.length > 0 && <MediaGallery media={item.x!.media} postUrl={item.links.original} />}
+          {!item.body && isX && item.x!.quoted?.html && <QuotedPost quoted={item.x!.quoted} original={lang === "original"} />}
+
+          {/* Without a licensed full body, the event's editorial digest is the primary on-page reading flow. */}
+          {!item.body && item.story?.digest && (
+            <StoryDigest digest={item.story.digest} lang={contentHtmlLanguage(item.story, locale) ?? "und"} expanded promoted />
+          )}
+
           {item.reason && !summaryOnly && (
             <section className="mt-6 border-l-2 border-line-strong py-0.5 pl-4">
               <h2 className="text-[11.5px] font-semibold tracking-[0.06em] uppercase text-ink-4"><Text value={ITEM_COPY.reasonLabel} /></h2>
               <p className="mt-1 text-[14.5px] leading-[1.8] text-ink-3 [text-wrap:pretty]">{item.reason}</p>
             </section>
           )}
+
+          {/* Supporting fact card & quote follow the narrative prose so foreign-language quotes never precede the summary. */}
+          {item.fact && !summaryOnly && !isPost && <FactCard fact={item.fact} />}
 
           {item.sameEvent && (
             <p className="mt-5 text-[13px] leading-relaxed text-ink-4">
@@ -431,13 +440,13 @@ export default function ItemPage() {
             </section>
           )}
 
-          {isX && item.x!.media.length > 0 && <MediaGallery media={item.x!.media} postUrl={item.links.original} />}
-          {isX && item.x!.quoted?.html && <QuotedPost quoted={item.x!.quoted} original={lang === "original"} />}
+          {item.body && isX && item.x!.media.length > 0 && <MediaGallery media={item.x!.media} postUrl={item.links.original} />}
+          {item.body && isX && item.x!.quoted?.html && <QuotedPost quoted={item.x!.quoted} original={lang === "original"} />}
 
           {/* What the reader came for comes first: the other reports, the event and where to go next follow the text. */}
           {item.group && item.group.reportCount > 1 && <ItemSources group={item.group} parentId={item.id} />}
 
-          {item.story?.digest && <StoryDigest digest={item.story.digest} lang={contentHtmlLanguage(item.story, locale) ?? "und"} />}
+          {item.body && item.story?.digest && <StoryDigest digest={item.story.digest} lang={contentHtmlLanguage(item.story, locale) ?? "und"} />}
           {item.story && <StoryFollowups followups={followups} story={item.story} current={{ id: item.id, title: item.title, timelineAt: item.timelineAt }} />}
 
           <SubscribeCta source="item_inline" sticky sample={{ to: "/daily" }} />

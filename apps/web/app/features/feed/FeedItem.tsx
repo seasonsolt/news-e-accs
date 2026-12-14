@@ -78,7 +78,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
           <ContentLanguage content={item} />
           {isX ? (
             item.summary ? (
-              <p lang={language} className={`whitespace-pre-line text-[15.5px] leading-[1.7] line-clamp-3 lg:text-[16px] lg:leading-[1.68] lg:line-clamp-2 ${readTone(read, "text-ink")}`}>
+              <p lang={language} className={`whitespace-pre-line text-[15.5px] leading-[1.7] line-clamp-3 lg:text-[16px] lg:leading-[1.68] lg:line-clamp-3 ${readTone(read, "text-ink")}`}>
                 <IntentLink to={`/items/${item.id}`} onClick={open} className="transition-colors duration-150 group-hover/slot:text-[var(--emotion-ink,var(--accent))] after:absolute after:inset-0 after:content-['']">
                   {shortAddresses(item.summary)}
                 </IntentLink>
@@ -93,14 +93,14 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
                   {item.title}
                 </IntentLink>
               </h3>
-              {/* Keep summaries visible only on Peak spotlight cards; ordinary rows stay headline-first to cut visual density. */}
+              {/* Show concise readable summaries on every card so the homepage reads like a news briefing, not bare headlines. */}
               {item.summary && (
                 <p
                   lang={language}
                   className={
                     isPeak
-                      ? `mt-2 line-clamp-2 text-[14px] leading-[1.65] lg:line-clamp-1 lg:text-[14.5px] lg:leading-[1.65] ${read ? "text-ink-4/80" : "text-ink-3/90"}`
-                      : "sr-only"
+                      ? `mt-2 line-clamp-3 text-[14px] leading-[1.68] lg:line-clamp-2 lg:text-[14.5px] lg:leading-[1.7] ${read ? "text-ink-4/80" : "text-ink-3"}`
+                      : `mt-1.5 line-clamp-2 text-[13.5px] leading-[1.68] lg:line-clamp-2 lg:text-[14px] lg:leading-[1.68] ${read ? "text-ink-4/75" : "text-ink-3/90"}`
                   }
                 >
                   {shortAddresses(item.summary)}

@@ -79,15 +79,29 @@ export function XCountsLine({ counts }: { counts: NonNullable<SiteItemDetail["xC
   );
 }
 
-/** "这件事到目前为止": the event's digest, four lines until the reader opens it. */
-export function StoryDigest({ digest, lang }: { digest: string; lang: string }) {
-  const [open, setOpen] = useState(false);
-  // Roughly what four lines hold on a phone; a shorter digest needs no toggle.
-  const long = digest.length > 120;
+/** "这件事到目前为止": the event's digest, expanded inline on summary-only pages or behind a toggle under full text. */
+export function StoryDigest({ digest, lang, expanded = false, promoted = false }: { digest: string; lang: string; expanded?: boolean; promoted?: boolean }) {
+  const [open, setOpen] = useState(expanded);
+  const paragraphs = digest
+    .trim()
+    .split(/\n\s*\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  // Roughly what four lines hold on a phone; a shorter digest or an already-expanded section needs no toggle.
+  const long = !expanded && (digest.length > 120 || paragraphs.length > 1);
+  const showAll = expanded || open || !long;
   return (
-    <section className="mt-10 border-t border-line pt-6">
+    <section className={promoted ? "mt-8 border-t border-line-soft pt-6" : "mt-10 border-t border-line pt-6"}>
       <h2 className="text-[12px] font-semibold tracking-[0.08em] uppercase text-ink-3"><Text value="这件事到目前为止" /></h2>
-      <p lang={lang} className={`mt-2.5 text-[15px] leading-[1.85] text-ink-2 [text-wrap:pretty] ${open || !long ? "" : "line-clamp-4"}`}>{digest}</p>
+      {showAll ? (
+        <div lang={lang} className={`mt-3 space-y-3.5 text-ink-2 [text-wrap:pretty] ${promoted ? "text-[15.5px] leading-[1.88]" : "text-[15px] leading-[1.85]"}`}>
+          {paragraphs.map((paragraph, index) => (
+            <p key={index} className="whitespace-pre-line">{paragraph}</p>
+          ))}
+        </div>
+      ) : (
+        <p lang={lang} className="mt-2.5 line-clamp-4 whitespace-pre-line text-[15px] leading-[1.85] text-ink-2 [text-wrap:pretty]">{digest}</p>
+      )}
       {long && (
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-2 inline-flex items-center gap-1 rounded-mark px-1 -ml-1 py-0.5 text-[12.5px] font-medium text-ink-3 transition-colors hover:text-accent">
           <Text value={open ? "收起" : "展开"} />

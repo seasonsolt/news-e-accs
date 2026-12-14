@@ -241,6 +241,7 @@ export interface GroupReport {
   contentLanguage?: ContentLanguage;
   id: string;
   title: string;
+  summary?: string | null;
   source: SourceRef;
   timelineAt: string;
   originalUrl: string;

@@ -122,11 +122,11 @@ test("without AGY_BIN an agy model is unavailable and nothing is spent", async (
   assert.equal((await sql`SELECT 1 FROM receipts WHERE subject = ${subject}`).length, 0);
 });
 
-test("transient agy CLI outages (429 / location blip) fail over to configured Codex backups while tool refusal stops at primary", async () => {
-  assert.equal(fallbackModelFor("digest", "agy-hydrogen"), "codex-sol");
-  assert.equal(fallbackModelFor("report", "agy-hydrogen"), "codex-sol");
-  assert.equal(fallbackModelFor("wechat", "agy-hydrogen"), "codex-sol");
-  assert.equal(fallbackModelFor("translate", "agy-hydrogen"), "codex-luna");
+test("transient agy CLI outages (429 / location blip) fail over to an explicit backup while tool refusal stops at primary", async () => {
+  assert.equal(fallbackModelFor("digest", "agy-hydrogen"), undefined);
+  assert.equal(fallbackModelFor("report", "agy-hydrogen"), undefined);
+  assert.equal(fallbackModelFor("wechat", "agy-hydrogen"), undefined);
+  assert.equal(fallbackModelFor("translate", "agy-hydrogen"), undefined);
   await sql`DELETE FROM settings WHERE key LIKE 'model.circuit.%'`;
 
   for (const mode of ["rate", "geo"] as const) {

@@ -15,7 +15,7 @@ import { parseArgs } from "node:util";
 import { REPO_ROOT } from "@aihot/backend/config";
 import { closeDb, sql } from "@aihot/backend/db";
 import { promptFromText, promptText, promptVersion } from "@aihot/backend/editorial/prompts";
-import { DIGEST_SAMPLING, DigestSchema, buildStoryDigestInput, digestPromptName, digestSchemaFor } from "@aihot/backend/events/digest";
+import { DIGEST_SAMPLING, DigestSchema, buildStoryDigestInput, digestBodyExcerpts, digestPromptName, digestSchemaFor } from "@aihot/backend/events/digest";
 import { sha256 } from "@aihot/backend/lib/ids";
 import { chatJson } from "@aihot/backend/providers/llm";
 import { completeReceipt, failedReceiptId } from "@aihot/backend/providers/receipts";
@@ -62,12 +62,13 @@ async function exportCases(list: string, out: string) {
     const missing = ids.filter((id) => !found.has(id));
     if (missing.length) throw new Error(`no current event (unknown, or merged into another: use the id its page redirects to): ${missing.join(", ")}`);
     const reports = await digestReports(tx, stories.map((story) => story.id));
+    const bodyExcerpts = await digestBodyExcerpts(tx as unknown as typeof sql, reports.map((report) => report.id));
     const own = (story: { id: number }) => reports.filter((report) => report.story_id === story.id);
     const empty = stories.filter((story) => own(story).length === 0);
     if (empty.length) throw new Error(`no listed report to write a digest from: ${empty.map((story) => story.public_id).join(", ")}`);
     return ids.map((id) => {
       const story = found.get(id)!;
-      return caseFromStory({ publicId: story.public_id, title: story.title, hasDigest: story.has_digest }, own(story));
+      return caseFromStory({ publicId: story.public_id, title: story.title, hasDigest: story.has_digest }, own(story), bodyExcerpts);
     });
   });
   const file = path.resolve(REPO_ROOT, out);

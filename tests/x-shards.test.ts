@@ -10,7 +10,7 @@ import { stopBoss } from "@aihot/backend/jobs/queue";
 import { upsertMaterial } from "@aihot/backend/content/materials";
 import { adaptIntervals, collectSource, collectXShard, scheduleDueSources } from "@aihot/backend/sources/collect";
 import { refreshSourceIcons } from "@aihot/backend/sources/icons";
-import { planXShards, shardQuery, selfThreadHandle, fetchXSearch } from "@aihot/backend/sources/x";
+import { planXShards, shardQuery, shardQueries, selfThreadHandle, fetchXSearch } from "@aihot/backend/sources/x";
 
 const T = tag();
 const HANDLES = [`sa${T}`, `sb${T}`, `sc${T}`];
@@ -18,14 +18,16 @@ const IDS = HANDLES.map((h) => `test-xs-${h}`);
 const BASE = BigInt(Date.now()) * 1000n;
 const WATERMARK = BASE + 100n;
 // Newer than the watermark: three posts by the first account, one by the second, none by the third.
-const POSTS = [
+const POSTS: Array<{ id: bigint; handle: string; replyTo?: string }> = [
   { id: BASE + 104n, handle: HANDLES[0]! },
   { id: BASE + 103n, handle: HANDLES[1]! },
   { id: BASE + 102n, handle: HANDLES[0]! },
   { id: BASE + 101n, handle: HANDLES[0]! },
 ];
-const tweet = (p: { id: bigint; handle: string }) => ({
-  id_str: String(p.id), tweet_created_at: new Date().toISOString(), full_text: `Post ${p.id} ${T}`, lang: "en", user: { name: p.handle, screen_name: p.handle },
+const tweet = (p: { id: bigint; handle: string; replyTo?: string }) => ({
+  id_str: String(p.id), tweet_created_at: new Date().toISOString(), full_text: `Post ${p.id} ${T}`, lang: "en",
+  ...(p.replyTo ? { in_reply_to_status_id_str: p.replyTo } : {}),
+  user: { name: p.handle, screen_name: p.handle },
 });
 
 let failNext = false;
@@ -46,7 +48,10 @@ const socialdata = await stub((_hit, req) => {
     failPage2 -= 1;
     return new Reply(500, { error: "slow" });
   }
-  const ids = POSTS.filter((p) => handles.has(p.handle.toLowerCase()) && p.id > since);
+  // Match X's search behavior since 2026-12-05: filter:self_threads suppresses top-level posts even if
+  // -filter:replies is also present in an OR clause, so self-threads must run as their own query.
+  const selfThreadsOnly = q.includes("filter:self_threads");
+  const ids = POSTS.filter((p) => handles.has(p.handle.toLowerCase()) && p.id > since && (selfThreadsOnly ? !!p.replyTo : !p.replyTo));
   return { tweets: ids.slice(page * 2, page * 2 + 2).map(tweet), next_cursor: (page + 1) * 2 < ids.length ? String(page + 1) : null };
 });
 process.env.SOCIALDATA_BASE_URL = socialdata.url;
@@ -80,7 +85,8 @@ test("shards keep to the query length and account limits, per participation mode
   assert.deepEqual(shards.flatMap((s) => s.sourceIds).sort(), long.map((s) => s.id).sort(), "a query of its own and a first fetch stay out");
   for (const s of shards) {
     const handles = s.sourceIds.map((id) => /handle_\d+/.exec(long.find((l) => l.id === id)!.config.query)![0]);
-    assert.ok(shardQuery(handles, s.sourceIds.map((id) => selfThreadHandle(long.find((l) => l.id === id)!)).filter((h): h is string => h !== null)).length <= 470, "room is left for the since_id watermark under 512 characters");
+    const ownHandles = s.sourceIds.map((id) => selfThreadHandle(long.find((l) => l.id === id)!)).filter((h): h is string => h !== null);
+    assert.ok(shardQueries(handles, ownHandles).every((q) => q.length <= 470), "room is left for the since_id watermark under 512 characters");
     assert.ok(s.sourceIds.length <= 24);
     assert.ok(s.sourceIds.every((id) => long.find((l) => l.id === id)!.participation_mode === s.mode), "modes are not mixed");
   }
@@ -207,21 +213,33 @@ test("due accounts are scheduled by shard, not one by one", async () => {
 });
 
 
-test("verified publishers include self-thread announcements in both single and shared searches", async () => {
-  await sql`UPDATE sources SET config = config || '{"publisherRole":"organization"}'::jsonb,
-    cursor = (cursor - 'lastOkAt') || ${sql.json({ lastTweetId: String(WATERMARK - 8n) })} WHERE id = ${IDS[0]!}`;
-  const before = queries.length;
-  await collectXShard(`editorial:self-threads-${T}`, IDS);
-  const q = queries[before]!;
-  assert.ok(q.includes(`OR (from:${HANDLES[0]}) filter:self_threads)`), "only the verified publisher gets thread continuations");
-  assert.ok(q.includes(`(from:${HANDLES[0]} OR from:${HANDLES[1]} OR from:${HANDLES[2]}) -filter:replies`));
-  const [source] = await sql`SELECT * FROM sources WHERE id = ${IDS[0]!}`;
-  const singleBefore = queries.length;
-  await fetchXSearch(source as Parameters<typeof fetchXSearch>[0]);
-  assert.ok(queries[singleBefore]!.startsWith(`from:${HANDLES[0]} (-filter:replies OR filter:self_threads)`));
-  assert.equal(selfThreadHandle({ config: { query: "from:official -filter:replies", publisherRole: "person" } }), "official");
-  assert.equal(selfThreadHandle({ config: { query: "from:official -filter:replies (AI OR news)", publisherRole: "organization" } }), null, "custom query semantics stay explicit");
-  assert.equal(selfThreadHandle({ config: { query: "from:media -filter:replies" } }), null);
+test("verified publishers read top-level posts and self-thread continuations in separate queries", async () => {
+  const threadReply = { id: BASE + 105n, handle: HANDLES[0]!, replyTo: String(BASE + 104n) };
+  POSTS.unshift(threadReply);
+  try {
+    await sql`UPDATE sources SET config = config || '{"publisherRole":"organization"}'::jsonb,
+      cursor = (cursor - 'lastOkAt') || ${sql.json({ lastTweetId: String(WATERMARK - 8n) })} WHERE id = ${IDS[0]!}`;
+    const before = queries.length;
+    const shardRes = await collectXShard(`editorial:self-threads-${T}`, IDS);
+    const shardAsked = queries.slice(before);
+    assert.equal(shardRes.found, POSTS.length, "both top-level posts and self-thread replies arrive");
+    assert.ok(shardAsked.some((q) => q.startsWith(`(from:${HANDLES[0]} OR from:${HANDLES[1]} OR from:${HANDLES[2]}) -filter:replies since_id:`)), "top-level query stays free of filter:self_threads");
+    assert.ok(shardAsked.some((q) => q.startsWith(`(from:${HANDLES[0]}) filter:self_threads since_id:`)), "only the verified publisher gets thread continuations");
+    assert.ok(shardAsked.every((q) => !(q.includes("-filter:replies") && q.includes("filter:self_threads"))), "never combine -filter:replies and filter:self_threads in one query");
+    const [source] = await sql`SELECT * FROM sources WHERE id = ${IDS[0]!}`;
+    const singleBefore = queries.length;
+    const singleRes = await fetchXSearch(source as Parameters<typeof fetchXSearch>[0], String(WATERMARK - 8n));
+    const singleAsked = queries.slice(singleBefore);
+    assert.equal(singleRes.candidates.length, 4, "single fetch gets 3 top-level posts plus 1 self-thread reply");
+    assert.ok(singleAsked.some((q) => q.startsWith(`from:${HANDLES[0]} -filter:replies`)));
+    assert.ok(singleAsked.some((q) => q.startsWith(`from:${HANDLES[0]} filter:self_threads`)));
+    assert.ok(singleAsked.every((q) => !(q.includes("-filter:replies") && q.includes("filter:self_threads"))));
+    assert.equal(selfThreadHandle({ config: { query: "from:official -filter:replies", publisherRole: "person" } }), "official");
+    assert.equal(selfThreadHandle({ config: { query: "from:official -filter:replies (AI OR news)", publisherRole: "organization" } }), null, "custom query semantics stay explicit");
+    assert.equal(selfThreadHandle({ config: { query: "from:media -filter:replies" } }), null);
+  } finally {
+    POSTS.splice(POSTS.indexOf(threadReply), 1);
+  }
 });
 
 // Storage may fail after a paid page arrived and another member was stored. The shard must close
@@ -263,7 +281,7 @@ test("paid search receipts and coverage commit together for single sources and s
     try { assert.equal((await collect()).status, "failed"); }
     finally { await sql`DROP TRIGGER fail_coverage_commit ON fetch_runs`; await sql`DROP FUNCTION fail_coverage_commit()`; }
     const pending = await sql`SELECT status, completed_at FROM receipts WHERE subject = ${subject} AND request->>'query' LIKE ${`%since_id:${watermark}`}`;
-    assert.equal(pending.length, 2);
+    assert.equal(pending.length, 3, "two top-level pages plus one self-thread page");
     assert.ok(pending.every((r) => r.status === "received" && r.completed_at === null));
     for (const id of ids) assert.equal((await cursorOf(id)).lastTweetId, watermark, `${kind} rolls back its coverage`);
     const hits = socialdata.hits();

@@ -326,8 +326,9 @@ export interface XFetch extends Omit<XRead, "tweets"> {
  * the old watermark, so nothing in between is skipped. Without a watermark (a source's very first
  * fetch) one page is read: its import is bounded anyway.
  */
-export async function readXSearch(base: string, opts: { lastId: string | null; backlog: XBacklog[]; subject: string; type?: "Latest" | "Top" }): Promise<XRead> {
+export async function readXSearch(base: string | readonly string[], opts: { lastId: string | null; backlog: XBacklog[]; subject: string; type?: "Latest" | "Top" }): Promise<XRead> {
   const { lastId } = opts;
+  const bases = (typeof base === "string" ? [base] : base).filter(Boolean);
   // One stretch per query, and none left over for days. A shard's stretches travel with its accounts, so
   // regrouping can leave copies of the same query at different positions in several shards, each of them
   // buying the same pages again; a stretch the page limit never catches up with only buys archived posts.
@@ -351,31 +352,35 @@ export async function readXSearch(base: string, opts: { lastId: string | null; b
     searchTweets(query, { purpose: "source_fetch", subject: opts.subject, window, type: opts.type ?? "Latest", cursor });
   const all: SdTweet[] = [];
   const receiptIds = new Set<number>();
-  const query = lastId ? `${base} since_id:${lastId}` : base;
-  let cursor: string | null = null;
   let pages = 0;
   let truncated = false;
-  for (;;) {
-    let res: Awaited<ReturnType<typeof search>>;
-    try {
-      res = await search(query, cursor);
-    } catch (error) {
-      // A later page failing keeps the pages already read; the search goes on from there next run.
-      if (!cursor) throw error;
-      truncated = true;
-      backlog.push({ query, next: cursor, at: new Date().toISOString() });
-      break;
+  for (const part of bases) {
+    const query = lastId ? `${part} since_id:${lastId}` : part;
+    let cursor: string | null = null;
+    let queryPages = 0;
+    for (;;) {
+      let res: Awaited<ReturnType<typeof search>>;
+      try {
+        res = await search(query, cursor);
+      } catch (error) {
+        // A later page failing keeps the pages already read; the search goes on from there next run.
+        if (!cursor) throw error;
+        truncated = true;
+        backlog.push({ query, next: cursor, at: new Date().toISOString() });
+        break;
+      }
+      pages += 1;
+      queryPages += 1;
+      receiptIds.add(res.receiptId);
+      all.push(...res.tweets);
+      if (!lastId || !res.nextCursor || res.tweets.length === 0) break;
+      if (queryPages >= MAX_PAGES) {
+        truncated = true;
+        backlog.push({ query, next: res.nextCursor, at: new Date().toISOString() });
+        break;
+      }
+      cursor = res.nextCursor;
     }
-    pages += 1;
-    receiptIds.add(res.receiptId);
-    all.push(...res.tweets);
-    if (!lastId || !res.nextCursor || res.tweets.length === 0) break;
-    if (pages >= MAX_PAGES) {
-      truncated = true;
-      backlog.push({ query, next: res.nextCursor, at: new Date().toISOString() });
-      break;
-    }
-    cursor = res.nextCursor;
   }
 
   // Older stretches, oldest first. Budget, account or passing trouble leaves them for the next run; a
@@ -413,13 +418,17 @@ export async function readXSearch(base: string, opts: { lastId: string | null; b
 
 /**
  * One account's own search (its first fetch, a query of its own, or a manual run from the admin), from
- * its watermark or from an earlier post (`since`).
+ * its watermark or from an earlier post (`since`). Verified publishers run top-level posts and own
+ * self-thread continuations as separate queries: X's search parser drops `-filter:replies` when combined
+ * with `filter:self_threads` in an OR clause.
  */
 export async function fetchXSearch(source: SourceRow, since?: string): Promise<XFetch> {
   const handle = selfThreadHandle(source);
-  const base = handle ? `from:${handle} (-filter:replies OR filter:self_threads)` : String(source.config.query ?? "");
-  if (!base) throw new FetchError("query missing");
-  const { tweets, ...read } = await readXSearch(base, {
+  const bases = handle
+    ? [`from:${handle} -filter:replies`, `from:${handle} filter:self_threads`]
+    : [String(source.config.query ?? "")];
+  if (!bases[0]) throw new FetchError("query missing");
+  const { tweets, ...read } = await readXSearch(bases, {
     lastId: since ?? source.cursor?.lastTweetId ?? null,
     backlog: Array.isArray(source.cursor?.xBacklog) ? source.cursor.xBacklog : [],
     subject: `source:${source.id}`,
@@ -451,10 +460,18 @@ export function selfThreadHandle(s: Pick<SourceRow, "config">): string | null {
   return SHARDABLE.test(String(s.config.query ?? "")) ? xHandle(s.config) : null;
 }
 
-export function shardQuery(handles: string[], selfThreads: string[] = []): string {
-  const posts = `(${handles.map((h) => `from:${h}`).join(" OR ")}) -filter:replies`;
+export function shardQuery(handles: string[]): string {
+  return `(${handles.map((h) => `from:${h}`).join(" OR ")}) -filter:replies`;
+}
+
+export function selfThreadQuery(handles: string[]): string {
+  return `(${handles.map((h) => `from:${h}`).join(" OR ")}) filter:self_threads`;
+}
+
+/** Separate top-level and self-thread queries so X's parser never lets filter:self_threads suppress -filter:replies. */
+export function shardQueries(handles: string[], selfThreads: string[] = []): string[] {
   const own = handles.filter((h) => selfThreads.includes(h));
-  return own.length ? `(${posts} OR (${own.map((h) => `from:${h}`).join(" OR ")}) filter:self_threads)` : posts;
+  return own.length ? [shardQuery(handles), selfThreadQuery(own)] : [shardQuery(handles)];
 }
 
 export interface XShard {
@@ -483,7 +500,9 @@ export function planXShards(sources: Array<Pick<SourceRow, "id" | "kind" | "conf
       current = [];
     };
     for (const s of list) {
-      if (current.length >= SHARD_MAX_ACCOUNTS || shardQuery([...current, s].map((c) => c.handle), [...current, s].filter((c) => c.selfThread).map((c) => c.handle)).length > SHARD_QUERY_MAX) close();
+      const next = [...current, s];
+      const maxLen = Math.max(...shardQueries(next.map((c) => c.handle), next.filter((c) => c.selfThread).map((c) => c.handle)).map((q) => q.length));
+      if (current.length >= SHARD_MAX_ACCOUNTS || maxLen > SHARD_QUERY_MAX) close();
       current.push(s);
     }
     close();

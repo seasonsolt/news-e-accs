@@ -13,6 +13,7 @@ const ReportSchema = z.strictObject({
   firstParty: z.boolean().default(false),
   title: z.string().min(1),
   summary: z.string().nullable().default(null),
+  bodyExcerpt: z.string().nullable().optional(),
   fact: z.strictObject({
     id: z.number().int().positive(),
     subject: z.string().nullable().default(null),
@@ -46,34 +47,46 @@ export const parseDigestEvalJsonl = (text: string): DigestEvalCase[] => parseCas
  * An event as the site rewrites its digest from its current reports (digestReports): without the
  * previous digest when it has saved one, the way a correction is rewritten; as a first digest otherwise.
  */
-export function caseFromStory(story: { publicId: string; title: string; hasDigest: boolean }, reports: DigestReport[]): DigestEvalCase {
+export function caseFromStory(
+  story: { publicId: string; title: string; hasDigest: boolean },
+  reports: DigestReport[],
+  bodyExcerpts?: ReadonlyMap<string, string>,
+): DigestEvalCase {
   return {
     caseId: story.publicId,
     story: { title: story.title, previousDigest: null },
     inputMode: story.hasDigest ? "corrected" : "incremental",
     knownArticleIds: [],
-    reports: [...reports].sort(byReportTime).map((report) => ({
-      id: report.id,
-      publishedAt: report.at.toISOString(),
-      source: report.source_name,
-      firstParty: report.first_party,
-      title: report.title,
-      summary: report.summary,
-      fact: {
-        id: report.fact_id,
-        subject: report.fact_subject,
-        action: report.fact_action,
-        object: report.fact_object,
-        conditions: report.fact_conditions,
-        evidence: report.evidence,
-        structured: report.structured_fact ?? null,
-      },
-    })),
+    reports: [...reports].sort(byReportTime).map((report) => {
+      const bodyExcerpt = bodyExcerpts?.get(report.id);
+      return {
+        id: report.id,
+        publishedAt: report.at.toISOString(),
+        source: report.source_name,
+        firstParty: report.first_party,
+        title: report.title,
+        summary: report.summary,
+        ...(bodyExcerpt ? { bodyExcerpt } : {}),
+        fact: {
+          id: report.fact_id,
+          subject: report.fact_subject,
+          action: report.fact_action,
+          object: report.fact_object,
+          conditions: report.fact_conditions,
+          evidence: report.evidence,
+          structured: report.structured_fact ?? null,
+        },
+      };
+    }),
   };
 }
 
 /** The case as buildStoryDigestInput's arguments. */
 export function toDigestInput(row: DigestEvalCase) {
+  const bodyExcerpts = new Map<string, string>();
+  for (const report of row.reports) {
+    if (report.bodyExcerpt) bodyExcerpts.set(report.id, report.bodyExcerpt);
+  }
   return {
     story: { title: row.story.title, digest: row.story.previousDigest },
     reports: row.reports.map((report): Omit<DigestReport, "story_id"> => ({
@@ -93,6 +106,7 @@ export function toDigestInput(row: DigestEvalCase) {
     })).sort(byReportTime),
     corrected: row.inputMode === "corrected",
     knownArticleIds: row.knownArticleIds,
+    ...(bodyExcerpts.size > 0 ? { bodyExcerpts } : {}),
   };
 }
 

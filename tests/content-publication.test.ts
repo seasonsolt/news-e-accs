@@ -12,7 +12,7 @@ import { loadItemDetail, shortQuote } from "@aihot/backend/publication/detail";
 import { itemAvailability } from "@aihot/backend/publication/availability";
 import { loadStoryDetail, v1HotTopics, v1Story } from "@aihot/backend/publication/stories";
 import { candidates } from "@aihot/backend/reports/edition";
-import { composeStoryDigest, DIGEST_PROMPT_VERSION, DIGEST_SYSTEM, DigestSchema } from "@aihot/backend/events/digest";
+import { composeStoryDigest, DIGEST_PROMPT_VERSION, DIGEST_SAMPLING, DIGEST_SYSTEM, DigestSchema } from "@aihot/backend/events/digest";
 import { chatJson } from "@aihot/backend/providers/llm";
 import { computeHotRanking } from "@aihot/backend/events/hot";
 import { detachFromFact, moveToFact, rewriteStoryDigest } from "@aihot/backend/events/corrections";
@@ -524,7 +524,7 @@ test("an in-flight digest cannot overwrite an editor revision or a merge, and it
     assert.equal((await sql`SELECT 1 FROM story_digests WHERE story_id=${g.storyId}`).length,0,'obsolete input cannot create digest history');
     const calls = provider.hits();
     const reused = await chatJson({model:'deepseek-flash',purpose:'story_digest',subject:`story:${g.storyId}@1`,promptVersion:DIGEST_PROMPT_VERSION,
-      system:DIGEST_SYSTEM,user,schema:DigestSchema,temperature:0.3,maxTokens:1200});
+      system:DIGEST_SYSTEM,user,schema:DigestSchema,...DIGEST_SAMPLING});
     assert.equal(provider.hits(),calls,'the settled response is reused without another provider request');
     const [receipt] = await sql`SELECT status FROM receipts WHERE id=${reused.receiptId}`;
     assert.equal(receipt!.status,'completed');

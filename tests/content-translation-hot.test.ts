@@ -7,6 +7,7 @@ import { after, test } from 'node:test';
 import { closeDb, sql } from '@aihot/backend/db';
 import type { HotEntry } from '@aihot/backend/events/hot';
 import { priorityContentEntries, saveTranslation } from '@aihot/backend/publication/content-language';
+import { digestInputsHash, digestReports } from '@aihot/backend/publication/story-evidence';
 import { upsertMaterial } from '@aihot/backend/content/materials';
 import { publishArticle } from '@aihot/backend/publication/publish';
 
@@ -67,4 +68,33 @@ test('the newest daily\'s items are a priority with their bodies, so a post it l
   assert.ok(body, 'the body of an item the newest daily cites');
   await saveTranslation({ ...body, translations: { 'blocks.0.text': 'API 今天上线。' } }, 'offline-agent', 'test-fixture', [], true);
   assert.deepEqual(await bodies(), [], 'a stored edition leaves the queue');
+});
+
+test('the newest daily and recent seated items queue their English story digests for Chinese translation', async () => {
+  const sourceId = `daily-story-priority-${randomUUID()}`;
+  const at = new Date(Date.now() - 60_000);
+  await sql`INSERT INTO sources(id,name,kind,tier,participation_mode,site_fulltext,next_fetch_at)
+    VALUES(${sourceId},'Daily story priority','rss','T1','editorial',false,'2100-01-01')`;
+  const [story] = await sql<{ id: number; public_id: string }[]>`INSERT INTO stories(public_id,title,digest,editorial_language,first_report_at,latest_at)
+    VALUES(${randomUUID()},'Acme launches Orion','Acme released Orion today with lower latency and broader API access for developers.','en',${at},${at}) RETURNING id,public_id::text`;
+  const [fact] = await sql<{ id: number }[]>`INSERT INTO facts(public_id,story_id,title)
+    VALUES(${`f-${randomUUID()}`},${story!.id},'Acme launches Orion') RETURNING id`;
+  const id = `daily-story-item-${randomUUID()}`;
+  await sql`INSERT INTO articles(id,source_id,identity_key,url,title,discovered_at,timeline_at)
+    VALUES(${id},${sourceId},${id},${`https://example.com/${id}`},'Acme launches Orion',${at},${at})`;
+  await sql`INSERT INTO fact_articles(fact_id,article_id,role) VALUES(${fact!.id},${id},'report')`;
+  await sql`INSERT INTO publications(article_id,source_id,title,summary,url,timeline_at,discovered_at,sort_at,body_mode,eligible,selected,visible_after,channel,story_id,fact_id,editorial_language)
+    VALUES(${id},${sourceId},'Acme 发布 Orion','Acme 今天发布 Orion，降低延迟并向开发者扩大 API 开放范围。',${`https://example.com/${id}`},${at},${at},${at},'summary',true,true,${at},'news',${story!.id},${fact!.id},'zh')`;
+  const inputsHash = digestInputsHash(await digestReports(sql, [Number(story!.id)]));
+  await sql`INSERT INTO story_digests(story_id,version,digest,latest,article_ids,inputs_hash)
+    VALUES(${story!.id},1,'Acme released Orion today with lower latency and broader API access for developers.','Acme 发布 Orion',${[id]},${inputsHash})`;
+  await sql`INSERT INTO reports(kind,key,editorial_language,window_start,window_end,generated_at,content)
+    VALUES('daily','2100-06-03','zh',now()-interval '1 day',now(),now(),
+      ${sql.json({ title: '日报', lead: { title: '日报', leadParagraph: '今日重点。' }, sections: [{ label: '模型', items: [{ itemId: id, title: 'Acme 发布 Orion' }] }] })})`;
+  const stories = async () => (await priorityContentEntries('zh')).filter((e) => e.kind === 'story' && e.id === story!.public_id);
+  const [entry] = await stories();
+  assert.ok(entry, 'the English story linked by the newest daily enters the Chinese priority lane');
+  assert.ok(entry.segments.some((s) => s.key === 'digest'), 'the story digest itself is queued for translation');
+  await saveTranslation({ ...entry, translations: Object.fromEntries(entry.segments.map((s) => [s.key, s.key === 'title' ? 'Acme 发布 Orion' : 'Acme 今日发布 Orion，降低延迟并扩大开发者 API 开放范围。'])) }, 'offline-agent', 'test-fixture', [], true);
+  assert.deepEqual(await stories(), [], 'once translated, the story leaves the priority lane');
 });

@@ -376,6 +376,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "发到 X": "Post on X",
   "转发这期": "Pass this issue on",
   "阅读全文": "Read the story",
+  "查看详细脉络": "Read the story",
   "今天这 {0} 件事": "Today in {0}",
   "另有 {0} 条快讯": "{0} {brief|briefs}",
   "{0} 个来源": "{0} {source|sources}",

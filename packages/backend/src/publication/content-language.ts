@@ -183,33 +183,62 @@ export async function exportContentBatch(cursor = '', limit = 50, targetLanguage
  * checked through the same canonical public projection as the historical sweep. */
 export async function priorityContentEntries(targetLanguage: EditionLanguage = 'en') {
   const now = new Date();
-  const [hot, ranking, pool, [daily], week] = await Promise.all([
+  const weekCutoff = new Date(now.getTime() - 7 * 86_400_000);
+  const [hot, ranking, pool, [daily], week, weekStories] = await Promise.all([
     loadHotStrip(), loadHot(), loadPool({ channel: 'all', category: null, tag: null, page: 1 }),
-    sql<{ key: string; item_ids: string[] }[]>`SELECT key, ARRAY(SELECT jsonb_path_query(content, '$.sections[*].items[*].itemId') #>> '{}') AS item_ids
+    sql<{ key: string; item_ids: string[]; story_ids: string[] }[]>`SELECT key,
+        ARRAY(SELECT DISTINCT x FROM (
+          SELECT jsonb_path_query(content, '$.sections[*].items[*].itemId') #>> '{}' AS x
+          UNION ALL
+          SELECT jsonb_path_query(content, '$.flashes[*].itemId') #>> '{}' AS x
+        ) ids WHERE x IS NOT NULL AND x <> '') AS item_ids,
+        ARRAY(SELECT DISTINCT x FROM (
+          SELECT jsonb_path_query(content, '$.sections[*].items[*].storyId') #>> '{}' AS x
+          UNION ALL
+          SELECT jsonb_path_query(content, '$.flashes[*].storyId') #>> '{}' AS x
+        ) sids WHERE x IS NOT NULL AND x <> '') AS story_ids
       FROM reports WHERE kind='daily' ORDER BY key DESC LIMIT 1`,
     // The 7-day selected list (v1, feeds, MCP) answers in one language only when every item has it. An item
     // released days after the time it sorts by never reaches the pool's first page, and the historical
     // sweep can take days to arrive: on 2026-11-17, 12 of 89 such items had no current Chinese edition. Only
     // items never translated, or edited since, are checked; the edition comparison below decides.
     sql<{ id: string }[]>`SELECT p.article_id AS id FROM publications p
-      WHERE ${seatedCondition(now)} AND p.sort_at >= ${new Date(now.getTime() - 7 * 86_400_000)}
+      WHERE ${seatedCondition(now)} AND p.sort_at >= ${weekCutoff}
         AND p.editorial_language IS DISTINCT FROM ${targetLanguage}
         AND NOT EXISTS (SELECT 1 FROM content_translations ct WHERE ct.kind = 'item' AND ct.content_id = p.article_id
           AND ct.lang = ${targetLanguage} AND ct.translated_at >= p.updated_at)`,
+    // Stories are written in English; translate the digests of recent seated items in the priority lane too,
+    // so readers landing on an item page from the homepage or newsletter never see an English digest on /zh.
+    sql<{ id: string }[]>`SELECT DISTINCT st.public_id::text AS id
+      FROM publications p
+      JOIN stories st ON st.id = p.story_id AND st.merged_into IS NULL
+      WHERE ${seatedCondition(now)} AND p.sort_at >= ${weekCutoff}
+        AND st.editorial_language IS DISTINCT FROM ${targetLanguage}
+        AND NOT EXISTS (SELECT 1 FROM content_translations ct WHERE ct.kind = 'story' AND ct.content_id = st.public_id::text
+          AND ct.lang = ${targetLanguage} AND ct.translated_at >= st.updated_at)`,
   ]);
+  const linkedItemIds = [...new Set([...(daily?.item_ids ?? []), ...pool.items.map((item) => item.id)])];
+  const linkedStories = linkedItemIds.length
+    ? await sql<{ id: string }[]>`SELECT DISTINCT st.public_id::text AS id
+        FROM publications p
+        JOIN stories st ON st.id = p.story_id AND st.merged_into IS NULL
+        WHERE p.article_id = ANY(${linkedItemIds}::text[])`
+    : [];
   const refs = new Map<string, { kind: ContentKind; id: string }>();
   const add = (kind: ContentKind, id: string | null | undefined) => {
     if (id) refs.set(`${kind}:${id}`, { kind, id });
   };
   // The newest daily is mailed and exported in both languages that morning; the historical sweep
   // reaches reports only after every item, so a backlog would hold it back for hours. The mail links
-  // its items, and the headlines' items are a click from home: their bodies are read in both
-  // languages too. Ingest gives articles a Chinese body but not X posts, so without this a post the
-  // daily leads with is read in English for a day or more.
+  // its items, and the headlines' items are a click from home: their bodies and story digests are
+  // read in both languages too. Ingest gives articles a Chinese body but not X posts, so without this
+  // a post the daily leads with is read in English for a day or more.
   if (daily) {
     add('report', `daily:${daily.key}`);
     for (const id of daily.item_ids) { add('item', id); add('body', id); }
+    for (const storyId of daily.story_ids) add('story', storyId);
   }
+  for (const story of linkedStories) add('story', story.id);
   for (const headline of hot ?? []) {
     add('story', headline.storyPublicId); add('item', headline.itemId); add('body', headline.itemId);
   }
@@ -217,6 +246,7 @@ export async function priorityContentEntries(targetLanguage: EditionLanguage = '
   for (const entry of ranking.entries) add('story', entry.story.publicId);
   for (const item of pool.items) add('item', item.id);
   for (const item of week) add('item', item.id);
+  for (const story of weekStories) add('story', story.id);
   const ordered = [...refs.values()];
   const resolved = await currentContentBatch(ordered, targetLanguage);
   const candidates = ordered.map((ref) => resolved.get(`${ref.kind}:${ref.id}`)).filter((e): e is TranslationEntry => !!e?.segments.length);

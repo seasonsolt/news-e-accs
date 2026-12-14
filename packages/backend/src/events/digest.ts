@@ -36,7 +36,28 @@ export function digestSchemaFor(language: "en" | "zh", origin: string) {
 }
 
 /** Sampling of every digest request. */
-export const DIGEST_SAMPLING = { temperature: 0.3, maxTokens: 1200 };
+export const DIGEST_SAMPLING = { temperature: 0.3, maxTokens: 2000 };
+
+/** Bounds for optional article body-text excerpts passed to the digest model (never part of inputs_hash). */
+const EXCERPT_MAX_REPORTS = 5;
+const EXCERPT_MAX_CHARS = 2200;
+const EXCERPT_TOTAL_CHARS = 8000;
+
+/** Bounded body-text excerpts for recent reports so single-source and summary-only items can synthesize concrete details. */
+export async function digestBodyExcerpts(db: typeof sql, articleIds: string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(articleIds)];
+  if (unique.length === 0) return new Map();
+  const rows = await db<{ id: string; body_excerpt: string | null }[]>`
+    SELECT id, left(btrim(body_text), ${EXCERPT_MAX_CHARS + 200}) AS body_excerpt
+    FROM articles
+    WHERE id = ANY(${unique}::text[]) AND body_status = 'ok' AND body_text IS NOT NULL AND btrim(body_text) <> ''`;
+  const out = new Map<string, string>();
+  for (const row of rows) {
+    const normalized = row.body_excerpt?.replace(/\s+/g, " ").trim() ?? "";
+    if (normalized) out.set(row.id, normalized.slice(0, EXCERPT_MAX_CHARS));
+  }
+  return out;
+}
 
 /** Oldest first; reports from the same moment keep the order digestReports returned them in. */
 export const byReportTime = (a: { at: Date }, b: { at: Date }) => a.at.getTime() - b.at.getTime();
@@ -45,9 +66,29 @@ export const byReportTime = (a: { at: Date }, b: { at: Date }) => a.at.getTime()
  * The digest request's input, from one story's reports in byReportTime order. The evaluation
  * (scripts/eval-story-digests.ts) sends this, the system prompt and the sampling above as they are.
  */
-export function buildStoryDigestInput(story: { title: string; digest: string | null }, reports: Omit<DigestReport, "story_id">[], opts: { corrected: boolean; knownArticleIds?: string[] }) {
+export function buildStoryDigestInput(
+  story: { title: string; digest: string | null },
+  reports: Omit<DigestReport, "story_id">[],
+  opts: { corrected: boolean; knownArticleIds?: string[]; bodyExcerpts?: ReadonlyMap<string, string> },
+) {
   const known = new Set(opts.knownArticleIds ?? []);
-  const lines = reports.slice(-40).map((r) => `${opts.corrected || known.has(r.id) ? "" : "【新】"}报道 ${r.id}｜事实 ${r.fact_id}｜${r.at.toISOString()}｜${r.source_name}${r.first_party ? "（一手）" : ""}｜${r.title}｜${r.summary ?? ""}\n事实条件与来源证据：${JSON.stringify(digestFactEvidence(r))}`);
+  const recent = reports.slice(-40);
+  const selectedExcerpts = new Map<string, string>();
+  if (opts.bodyExcerpts && opts.bodyExcerpts.size > 0) {
+    let remaining = EXCERPT_TOTAL_CHARS;
+    for (const r of [...recent.slice(-EXCERPT_MAX_REPORTS)].reverse()) {
+      if (remaining <= 200) break;
+      const raw = opts.bodyExcerpts.get(r.id)?.replace(/\s+/g, " ").trim();
+      if (!raw || raw.length <= (r.summary?.length ?? 0) + 80) continue;
+      const chunk = raw.slice(0, Math.min(EXCERPT_MAX_CHARS, remaining));
+      selectedExcerpts.set(r.id, chunk);
+      remaining -= chunk.length;
+    }
+  }
+  const lines = recent.map((r) => {
+    const excerpt = selectedExcerpts.get(r.id);
+    return `${opts.corrected || known.has(r.id) ? "" : "【新】"}报道 ${r.id}｜事实 ${r.fact_id}｜${r.at.toISOString()}｜${r.source_name}${r.first_party ? "（一手）" : ""}｜${r.title}｜${r.summary ?? ""}\n事实条件与来源证据：${JSON.stringify(digestFactEvidence(r))}${excerpt ? `\n原文细节节选（供综合改写，勿照搬原段）：${excerpt}` : ""}`;
+  });
   return opts.corrected
     ? `事件当前标题：${story.title}\n\n报道内容或事实证据经过更正。请只依据下面这些报道的当前内容重写综述，不要沿用以前版本的说法。\n报道（按时间）：\n${lines.join("\n")}`
     : `事件当前标题：${story.title}\n${story.digest ? `上一版综述：${story.digest}\n` : ""}\n报道（按时间，标【新】的是上一版之后的新报道）：\n${lines.join("\n")}`;
@@ -85,7 +126,8 @@ export async function composeStoryDigest(storyId: number, opts: { rewrite?: bool
   // digest, so a corrected or withdrawn fact does not survive as "earlier reports said".
   const dropped = !!last && last.article_ids.some((id) => !ids.includes(id));
   const corrected = opts.rewrite === true || sameReports || dropped;
-  const user = buildStoryDigestInput(story, reports, { corrected, knownArticleIds: last?.article_ids });
+  const bodyExcerpts = await digestBodyExcerpts(sql, reports.slice(-EXCERPT_MAX_REPORTS).map((r) => r.id));
+  const user = buildStoryDigestInput(story, reports, { corrected, knownArticleIds: last?.article_ids, bodyExcerpts });
   const latest = reports[reports.length - 1]!.title;
   // A withdrawal clears the public projection but retains its history. Restoring exactly the same
   // evidence reuses that digest through the normal version/input checks, without another model call.
