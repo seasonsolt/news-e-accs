@@ -674,33 +674,41 @@ export async function synthesizeWithArkSeedAudio(options: {
 
       let audioUrl = "";
       let lastErr = "";
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        const res = await fetch(`${baseUrl}/contents/generations`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({ model, content: contentItems }),
-          signal: AbortSignal.timeout(120_000),
-        });
-        const raw = await res.text();
-        type ArkAudioResp = {
-          content?: { audios?: Array<{ url?: string }> };
-          error?: { code?: string; message?: string };
-        };
-        let parsed: ArkAudioResp | null = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
         try {
-          parsed = JSON.parse(raw) as ArkAudioResp;
-        } catch {
-          // non-json
+          const res = await fetch(`${baseUrl}/contents/generations`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({ model, content: contentItems }),
+            signal: AbortSignal.timeout(120_000),
+          });
+          const raw = await res.text();
+          type ArkAudioResp = {
+            content?: { audios?: Array<{ url?: string }> };
+            error?: { code?: string; message?: string };
+          };
+          let parsed: ArkAudioResp | null = null;
+          try {
+            parsed = JSON.parse(raw) as ArkAudioResp;
+          } catch {
+            // non-json
+          }
+          const url = parsed?.content?.audios?.[0]?.url ?? "";
+          if (res.ok && url) {
+            audioUrl = url;
+            break;
+          }
+          lastErr = `HTTP ${res.status}: ${parsed?.error?.message ?? raw.slice(0, 260)}`;
+        } catch (err) {
+          lastErr = err instanceof Error ? err.message : String(err);
         }
-        const url = parsed?.content?.audios?.[0]?.url ?? "";
-        if (res.ok && url) {
-          audioUrl = url;
-          break;
+        if (attempt < 3) {
+          console.warn(`  [ark-seed-audio] beat=${beat.id} 第 ${attempt} 次请求异常（${lastErr.slice(0, 120)}），2 秒后重试…`);
+          await new Promise((r) => setTimeout(r, 2000 * attempt));
         }
-        lastErr = `HTTP ${res.status}: ${parsed?.error?.message ?? raw.slice(0, 260)}`;
       }
       if (!audioUrl) {
         throw new Error(`Volcengine Ark Seed Audio 1.5 failed on beat ${beat.id}: ${lastErr}`);
