@@ -364,13 +364,20 @@ for(const folded of [false,true]) test(folded?'desktop deep reading returns to i
       await collapse.click();
       await expect(page.locator('[data-card-key]')).toHaveCount(120);
     }else await expect(collapse).not.toBeVisible();
-    await page.getByRole('link',{name:'长列表文章 160',exact:true}).scrollIntoViewIfNeeded();
-    const before=await page.evaluate(()=>{
-      const first=[...document.querySelectorAll<HTMLElement>('[data-card-key]')].find(e=>e.getBoundingClientRect().bottom>72)!;
-      return {key:first.dataset.cardKey!,top:first.getBoundingClientRect().top};
+    const target = page.getByRole('link',{name:'长列表文章 160',exact:true});
+    await target.scrollIntoViewIfNeeded();
+    // Capture the visible anchor at click time so WebKit's pre-click scroll adjustment on hover transitions does not skew `before`.
+    await page.evaluate(()=>{
+      (window as { __beforeAnchor?: { key: string; top: number } }).__beforeAnchor = undefined;
+      document.addEventListener('pointerdown',()=>{
+        const first=[...document.querySelectorAll<HTMLElement>('[data-card-key]')].find(e=>e.getBoundingClientRect().bottom>72)!;
+        (window as { __beforeAnchor?: { key: string; top: number } }).__beforeAnchor = {key:first.dataset.cardKey!,top:first.getBoundingClientRect().top};
+      },{capture:true,once:true});
     });
-    await page.getByRole('link',{name:'长列表文章 160',exact:true}).click();
+    await target.click();
     await expect(page.getByText('固定正文',{exact:true})).toBeVisible();
+    const before=await page.evaluate(()=>(window as { __beforeAnchor?: { key: string; top: number } }).__beforeAnchor!);
+    assert.ok(before && Number(before.key.replace('long-','')) >= 140, `expected deep anchor, got ${before?.key}`);
     await page.goBack();
     await expect(page.locator('[data-card-key]')).toHaveCount(folded?120:180);
     await expect.poll(()=>page.locator(`[data-card-key="${before.key}"]`).evaluate((e,top)=>Math.abs(e.getBoundingClientRect().top-top),before.top)).toBeLessThan(2);
