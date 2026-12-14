@@ -117,10 +117,10 @@ export async function tightenBeatVoice(opts: TightenVoiceOptions): Promise<Tight
   const silenceDb = opts.silenceDb ?? -42;
   const frame = Math.round(TIGHTEN_SR * 0.01);
   const toSamples = (ms: number) => Math.round((ms / 1000) * TIGHTEN_SR);
-  const maxInternal = toSamples(opts.maxInternalGapMs ?? 550);
-  const keepInternal = toSamples(opts.keepInternalGapMs ?? 260);
-  const maxEdge = toSamples(opts.maxEdgeSilenceMs ?? 180);
-  const keepEdge = toSamples(opts.keepEdgeSilenceMs ?? 80);
+  const maxInternal = toSamples(opts.maxInternalGapMs ?? 420);
+  const keepInternal = toSamples(opts.keepInternalGapMs ?? 190);
+  const maxEdge = toSamples(opts.maxEdgeSilenceMs ?? 140);
+  const keepEdge = toSamples(opts.keepEdgeSilenceMs ?? 60);
   const xfade = Math.max(1, toSamples(opts.crossfadeMs ?? 20));
 
   await mkdir(path.dirname(opts.outWav), { recursive: true });

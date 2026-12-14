@@ -16,6 +16,95 @@ export const DEFAULT_EDITORIAL_PALETTE: DailyPlatePalette = {
   mood: "warm",
 };
 
+/** Neutral silver-slate editorial paper palette for monochrome / black-and-white daily plates (e.g. cloud-chamber). */
+export const MONOCHROME_EDITORIAL_PALETTE: DailyPlatePalette = {
+  paperBg: "#F3F4F5",
+  panelBg: "#FAFBFB",
+  ink: "#25292D",
+  inkMuted: "#555C65",
+  accent: "#535962",
+  accentSoft: "#E4E7EB",
+  skyDark: "#15191F",
+  skyInk: "#F3F5F7",
+  line: "#D7DCE2",
+  mood: "cool",
+};
+
+const HEX_6_RE = /^#[0-9a-fA-F]{6}$/;
+
+function normalizeHex6(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const s = raw.trim();
+  if (HEX_6_RE.test(s)) return s.toUpperCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+    const [, a, b, c] = s;
+    return `#${a}${a}${b}${b}${c}${c}`.toUpperCase();
+  }
+  return null;
+}
+
+/**
+ * Builds a complete WCAG-AA `DailyPlatePalette` anchored directly to e-acc.ai's official daily edition CSS
+ * tokens (`--daily-art-paper`, `--daily-art-ink`, `--daily-art-accent`), guaranteeing 1:1 visual linkage
+ * between the official website/newsletter and the daily video.
+ */
+export function paletteFromOfficialDailyArt(tokens: {
+  paper: string;
+  ink: string;
+  accent: string;
+}): DailyPlatePalette {
+  const paperBg = normalizeHex6(tokens.paper) ?? MONOCHROME_EDITORIAL_PALETTE.paperBg;
+  const rawInk = normalizeHex6(tokens.ink) ?? MONOCHROME_EDITORIAL_PALETTE.ink;
+  const rawAccent = normalizeHex6(tokens.accent) ?? MONOCHROME_EDITORIAL_PALETTE.accent;
+
+  const pRgb = hexToRgb(paperBg);
+  const pHsl = rgbToHsl(pRgb.r, pRgb.g, pRgb.b);
+  const iRgb = hexToRgb(rawInk);
+  const iHsl = rgbToHsl(iRgb.r, iRgb.g, iRgb.b);
+  const aRgb = hexToRgb(rawAccent);
+  const aHsl = rgbToHsl(aRgb.r, aRgb.g, aRgb.b);
+
+  const isNeutral = aHsl.s < 0.14 && pHsl.s < 0.14;
+  const baseHue = aHsl.s >= 0.06 ? aHsl.h : pHsl.s >= 0.06 ? pHsl.h : iHsl.h;
+  const paperSat = isNeutral ? clamp(pHsl.s * 0.7, 0.03, 0.10) : clamp(pHsl.s * 0.65, 0.10, 0.36);
+
+  const panelBg = hslToHex(baseHue, clamp(paperSat * 0.65, 0.02, 0.28), Math.min(0.992, Math.max(pHsl.l + 0.028, 0.984)));
+  const line = hslToHex(baseHue, clamp(paperSat * 0.65, 0.05, 0.24), clamp(pHsl.l - 0.10, 0.80, 0.88));
+  const accentSoft = hslToHex(
+    baseHue,
+    isNeutral ? clamp(aHsl.s * 0.8, 0.05, 0.12) : clamp(aHsl.s * 0.65, 0.20, 0.42),
+    clamp(pHsl.l - 0.055, 0.86, 0.92),
+  );
+
+  const ink = contrastRatio(rawInk, paperBg) >= 10.0
+    ? rawInk
+    : ensureDarkContrast(iHsl.h, clamp(iHsl.s, 0.04, 0.22), Math.min(iHsl.l, 0.18), paperBg, 10.5);
+  const inkMuted = ensureDarkContrast(iHsl.h, clamp(iHsl.s * 0.85, 0.04, 0.18), 0.36, paperBg, 5.2);
+  let accent = contrastRatio(rawAccent, paperBg) >= 4.8
+    ? rawAccent
+    : ensureDarkContrast(aHsl.h, clamp(aHsl.s, 0.05, 0.56), Math.min(aHsl.l, 0.42), paperBg, 5.0);
+  if (contrastRatio(accent, panelBg) < 4.8) {
+    accent = ensureDarkContrast(aHsl.h, clamp(aHsl.s, 0.05, 0.56), Math.min(aHsl.l, 0.38), panelBg, 5.0);
+  }
+
+  const skySat = isNeutral ? clamp(aHsl.s * 0.9, 0.08, 0.18) : clamp(aHsl.s * 0.72, 0.22, 0.44);
+  const skyDark = hslToHex(baseHue, skySat, 0.125);
+  const skyInk = ensureLightContrast(baseHue, isNeutral ? 0.08 : 0.18, 0.955, skyDark, 12.0);
+
+  return {
+    paperBg,
+    panelBg,
+    ink,
+    inkMuted,
+    accent,
+    accentSoft,
+    skyDark,
+    skyInk,
+    line,
+    mood: isNeutral ? "cool" : isWarmHue(baseHue) ? "warm" : "cool",
+  };
+}
+
 interface Rgb {
   r: number;
   g: number;
@@ -151,6 +240,9 @@ export async function extractDailyPlatePalette(imageBuffer: Buffer): Promise<Dai
 
     let totalAccentWeight = 0;
     let totalSkyWeight = 0;
+    let lumSum = 0;
+    let lumSqSum = 0;
+    const pixelCount = w * h;
 
     for (let y = 0; y < h; y++) {
       const inUpperSky = y < h * 0.48;
@@ -160,6 +252,9 @@ export async function extractDailyPlatePalette(imageBuffer: Buffer): Promise<Dai
         const r = data[idx]!;
         const g = data[idx + 1]!;
         const b = data[idx + 2]!;
+        const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        lumSum += luma;
+        lumSqSum += luma * luma;
         const hsl = rgbToHsl(r, g, b);
         const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
         const rad = (hsl.h * Math.PI) / 180;
@@ -198,7 +293,13 @@ export async function extractDailyPlatePalette(imageBuffer: Buffer): Promise<Dai
       }
     }
 
-    if (totalAccentWeight < 1e-3) return { ...DEFAULT_EDITORIAL_PALETTE };
+    if (totalAccentWeight < 1e-3) {
+      const meanLum = lumSum / Math.max(1, pixelCount);
+      const lumStd = Math.sqrt(Math.max(0, lumSqSum / Math.max(1, pixelCount) - meanLum * meanLum));
+      // True monochrome/B&W artwork (e.g. cloud-chamber): use refined silver-slate paper instead of sakura pink.
+      if (lumStd >= 0.04) return { ...MONOCHROME_EDITORIAL_PALETTE };
+      return { ...DEFAULT_EDITORIAL_PALETTE };
+    }
 
     // Smooth circular 3-bin neighborhood so split boundary hues (e.g. 355° + 5°) combine cleanly
     const smoothedAccent = accentBins.map((_, i) => {

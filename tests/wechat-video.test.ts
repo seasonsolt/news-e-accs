@@ -21,7 +21,13 @@ import { closeDb, sql } from "@aihot/backend/db";
 import { stopBoss } from "@aihot/backend/jobs/queue";
 import { previewWechatVideoCoverHtml, previewWechatVideoHtml, requestWechatVideoScript, saveWechatEdits, saveWechatVideoScript, wechatExport } from "@aihot/backend/admin/wechat";
 import type { HotEntry } from "@aihot/backend/events/hot";
-import { contrastRatio, DEFAULT_EDITORIAL_PALETTE, extractDailyPlatePalette } from "@aihot/backend/newsletter/daily-palette";
+import {
+  contrastRatio,
+  DEFAULT_EDITORIAL_PALETTE,
+  extractDailyPlatePalette,
+  MONOCHROME_EDITORIAL_PALETTE,
+  paletteFromOfficialDailyArt,
+} from "@aihot/backend/newsletter/daily-palette";
 import { autoWriteWechatVideoScript, writeWechatVideoScript } from "@aihot/backend/newsletter/wechat-video";
 import {
   applyFinalSafetyGuards,
@@ -38,6 +44,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  extractOfficialDailyArtFromHtml,
   extractOgImageFromHtml,
   isPrivateOrReservedIp,
   isSafePublicUrl,
@@ -1393,4 +1400,48 @@ test("resolveHybridTtsProvider prioritizes native Chinese engines and builds pro
   assert.ok(words.length >= 10);
   assert.ok(words.some(([w]) => w === "Nano"));
   assert.ok(words.every(([, s, e]) => s >= 0 && e >= s && e <= 4.001));
+});
+
+test("official e-acc.ai daily-art CSS theme linkage & monochrome plate palette avoid sakura fallback", async () => {
+  const sampleHtml = `<section class="deck is-daily-art" data-daily-art="cloud-chamber" style="--daily-art-accent:#535962;--daily-art-ink:#25292d;--daily-art-paper:#f3f4f5;--daily-art-focus:79%">`;
+  const art = extractOfficialDailyArtFromHtml(sampleHtml);
+  assert.equal(art.slug, "cloud-chamber");
+  assert.equal(art.paper, "#f3f4f5");
+  assert.equal(art.ink, "#25292d");
+  assert.equal(art.accent, "#535962");
+  assert.equal(art.focusPct, 79);
+
+  const cloud = paletteFromOfficialDailyArt({ paper: art.paper!, ink: art.ink!, accent: art.accent! });
+  assert.equal(cloud.paperBg, "#F3F4F5");
+  assert.equal(cloud.ink, "#25292D");
+  assert.equal(cloud.accent, "#535962");
+  assert.equal(cloud.mood, "cool");
+  assert.ok(contrastRatio(cloud.ink, cloud.paperBg) >= 10);
+  assert.ok(contrastRatio(cloud.accent, cloud.paperBg) >= 4.8);
+  assert.ok(contrastRatio(cloud.skyInk, cloud.skyDark) >= 10);
+
+  const dunes = paletteFromOfficialDailyArt({ paper: "#fff1d7", ink: "#3c2d1f", accent: "#8b4d20" });
+  assert.equal(dunes.paperBg, "#FFF1D7");
+  assert.equal(dunes.mood, "warm");
+  assert.ok(contrastRatio(dunes.accent, dunes.paperBg) >= 4.8);
+
+  // Pure B&W grayscale photo with contrast -> monochrome silver-slate, NEVER pink DEFAULT_EDITORIAL_PALETTE
+  const monoBuf = Buffer.alloc(64 * 64 * 3);
+  for (let y = 0; y < 64; y++) {
+    const v = y < 32 ? 22 : 210;
+    for (let x = 0; x < 64; x++) {
+      const idx = (y * 64 + x) * 3;
+      monoBuf[idx] = v;
+      monoBuf[idx + 1] = v;
+      monoBuf[idx + 2] = v;
+    }
+  }
+  const monoPng = await sharp(monoBuf, { raw: { width: 64, height: 64, channels: 3 } }).png().toBuffer();
+  const monoPal = await extractDailyPlatePalette(monoPng);
+  assert.equal(monoPal.paperBg, MONOCHROME_EDITORIAL_PALETTE.paperBg);
+  assert.equal(monoPal.mood, "cool");
+
+  // Reject site icon URLs like qbitai_icon.png during og:image harvesting
+  const iconHtml = `<meta property="og:image" content="https://www.qbitai.com/wp-content/uploads/imgs/qbitai_icon.png" />`;
+  assert.equal(extractOgImageFromHtml(iconHtml, "https://www.qbitai.com/2026/12/1.html"), null);
 });

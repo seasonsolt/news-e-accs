@@ -1394,7 +1394,18 @@ async function main(): Promise<void> {
         await copyFile(local, path.join(projectDir, rel));
         resolvedAssets[b.id] = { kind: "image", src: rel, isDocumentOrChart: b.type === "source_evidence" };
         harvestedUsed += 1;
+      } else {
+        // Clear rejected/icon/unreachable remote URLs so the 16:9 compositor falls back to the 4K daily plate instead of loading site logos.
+        b.sourceImageUrl = undefined;
       }
+    }
+  }
+  // Also strip icon/logo URLs from story.sourceMedia so 16:9 never falls back to a site badge like qbitai_icon.png.
+  for (const st of spec.stories) {
+    if (Array.isArray(st.sourceMedia)) {
+      st.sourceMedia = st.sourceMedia.filter(
+        (m) => !/(?:^|[\/_.-])(?:favicon|icon|logo|avatar|sprite|pixel)(?:[\/_.-]|$)/i.test((m.url ?? "").split("?")[0] ?? ""),
+      );
     }
   }
   if (harvestedUsed) console.log(`  已本地缓存 ${harvestedUsed} 张原文配图（og:image）供 9:16 / 16:9 画面使用。`);

@@ -51,7 +51,7 @@ import {
 } from "@aihot/contracts/wechat-video";
 import { EDITION_WHEN, SITE } from "@aihot/site";
 import { promptText, promptVersion } from "../packages/backend/src/editorial/prompts.ts";
-import { DEFAULT_EDITORIAL_PALETTE, extractDailyPlatePalette } from "../packages/backend/src/newsletter/daily-palette.ts";
+import { DEFAULT_EDITORIAL_PALETTE, extractDailyPlatePalette, paletteFromOfficialDailyArt } from "../packages/backend/src/newsletter/daily-palette.ts";
 import {
   applyFinalSafetyGuards,
   auditStoryboard,
@@ -638,6 +638,27 @@ class StandaloneLlmClient {
 
 // ── Live Plate & Telemetry Hydration ──────────────────────────────────────────
 
+export interface OfficialDailyArtTheme {
+  slug: string | null;
+  paper: string | null;
+  ink: string | null;
+  accent: string | null;
+  focusPct: number | null;
+}
+
+/** Parses e-acc.ai's official per-day edition theme variables directly from `/zh/daily/YYYY-MM-DD` HTML. */
+export function extractOfficialDailyArtFromHtml(html: string): OfficialDailyArtTheme {
+  const slug = html.match(/data-daily-art="([a-z0-9-]+)"/i)?.[1] ?? null;
+  const paper = html.match(/--daily-art-paper\s*:\s*(#[0-9a-fA-F]{3,6})/i)?.[1] ?? null;
+  const ink = html.match(/--daily-art-ink\s*:\s*(#[0-9a-fA-F]{3,6})/i)?.[1] ?? null;
+  const accent = html.match(/--daily-art-accent\s*:\s*(#[0-9a-fA-F]{3,6})/i)?.[1] ?? null;
+  const focusRaw = html.match(/--daily-art-focus\s*:\s*(\d+(?:\.\d+)?)%/i)?.[1];
+  const focusPct = focusRaw !== undefined && Number.isFinite(Number(focusRaw))
+    ? Math.max(0, Math.min(100, Number(focusRaw)))
+    : null;
+  return { slug, paper, ink, accent, focusPct };
+}
+
 async function hydratePlate(
   baseUrl: string,
   date: string,
@@ -645,16 +666,19 @@ async function hydratePlate(
 ): Promise<{ plate: DailyPlateSpec; plateOutPath: string | null; plateUrl: string | null }> {
   let matchedPath: string | null = null;
   let slugTitle: string | undefined;
+  let officialArt: OfficialDailyArtTheme | null = null;
 
   try {
     const html = await fetchText(`${baseUrl}/zh/daily/${date}`, 20_000);
     if (html.status === 200) {
+      officialArt = extractOfficialDailyArtFromHtml(html.text);
       const matches = [...new Set(html.text.match(/\/media\/art\/daily-editions\/[A-Za-z0-9._-]+\.(?:webp|jpg|jpeg|png)/g) ?? [])];
       const master3840 = matches.find((m) => m.includes("-3840."));
       const master1600 = matches.find((m) => m.includes("-1600."));
       matchedPath = master3840 ?? master1600 ?? matches[0] ?? null;
       if (matchedPath) {
-        const baseName = path.basename(matchedPath).replace(/-(?:3840|1600|800)\.[a-z]+$/i, "").replace(/\.[a-z]+$/i, "");
+        const baseName = officialArt.slug
+          ?? path.basename(matchedPath).replace(/-(?:3840|1600|800)\.[a-z]+$/i, "").replace(/\.[a-z]+$/i, "");
         if (baseName) slugTitle = `${slugToTitle(baseName)} · 每日画刊`;
       }
     }
@@ -684,20 +708,40 @@ async function hydratePlate(
   }
 
   if (!rawBytes) {
+    const fallbackPalette = officialArt?.paper && officialArt.ink && officialArt.accent
+      ? paletteFromOfficialDailyArt({ paper: officialArt.paper, ink: officialArt.ink, accent: officialArt.accent })
+      : { ...DEFAULT_EDITORIAL_PALETTE };
     return {
-      plate: { palette: { ...DEFAULT_EDITORIAL_PALETTE } },
+      plate: { palette: fallbackPalette },
       plateOutPath: null,
       plateUrl: null,
     };
   }
 
-  // Crop cleanly to 16:9 1920x1080 JPEG (attention-guided framing for 3:1 daily panoramas)
-  const plateJpeg = await sharp(rawBytes)
-    .resize(1920, 1080, { fit: "cover", position: sharp.strategy.attention })
-    .jpeg({ quality: 92, mozjpeg: true })
-    .toBuffer();
+  // Crop cleanly to 16:9 1920x1080 JPEG, honoring e-acc.ai's official `--daily-art-focus` X focal point when available.
+  const meta = await sharp(rawBytes).metadata().catch(() => null);
+  let plateJpeg: Buffer;
+  if (officialArt?.focusPct !== null && officialArt?.focusPct !== undefined && meta?.width && meta.height && meta.width / meta.height > 1.85) {
+    const cropH = meta.height;
+    const cropW = Math.min(meta.width, Math.round((cropH * 16) / 9));
+    const centerX = Math.round((officialArt.focusPct / 100) * meta.width);
+    const left = Math.max(0, Math.min(meta.width - cropW, Math.round(centerX - cropW / 2)));
+    plateJpeg = await sharp(rawBytes)
+      .extract({ left, top: 0, width: cropW, height: cropH })
+      .resize(1920, 1080, { fit: "fill" })
+      .jpeg({ quality: 92, mozjpeg: true })
+      .toBuffer();
+  } else {
+    plateJpeg = await sharp(rawBytes)
+      .resize(1920, 1080, { fit: "cover", position: sharp.strategy.attention })
+      .jpeg({ quality: 92, mozjpeg: true })
+      .toBuffer();
+  }
 
-  const palette = await extractDailyPlatePalette(plateJpeg);
+  // Prefer e-acc.ai's official daily edition CSS tokens 1:1; fall back to image palette extraction only when absent.
+  const palette = officialArt?.paper && officialArt.ink && officialArt.accent
+    ? paletteFromOfficialDailyArt({ paper: officialArt.paper, ink: officialArt.ink, accent: officialArt.accent })
+    : await extractDailyPlatePalette(plateJpeg);
 
   let savedPlatePath: string | null = null;
   if (plateOutPath) {
@@ -875,7 +919,7 @@ async function hydrateCandidates(
 // ── SSRF-Safe Primary Article Visual Harvesting (og:image / twitter:image) ───
 
 const MAX_HTML_HEAD_BYTES = 256 * 1024;
-const OG_IMAGE_JUNK_RE = /(?:^data:|\.svg(?:$|\?)|\.ico(?:$|\?)|\/favicon|favicon\.|apple-touch-icon|\/sprite|\/pixel|1x1|spacer|blank\.(?:gif|png)|\/avatar|\/logo(?:[-_.]|\/|$)|default[-_]?og|placeholder|tracking|beacon)/i;
+const OG_IMAGE_JUNK_RE = /(?:^data:|\.svg(?:$|\?)|\.ico(?:$|\?)|\/favicon|favicon\.|apple-touch-icon|(?:^|[\/_.-])(?:icon|logo|avatar|sprite|pixel)(?:[\/_.-]|$)|1x1|spacer|blank\.(?:gif|png)|default[-_]?og|placeholder|tracking|beacon)/i;
 
 export function isPrivateOrReservedIp(ip: string): boolean {
   const clean = ip.trim().toLowerCase();
