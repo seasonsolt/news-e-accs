@@ -1,7 +1,13 @@
 {
   "slug": "autumn-comes-for-openclaw",
   "publishedAt": "2026-12-15T05:30:00.000Z",
-  "modifiedAt": "2026-12-15T07:25:00.000Z",
+  "modifiedAt": "2026-12-15T07:35:00.000Z",
+  "series": {
+    "slug": "2026-year-in-review",
+    "order": 1,
+    "en": { "title": "2026 Year in Review" },
+    "zh": { "title": "2026 年年度回顾" }
+  },
   "cover": {
     "file": "cover.jpg",
     "width": 1344,

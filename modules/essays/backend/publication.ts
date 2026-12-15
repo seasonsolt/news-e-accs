@@ -5,14 +5,15 @@ import { siteUrl } from "@aihot/backend/publication/links";
 import type { LetterFeature, SitemapEntry } from "@aihot/backend/modules";
 import { MANIFESTO_AUTHOR } from "@aihot/industry/manifesto";
 import { SITE } from "@aihot/site";
-import { ESSAY_MEDIA, ESSAYS_PATH, essayFeedPath, essayPath, type EssayLanguage, type PublicEssay, type PublicEssayList, type PublicEssaySummary } from "../contracts.ts";
-import { sourceEssayRows } from "./source.ts";
+import { ESSAY_MEDIA, ESSAYS_PATH, essayFeedPath, essayPath, type EssayLanguage, type PublicEssay, type PublicEssayList, type PublicEssaySeries, type PublicEssaySeriesNav, type PublicEssaySummary } from "../contracts.ts";
+import { sourceEssayRows, type SourceSeriesMeta } from "./source.ts";
 import type { PublishedCover, PublishedEdition } from "./store.ts";
 
 interface LiveRow {
   slug: string;
   editions: Record<EssayLanguage, PublishedEdition>;
   cover: PublishedCover;
+  series?: SourceSeriesMeta | null;
   mediaBase?: string;
   first_published_at: Date;
   published_at: Date;
@@ -20,13 +21,43 @@ interface LiveRow {
 
 const AUTHOR_PATH = "/about";
 
+function formatSeries(series: SourceSeriesMeta | null | undefined, language: EssayLanguage): PublicEssaySeries | null {
+  if (!series) return null;
+  return {
+    slug: series.slug,
+    title: series[language].title,
+    ...(series.order !== undefined ? { order: series.order } : {}),
+  };
+}
+
 function summary(row: LiveRow, language: EssayLanguage): PublicEssaySummary {
   const e = row.editions[language];
   const media = row.mediaBase ?? ESSAY_MEDIA;
+  const series = formatSeries(row.series, language);
   return {
     slug: row.slug, path: essayPath(row.slug, language), title: e.title, dek: e.dek,
     cover: { src: `${media}/${row.cover.file}`, width: row.cover.width, height: row.cover.height, alt: row.cover.alt[language], credit: row.cover.credit },
+    ...(series ? { series } : {}),
     publishedAt: row.first_published_at.toISOString(), modifiedAt: row.published_at.toISOString(),
+  };
+}
+
+async function buildSeriesNav(series: SourceSeriesMeta | null | undefined, language: EssayLanguage): Promise<PublicEssaySeriesNav | null> {
+  if (!series) return null;
+  const siblings = (await liveRows(200))
+    .filter((r) => r.series?.slug === series.slug)
+    .sort((a, b) => (a.series?.order ?? Number.MAX_SAFE_INTEGER) - (b.series?.order ?? Number.MAX_SAFE_INTEGER)
+      || a.first_published_at.getTime() - b.first_published_at.getTime()
+      || a.slug.localeCompare(b.slug));
+  return {
+    ...formatSeries(series, language)!,
+    essays: siblings.map((r) => ({
+      slug: r.slug,
+      path: essayPath(r.slug, language),
+      title: r.editions[language].title,
+      ...(r.series?.order !== undefined ? { order: r.series.order } : {}),
+      publishedAt: r.first_published_at.toISOString(),
+    })),
   };
 }
 
@@ -54,12 +85,14 @@ export async function essayBySlug(slug: string, language: EssayLanguage): Promis
   const source = sourceEssayRows().find((r) => r.slug === slug);
   if (source) {
     const e = source.editions[language];
+    const seriesNav = await buildSeriesNav(source.series, language);
     return {
       kind: "found",
       essay: {
         ...summary(source, language), language, description: e.description, html: e.html, wordCount: e.wordCount,
         author: { name: MANIFESTO_AUTHOR, path: AUTHOR_PATH }, card: `${source.mediaBase}/${source.cover.card}`,
         alternate: essayPath(source.slug, language === "en" ? "zh" : "en"),
+        ...(seriesNav ? { seriesNav } : {}),
       },
     };
   }
@@ -97,12 +130,13 @@ export async function essayFeed(language: EssayLanguage): Promise<string> {
   const items = rows.map((r) => {
     const e = r.editions[language];
     const link = siteUrl(essayPath(r.slug, language));
+    const category = r.series ? `\n      <category>${xml(r.series[language].title)}</category>` : "";
     return `    <item>
       <title>${xml(e.title)}</title>
       <link>${xml(link)}</link>
       <guid isPermaLink="true">${xml(link)}</guid>
       <pubDate>${r.first_published_at.toUTCString()}</pubDate>
-      <dc:creator>${xml(MANIFESTO_AUTHOR)}</dc:creator>
+      <dc:creator>${xml(MANIFESTO_AUTHOR)}</dc:creator>${category}
       <description>${xml(e.dek)}</description>
       <content:encoded><![CDATA[${absolute(e.html).replaceAll("]]>", "]]]]><![CDATA[>")}]]></content:encoded>
     </item>`;
@@ -153,6 +187,11 @@ export async function essaysSince(since: Date, language: EssayLanguage): Promise
     .filter((r) => r.first_published_at > since)
     .sort((a, b) => a.first_published_at.getTime() - b.first_published_at.getTime())
     .slice(0, 3);
-  return rows.map((r) => ({ kicker: language === "zh" ? "新长文" : "New essay", title: r.editions[language].title, dek: r.editions[language].dek,
-    url: siteUrl(essayPath(r.slug, language)) }));
+  return rows.map((r) => ({
+    kicker: r.series
+      ? (language === "zh" ? `新长文 · ${r.series.zh.title}` : `New essay · ${r.series.en.title}`)
+      : (language === "zh" ? "新长文" : "New essay"),
+    title: r.editions[language].title, dek: r.editions[language].dek,
+    url: siteUrl(essayPath(r.slug, language)),
+  }));
 }

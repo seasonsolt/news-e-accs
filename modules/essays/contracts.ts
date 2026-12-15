@@ -166,12 +166,34 @@ export interface PublicEssayImage {
   credit: string | null;
 }
 
+/** Optional editorial series grouping related essays (e.g. "2026 Year in Review"). */
+export interface PublicEssaySeries {
+  slug: string;
+  title: string;
+  /** 1-based position within the series, when numbered. */
+  order?: number;
+}
+
+export interface PublicEssaySeriesEntry {
+  slug: string;
+  path: string;
+  title: string;
+  order?: number;
+  publishedAt: string;
+}
+
+export interface PublicEssaySeriesNav extends PublicEssaySeries {
+  /** All live essays in this series, ordered for reading. */
+  essays: PublicEssaySeriesEntry[];
+}
+
 export interface PublicEssaySummary {
   slug: string;
   path: string;
   title: string;
   dek: string;
   cover: PublicEssayImage;
+  series?: PublicEssaySeries | null;
   publishedAt: string;
   modifiedAt: string;
 }
@@ -187,6 +209,8 @@ export interface PublicEssay extends PublicEssaySummary {
   card: string;
   /** The page in the other language. */
   alternate: string;
+  /** Sibling essays in the same series, when this essay belongs to one. */
+  seriesNav?: PublicEssaySeriesNav | null;
 }
 
 export interface PublicEssayList {

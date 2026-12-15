@@ -17,7 +17,9 @@ export { pageHeaders as headers } from "@aihot/web/lib/api.server";
 export async function loader({ request }: { request: Request }) {
   const upstream = new Headers();
   const list = await loadOr404<PublicEssayList>("/api/site/essays", { request, signal: request.signal, responseHeaders: upstream });
-  return cachedPage(120, { essays: list.essays }, upstream);
+  const rawSeries = new URL(request.url).searchParams.get("series")?.trim() ?? "";
+  const seriesFilter = /^[a-z0-9-]+$/.test(rawSeries) ? rawSeries : null;
+  return cachedPage(120, { essays: list.essays, seriesFilter }, upstream);
 }
 
 export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
@@ -25,11 +27,13 @@ export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
   const title = translate(locale, "{0} 的署名长文", MANIFESTO_AUTHOR);
   const base = siteUrl();
   const essays = loaderData?.essays ?? [];
+  const filtered = !!loaderData?.seriesFilter;
   const tags = pageMeta({
     title,
     description: translate(locale, "{0} 的署名长文：根据作者笔记由 AI 起草，作者修改并审定。", MANIFESTO_AUTHOR),
     path: ESSAYS_PATH,
-    jsonLd: [
+    noindex: filtered,
+    jsonLd: filtered ? undefined : [
       breadcrumbLd([{ name: SITE.name, path: "/" }, { name: translate(locale, "长文"), path: ESSAYS_PATH }]),
       // Each essay page describes itself; the list only points at them.
       ...(essays.length ? [{
@@ -43,9 +47,22 @@ export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
 }
 
 export default function EssaysPage() {
-  const { essays } = useLoaderData<typeof loader>();
+  const { essays, seriesFilter } = useLoaderData<typeof loader>();
   const tx = useTranslate();
   const locale = useLocale();
+  const seriesList: Array<{ slug: string; title: string; count: number }> = [];
+  const seenSeries = new Map<string, { slug: string; title: string; count: number }>();
+  for (const e of essays) {
+    if (!e.series) continue;
+    const existing = seenSeries.get(e.series.slug);
+    if (existing) existing.count += 1;
+    else {
+      const entry = { slug: e.series.slug, title: e.series.title, count: 1 };
+      seenSeries.set(e.series.slug, entry);
+      seriesList.push(entry);
+    }
+  }
+  const visible = seriesFilter ? essays.filter((e) => e.series?.slug === seriesFilter) : essays;
   const feed = (
     <a href={essayFeedPath(locale)} className="inline-flex min-h-[44px] items-center gap-2 text-[14.5px] text-[color:var(--brass-hi)] hover:text-[color:var(--deck-ink)]">
       <IconRss size={16} />{tx("RSS 订阅")}
@@ -67,14 +84,42 @@ export default function EssaysPage() {
         {feed}
       </Deck>
 
-      {essays.length === 0 ? (
+      {seriesList.length > 0 && (
+        <nav aria-label={tx("系列")} className="mt-8 flex flex-wrap items-center gap-2">
+          <Link
+            to={ESSAYS_PATH}
+            aria-current={!seriesFilter ? "page" : undefined}
+            className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-medium transition-colors ${!seriesFilter ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+          >
+            {tx("全部长文")}
+          </Link>
+          {seriesList.map((s) => {
+            const active = seriesFilter === s.slug;
+            return (
+              <Link
+                key={s.slug}
+                to={`${ESSAYS_PATH}?series=${encodeURIComponent(s.slug)}`}
+                aria-current={active ? "page" : undefined}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${active ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+              >
+                <span>{s.title}</span>
+                <span className="font-mono text-[11.5px] opacity-75">{s.count}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+
+      {visible.length === 0 ? (
         <div className="mt-10 rounded-panel border border-line px-6 py-12 text-center">
-          <p className="text-[18px] font-semibold text-ink">{tx("还没有发布的长文。")}</p>
-          <p className="mt-2 text-[14.5px] text-ink-3">{tx("第一篇发布后会出现在这里；可以先订阅 RSS。")}</p>
+          <p className="text-[18px] font-semibold text-ink">{seriesFilter ? tx("这个系列还没有已发布的长文。") : tx("还没有发布的长文。")}</p>
+          <p className="mt-2 text-[14.5px] text-ink-3">
+            {seriesFilter ? <Link to={ESSAYS_PATH} className="underline underline-offset-4 hover:text-ink">{tx("全部长文")}</Link> : tx("第一篇发布后会出现在这里；可以先订阅 RSS。")}
+          </p>
         </div>
       ) : (
         <ol className="mt-8 divide-y divide-line">
-          {essays.map((e, i) => (
+          {visible.map((e, i) => (
             <li key={e.slug}>
               <Link to={`${ESSAYS_PATH}/${e.slug}`} prefetch="intent" className="group flex flex-col gap-5 py-8 sm:flex-row sm:items-start sm:gap-8">
                 <img
@@ -87,7 +132,14 @@ export default function EssaysPage() {
                   className="aspect-[16/10] w-full shrink-0 rounded-card bg-bg-muted object-cover sm:w-[300px]"
                 />
                 <span className="flex min-w-0 flex-col gap-3">
-                  <span className="font-mono text-[12px] tracking-[0.12em] text-[color:var(--brass)]"><time dateTime={e.publishedAt}>{essayDate(e.publishedAt, locale)}</time></span>
+                  <span className="flex flex-wrap items-center gap-2 font-mono text-[12px] tracking-[0.12em] text-[color:var(--brass)]">
+                    <time dateTime={e.publishedAt}>{essayDate(e.publishedAt, locale)}</time>
+                    {e.series && (
+                      <span className="rounded-full border border-[rgb(212_162_76/.4)] bg-[rgb(212_162_76/.1)] px-2.5 py-0.5 text-[11px] tracking-[0.08em] text-[color:var(--brass)]">
+                        {e.series.title}{e.series.order !== undefined ? ` · #${String(e.series.order).padStart(2, "0")}` : ""}
+                      </span>
+                    )}
+                  </span>
                   <span className={`text-[28px] leading-[1.15] text-ink transition-colors group-hover:text-accent ${locale === "zh" ? "font-bold" : "font-display italic"}`}>{e.title}</span>
                   <span className="text-[16px] leading-relaxed text-ink-3">{e.dek}</span>
                 </span>

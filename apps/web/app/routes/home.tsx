@@ -29,7 +29,7 @@ import { requestAt, withAt } from "../features/chrono/at";
 export { pageHeaders as headers } from "../lib/api.server";
 
 /** What the front page reads of the essays module's list (modules/essays/contracts.ts PublicEssayList). */
-interface EssayCard { slug: string; path: string; title: string; dek: string; cover: { src: string; width: number; height: number; alt: string }; publishedAt: string }
+interface EssayCard { slug: string; path: string; title: string; dek: string; cover: { src: string; width: number; height: number; alt: string }; series?: { slug: string; title: string; order?: number } | null; publishedAt: string }
 export const { clientLoader, shouldRevalidate } = pageReuse<typeof loader>();
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -48,7 +48,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     !at && webModules().some((m) => m.name === "indices") ? apiGet<CostIndex>("/api/site/indices/cost-of-intelligence", { request, signal: request.signal }).then(costReading).catch(() => null) : null,
     // The latest signed essays, today only (the time machine shows the site as it was); the page stands without them.
     !at && webModules().some((m) => m.name === "essays")
-      ? apiGet<{ essays: EssayCard[] }>("/api/site/essays", { request, signal: request.signal }).then((r) => r.essays.slice(0, 3).map(({ slug, path, title, dek, cover, publishedAt }) => ({ slug, path, title, dek, cover, publishedAt }))).catch(() => null)
+      ? apiGet<{ essays: EssayCard[] }>("/api/site/essays", { request, signal: request.signal }).then((r) => r.essays.slice(0, 3).map(({ slug, path, title, dek, cover, series, publishedAt }) => ({ slug, path, title, dek, cover, series, publishedAt }))).catch(() => null)
       : null,
     // The deck's lead is the daily's, so the front page and the issue agree on it; without one it falls back to the picks.
     // A narrowed page has the compact deck, with no lead.
@@ -176,6 +176,11 @@ function LatestEssays({ essays }: { essays: EssayCard[] }) {
                   <img src={e.cover.src} width={e.cover.width} height={e.cover.height} alt={e.cover.alt} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover:scale-[1.03]" />
                 </span>
                 <span className="min-w-0 flex-1 lg:block lg:px-4 lg:py-3.5">
+                  {e.series && (
+                    <span className="mb-1 block font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[color:var(--brass)]">
+                      {e.series.title}{e.series.order !== undefined ? ` · #${String(e.series.order).padStart(2, "0")}` : ""}
+                    </span>
+                  )}
                   <span className="line-clamp-2 block text-[14.5px] font-[630] leading-[1.42] tracking-[-0.01em] text-ink transition-colors group-hover:text-[var(--emotion-ink,var(--accent))] lg:text-[16px] lg:leading-[1.4]">{e.title}</span>
                 </span>
               </IntentLink>
@@ -184,7 +189,14 @@ function LatestEssays({ essays }: { essays: EssayCard[] }) {
                 <span className="relative aspect-[4/3] w-[76px] shrink-0 overflow-hidden rounded-control bg-bg-muted ring-1 ring-inset ring-line-soft">
                   <img src={e.cover.src} width={e.cover.width} height={e.cover.height} alt={e.cover.alt} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover:scale-[1.04]" />
                 </span>
-                <span className="line-clamp-2 min-w-0 text-[14px] font-[620] leading-[1.42] tracking-[-0.008em] text-ink transition-colors group-hover:text-[var(--emotion-ink,var(--accent))]">{e.title}</span>
+                <span className="min-w-0 flex-1">
+                  {e.series && (
+                    <span className="mb-0.5 block font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[color:var(--brass)]">
+                      {e.series.title}{e.series.order !== undefined ? ` · #${String(e.series.order).padStart(2, "0")}` : ""}
+                    </span>
+                  )}
+                  <span className="line-clamp-2 block text-[14px] font-[620] leading-[1.42] tracking-[-0.008em] text-ink transition-colors group-hover:text-[var(--emotion-ink,var(--accent))]">{e.title}</span>
+                </span>
               </IntentLink>
             )}
           </li>

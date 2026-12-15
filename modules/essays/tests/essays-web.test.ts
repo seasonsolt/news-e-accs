@@ -209,7 +209,28 @@ test("git-backed source essays under site/essays render in both editions with co
       const html = await response.text();
       assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/cover.jpg"), `${path}: cover media`);
       assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/figure-3-faithfulness.png"), `${path}: figure media`);
+      assert.doesNotMatch(html, /2026 Year in Review|2026 年年度回顾/, `${path}: standalone essay stays outside the series`);
       checkTypedNodes(html, path);
+    }
+
+    for (const [prefix, seriesTitle] of [["", "2026 Year in Review"], ["/zh", "2026 年年度回顾"]] as const) {
+      const path = `${prefix}/essays/autumn-comes-for-openclaw`;
+      const response = await fetch(`${web.origin}${path}`);
+      assert.equal(response.status, 200, path);
+      const html = await response.text();
+      assert.ok(html.includes(seriesTitle), `${path}: series title`);
+      assert.ok(html.includes(`href="${prefix}/essays?series=2026-year-in-review"`), `${path}: links to series filter`);
+      checkTypedNodes(html, path);
+      const article = jsonLdNodes(html).find((n) => n["@type"] === "Article")!;
+      assert.equal(article.articleSection, seriesTitle, `${path}: Article JSON-LD carries series section`);
+
+      const filtered = await fetch(`${web.origin}${prefix}/essays?series=2026-year-in-review`);
+      assert.equal(filtered.status, 200, `${prefix}/essays?series`);
+      const filteredHtml = await filtered.text();
+      assert.ok(filteredHtml.includes("autumn-comes-for-openclaw"), `${prefix}: filtered index includes series essay`);
+      assert.ok(!filteredHtml.includes("when-intelligence-stops-speaking-human"), `${prefix}: filtered index excludes standalone essay`);
+      assert.match(filteredHtml, /name="robots" content="noindex/, `${prefix}: filtered series view is noindex`);
+      assert.equal(canonical(filteredHtml), `${web.origin}${prefix}/essays`, `${prefix}: filtered view canonicalizes to index`);
     }
   } finally {
     setSourceEssaysDir(null);

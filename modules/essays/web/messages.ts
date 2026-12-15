@@ -12,6 +12,13 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "更新于 {0}": "Updated {0}",
   "图片来源：": "Image: ",
   "全部长文": "All essays",
+  "系列": "Series",
+  "第 {0} 篇 · 持续更新中": "Part {0} · Ongoing series",
+  "共 {0} 篇": "{0} essays",
+  "当前篇": "Current",
+  "上一篇": "Previous",
+  "下一篇": "Next",
+  "这个系列还没有已发布的长文。": "No published essays in this series yet.",
   "这篇长文已撤下": "This essay was withdrawn",
   "作者撤下了这篇文章，它不再公开。": "The author has taken this essay down. It is no longer public.",
 };

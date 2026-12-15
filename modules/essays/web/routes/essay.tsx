@@ -59,6 +59,7 @@ function structuredData(essay: PublicEssay, locale: Locale) {
       url,
       inLanguage: htmlLanguage(locale),
       wordCount: essay.wordCount,
+      ...(essay.series ? { articleSection: essay.series.title } : {}),
     },
     breadcrumbLd([{ name: SITE.name, path: "/" }, { name: essays, path: ESSAYS_PATH }, { name: essay.title, path: pagePath(essay.slug) }]),
   ];
@@ -175,6 +176,15 @@ export default function EssayPage() {
         <div className="essay-hero-inner">
           <p className="essay-hero-kicker">
             <Link to={ESSAYS_PATH}>{tx("长文")}</Link>
+            {essay.series && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <Link to={`${ESSAYS_PATH}?series=${encodeURIComponent(essay.series.slug)}`} className="essay-series-pill">
+                  {essay.series.title}
+                  {essay.series.order !== undefined ? ` · #${String(essay.series.order).padStart(2, "0")}` : ""}
+                </Link>
+              </>
+            )}
             <span aria-hidden="true"> · </span>
             <time dateTime={essay.publishedAt}>{published}</time>
             {modified !== published && (
@@ -253,6 +263,58 @@ export default function EssayPage() {
 
         <article className="essay-article">
           <div ref={proseRef} className="essay-body" dangerouslySetInnerHTML={{ __html: essay.html }} />
+          {essay.seriesNav && (() => {
+            const nav = essay.seriesNav;
+            const currentIdx = nav.essays.findIndex((item) => item.slug === essay.slug);
+            const prev = currentIdx > 0 ? nav.essays[currentIdx - 1] : null;
+            const next = currentIdx >= 0 && currentIdx < nav.essays.length - 1 ? nav.essays[currentIdx + 1] : null;
+            const partNum = String(nav.order ?? (currentIdx >= 0 ? currentIdx + 1 : 1)).padStart(2, "0");
+            return (
+              <section className="essay-series-box" aria-label={nav.title}>
+                <div className="essay-series-head">
+                  <p className="essay-series-kicker">
+                    {tx("系列")} · <Link to={`${ESSAYS_PATH}?series=${encodeURIComponent(nav.slug)}`}>{nav.title}</Link>
+                  </p>
+                  <p className="essay-series-status">
+                    {nav.essays.length === 1 ? tx("第 {0} 篇 · 持续更新中", partNum) : tx("共 {0} 篇", String(nav.essays.length))}
+                  </p>
+                </div>
+                <ol className="essay-series-list">
+                  {nav.essays.map((item, idx) => {
+                    const current = item.slug === essay.slug;
+                    const numeral = String(item.order ?? idx + 1).padStart(2, "0");
+                    return (
+                      <li key={item.slug} className={`essay-series-item${current ? " is-current" : ""}`} aria-current={current ? "page" : undefined}>
+                        <span className="essay-series-num">{numeral}</span>
+                        {current ? (
+                          <span>{item.title}</span>
+                        ) : (
+                          <Link to={`${ESSAYS_PATH}/${item.slug}`}>{item.title}</Link>
+                        )}
+                        {current && <span className="essay-series-tag">{tx("当前篇")}</span>}
+                      </li>
+                    );
+                  })}
+                </ol>
+                {(prev || next) && (
+                  <nav className="essay-series-pager" aria-label={nav.title}>
+                    {prev && (
+                      <Link to={`${ESSAYS_PATH}/${prev.slug}`}>
+                        <span className="essay-series-pager-label">← {tx("上一篇")}</span>
+                        <span className="essay-series-pager-title">{prev.title}</span>
+                      </Link>
+                    )}
+                    {next && (
+                      <Link to={`${ESSAYS_PATH}/${next.slug}`}>
+                        <span className="essay-series-pager-label">{tx("下一篇")} →</span>
+                        <span className="essay-series-pager-title">{next.title}</span>
+                      </Link>
+                    )}
+                  </nav>
+                )}
+              </section>
+            );
+          })()}
         </article>
       </div>
 
