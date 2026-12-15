@@ -96,13 +96,27 @@ export function targetLanguageProse(text: string, target: "en" | "zh"): boolean 
     && words.every(word => /^(?:[A-Za-z][A-Za-z0-9.+/#_-]*|[0-9][0-9A-Za-z.,%+-]*)$/.test(word));
 }
 
+/** Short proper-name/product lists in structured brief cells (e.g. "DeepSeek Harness、Codex（`@computer`）、MCP") stay valid in Chinese editions. */
+function isProperNameBriefCell(text: string): boolean {
+  const cleaned = text
+    .replace(/`[^`]*`|https?:\/\/\S+/g, " ")
+    .replace(/[、，。；：（）()\[\]/·—–,+&]+/g, " ")
+    .trim();
+  if (!cleaned || /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}]/u.test(cleaned)) return false;
+  const tokens = cleaned.split(/\s+/).filter(Boolean);
+  return tokens.length <= 8 && tokens.every((w) => !/^[a-z]{2,}$/.test(w) && /^(?:[A-Z][A-Za-z0-9.+_-]*|[0-9][0-9A-Za-z.,%+-]*)$/.test(w));
+}
+
 export function validateTranslation(entry: TranslationEntry, current: TranslationEntry): Record<string, string> {
   if ((entry.sourceLanguage ?? 'zh') !== (current.sourceLanguage ?? 'zh') || (entry.targetLanguage ?? 'en') !== (current.targetLanguage ?? 'en') || entry.kind !== current.kind || entry.id !== current.id || entry.sourceHash !== current.sourceHash || JSON.stringify(entry.segments) !== JSON.stringify(current.segments)) throw new Error(`stale source: ${entry.kind}:${entry.id}`);
   const keys = current.segments.map(s => s.key).sort();
   if (!entry.translations || JSON.stringify(Object.keys(entry.translations).sort()) !== JSON.stringify(keys)) throw new Error(`incomplete translations: ${entry.kind}:${entry.id}`);
-  for (const text of Object.values(entry.translations)) {
+  const target = entry.targetLanguage ?? 'en';
+  for (const [key, text] of Object.entries(entry.translations)) {
     if (!text.trim() || (entry.kind !== 'body' && /<\/?[a-z][^>]*>/i.test(text))) throw new Error('translations must be nonempty plain text');
-    if (!targetLanguageProse(text, entry.targetLanguage ?? 'en')) throw new Error(`translation prose must use ${entry.targetLanguage ?? 'en'}`);
+    if (!targetLanguageProse(text, target) && !(target === 'zh' && key.startsWith('brief.') && isProperNameBriefCell(text))) {
+      throw new Error(`translation prose must use ${target}`);
+    }
   }
   return entry.translations;
 }

@@ -7,7 +7,7 @@ import { after, test } from 'node:test';
 import { closeDb, sql } from '@aihot/backend/db';
 import type { HotEntry } from '@aihot/backend/events/hot';
 import { localizePublication, priorityContentEntries, saveTranslation } from '@aihot/backend/publication/content-language';
-import { contentSource } from '@aihot/backend/publication/content-source';
+import { contentSource, validateTranslation } from '@aihot/backend/publication/content-source';
 import { digestInputsHash, digestReports } from '@aihot/backend/publication/story-evidence';
 import { upsertMaterial } from '@aihot/backend/content/materials';
 import { publishArticle } from '@aihot/backend/publication/publish';
@@ -117,6 +117,26 @@ test('the newest daily and recent seated items queue their English story digests
   assert.ok(keys.has('brief.benchmarks.0.name') && keys.has('brief.benchmarks.0.note'));
   assert.ok(!keys.has('brief.benchmarks.0.unit'), 'symbol units stay untouched');
   assert.ok(!keys.has('brief.table.rows.0.1') && !keys.has('brief.table.rows.1.1'), 'CLI commands and bare URLs stay untouched');
+  const properNameBrief = contentSource('story', story!.public_id, {
+    editorialLanguage: 'en', title: 'Acme launches Orion',
+    brief: { table: { title: 'Access', columns: ['Channel', 'Tools'], rows: [['Computer Use', 'DeepSeek Harness, Codex (`@computer`), MCP'], ['Cloud', 'Hosted inference']] } },
+  }, 'zh');
+  assert.doesNotThrow(() => validateTranslation({
+    ...properNameBrief,
+    translations: {
+      title: 'Acme 发布 Orion', 'brief.table.title': '访问方式', 'brief.table.columns.0': '渠道', 'brief.table.columns.1': '工具',
+      'brief.table.rows.0.0': 'Computer Use', 'brief.table.rows.0.1': 'DeepSeek Harness、Codex（`@computer`）、MCP',
+      'brief.table.rows.1.0': '云端', 'brief.table.rows.1.1': '托管推理',
+    },
+  }, properNameBrief));
+  assert.throws(() => validateTranslation({
+    ...properNameBrief,
+    translations: {
+      title: 'Acme 发布 Orion', 'brief.table.title': '访问方式', 'brief.table.columns.0': '渠道', 'brief.table.columns.1': '工具',
+      'brief.table.rows.0.0': 'Computer Use', 'brief.table.rows.0.1': 'DeepSeek Harness、Codex（`@computer`）、MCP',
+      'brief.table.rows.1.0': '云端', 'brief.table.rows.1.1': 'Hosted cloud inference service',
+    },
+  }, properNameBrief), /translation prose must use zh/);
 
   // End-to-end localizePublication applies brief translations cleanly on an item.story projection.
   const localized = await localizePublication({
