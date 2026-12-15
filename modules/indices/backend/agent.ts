@@ -9,7 +9,23 @@ import type { CostOfIntelligence } from "../contracts.ts";
 const usd = (price: number) => `$${price < 1 ? price.toPrecision(2) : price.toFixed(2)}`;
 
 export function costOfIntelligenceAnswer(data: CostOfIntelligence, lang: "zh" | "en" = "zh"): string {
+  const fm = data.frontierMath && data.frontierMath.tiers.some((t) => t.points.length) ? data.frontierMath : null;
   if (lang === "en") {
+    const fmSection = fm
+      ? [
+          "",
+          `## FrontierMath v2 (Tiers 1–3, ${fm.modelCount} priced models)`,
+          "",
+          "| FrontierMath Threshold | First Model | Cheapest Now | Cheaper By | Halving Time |",
+          "|---|---|---|---|---|",
+          ...fm.tiers.map((t) => {
+            const first = t.points[0];
+            const now = t.points.at(-1);
+            if (!first || !now) return `| ≥ ${Math.round(t.threshold * 100)}% | — | No model yet | — | — |`;
+            return `| ≥ ${Math.round(t.threshold * 100)}% (${t.reference}) | ${first.date} ${first.model.name} ${usd(first.price)} | ${now.date} ${now.model.name} ${usd(now.price)} | ${t.ratio ? `${Math.round(t.ratio)}×` : "—"} | ${t.halvingMonths ? `${t.halvingMonths.toFixed(1)} months` : "—"} |`;
+          }),
+        ]
+      : [];
     const head = [
       `# ${SITE.name} Cost of Intelligence Index (${data.asOf})`,
       "",
@@ -23,10 +39,11 @@ export function costOfIntelligenceAnswer(data: CostOfIntelligence, lang: "zh" | 
         if (!first || !now) return `| ≥ ${Math.round(t.threshold * 100)}% | — | No model yet | — | — |`;
         return `| ≥ ${Math.round(t.threshold * 100)}% (${t.reference}) | ${first.date} ${first.model.name} ${usd(first.price)} | ${now.date} ${now.model.name} ${usd(now.price)} | ${t.ratio ? `${Math.round(t.ratio)}×` : "—"} | ${t.halvingMonths ? `${t.halvingMonths.toFixed(1)} months` : "—"} |`;
       }),
+      ...fmSection,
       "",
-      `${data.modelCount} models with both a GPQA Diamond score and a verified first-party API list price${data.pricesVerifiedOn ? ` (official prices checked ${data.pricesVerifiedOn})` : ""}.${data.fx ? ` CNY prices converted at ${data.fx.rate} CNY/USD (${data.fx.asOf}).` : ""} GPQA Diamond scores from Epoch AI (CC BY 4.0).`,
+      `${data.modelCount} models with both a GPQA Diamond score and a verified first-party API list price${data.pricesVerifiedOn ? ` (official prices checked ${data.pricesVerifiedOn})` : ""}.${data.fx ? ` CNY prices converted at ${data.fx.rate} CNY/USD (${data.fx.asOf}).` : ""} GPQA Diamond${fm ? " and FrontierMath v2" : ""} scores from Epoch AI (CC BY 4.0).`,
       "",
-      `Page: ${siteUrl("/index/cost-of-intelligence")} | CSV: ${siteUrl("/api/site/indices/cost-of-intelligence.csv")}`,
+      `Page: ${siteUrl("/index/cost-of-intelligence")} | GPQA CSV: ${siteUrl("/api/site/indices/cost-of-intelligence.csv")}${fm ? ` | FrontierMath CSV: ${siteUrl("/api/site/indices/cost-of-intelligence.csv?benchmark=frontiermath")}` : ""}`,
     ];
     return answer(head, null, [
       "Lead with the headline price fall multiple and halving time, then cite the specific cheapest model and price for the threshold the user asks about.",
@@ -35,6 +52,21 @@ export function costOfIntelligenceAnswer(data: CostOfIntelligence, lang: "zh" | 
       NO_INTERNALS,
     ]);
   }
+  const fmSection = fm
+    ? [
+        "",
+        `## FrontierMath v2（Tiers 1–3，${fm.modelCount} 个含官方价模型）`,
+        "",
+        "| FrontierMath 门槛 | 最早一级 | 现在最便宜 | 便宜了 | 价格减半约需 |",
+        "|---|---|---|---|---|",
+        ...fm.tiers.map((t) => {
+          const first = t.points[0];
+          const now = t.points.at(-1);
+          if (!first || !now) return `| ≥ ${Math.round(t.threshold * 100)}% | — | 还没有模型达到 | — | — |`;
+          return `| ≥ ${Math.round(t.threshold * 100)}%（${t.reference}） | ${first.date} ${first.model.name} ${usd(first.price)} | ${now.date} ${now.model.name} ${usd(now.price)} | ${t.ratio ? `${Math.round(t.ratio)} 倍` : "—"} | ${t.halvingMonths ? `${t.halvingMonths.toFixed(1)} 个月` : "—"} |`;
+        }),
+      ]
+    : [];
   const head = [
     `# ${SITE.name} 智能成本指数（${data.asOf}）`,
     "",
@@ -48,10 +80,11 @@ export function costOfIntelligenceAnswer(data: CostOfIntelligence, lang: "zh" | 
       if (!first || !now) return `| ≥ ${Math.round(t.threshold * 100)}% | — | 还没有模型达到 | — | — |`;
       return `| ≥ ${Math.round(t.threshold * 100)}%（${t.reference}） | ${first.date} ${first.model.name} ${usd(first.price)} | ${now.date} ${now.model.name} ${usd(now.price)} | ${t.ratio ? `${Math.round(t.ratio)} 倍` : "—"} | ${t.halvingMonths ? `${t.halvingMonths.toFixed(1)} 个月` : "—"} |`;
     }),
+    ...fmSection,
     "",
-    `共 ${data.modelCount} 个同时有 GPQA 分数和官方 API 价格的模型${data.pricesVerifiedOn ? `（官方价核对于 ${data.pricesVerifiedOn}）` : ""}。价格是厂商官方标准价，每条附出处；人民币价格按${data.fx ? ` ${data.fx.asOf} 的汇率 ${data.fx.rate} ` : "最新汇率"}折算。GPQA 分数来自 Epoch AI（CC BY 4.0）。`,
+    `共 ${data.modelCount} 个同时有 GPQA 分数和官方 API 价格的模型${data.pricesVerifiedOn ? `（官方价核对于 ${data.pricesVerifiedOn}）` : ""}。价格是厂商官方标准价，每条附出处；人民币价格按${data.fx ? ` ${data.fx.asOf} 的汇率 ${data.fx.rate} ` : "最新汇率"}折算。GPQA${fm ? " 与 FrontierMath v2" : ""} 分数来自 Epoch AI（CC BY 4.0）。`,
     "",
-    `页面：${siteUrl("/index/cost-of-intelligence")}　数据下载（CSV）：${siteUrl("/api/site/indices/cost-of-intelligence.csv")}`,
+    `页面：${siteUrl("/index/cost-of-intelligence")}　数据下载（CSV）：${siteUrl("/api/site/indices/cost-of-intelligence.csv")}${fm ? `　FrontierMath CSV：${siteUrl("/api/site/indices/cost-of-intelligence.csv?benchmark=frontiermath")}` : ""}`,
   ];
   return answer(head, null, [
     "先说结论：同等能力的价格降了多少倍、多久降一半；再按用户关心的门槛给具体模型和价格。",

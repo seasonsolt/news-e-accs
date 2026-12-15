@@ -35,6 +35,12 @@ before(async () => {
   for (const [model, config, score] of [[gpt4, "default", 0.36], [cny, "low", 0.4], [cny, "high", 0.62]] as const) {
     await sql`INSERT INTO lb_scores (id, snapshot_id, model_id, configuration_key, metric_key, raw_score) VALUES (${createId()}, ${snapshot}, ${model}, ${config}, 'epoch-gpqa', ${score})`;
   }
+  const fmSnapshot = createId();
+  await sql`INSERT INTO lb_snapshots (id, source_key, source_name, fetched_at, license, attribution_url)
+    VALUES (${fmSnapshot}, 'epoch-frontiermath', 'Epoch FrontierMath v2', '2026-10-10T00:00Z', 'CC BY 4.0', 'https://epoch.ai/benchmarks/frontiermath')`;
+  for (const [model, config, score] of [[gpt4, "default", 0.2], [cny, "high", 0.4]] as const) {
+    await sql`INSERT INTO lb_scores (id, snapshot_id, model_id, configuration_key, metric_key, raw_score) VALUES (${createId()}, ${fmSnapshot}, ${model}, ${config}, 'epoch-frontiermath', ${score})`;
+  }
   await sql`INSERT INTO lb_prices (model_id, kind, currency, input, output, source_url, verified_on) VALUES (${cny}, 'official', 'USD', 0.01, 0.01, 'https://openrouter.ai/z-ai/glm-5.3-flash', '2026-10-19')`;
   await sql`INSERT INTO fx_rates (as_of, pair, rate, source_name) VALUES ('2026-10-09', 'USD/CNY', 7, '欧洲央行')`;
 });
@@ -70,6 +76,10 @@ test("the index API steps from GPT-4's launch price to the cheaper CNY model, an
   assert.match(body.pricesVerifiedOn ?? "", /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(body.fx, { rate: 7, asOf: "2026-10-09" });
   assert.equal(body.gpqa.url, "https://epoch.ai/benchmarks/gpqa-diamond");
+  assert.ok(body.frontierMath, "includes FrontierMath v2 benchmark when snapshot exists");
+  assert.equal(body.frontierMath.modelCount, 2);
+  const fmLow = body.frontierMath.tiers.find((t) => t.key === "fm-15")!;
+  assert.deepEqual(fmLow.points.map((p) => [p.date, p.model.slug, Number(p.price.toFixed(4))]), [["2023-03-14", "gpt-4-0314", 37.5], ["2024-05-01", "glm-5-3-flash", 0.1857]]);
   assert.equal((await app.inject({ url: "/api/site/indices/cost-of-intelligence", headers: { "if-none-match": response.headers.etag } })).statusCode, 304);
 
   const csv = await app.inject("/api/site/indices/cost-of-intelligence.csv");
@@ -79,6 +89,14 @@ test("the index API steps from GPT-4's launch price to the cheaper CNY model, an
   assert.match(lines[0]!, /^tier,gpqa_threshold,date,blended_usd_per_mtok,model,/);
   assert.equal(lines.length, 1 + body.tiers.reduce((n, t) => n + t.points.length, 0));
   assert.ok(lines.includes("gpqa-35,0.35,2024-05-01,0.1857,Test CNY model,Test,0.6200,CNY,0.8,2.8,true,https://www.bigmodel.cn/pricing"));
+
+  const fmCsv = await app.inject("/api/site/indices/cost-of-intelligence.csv?benchmark=frontiermath");
+  assert.equal(fmCsv.statusCode, 200);
+  assert.match(String(fmCsv.headers["content-type"]), /^text\/csv/);
+  assert.match(fmCsv.body, /^tier,frontiermath_threshold,date,blended_usd_per_mtok,model,provider,frontiermath,/);
+  assert.match(fmCsv.body, /fm-15,0\.15,2024-05-01,0\.1857,Test CNY model/);
+  assert.equal((await app.inject({ url: "/api/site/indices/cost-of-intelligence.csv?benchmark=frontiermath", headers: { "if-none-match": fmCsv.headers.etag } })).statusCode, 304);
+  assert.equal((await app.inject("/api/site/indices/cost-of-intelligence.csv?benchmark=invalid")).statusCode, 400);
 });
 
 test("the chart is a PNG beside the page, in English unless asked for Chinese, and answers 304 when unchanged", async () => {
@@ -101,8 +119,9 @@ test("agents read the index as Markdown at its own address and as an MCP tool, a
   assert.equal(markdown.statusCode, 200);
   assert.match(String(markdown.headers["content-type"]), /^text\/markdown/);
   assert.match(markdown.body, /\| ≥ 35%（GPT-4） \| 2023-03-14 GPT-4 \(0314\) \$37\.50 \| 2024-05-01 Test CNY model \$0\.19 \| 202 倍 \|/);
+  assert.match(markdown.body, /## FrontierMath v2/);
   assert.match(markdown.body, /## 回答提示/);
-  assert.match(markdown.body, /\/api\/site\/indices\/cost-of-intelligence\.csv/);
+  assert.match(markdown.body, /\/api\/site\/indices\/cost-of-intelligence\.csv\?benchmark=frontiermath/);
   assert.match((await app.inject("/api/v1/agent")).body, /智能成本指数[\s\S]*\/api\/v1\/agent\/cost-of-intelligence/);
 
   const rpc = async (method: string, params: object) => {
@@ -117,10 +136,12 @@ test("agents read the index as Markdown at its own address and as an MCP tool, a
   assert.match(called.content[0].text, /智能成本指数/);
   const low = called.structuredContent.tiers.find((t: { threshold: number }) => t.threshold === 0.35);
   assert.deepEqual([low.first.model.slug, low.current.model.slug, Math.round(low.ratio)], ["gpt-4-0314", "glm-5-3-flash", 202]);
+  assert.equal(called.structuredContent.frontierMath.modelCount, 2);
 
   const calledEn = (await rpc("tools/call", { name, arguments: { lang: "en" } })).result;
   assert.notEqual(calledEn.isError, true, JSON.stringify(calledEn));
   assert.match(calledEn.content[0].text, /Cost of Intelligence Index/);
+  assert.match(calledEn.content[0].text, /FrontierMath v2/);
 
   // Alerts report stale official price files or commercially priced high-GPQA models missing from the seed files.
   const freshAlerts = await indices.alerts!(Date.parse("2026-12-20T00:00:00Z"));
@@ -151,20 +172,38 @@ test("the index is routed to the api, listed in the sitemap and llms.txt, and re
       assert.equal(response.status, 200, prefix);
       const html = await response.text();
       assert.ok(html.includes(title), prefix);
-      const datasets = jsonLdNodes(html).filter((node) => node["@type"] === "Dataset");
-      assert.equal(datasets.length, 2, `${prefix}: the index and the benchmark it is based on`);
+      const nodes = jsonLdNodes(html);
+      const datasets = nodes.filter((node) => node["@type"] === "Dataset");
+      assert.equal(datasets.length, 3, `${prefix}: the index plus GPQA Diamond and FrontierMath v2 benchmarks`);
       for (const dataset of datasets) {
         assert.ok(typeof dataset.description === "string" && dataset.description.trim(), `${prefix}: ${dataset.name} has a description`);
         assert.ok((dataset.creator as { name?: string } | undefined)?.name, `${prefix}: ${dataset.name} has a creator`);
         assert.equal(dataset.license, "https://creativecommons.org/licenses/by/4.0/", `${prefix}: ${dataset.name} names its license`);
       }
-      const distribution = datasets.find((d) => d.distribution)?.distribution as { contentUrl: string };
-      const csvPath = new URL(distribution.contentUrl).pathname;
+      const rawDist = datasets.find((d) => d.distribution)?.distribution;
+      const distributions = (Array.isArray(rawDist) ? rawDist : [rawDist]) as Array<{ name?: string; encodingFormat?: string; contentUrl: string }>;
+      assert.equal(distributions.length, 2, `${prefix}: GPQA and FrontierMath CSV downloads`);
       const robots = await app.inject("/robots.txt");
       assert.equal(robots.statusCode, 200);
       const rules = [...robots.body.matchAll(/^(Allow|Disallow):\s*(\S+)/gm)].map((m) => ({ allow: m[1] === "Allow", path: m[2]! }));
       const allowed = (path: string) => rules.filter((r) => path.startsWith(r.path)).sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow))[0]?.allow ?? true;
-      assert.equal(allowed(csvPath), true);
+      for (const dist of distributions) {
+        assert.ok(typeof dist.name === "string" && dist.name.trim(), `${prefix}: DataDownload has a name`);
+        assert.equal(dist.encodingFormat, "text/csv");
+        assert.equal(allowed(new URL(dist.contentUrl).pathname), true);
+      }
+      const faqPage = nodes.find((node) => node["@type"] === "FAQPage");
+      assert.ok(faqPage, `${prefix}: emits FAQPage JSON-LD`);
+      const questions = faqPage.mainEntity as Array<{ "@type"?: string; name?: string; acceptedAnswer?: { "@type"?: string; text?: string } }>;
+      assert.ok(Array.isArray(questions) && questions.length >= 5, `${prefix}: FAQPage has live Q&As covering both benchmarks`);
+      for (const q of questions) {
+        assert.equal(q["@type"], "Question");
+        assert.ok(typeof q.name === "string" && q.name.trim().length > 0, `${prefix}: Question.name non-empty`);
+        assert.equal(q.acceptedAnswer?.["@type"], "Answer");
+        assert.ok(typeof q.acceptedAnswer?.text === "string" && q.acceptedAnswer.text.trim().length > 0, `${prefix}: Answer.text non-empty`);
+      }
+      assert.ok(html.includes('id="faq"') && html.includes("FrontierMath v2"), `${prefix}: renders FrontierMath switcher and live FAQ`);
+      assert.ok(html.includes("/api/site/indices/cost-of-intelligence.csv?benchmark=frontiermath"), `${prefix}: links FrontierMath CSV`);
       assert.equal(allowed("/api/site/indices/cost-of-intelligence"), false);
       assert.equal(allowed("/api/site/reports/daily/latest-page"), false);
       assert.match(html, /hrefLang="zh-CN"|hreflang="zh-CN"/);

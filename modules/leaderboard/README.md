@@ -4,7 +4,7 @@
 
 把多家公开评测（Artificial Analysis、LMArena、LiveBench、Epoch、EQ-Bench、Vals 等）的成绩放在一起，算出一个尽量不和已知成绩冲突的完整排名，另有编程、推理、知识、专业办公分类榜。方法对读者公开：
 
-- `/leaderboard/rules`：排名怎么算（共识方法 v16，加权不完整 Kemeny 排序）。
+- `/leaderboard/rules`：排名怎么算（共识方法 v17，加权不完整 Kemeny 排序，LiveBench 2.0）。
 - `/leaderboard/sources`、`/leaderboard/sources/:key`：每个评测来源测什么、状态如何、是否参与排名。
 - `/leaderboard/:slug`：模型的排名、价格、稳定性与原始证据。模型在任何一轮公开榜单进过前 30 名就有这页，之后掉出前 30 也保留：还在最新一轮的公开榜单上，显示最新一轮的名次；不在了，显示最后排到它的那一轮，并标明已不在最新榜单。
 - `/frontier`：前沿总览，综合榜前三、价格页入口；站点装了 indices 模块时加上智能成本指数，开着时光机时加上卡尔达肖夫指数。读不到的摘要只留文字，不挡页面。
@@ -104,7 +104,7 @@ node --env-file=.env modules/leaderboard/scripts/lb-fetch-check.ts [source-key .
 
 ## 方法与移植差异
 
-`method/v16.ts` 里的每个常数都是方法的一部分；改了会改变读者看到的排名。改方法时同步修改规则页并提升方法版本。v16 保留编程预算 12% 的原分配：FrontierCode 4.8%、TapTap Maker 2.4%、Arena WebDev 2.4%、DeepSWE 1.2%、LiveBench 编程 1.2%。满分为 1 或 100 的评测，前 10 名相差不到 3 个百分点时本轮按一半权重计分；Elo 等无上限分数不检查饱和。权重、稳定性、协议、输入指纹和历史轮次格式均沿用旧实现。
+`method/v16.ts` 里的每个常数都是方法的一部分；改了会改变读者看到的排名。改方法时同步修改规则页并提升方法版本。v16 保留编程预算 12% 的原分配：FrontierCode 4.8%、TapTap Maker 2.4%、Arena WebDev 2.4%、DeepSWE 1.2%、LiveBench 编程 1.2%；v17 将 LiveBench 切换至 LiveBench 2.0（Coding + Long Agentic、Reasoning + Data Analysis、Research + Design，预算占比不变）。满分为 1 或 100 的评测，前 10 名相差不到 3 个百分点时本轮按一半权重计分；Elo 等无上限分数不检查饱和。权重、稳定性、协议、输入指纹和历史轮次格式均沿用旧实现。
 
 有意跳过 `/leaderboard` 的专属 OG 图片卡：各榜页回退到本站默认分享图。另一个有意跳过项是上述自动名录种子导入。模块使用引擎现有 BrandMark；评测署名中的站名改为读取 `SITE.name`，总榜元数据原先的字面占位符也改为实际站名。后台运行 API 的模块数据位于 `modules.leaderboard`；来源表显示方式不变。采集开关按当前引擎的安全阀规则，只有 `COLLECT_ENABLED=true` 才抓取（旧版在未配置时也抓取）。旧告警级别 `digest` 对应当前引擎的 `later`，仍进入每日摘要。
 

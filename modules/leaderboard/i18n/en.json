@@ -90,12 +90,12 @@
       "license": "API data displayed or shared must carry prominent attribution. Redistribution rights and custom terms require separate agreement and compliance with the Terms of Use."
     },
     "livebench-general": {
-      "name": "LiveBench",
-      "fullName": "LiveBench Global Average",
+      "name": "LiveBench 2.0",
+      "fullName": "LiveBench 2.0 Global Average",
       "operator": "LiveBench",
-      "description": "Continuously refreshed tasks with automatically verifiable answers test whether models hold up when the questions change.",
-      "what": "Keep the official Global Average as an overall cross-reference. Ranking uses nonoverlapping specialized tasks.",
-      "usage": "The raw Global Average remains a cross-reference. Ranking votes come from nonoverlapping specialized tasks.",
+      "description": "Continuously updated objective and agentic suites (LiveBench 2.0) testing whether models hold up on fresh, long-horizon work.",
+      "what": "Keep the official LiveBench 2.0 weighted Global Average (Long Agentic 2×, Coding and Design 1.5×, all other suites 1×) as an overall cross-reference. Ranking uses non-overlapping suite pairs.",
+      "usage": "The weighted Global Average remains a cross-reference. Ranking votes come from non-overlapping specialized suite pairs.",
       "limits": "An overall average can dilute changes in specific capabilities. It is a cross-reference and adds no duplicate votes. Participating organization Abacus.AI also develops Smaug; results exclusive to its models need support from other independent sources.",
       "license": "Apache 2.0"
     },
@@ -119,17 +119,17 @@
       "license": "CC BY 4.0"
     },
     "livebench-writing": {
-      "name": "LiveBench · Language and instruction following",
+      "name": "LiveBench 2.0 · Research and design",
       "operator": "LiveBench",
-      "description": "Average of Language + IF, weighted 50% each.",
-      "what": "Compute Language and IF category scores separately, average them with 50% weight each, then round to one decimal. This two-category average differs from selecting a single category on the official site. Language measures language comprehension; IF measures instruction and format constraints. Neither establishes fiction writing quality.",
+      "description": "Average of LiveBench 2.0 Research + Design, weighted 50% each.",
+      "what": "From method v17, switches to LiveBench 2.0: averages Research (open-ended written research briefs graded against rubrics) and Design (DOCX, PDF and slide deck deliverables) with 50% weight each. Measures analytical report writing and document execution rather than fiction style.",
       "usage": "Retains 3% of the overall writing and expression budget. Excluded from the literary creative-writing category.",
-      "limits": "The two-category average measures combined performance, not Language alone. Switching categories or including fine-tuned models on the official page changes scores and ranks. Participating organization Abacus.AI also develops Smaug; results exclusive to its models need support from other independent sources.",
+      "limits": "The two-suite average measures combined research-writing and deliverable design performance, not either suite alone. Participating organization Abacus.AI also develops Smaug; results exclusive to its models need support from other independent sources.",
       "license": "Apache 2.0",
-      "attribution": "LiveBench publishes the component scores. {{siteName}} averages the two categories above with equal weight and ranks the results. The two-category average and the {{siteName}} consensus index use different scales and cannot be added directly.",
+      "attribution": "LiveBench 2.0 publishes the component scores. {{siteName}} averages the two suites above with equal weight and ranks the results. The two-suite average and the {{siteName}} consensus index use different scales and cannot be added directly.",
       "components": {
-        "note": "Language + IF are weighted 50% each, using unrounded component scores for the average.",
-        "label": "Two-category average"
+        "note": "Research + Design are weighted 50% each, using unrounded suite scores for the average.",
+        "label": "Two-suite average"
       }
     },
     "arena-creative-writing": {
@@ -284,18 +284,18 @@
       "license": "Official public results; public display retains official attribution. Full redistribution authorization remains subject to Yiwan / TapTap terms."
     },
     "livebench-coding": {
-      "name": "LiveBench · Coding average",
+      "name": "LiveBench 2.0 · Coding and long agentic",
       "operator": "LiveBench",
       "area": "Coding",
-      "description": "Average of Coding + Agentic Coding, weighted 50% each.",
-      "what": "Compute Coding and Agentic Coding category scores separately, average them with 50% weight each, then round to one decimal. This two-category average differs from selecting a single category on the official site.",
-      "usage": "The two-category average counts as one piece of ranking evidence. All specialized tasks share the LiveBench evidence family. Global Average is a cross-reference and adds no duplicate votes.",
-      "limits": "The two-category average measures combined performance, not Coding alone. Switching categories or including fine-tuned models on the official page changes scores and ranks. Participating organization Abacus.AI also develops Smaug; results exclusive to its models need support from other independent sources.",
+      "description": "Average of LiveBench 2.0 Coding + Long Agentic, weighted 50% each.",
+      "what": "From method v17, switches to LiveBench 2.0: averages Coding (real merged PR bug-fix tasks) and Long Agentic (multi-turn changing requirements and long-horizon systems work) with 50% weight each, both deterministically graded.",
+      "usage": "The two-suite average counts as one piece of ranking evidence on overall and coding boards. All specialized suites share the LiveBench evidence family. Global Average is a cross-reference and adds no duplicate votes.",
+      "limits": "The two-suite average measures combined bug-fix and long-horizon agentic coding performance, not Coding alone. Participating organization Abacus.AI also develops Smaug; results exclusive to its models need support from other independent sources.",
       "license": "Apache 2.0",
-      "attribution": "LiveBench publishes the component scores. {{siteName}} averages the two categories above with equal weight and ranks the results. The two-category average and the {{siteName}} consensus index use different scales and cannot be added directly.",
+      "attribution": "LiveBench 2.0 publishes the component scores. {{siteName}} averages the two suites above with equal weight and ranks the results. The two-suite average and the {{siteName}} consensus index use different scales and cannot be added directly.",
       "components": {
-        "note": "Coding + Agentic Coding are weighted 50% each, using unrounded component scores for the average.",
-        "label": "Two-category average"
+        "note": "Coding + Long Agentic are weighted 50% each, using unrounded suite scores for the average.",
+        "label": "Two-suite average"
       }
     },
     "hyper-tau": {
@@ -391,18 +391,18 @@
       "license": "Leaderboard data usage terms remain to be confirmed."
     },
     "livebench-reasoning": {
-      "name": "LiveBench · Reasoning and mathematics",
+      "name": "LiveBench 2.0 · Reasoning and data analysis",
       "operator": "LiveBench",
       "area": "Reasoning",
-      "description": "Average of Reasoning + Mathematics, weighted 50% each.",
-      "what": "Compute Reasoning and Mathematics category scores separately, average them with 50% weight each, then round to one decimal. This two-category average differs from selecting a single category on the official site.",
-      "usage": "The two-category average counts as one piece of ranking evidence. All specialized tasks share the LiveBench evidence family. Global Average is a cross-reference and adds no duplicate votes.",
-      "limits": "The two-category average measures combined performance, not Reasoning alone. Switching categories or including fine-tuned models on the official page changes scores and ranks. Participating organization Abacus.AI also develops Smaug; results exclusive to its models need support from other independent sources.",
+      "description": "Average of LiveBench 2.0 Reasoning + Data Analysis, weighted 50% each.",
+      "what": "From method v17, switches to LiveBench 2.0: averages Reasoning (logic, spatial and theory-of-mind puzzles) and Data Analysis (consecutive-growth detection, table joins and reformatting) with 50% weight each, graded objectively against ground truth.",
+      "usage": "The two-suite average counts as one piece of ranking evidence on overall and reasoning boards. All specialized suites share the LiveBench evidence family. Global Average is a cross-reference and adds no duplicate votes.",
+      "limits": "The two-suite average measures combined objective logic and tabular analysis performance, not Reasoning alone. Participating organization Abacus.AI also develops Smaug; results exclusive to its models need support from other independent sources.",
       "license": "Apache 2.0",
-      "attribution": "LiveBench publishes the component scores. {{siteName}} averages the two categories above with equal weight and ranks the results. The two-category average and the {{siteName}} consensus index use different scales and cannot be added directly.",
+      "attribution": "LiveBench 2.0 publishes the component scores. {{siteName}} averages the two suites above with equal weight and ranks the results. The two-suite average and the {{siteName}} consensus index use different scales and cannot be added directly.",
       "components": {
-        "note": "Reasoning + Mathematics are weighted 50% each, using unrounded component scores for the average.",
-        "label": "Two-category average"
+        "note": "Reasoning + Data Analysis are weighted 50% each, using unrounded suite scores for the average.",
+        "label": "Two-suite average"
       }
     },
     "simplebench": {

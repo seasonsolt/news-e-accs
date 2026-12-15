@@ -225,6 +225,12 @@ export interface LbSourceRow {
   display: string;
   configurationLabel: string | null;
   modelSlug: string | null;
+  /** Overall consensus rank in the latest run (when in the top 30). */
+  overallRank: number | null;
+  /** overallRank − sourceRank when both exist (positive = stronger here than overall). */
+  rankDelta: number | null;
+  /** API price per million tokens in USD, when known. */
+  usd: { input: number | null; output: number | null } | null;
 }
 
 export interface LbSourceDetail {
@@ -248,6 +254,10 @@ export interface LbSourceDetail {
   /** Rows are agent systems (one per configuration), not one representative per model. */
   systemRows: boolean;
   rowsNote: string | null;
+  /** Indexable price comparisons among leading models on this source. */
+  comparisons?: Array<{ pair: string; names: [string, string] }>;
+  /** Other collected sources in the same group. */
+  siblings?: Array<{ key: string; name: string; status: LbSourceStatus }>;
 }
 
 /** Every model of the latest run that has an official price, cheapest input first. */

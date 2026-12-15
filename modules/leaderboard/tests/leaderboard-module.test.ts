@@ -178,11 +178,25 @@ test("existing imported rows remain readable with their original run summary", a
   const source = (await app.inject("/api/site/leaderboard/sources/livebench-coding")).json();
   assert.equal(source.rows.length, 30);
   assert.equal(source.rows[0].modelSlug, slugs[0]);
+  assert.equal(source.rows[0].overallRank, 1);
+  assert.equal(source.rows[0].rankDelta, 0);
+  assert.deepEqual(source.rows[0].usd, { input: 2, output: 10 });
   assert.equal(source.syncedAt, "1999-01-03T00:00:00.000Z");
   assert.equal(source.source.attribution.includes("AIHOT"), false);
+  const sourceCsv = await app.inject("/api/site/leaderboard/sources-csv/livebench-coding.csv");
+  assert.equal(sourceCsv.statusCode, 200);
+  assert.match(String(sourceCsv.headers["content-type"]), /^text\/csv/);
+  assert.match(sourceCsv.body, /^source_key,source_name,upstream_at,synced_at,source_rank,/);
+  assert.match(sourceCsv.body, /livebench-coding,[^,\n]+,[^,\n]*,1999-01-03T00:00:00\.000Z,1,upstream-0,OpenAI,81\.3%,[^,\n]*,1,0,2\.0000,10\.0000,/);
+  assert.equal((await app.inject({ url: "/api/site/leaderboard/sources-csv/livebench-coding.csv", headers: { "if-none-match": sourceCsv.headers.etag } })).statusCode, 304);
+  assert.equal((await app.inject("/api/site/leaderboard/sources-csv/design-arena-design.csv")).statusCode, 404);
+  assert.equal((await app.inject("/api/site/leaderboard/sources-csv/missing.csv")).statusCode, 404);
+  const robots = await app.inject("/robots.txt");
+  assert.equal(robots.statusCode, 200);
+  assert.match(robots.body, /Allow:\s*\/api\/site\/leaderboard\/sources-csv\//);
   const rules = (await app.inject("/api/site/leaderboard/rules")).json();
   assert.deepEqual(rules.anchors, [slugs[0]]);
-  assert.deepEqual(rules.budgets, [{ key: "coding", name: "编程与设计", weight: 0.12, sources: ["LiveBench · 编程综合"] }]);
+  assert.deepEqual(rules.budgets, [{ key: "coding", name: "编程与设计", weight: 0.12, sources: ["LiveBench 2.0 · 编程与长程 Agent"] }]);
 
   const sent: unknown[] = [];
   await leaderboard.workerStarted!({ send: async (...args: unknown[]) => { sent.push(args); return null; } } as unknown as Parameters<NonNullable<typeof leaderboard.workerStarted>>[0]);
@@ -204,6 +218,7 @@ const PROPER_NOUN_FIELDS = new Set([
   "entries[].model.name", "entries[].model.provider", "entries[].model.brand.monogram",
   "model.name", "model.provider", "model.brand.monogram",
   "comparisons[].model.name", "comparisons[].model.provider", "comparisons[].model.brand.monogram",
+  "comparisons[].names[]",
   "evidence[].items[].sourceModelName", "rows[].sourceModelName", "rows[].provider",
 ]);
 
@@ -538,11 +553,16 @@ test("built pages keep both language URLs, layout, history and the default share
         assert.match(source, prefix ? /<title>[^<]+ 排行榜：各模型成绩/ : /<title>[^<]+ Leaderboard: AI Model Scores/);
         assert.doesNotMatch(source, /name="robots" content="noindex/, `${prefix} collected source is indexable`);
         assert.match(source, prefix ? /当前第 1 名：upstream-0/ : /Current #1: upstream-0/);
+        assert.ok(source.includes("/api/site/leaderboard/sources-csv/livebench-coding.csv"), `${prefix} collected source links its CSV export`);
+        assert.ok(source.includes(`href="${prefix}/pricing/compare/${pair}"`), `${prefix} collected source cross-links featured model comparisons`);
         const sourceLd = [...source.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap((m) => [JSON.parse(m[1]!)].flat());
         const sourceDataset = sourceLd.find((x: { "@type"?: string }) => x["@type"] === "Dataset");
         assert.ok(sourceDataset, `${prefix} collected source emits Dataset JSON-LD`);
         for (const field of ["name", "description", "url", "dateModified", "license"]) assert.ok(typeof sourceDataset[field] === "string" && sourceDataset[field].length > 0, `${prefix} source Dataset.${field}`);
         assert.ok(typeof sourceDataset.creator?.name === "string" && sourceDataset.creator.name.length > 0, `${prefix} source Dataset.creator`);
+        assert.equal(sourceDataset.distribution?.["@type"], "DataDownload");
+        assert.equal(sourceDataset.distribution?.encodingFormat, "text/csv");
+        assert.ok(String(sourceDataset.distribution?.contentUrl ?? "").endsWith("/api/site/leaderboard/sources-csv/livebench-coding.csv"));
 
         const observing = await (await fetch(`${web.origin}${prefix}/leaderboard/sources/design-arena-design`)).text();
         assert.match(observing, prefix ? /<title>[^<]+：评测观察说明/ : /<title>[^<]+: Benchmark Under Review/);

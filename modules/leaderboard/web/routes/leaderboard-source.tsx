@@ -9,8 +9,8 @@ import { breadcrumbLd, pageMeta, siteUrl } from "@aihot/web/lib/seo";
 import { BrandMark } from "@aihot/web/components/BrandMark";
 import { Deck } from "@aihot/web/components/shell/Deck";
 import { SaturatedChip, StatusChip } from "../features/StatusChip";
-import { pct, shortStamp } from "../features/format";
-import { IconArrowLeft, IconArrowUpRight, IconChevronDown } from "@aihot/web/components/icons";
+import { pct, shortStamp, usd } from "../features/format";
+import { IconArrowLeft, IconArrowUpRight, IconChevronDown, IconDownload } from "@aihot/web/components/icons";
 
 export async function loader({ params, request }: LoaderFunctionArgs) {
   return loadOr404<LbSourceDetail>(`/api/site/leaderboard/sources/${encodeURIComponent(params.key!)}`, { request, signal: request.signal });
@@ -61,6 +61,13 @@ export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
         ...(modified ? { dateModified: modified } : {}),
         ...(source.license ? { license: source.license } : {}),
         ...(source.officialUrl ? { sameAs: source.officialUrl } : {}),
+        ...(rows.length > 0 ? {
+          distribution: {
+            "@type": "DataDownload",
+            encodingFormat: "text/csv",
+            contentUrl: `${siteUrl()}/api/site/leaderboard/sources-csv/${source.key}.csv`,
+          },
+        } : {}),
       },
       breadcrumbs,
     ],
@@ -140,15 +147,28 @@ export default function LeaderboardSourcePage() {
 
       {d.collected && d.rows.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-[18px] font-bold text-ink"><Text value="评测成绩" /></h2>
-          {d.rowsNote && <p className="mt-1 text-[12.5px] text-ink-3">{d.rowsNote}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[18px] font-bold text-ink"><Text value="评测成绩" /></h2>
+              {d.rowsNote && <p className="mt-1 text-[12.5px] text-ink-3">{d.rowsNote}</p>}
+            </div>
+            <a
+              href={`/api/site/leaderboard/sources-csv/${source.key}.csv`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-[12.5px] font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+            >
+              <IconDownload size={13} />
+              <Text value="下载 CSV" />
+            </a>
+          </div>
           <div className="card mt-4 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-[13.5px]">
+            <table className="w-full min-w-[740px] text-[13.5px]">
               <thead className="bg-[rgba(28,39,51,0.04)] text-[12px] text-ink-4 dark:bg-white/[0.03]">
                 <tr className="border-b border-line">
-                  <th scope="col" className="w-24 whitespace-nowrap px-4 py-2.5 text-left font-medium lg:px-[22px]"><Text value="原榜名次" /></th>
+                  <th scope="col" className="w-20 whitespace-nowrap px-4 py-2.5 text-left font-medium lg:px-[22px]"><Text value="原榜名次" /></th>
                   <th scope="col" className="px-3 py-2.5 text-left font-medium"><Text value="原榜型号" /></th>
                   <th scope="col" className="px-3 py-2.5 text-left font-medium"><Text value="原始成绩" /></th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left font-medium"><Text value="综合排名" /></th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left font-medium"><Text value="API 价格（输入/输出）" /></th>
                   <th scope="col" className="px-4 py-2.5 text-left font-medium lg:px-[22px]">{d.systemRows ? tx("运行配置") : tx("代表配置")}</th>
                 </tr>
               </thead>
@@ -167,12 +187,64 @@ export default function LeaderboardSourcePage() {
                       <span className="block text-[11.5px] text-ink-4">{r.provider ?? "—"}</span>
                     </td>
                     <td className="mono px-3 py-3.5 text-[15px] font-medium text-ink">{r.display}</td>
+                    <td className="mono whitespace-nowrap px-3 py-3.5 text-[13px] text-ink-3">
+                      {r.overallRank !== null ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>#{r.overallRank}</span>
+                          {r.rankDelta !== null && Math.abs(r.rankDelta) >= 2 && (
+                            <span
+                              title={tx("较综合榜名次差值")}
+                              className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium ${r.rankDelta > 0 ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/12 text-amber-700 dark:text-amber-300"}`}
+                            >
+                              {r.rankDelta > 0 ? `+${r.rankDelta}` : r.rankDelta}
+                            </span>
+                          )}
+                        </span>
+                      ) : "—"}
+                    </td>
+                    <td className="mono whitespace-nowrap px-3 py-3.5 text-[12.5px] text-ink-3">
+                      {r.usd && (r.usd.input !== null || r.usd.output !== null) ? `${usd(r.usd.input)} / ${usd(r.usd.output)}` : "—"}
+                    </td>
                     <td className="px-4 py-3.5 text-[12.5px] text-ink-3 lg:px-[22px]">{r.configurationLabel ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <p className="mt-2.5 text-[11.5px] text-ink-4"><Text value="综合排名与偏科差值（+ 表示该专项排名高于综合排名）来自本站最新一轮共识榜；API 价格为每百万 Token 美元参考价。" /></p>
+        </section>
+      )}
+
+      {((d.comparisons?.length ?? 0) > 0 || (d.siblings?.length ?? 0) > 0) && (
+        <section className="mt-8 grid gap-6 md:grid-cols-2">
+          {(d.comparisons?.length ?? 0) > 0 && (
+            <div className="rounded-card border border-line bg-surface p-5">
+              <h2 className="text-[14px] font-semibold text-ink"><Text value="本榜前列模型价格对比" /></h2>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {d.comparisons!.map((c) => (
+                  <li key={c.pair}>
+                    <Link to={`/pricing/compare/${c.pair}`} className="chip hover:border-accent hover:text-accent">
+                      {tx("{0} 与 {1}", c.names[0], c.names[1])}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {(d.siblings?.length ?? 0) > 0 && (
+            <div className="rounded-card border border-line bg-surface p-5">
+              <h2 className="text-[14px] font-semibold text-ink">{tx("同维度其他评测来源")}</h2>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {d.siblings!.map((s) => (
+                  <li key={s.key}>
+                    <Link to={`/leaderboard/sources/${s.key}`} className="chip hover:border-accent hover:text-accent">
+                      {s.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 

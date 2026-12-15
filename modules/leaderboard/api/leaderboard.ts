@@ -1,9 +1,10 @@
 // First-party leaderboard endpoints (/api/site/leaderboard*). Read-only views of the latest published run.
 import type { FastifyInstance } from "fastify";
 import { LEADERBOARD_PUBLIC_BOARDS, type LeaderboardBoardKey } from "@aihot/leaderboard/taxonomy";
-import { loadBoard, loadComparison, loadModel, loadPricing, loadRulesData, loadSource, loadSources, NoLeaderboardRun } from "../backend/publication.ts";
+import { loadBoard, loadComparison, loadModel, loadPricing, loadRulesData, loadSource, loadSources, NoLeaderboardRun, sourceCsv } from "../backend/publication.ts";
+import { siteUrl } from "@aihot/backend/publication/links";
 import { beijingDayEnd } from "@aihot/contracts/time";
-import { looseQuery, sendJsonWithEtag, sendProblem } from "../../../apps/api/src/http/respond.ts";
+import { looseQuery, sendJsonWithEtag, sendProblem, sendTextWithEtag } from "../../../apps/api/src/http/respond.ts";
 import { PAST_SLICE_CACHE, parseAt, siteHandler } from "../../../apps/api/src/routes/site.ts";
 
 const CACHE = "public, max-age=120, s-maxage=300, stale-while-revalidate=600";
@@ -58,6 +59,20 @@ export function registerLeaderboard(app: FastifyInstance) {
     const body = await loadSource((req.params as { key: string }).key, lang);
     if (!body) return notFound(req, reply);
     return sendJsonWithEtag(req, reply, body, { etagPrefix: `lb-source-${lang}`, cacheControl: CACHE });
+  }));
+
+  app.get("/api/site/leaderboard/sources-csv/:file", guarded(async (req, reply) => {
+    const file = (req.params as { file: string }).file;
+    if (!/^[a-z0-9-]+\.csv$/.test(file)) return notFound(req, reply);
+    const key = file.slice(0, -4);
+    const body = await loadSource(key, "en");
+    if (!body || !body.collected || !body.rows.length) return notFound(req, reply);
+    reply.header("Content-Disposition", `attachment; filename="eacc-${key}.csv"`);
+    return sendTextWithEtag(req, reply, sourceCsv(body, siteUrl("")), {
+      etagPrefix: `lb-source-csv-${key}`,
+      cacheControl: CACHE,
+      contentType: "text/csv; charset=utf-8",
+    });
   }));
 
   app.get("/api/site/leaderboard/pricing", guarded(async (req, reply) => {

@@ -20,6 +20,7 @@ import type {
   LbSourceDetail,
   LbSourceRow,
   LbSourcesResponse,
+  LbSourceStatus,
   LbSourceSummary,
   LbStability,
   LbStoryModels,
@@ -553,6 +554,8 @@ export async function loadSource(key: string, lang: LeaderboardLanguage = "zh"):
   const showRows = !!snapshot && PUBLIC_ROW_STATUSES.has(s.status);
 
   let rows: LbSourceRow[] = [];
+  let comparisons: Array<{ pair: string; names: [string, string] }> = [];
+  let siblings: Array<{ key: string; name: string; status: LbSourceStatus }> = [];
   if (showRows) {
     const scoreRows = await sql<{ source_rank: number | null; source_model_name: string | null; raw_score: number | null; configuration_label: string | null; model_id: string; slug: string; name: string; provider: string | null; metadata: Record<string, unknown> }[]>`
       SELECT c.source_rank, c.source_model_name, c.raw_score, c.configuration_label, c.model_id, m.slug, m.name, m.provider, c.metadata
@@ -562,14 +565,48 @@ export async function loadSource(key: string, lang: LeaderboardLanguage = "zh"):
       LIMIT ${BOARD_LIMIT}`;
     const sample = scoreRows.find((r) => r.raw_score != null)?.raw_score ?? null;
     const format = scoreFormat(key, sample);
-    rows = scoreRows.map((r) => ({
-      sourceRank: r.source_rank,
-      sourceModelName: r.source_model_name ?? r.name,
-      provider: r.provider === "其他" ? null : r.provider,
-      display: formatScore(r.raw_score, format),
-      configurationLabel: configurationLabel(r.configuration_label, lang),
-      modelSlug: view.pageSlugs.has(r.slug) ? r.slug : null,
+    const overall = view.boards.get("overall")?.bySlug;
+    const rate = view.info.fx?.rate ?? null;
+    const toUsd = (currency: "CNY" | "USD", v: number | null) => (v == null ? null : currency === "USD" ? v : rate ? v / rate : null);
+    rows = scoreRows.map((r) => {
+      const ov = overall?.get(r.slug);
+      const overallRank = ov && ov.rank <= BOARD_LIMIT ? ov.rank : null;
+      const rankDelta = overallRank !== null && r.source_rank !== null ? overallRank - r.source_rank : null;
+      const price = view.prices.get(r.model_id);
+      const usd = price ? { input: toUsd(price.currency, price.input), output: toUsd(price.currency, price.output) } : null;
+      return {
+        sourceRank: r.source_rank,
+        sourceModelName: r.source_model_name ?? r.name,
+        provider: r.provider === "其他" ? null : r.provider,
+        display: formatScore(r.raw_score, format),
+        configurationLabel: configurationLabel(r.configuration_label, lang),
+        modelSlug: view.pageSlugs.has(r.slug) ? r.slug : null,
+        overallRank,
+        rankDelta,
+        usd: usd && (usd.input !== null || usd.output !== null) ? usd : null,
+      };
+    });
+    const featured = new Set(featuredSlugs(view));
+    const topFeatured: Array<{ slug: string; name: string }> = [];
+    for (const r of scoreRows) {
+      if (featured.has(r.slug) && !topFeatured.some((x) => x.slug === r.slug)) {
+        topFeatured.push({ slug: r.slug, name: view.models.get(r.slug)?.name ?? r.name });
+        if (topFeatured.length >= 3) break;
+      }
+    }
+    comparisons = topFeatured.flatMap((a, i) => topFeatured.slice(i + 1).map((b) => {
+      const [first, second] = a.slug < b.slug ? [a, b] : [b, a];
+      return { pair: comparePair(first.slug, second.slug), names: [first.name, second.name] as [string, string] };
     }));
+    const siblingKeys = reg.group.sources.filter((x) => x.key !== key && PUBLIC_ROW_STATUSES.has(x.status)).map((x) => x.key);
+    if (siblingKeys.length) {
+      const liveSiblings = new Set(
+        (await sql<{ source_key: string }[]>`SELECT DISTINCT source_key FROM lb_snapshots WHERE source_key = ANY(${siblingKeys})`).map((r) => r.source_key),
+      );
+      siblings = reg.group.sources
+        .filter((x) => x.key !== key && liveSiblings.has(x.key))
+        .map((x) => ({ key: x.key, name: x.name, status: x.status }));
+    }
   }
   const lastSeen = typeof snapshot?.metadata.lastSeenAt === "string" ? snapshot.metadata.lastSeenAt : null;
   return {
@@ -594,7 +631,42 @@ export async function loadSource(key: string, lang: LeaderboardLanguage = "zh"):
     rows,
     systemRows: !!s.allRows,
     rowsNote: showRows ? rowsNote(!!s.allRows, lang) : null,
+    ...(comparisons.length ? { comparisons } : {}),
+    ...(siblings.length ? { siblings } : {}),
   };
+}
+
+const csvCell = (value: unknown) => {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+};
+
+/** Public CSV export for a collected benchmark source page. */
+export function sourceCsv(detail: LbSourceDetail, origin: string): string {
+  const rows: unknown[][] = [[
+    "source_key", "source_name", "upstream_at", "synced_at", "source_rank",
+    "source_model_name", "provider", "display", "configuration",
+    "overall_rank", "rank_delta", "usd_input_per_mtok", "usd_output_per_mtok", "model_page",
+  ]];
+  for (const r of detail.rows) {
+    rows.push([
+      detail.source.key,
+      detail.source.fullName,
+      detail.upstreamAt ?? "",
+      detail.syncedAt ?? "",
+      r.sourceRank ?? "",
+      r.sourceModelName,
+      r.provider ?? "",
+      r.display,
+      r.configurationLabel ?? "",
+      r.overallRank ?? "",
+      r.rankDelta ?? "",
+      r.usd?.input != null ? r.usd.input.toFixed(4) : "",
+      r.usd?.output != null ? r.usd.output.toFixed(4) : "",
+      r.modelSlug ? `${origin}/leaderboard/${r.modelSlug}` : "",
+    ]);
+  }
+  return rows.map((row) => row.map(csvCell).join(",")).join("\n") + "\n";
 }
 
 export interface LbRulesData {

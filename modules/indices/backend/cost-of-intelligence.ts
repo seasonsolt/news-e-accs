@@ -8,17 +8,30 @@ import path from "node:path";
 import { sql } from "@aihot/backend/db";
 import { cached } from "@aihot/backend/lib/cache";
 import { beijingDate } from "@aihot/contracts/time";
-import type { CoiPoint, CoiTier, CostOfIntelligence } from "../contracts.ts";
+import type { CoiBenchmarkId, CoiPoint, CoiTier, CostOfIntelligence } from "../contracts.ts";
 
 export const PRICE_HISTORY_FILE = path.resolve(import.meta.dirname, "../seeds/price-history.json");
 /** The leaderboard's dated file of official prices (its PRICE_FILE); modules read each other's data, not code. */
 export const OFFICIAL_PRICE_FILE = path.resolve(import.meta.dirname, "../../leaderboard/seeds/lb-official-prices-2026-09-26.json");
 
-export const TIERS = [
+export interface CoiTierSpec {
+  readonly key: string;
+  readonly threshold: number;
+  readonly reference: string;
+}
+
+export const TIERS: readonly CoiTierSpec[] = [
   { key: "gpqa-35", threshold: 0.35, reference: "GPT-4" },
   { key: "gpqa-50", threshold: 0.5, reference: "GPT-4o · Claude 3.5 Sonnet" },
   { key: "gpqa-75", threshold: 0.75, reference: "o1" },
   { key: "gpqa-90", threshold: 0.9, reference: "GPT-5.2 · Gemini 3 Pro" },
+] as const;
+
+export const FRONTIERMATH_TIERS: readonly CoiTierSpec[] = [
+  { key: "fm-15", threshold: 0.15, reference: "o3-mini" },
+  { key: "fm-35", threshold: 0.35, reference: "o4-mini" },
+  { key: "fm-60", threshold: 0.6, reference: "GPT-5.2" },
+  { key: "fm-90", threshold: 0.9, reference: "Claude Fable 5.1" },
 ] as const;
 
 export interface PriceEntry {
@@ -88,7 +101,7 @@ function timeline(model: ScoredModel, history: PriceEntry[], current: CurrentPri
   return own;
 }
 
-export function computeCostOfIntelligence(input: CoiInput): Omit<CostOfIntelligence, "fx" | "gpqa"> {
+export function computeCostOfIntelligence(input: CoiInput, tierDefs: readonly CoiTierSpec[] = TIERS): Omit<CostOfIntelligence, "fx" | "gpqa" | "frontierMath"> {
   const usd = (currency: string, amount: number) => (currency === "CNY" ? (input.usdCny ? amount / input.usdCny : null) : amount);
   const currentBySlug = new Map(input.current.map((p) => [p.slug, p]));
   const priced = input.models
@@ -104,7 +117,7 @@ export function computeCostOfIntelligence(input: CoiInput): Omit<CostOfIntellige
     .filter((m) => m.prices.length > 0);
   const dates = [...new Set(priced.flatMap((m) => m.prices.map((p) => p.from)))].sort();
 
-  const tiers: CoiTier[] = TIERS.map((tier) => {
+  const tiers: CoiTier[] = tierDefs.map((tier) => {
     const eligible = priced.filter((m) => m.model.score >= tier.threshold);
     const points: CoiPoint[] = [];
     for (const date of dates) {
@@ -175,9 +188,9 @@ export function halvingMonths(points: readonly Pick<CoiPoint, "date" | "price">[
   return slope < 0 ? -1 / slope : null;
 }
 
-async function load(): Promise<CostOfIntelligence> {
+async function loadScoredSnapshot(sourceKey: string) {
   const [snapshot] = await sql<{ id: string; fetched_at: Date; attribution_url: string | null; license: string | null }[]>`
-    SELECT id, fetched_at, attribution_url, license FROM lb_snapshots WHERE source_key = 'epoch-gpqa' ORDER BY fetched_at DESC LIMIT 1`;
+    SELECT id, fetched_at, attribution_url, license FROM lb_snapshots WHERE source_key = ${sourceKey} ORDER BY fetched_at DESC LIMIT 1`;
   const models = snapshot
     ? await sql<ScoredModel[]>`
         SELECT m.slug, m.name, m.provider, to_char(m.released_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "releasedOn", max(s.raw_score) AS score
@@ -185,6 +198,14 @@ async function load(): Promise<CostOfIntelligence> {
         WHERE s.snapshot_id = ${snapshot.id} AND s.raw_score IS NOT NULL
         GROUP BY m.id`
     : [];
+  return { snapshot: snapshot ?? null, models };
+}
+
+async function load(): Promise<CostOfIntelligence> {
+  const [gpqaSnap, fmSnap] = await Promise.all([
+    loadScoredSnapshot("epoch-gpqa"),
+    loadScoredSnapshot("epoch-frontiermath"),
+  ]);
   const [fx] = await sql<{ rate: number; as_of: string }[]>`
     SELECT rate::float8 AS rate, to_char(as_of, 'YYYY-MM-DD') AS as_of FROM fx_rates WHERE pair = 'USD/CNY' ORDER BY as_of DESC LIMIT 1`;
   const pageRows = await sql<{ slug: string }[]>`
@@ -195,12 +216,32 @@ async function load(): Promise<CostOfIntelligence> {
   const verifiedDates = [historyMeta.verifiedOn, current[0]?.verifiedOn ?? null, ...historyMeta.prices.map((p) => p.from)]
     .filter((d): d is string => Boolean(d))
     .sort();
-  const result = computeCostOfIntelligence({ today: beijingDate(new Date()), models, history: historyMeta.prices, current, usdCny: fx?.rate ?? null, pageSlugs });
+  const today = beijingDate(new Date());
+  const usdCny = fx?.rate ?? null;
+  const result = computeCostOfIntelligence({ today, models: gpqaSnap.models, history: historyMeta.prices, current, usdCny, pageSlugs });
+  const fmResult = fmSnap.snapshot
+    ? computeCostOfIntelligence({ today, models: fmSnap.models, history: historyMeta.prices, current, usdCny, pageSlugs }, FRONTIERMATH_TIERS)
+    : null;
+  const frontierMath = fmSnap.snapshot && fmResult && fmResult.tiers.some((t) => t.points.length > 0)
+    ? {
+        id: "frontiermath" as const,
+        name: "FrontierMath v2",
+        shortName: "FrontierMath",
+        modelCount: fmResult.modelCount,
+        tiers: fmResult.tiers,
+        source: {
+          fetchedAt: fmSnap.snapshot.fetched_at.toISOString(),
+          url: fmSnap.snapshot.attribution_url ?? null,
+          license: fmSnap.snapshot.license ?? null,
+        },
+      }
+    : null;
   return {
     ...result,
     pricesVerifiedOn: verifiedDates.at(-1) ?? null,
     fx: fx ? { rate: fx.rate, asOf: fx.as_of } : null,
-    gpqa: { fetchedAt: snapshot?.fetched_at.toISOString() ?? "", url: snapshot?.attribution_url ?? null, license: snapshot?.license ?? null },
+    gpqa: { fetchedAt: gpqaSnap.snapshot?.fetched_at.toISOString() ?? "", url: gpqaSnap.snapshot?.attribution_url ?? null, license: gpqaSnap.snapshot?.license ?? null },
+    frontierMath,
   };
 }
 
@@ -237,9 +278,24 @@ const csvCell = (value: unknown) => {
 };
 
 /** Every tier's steps as CSV, one row per step with the price's source. */
-export function costOfIntelligenceCsv(data: CostOfIntelligence): string {
-  const rows: unknown[][] = [["tier", "gpqa_threshold", "date", "blended_usd_per_mtok", "model", "provider", "gpqa", "currency", "input_per_mtok", "output_per_mtok", "verified", "source"]];
-  for (const tier of data.tiers) {
+export function costOfIntelligenceCsv(data: CostOfIntelligence, benchmark: CoiBenchmarkId = "gpqa"): string {
+  const isFm = benchmark === "frontiermath";
+  const tiers = isFm ? (data.frontierMath?.tiers ?? []) : data.tiers;
+  const rows: unknown[][] = [[
+    "tier",
+    isFm ? "frontiermath_threshold" : "gpqa_threshold",
+    "date",
+    "blended_usd_per_mtok",
+    "model",
+    "provider",
+    isFm ? "frontiermath" : "gpqa",
+    "currency",
+    "input_per_mtok",
+    "output_per_mtok",
+    "verified",
+    "source",
+  ]];
+  for (const tier of tiers) {
     for (const p of tier.points) {
       rows.push([tier.key, tier.threshold, p.date, p.price.toFixed(4), p.model.name, p.model.provider, p.score.toFixed(4), p.currency, p.input, p.output, p.verified, p.source]);
     }

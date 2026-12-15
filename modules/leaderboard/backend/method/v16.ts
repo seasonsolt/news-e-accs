@@ -1,12 +1,13 @@
-// Public consensus method v16 (modules/leaderboard/README.md), exactly as the rules page states it. v16 over v15:
-// FrontierCode leads the coding evidence (DeepSWE kept with a smaller share), and a proportion-scored
-// evaluation whose top ten models sit within SATURATION_SPREAD_PP points counts at SATURATION_FACTOR.
+// Public consensus method v17 (modules/leaderboard/README.md), exactly as the rules page states it.
+// v17 over v16: LiveBench moves from frozen v1 to LiveBench 2.0 (Coding + Long Agentic, Reasoning + Data
+// Analysis, Research + Design, plus weighted Global Average as cross-reference), keeping all budget shares
+// and saturation rules unchanged.
 // Everything here is part of the method: changing any constant changes reader-visible rankings
 // and needs a new method version, published with the changed rules page.
 import { ndtr } from "./ndtr.ts";
 import { reversalCost, solveKemeny } from "./kemeny.ts";
 
-export const METHOD_VERSION = "2026.10-public-consensus-v16";
+export const METHOD_VERSION = "2026.12-public-consensus-v17";
 export const SCORE_DEFINITION = "Cumulative Kemeny ordering support relative to fixed anchors; not capability distance or calibrated win probability";
 export const DISPLAY_METHOD = "kemeny-order-support-1.0";
 

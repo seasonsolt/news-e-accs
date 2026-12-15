@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { computeCostOfIntelligence, halvingMonths, OFFICIAL_PRICE_FILE, readOfficialPrices, readPriceHistory, readPriceHistoryMeta, type CoiInput, type PriceEntry, type ScoredModel } from "../backend/cost-of-intelligence.ts";
+import { computeCostOfIntelligence, costOfIntelligenceCsv, FRONTIERMATH_TIERS, halvingMonths, OFFICIAL_PRICE_FILE, readOfficialPrices, readPriceHistory, readPriceHistoryMeta, type CoiInput, type PriceEntry, type ScoredModel } from "../backend/cost-of-intelligence.ts";
 
 const model = (slug: string, score: number, releasedOn: string | null = null): ScoredModel => ({ slug, name: slug.toUpperCase(), provider: null, releasedOn, score });
 const price = (slug: string, from: string, input: number, output: number, extra: Partial<PriceEntry> = {}): PriceEntry =>
@@ -25,6 +25,20 @@ test("each threshold steps to the cheapest model at or above it, on launches and
   assert.equal(computeCostOfIntelligence(input).modelCount, 3);
   const withPages = computeCostOfIntelligence({ ...input, pageSlugs: new Set(["b"]) });
   assert.deepEqual(withPages.tiers[0]!.points.map((p) => [p.model.slug, Boolean(p.model.hasPage)]), [["a", false], ["b", true], ["a", false]]);
+
+  // FrontierMath v2 reuses the same step-line computation with its own thresholds and CSV column headers.
+  const fm = computeCostOfIntelligence(input, FRONTIERMATH_TIERS);
+  assert.deepEqual(fm.tiers.map((t) => t.key), ["fm-15", "fm-35", "fm-60", "fm-90"]);
+  assert.deepEqual(fm.tiers[0]!.points.map((p) => [p.date, p.model.slug, p.price]), [["2023-01-01", "a", 10], ["2023-02-01", "weak", 0.1]]);
+  assert.deepEqual(fm.tiers[2]!.points.map((p) => [p.date, p.model.slug, p.price]), [["2023-06-01", "b", 5]]);
+  const fmCsv = costOfIntelligenceCsv({
+    ...computeCostOfIntelligence(input),
+    fx: null,
+    gpqa: { fetchedAt: "", url: null, license: null },
+    frontierMath: { id: "frontiermath", name: "FrontierMath v2", shortName: "FrontierMath", modelCount: fm.modelCount, tiers: fm.tiers, source: { fetchedAt: "", url: null, license: null } },
+  }, "frontiermath");
+  assert.match(fmCsv, /^tier,frontiermath_threshold,date,blended_usd_per_mtok,model,provider,frontiermath,/);
+  assert.match(fmCsv, /fm-15,0\.15,2023-02-01,0\.1000,WEAK/);
 });
 
 test("a launch at the price already on the line is not a step", () => {

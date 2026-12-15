@@ -4,8 +4,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { extractFrontierCodePayload, parseFrontierCode } from "@aihot/leaderboard/backend/fetch/sources/frontiercode";
+import { extractLatestV2Release, parseLiveBenchV2 } from "@aihot/leaderboard/backend/fetch/sources/livebench";
 import { isRowCountPlausible } from "@aihot/leaderboard/backend/fetch/refresh";
-import { SATURATION_FACTOR, SATURATION_SPREAD_PP, SATURATION_TOP, SCORING_SOURCES, saturationOf } from "@aihot/leaderboard/backend/method/v16";
+import { METHOD_VERSION, SATURATION_FACTOR, SATURATION_SPREAD_PP, SATURATION_TOP, SCORING_SOURCES, saturationOf } from "@aihot/leaderboard/backend/method/v16";
 
 test("the coding budget is 12%, led by FrontierCode", () => {
   const coding = SCORING_SOURCES.filter((s) => s.budget === "coding");
@@ -91,4 +92,52 @@ test("snapshot row-count guard blocks sudden drops on the same version but allow
   assert.match(isRowCountPlausible(187, { n: 704, metadata: { intelligenceIndexVersion: 4.3 } }, { intelligenceIndexVersion: 4.3 })!, /only 187 rows/);
   assert.equal(isRowCountPlausible(187, { n: 704, metadata: { intelligenceIndexVersion: 4.3 } }, { intelligenceIndexVersion: 5 }), null);
   assert.equal(isRowCountPlausible(400, { n: 704, metadata: { intelligenceIndexVersion: 4.3 } }, { intelligenceIndexVersion: 4.3 }), null);
+});
+
+test("method v17 reads LiveBench 2.0 suites with _overall_weights and pairwise sub-boards", () => {
+  assert.equal(METHOD_VERSION, "2026.12-public-consensus-v17");
+  const bundle = `const a=["20240624","20251125"];const v2=["20261015","20261106"];`;
+  assert.equal(extractLatestV2Release(bundle), "20261106");
+  assert.throws(() => extractLatestV2Release(`const x=["20250101","20250201"]`), /release list not found/);
+
+  const categories = {
+    Coding: ["code_a", "code_b"],
+    "Long Agentic": ["agent_a"],
+    Reasoning: ["reason_a"],
+    "Data Analysis": ["data_a"],
+    Research: ["res_a"],
+    Design: ["des_a"],
+    Browser: ["web_a"],
+    _overall_weights: { "Long Agentic": 2, Coding: 1.5, Design: 1.5 },
+  };
+  const csv = [
+    "model,code_a,code_b,agent_a,reason_a,data_a,res_a,des_a,web_a",
+    "gpt-6.2-high,80,90,70,60,80,50,70,40",
+    "claude-5.2,90,90,60,80,60,70,70,",
+  ].join("\n");
+  const results = parseLiveBenchV2("20261106", categories, csv, "Mon, 14 Dec 2026 20:05:00 GMT");
+  assert.equal(results.length, 4);
+
+  const general = results.find((r) => r.sourceKey === "livebench-general")!;
+  assert.equal(general.metadata?.generation, "v2");
+  assert.equal(general.metadata?.release, "2026-11-06");
+  // gpt-6.2-high: Coding=85 (*1.5=127.5), Long Agentic=70 (*2=140), Reasoning=60 (*1), Data=80 (*1), Research=50 (*1), Design=70 (*1.5=105), Browser=40 (*1) => 602.5 / 9
+  const gptGeneral = general.rows.find((r) => r.sourceModelName === "gpt-6.2-high")!;
+  assert.ok(Math.abs(gptGeneral.rawScore - 602.5 / 9) < 1e-9);
+  // claude-5.2 has blank Browser => excluded from denominator (weight total = 8): 90*1.5 + 60*2 + 80 + 60 + 70 + 70*1.5 = 570 / 8 = 71.25
+  const claudeGeneral = general.rows.find((r) => r.sourceModelName === "claude-5.2")!;
+  assert.ok(Math.abs(claudeGeneral.rawScore - 71.25) < 1e-9);
+  assert.equal(claudeGeneral.sourceRank, 1);
+  assert.equal(gptGeneral.sourceRank, 2);
+
+  const coding = results.find((r) => r.sourceKey === "livebench-coding")!;
+  const gptCoding = coding.rows.find((r) => r.sourceModelName === "gpt-6.2-high")!;
+  assert.equal(gptCoding.rawScore, 77.5);
+  assert.equal(gptCoding.metadata?.["livebenchCategoryScore:Coding"], 85);
+  assert.equal(gptCoding.metadata?.["livebenchCategoryScore:Long Agentic"], 70);
+
+  const reasoning = results.find((r) => r.sourceKey === "livebench-reasoning")!;
+  assert.equal(reasoning.rows.find((r) => r.sourceModelName === "gpt-6.2-high")!.rawScore, 70);
+  const writing = results.find((r) => r.sourceKey === "livebench-writing")!;
+  assert.equal(writing.rows.find((r) => r.sourceModelName === "claude-5.2")!.rawScore, 70);
 });

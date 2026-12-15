@@ -40,13 +40,15 @@ export default defineServerModule({
       mcp: {
         tool: COST_OF_INTELLIGENCE_TOOL,
         use: "for how fast the price of a fixed AI capability falls",
-        description: "The cost-of-intelligence index: for each GPQA Diamond threshold, the cheapest first-party API price (blended USD per million tokens) at which a model at or above it could be bought, how many times cheaper it has become, and how many months the price takes to halve.",
+        description: "The cost-of-intelligence index: for each GPQA Diamond and FrontierMath v2 accuracy threshold, the cheapest first-party API price (blended USD per million tokens) at which a model at or above it could be bought, how many times cheaper it has become, and how many months the price takes to halve.",
         input: z.object({
           lang: z.enum(["en", "zh"]).default("zh").describe("Response language: 'en' or 'zh' (defaults to 'zh')."),
         }),
         run: async (args) => {
           const lang = args.lang === "en" ? "en" : "zh";
           const data = await loadCostOfIntelligence();
+          const mapTiers = (tiers: typeof data.tiers) =>
+            tiers.map((t) => ({ threshold: t.threshold, reference: t.reference, ratio: t.ratio, halvingMonths: t.halvingMonths, first: t.points[0] ?? null, current: t.points.at(-1) ?? null }));
           return {
             text: costOfIntelligenceAnswer(data, lang),
             structured: {
@@ -55,7 +57,14 @@ export default defineServerModule({
               modelCount: data.modelCount,
               page: siteUrl(lang === "en" ? "/index/cost-of-intelligence" : "/zh/index/cost-of-intelligence"),
               csv: siteUrl("/api/site/indices/cost-of-intelligence.csv"),
-              tiers: data.tiers.map((t) => ({ threshold: t.threshold, reference: t.reference, ratio: t.ratio, halvingMonths: t.halvingMonths, first: t.points[0] ?? null, current: t.points.at(-1) ?? null })),
+              tiers: mapTiers(data.tiers),
+              ...(data.frontierMath ? {
+                frontierMath: {
+                  modelCount: data.frontierMath.modelCount,
+                  csv: siteUrl("/api/site/indices/cost-of-intelligence.csv?benchmark=frontiermath"),
+                  tiers: mapTiers(data.frontierMath.tiers),
+                },
+              } : {}),
             },
           };
         },
@@ -63,7 +72,7 @@ export default defineServerModule({
     }],
   },
   async llms() {
-    return { pages: [`- [Cost of intelligence](${siteUrl("/index/cost-of-intelligence")}): how fast the price of a fixed GPQA Diamond score falls; CSV at ${siteUrl("/api/site/indices/cost-of-intelligence.csv")}`] };
+    return { pages: [`- [Cost of intelligence](${siteUrl("/index/cost-of-intelligence")}): how fast the price of a fixed GPQA Diamond or FrontierMath v2 score falls; CSV at ${siteUrl("/api/site/indices/cost-of-intelligence.csv")} (add ?benchmark=frontiermath for FrontierMath v2)`] };
   },
   sitemap: { pages: [{ loc: "/index/cost-of-intelligence", changefreq: "weekly", priority: 0.8 }] },
 });
