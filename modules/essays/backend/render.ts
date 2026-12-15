@@ -16,6 +16,7 @@ export interface FigureImage {
   width: number;
   height: number;
   alt: string;
+  caption?: string | null;
   credit: string | null;
 }
 
@@ -53,14 +54,14 @@ export function joinSections(parts: string[]): string {
 
 /** Words for English, characters for Chinese: what the reader's eye counts. */
 export function wordCount(body: string, language: EssayLanguage): number {
-  const text = body.replace(/\[\[[^\]]*\]\]/g, " ").replace(/[#>*_`!\-[\]()]/g, " ");
+  const text = body.replace(/\[\[[^\]]*\]\]/g, " ").replace(/[#>*_`!\-[\]()|:]/g, " ");
   if (language === "zh") return (text.match(/[㐀-鿿豈-﫿]/g) ?? []).length + (text.match(/[A-Za-z0-9]+/g) ?? []).length;
   return (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length;
 }
 
 const ALLOWED: sanitizeHtml.IOptions = {
-  allowedTags: ["p", "h2", "h3", "blockquote", "ul", "ol", "li", "em", "strong", "a", "hr", "br", "code"],
-  allowedAttributes: { a: ["href"] },
+  allowedTags: ["p", "h2", "h3", "blockquote", "ul", "ol", "li", "em", "strong", "a", "hr", "br", "code", "table", "thead", "tbody", "tr", "th", "td"],
+  allowedAttributes: { a: ["href"], th: ["align"], td: ["align"] },
   allowedSchemes: ["https", "http"],
   allowProtocolRelative: false,
 };
@@ -101,9 +102,14 @@ export function renderBody(body: string, opts: { media: string; figures: Record<
       }
       const img = $("<img>").attr({ src: `${opts.media}/${image.file}`, width: String(image.width), height: String(image.height), alt: image.alt, loading: "lazy", decoding: "async" });
       const out = $(`<figure class="essay-figure"></figure>`).append(img);
-      if (image.credit) {
-        const caption = $("<figcaption></figcaption>").text(opts.language === "zh" ? "图片来源：" : "Image: ");
-        caption.append($("<a></a>").attr({ href: image.credit, rel: "noopener" }).text(host(image.credit)));
+      if (image.caption || image.credit) {
+        const caption = $("<figcaption></figcaption>");
+        if (image.caption) caption.text(image.caption);
+        if (image.credit) {
+          const credit = $("<span></span>").text(`${image.caption ? " · " : ""}${opts.language === "zh" ? "图片来源：" : "Image: "}`);
+          credit.append($("<a></a>").attr({ href: image.credit, rel: "noopener" }).text(host(image.credit)));
+          caption.append(credit);
+        }
         out.append(caption);
       }
       p.replaceWith(out);
@@ -114,6 +120,9 @@ export function renderBody(body: string, opts: { media: string; figures: Record<
       first.replaceWith(first.text().replace(/^!!\s+/, ""));
       p.addClass("essay-thesis");
     }
+  });
+  $("table").each((_, el) => {
+    $(el).wrap(`<div class="essay-table-wrap"></div>`);
   });
   // A check left in the text is shown to the author, never silently printed as prose.
   const out = $.html().replace(/\[\[check:([^\]]*)\]\]/gi, (_m, note: string) => `<mark class="essay-check">${note.trim()}</mark>`);

@@ -173,6 +173,16 @@
 .essay-page:lang(zh) .essay-body p, .essay-page:lang(zh) .essay-body li { line-height: 1.95; }
 .essay-body a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .essay-body a:hover { color: var(--ink); }
+.essay-body code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 1.5px 6px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 70%, transparent);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+  word-break: break-word;
+}
 .essay-body h2 {
   margin-top: 64px;
   padding-top: 40px;
@@ -235,8 +245,54 @@
   background: var(--bg-muted);
   box-shadow: var(--shadow-card);
 }
-.essay-body .essay-figure figcaption { margin-top: 10px; font-size: 13px; color: var(--ink-4); }
+.essay-body .essay-figure figcaption {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-4);
+}
 .essay-body .essay-figure figcaption a { color: var(--ink-3); text-decoration: underline; text-underline-offset: 2px; }
+.essay-body .essay-table-wrap {
+  margin-block: 36px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.essay-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.essay-body thead th {
+  padding: 12px 16px;
+  border-bottom: 1.5px solid var(--line-strong);
+  background: color-mix(in srgb, var(--brass) 8%, var(--surface));
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-align: left;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.essay-body thead th[align="right"],
+.essay-body tbody td[align="right"] { text-align: right; }
+.essay-body thead th[align="center"],
+.essay-body tbody td[align="center"] { text-align: center; }
+.essay-body tbody td {
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.essay-body tbody tr:first-child td { border-top: 0; }
+.essay-body tbody tr:hover { background: color-mix(in srgb, var(--brass) 5%, transparent); }
+.essay-body tbody td strong { color: var(--ink); font-weight: 650; }
 .essay-body mark.essay-check { padding: 0 4px; border-radius: var(--radius-mark); background: rgb(255 106 26 / .22); color: var(--ink); }
 .essay-body mark.essay-check::before { content: "check: "; font: 500 12px var(--font-mono); }
 

@@ -81,13 +81,15 @@ async function work(detail: EssayDetail) {
 
 const png = (width: number, height: number, background: string) => sharp({ create: { width, height, channels: 3, background } }).png().toBuffer();
 
-test("the body's Markdown subset renders safely, with theses, figures and checks", () => {
-  const html = renderBody(`## Head\n!! Big claim\n\n<script>alert(1)</script>\n\n[x](javascript:alert(1)) [y](/manifesto) <img src=x onerror=alert(1)>\n\n[[figure-1]]\n\n[[figure-2]]\n\nA [[check: source?]] claim.`,
-    { media: "/m", language: "en", figures: { "figure-1": { file: "a".repeat(32) + ".jpg", width: 10, height: 5, alt: 'A "b"', credit: "https://www.example.org/p" } } });
-  assert.doesNotMatch(html, /<script|href="javascript:|onerror/);
+test("the body's Markdown subset renders safely, with theses, figures, tables and checks", () => {
+  const html = renderBody(`## Head\n!! Big claim\n\n<script>alert(1)</script>\n\n[x](javascript:alert(1)) [y](/manifesto) <img src=x onerror=alert(1)>\n\n| Layer | Metric |\n| --- | ---: |\n| Second Loop | **95.6%** |\n\n[[figure-1]]\n\n[[figure-2]]\n\nA [[check: source?]] claim.`,
+    { media: "/m", language: "en", figures: { "figure-1": { file: "a".repeat(32) + ".jpg", width: 10, height: 5, alt: 'A "b"', caption: "Fig 1 <raw>", credit: "https://www.example.org/p" } } });
+  assert.doesNotMatch(html, /<script|href="javascript:|onerror|<raw>/);
   assert.match(html, /<p class="essay-thesis">Big claim<\/p>/);
   assert.match(html, /<a href="\/manifesto">y<\/a>/);
+  assert.match(html, /<div class="essay-table-wrap"><table>[\s\S]*<th align="right">Metric<\/th>[\s\S]*<strong>95\.6%<\/strong>/);
   assert.match(html, /<figure class="essay-figure"><img src="\/m\/a{32}\.jpg" width="10" height="5" alt="A &quot;b&quot;"/);
+  assert.match(html, /Fig 1 &lt;raw&gt;/);
   assert.match(html, /Image: <a href="https:\/\/www\.example\.org\/p" rel="noopener">example\.org<\/a>/);
   assert.match(html, /class="essay-figure-missing" data-slot="figure-2"/, "a figure without a picture shows as a gap");
   assert.match(html, /<mark class="essay-check">source\?<\/mark>/);

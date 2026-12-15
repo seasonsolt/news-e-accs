@@ -1,0 +1,73 @@
+{
+  "slug": "the-second-loop",
+  "publishedAt": "2026-12-15T08:00:00.000Z",
+  "series": {
+    "slug": "2026-year-in-review",
+    "order": 2,
+    "en": { "title": "2026 Year in Review" },
+    "zh": { "title": "2026 年年度回顾" }
+  },
+  "cover": {
+    "file": "cover.jpg",
+    "width": 1344,
+    "height": 756,
+    "alt": {
+      "en": "Three concentric burnished-brass and obsidian mechanical control rings enclosing a glowing starlight-blue core, with warm parchment-gold feedback streams arching above a dark observatory blueprint table.",
+      "zh": "三道同心黄铜与黑曜石机械控制环包住中央星蓝色发光核心，暖金色反馈光流在暗夜观测蓝图台上方回旋。"
+    }
+  },
+  "figures": {
+    "figure-1": {
+      "file": "figure-1-architecture.png",
+      "width": 2400,
+      "height": 1350,
+      "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
+      "caption": {
+        "en": "Figure 1 — The 2023–2026 architecture atlas: Phase I pushed super-individuals to their limit; Phase II builds a super-organization around swappable model engines.",
+        "zh": "图 1｜2023–2026 工程概念演化与三层控制环：左半部把超级个体推到极限，右半部通过 Second Loop 与企业 RSI 长出超级组织。"
+      },
+      "alt": {
+        "en": "Architecture atlas contrasting Phase I super-individual amplification (Prompt, Context Engineering, MCP and Skills, First Loop Harness) with Phase II super-organization architecture (Second Loop delivery control plane and Third Loop enterprise RSI flywheel).",
+        "zh": "架构图谱：左侧展示第一阶段超级个体演进（Prompt、Context、MCP 与 Skills、First Loop Harness），右侧展示第二阶段超级组织三层嵌套环（First Loop 可插拔核、Second Loop 交付控制面与 Third Loop 企业级 RSI 飞轮）。"
+      }
+    },
+    "figure-2": {
+      "file": "figure-2-telemetry.png",
+      "width": 2400,
+      "height": 1350,
+      "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
+      "caption": {
+        "en": "Figure 2 — 14-day production telemetry (91 active roots, 2,087 runs, 990M equivalent tokens) and controlled A/B runs exposing the 97.2% cache mirage and 81.7% rework share.",
+        "zh": "图 2｜14 天生产全量遥测（91 个活跃根需求、2,087 次运行、9.9 亿等效 Token）与同题对照实测：揭示 97.2% 缓存命中率幻觉与 81.7% 返修算力黑洞。"
+      },
+      "alt": {
+        "en": "Empirical telemetry chart showing 51.4% cache_read share in 14-day production spend at 95.59% hit rate, 73.0% cache_read share in the 32-turn 97.2%-hit baseline cut by 75.3% under Second Loop controls, 81.7% compute consumed by reworked issues, and 97.3s single-repo speed beating bare CLI.",
+        "zh": "实证遥测图：14 天生产 95.59% 缓存命中率下 0.1× cache_read 仍占 51.4% 账单；32 轮基线 97.2% 命中率下 73% 为缓存重读，经三因子优化降耗 75.3%；返修需求吞掉 81.7% 算力；单仓耗时 97.3 秒反超裸跑 CLI。"
+      }
+    },
+    "figure-3": {
+      "file": "figure-3-rsi-flywheel.png",
+      "width": 2400,
+      "height": 1350,
+      "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
+      "caption": {
+        "en": "Figure 3 — Enterprise RSI in practice: four tamper-locked gates and the L0–L3 verification pyramid that sink escaped production defects into millisecond CI checks.",
+        "zh": "图 3｜企业级 RSI 飞轮与 L0–L3 验证金字塔：将每一次生产纠偏与逃逸缺陷下沉至毫秒级零成本门禁，并用 12 项防篡改资产锁死评分底线。"
+      },
+      "alt": {
+        "en": "Diagram of the four-gate Enterprise RSI flywheel (15+ passive production signals, 1,211 findings ledger with 91.1% regression test lock, red-first sinking and profile pruning, 12 tamper-guarded CI eval assets) alongside the tapered L0 to L3 verification pyramid.",
+        "zh": "企业级 RSI 飞轮与 L0–L3 验证金字塔示意图：左侧展示 15+ 被动生产信号、1,211 条缺陷台账（91.1% 回归锁死）、先红后绿下沉与配置瘦身、12 项 CI 防篡改锁；右侧展示从 L3 全链情景到 L0 毫秒级字节棘轮的四层金字塔。"
+      }
+    }
+  },
+  "en": {
+    "title": "From Prompt to the Second Loop: From Super-Individuals to Super-Organizations",
+    "dek": "From 2023 to 2025, AI minted the first generation of super-individuals — yet dropping fifty super-individuals into one shared codebase produces fifty times the collisions, not fifty times the output. Line up Prompt, Context, MCP, Skill, Agent, and Harness against real delivery, and 2026's real hinge appears: feeding production reality back into your harness.",
+    "description": "As AI shifts from super-individuals to super-organizations in 2026, trace Prompt, Context, MCP, Skills, Harnesses, and the Second Loop of enterprise RSI."
+  },
+  "zh": {
+    "title": "从 Prompt 到 Second Loop：当 AI 从超级个体迈向超级组织",
+    "dek": "2023 到 2025 年，AI 造出了第一批“超级个体”；但把五十个超级个体直接塞进同一座代码库，得到的不是五十倍产能，而是五十倍并发混乱。把 Prompt、Context、MCP、Skill、Agent、Harness 排成一条真实工程年表，就会看见 2026 年底真正的拐点：模型已成可插拔发动机，企业先落地的 RSI，是用每天真实发生的纠偏与故障，反向喂养自己的 Harness。",
+    "description": "2026 年 AI 从超级个体迈向超级组织：用一条叙事串起 Prompt、Context、MCP、Skill、Harness 与 Second Loop。"
+  }
+}

@@ -29,6 +29,7 @@ interface SourceImageMeta {
   width: number;
   height: number;
   alt: Record<EssayLanguage, string>;
+  caption?: Partial<Record<EssayLanguage, string>>;
   credit?: string | null;
   card?: string;
 }
@@ -80,7 +81,7 @@ function readOne(dir: string, slug: string): SourceEssayRow {
   const figuresByLang = (lang: EssayLanguage): Record<string, FigureImage> => {
     const out: Record<string, FigureImage> = {};
     for (const [slot, img] of Object.entries(meta.figures ?? {})) {
-      out[slot] = { file: img.file, width: img.width, height: img.height, alt: img.alt[lang], credit: img.credit ?? null };
+      out[slot] = { file: img.file, width: img.width, height: img.height, alt: img.alt[lang], caption: img.caption?.[lang] ?? null, credit: img.credit ?? null };
     }
     return out;
   };

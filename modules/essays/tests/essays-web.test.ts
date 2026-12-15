@@ -214,20 +214,28 @@ test("git-backed source essays under site/essays render in both editions with co
     }
 
     for (const [prefix, seriesTitle] of [["", "2026 Year in Review"], ["/zh", "2026 年年度回顾"]] as const) {
-      const path = `${prefix}/essays/autumn-comes-for-openclaw`;
-      const response = await fetch(`${web.origin}${path}`);
-      assert.equal(response.status, 200, path);
-      const html = await response.text();
-      assert.ok(html.includes(seriesTitle), `${path}: series title`);
-      assert.ok(html.includes(`href="${prefix}/essays?series=2026-year-in-review"`), `${path}: links to series filter`);
-      checkTypedNodes(html, path);
-      const article = jsonLdNodes(html).find((n) => n["@type"] === "Article")!;
-      assert.equal(article.articleSection, seriesTitle, `${path}: Article JSON-LD carries series section`);
+      for (const [slug, siblingSlug] of [["autumn-comes-for-openclaw", "the-second-loop"], ["the-second-loop", "autumn-comes-for-openclaw"]] as const) {
+        const path = `${prefix}/essays/${slug}`;
+        const response = await fetch(`${web.origin}${path}`);
+        assert.equal(response.status, 200, path);
+        const html = await response.text();
+        assert.ok(html.includes(seriesTitle), `${path}: series title`);
+        assert.ok(html.includes(`href="${prefix}/essays?series=2026-year-in-review"`), `${path}: links to series filter`);
+        assert.ok(html.includes(`href="${prefix}/essays/${siblingSlug}"`), `${path}: series nav links sibling ${siblingSlug}`);
+        if (slug === "the-second-loop") {
+          assert.ok(html.includes("essay-table-wrap"), `${path}: renders responsive tables`);
+          assert.ok(html.includes("/media/essays/the-second-loop/figure-3-rsi-flywheel.png"), `${path}: renders figure 3`);
+        }
+        checkTypedNodes(html, path);
+        const article = jsonLdNodes(html).find((n) => n["@type"] === "Article")!;
+        assert.equal(article.articleSection, seriesTitle, `${path}: Article JSON-LD carries series section`);
+      }
 
       const filtered = await fetch(`${web.origin}${prefix}/essays?series=2026-year-in-review`);
       assert.equal(filtered.status, 200, `${prefix}/essays?series`);
       const filteredHtml = await filtered.text();
-      assert.ok(filteredHtml.includes("autumn-comes-for-openclaw"), `${prefix}: filtered index includes series essay`);
+      assert.ok(filteredHtml.includes("autumn-comes-for-openclaw"), `${prefix}: filtered index includes series essay #01`);
+      assert.ok(filteredHtml.includes("the-second-loop"), `${prefix}: filtered index includes series essay #02`);
       assert.ok(!filteredHtml.includes("when-intelligence-stops-speaking-human"), `${prefix}: filtered index excludes standalone essay`);
       assert.match(filteredHtml, /name="robots" content="noindex/, `${prefix}: filtered series view is noindex`);
       assert.equal(canonical(filteredHtml), `${web.origin}${prefix}/essays`, `${prefix}: filtered view canonicalizes to index`);
