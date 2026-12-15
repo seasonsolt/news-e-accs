@@ -208,7 +208,7 @@ function proseOf({ s, developments, text, latest, excerpt, sourceLanguage }: Non
   return {
     publicId: s.public_id, editorialLanguage: s.editorial_language,
     contentLanguage: { requested: s.editorial_language, status: "original" as const, sourceLanguage, language: sourceLanguage },
-    title: s.title, summary: text.summary, digest: text.digest, latest: latest.title,
+    title: s.title, summary: text.summary, digest: text.digest, ...(text.brief ? { brief: text.brief } : {}), latest: latest.title,
     excerpt: excerpt ? { text: excerpt.summary!, sourceName: publicSourceName(excerpt.source_name) } : null,
     developments: developments.map((d) => ({ title: d.title })),
   };
@@ -273,6 +273,7 @@ export async function loadStoryDetail(storyId: number, now = new Date()): Promis
     firstReportAt: firstReportAt.toISOString(),
     latestAt: latestAt.toISOString(),
     digest: text.digest,
+    ...(text.brief ? { brief: text.brief } : {}),
     digestUpdatedAt: text.digestUpdatedAt?.toISOString() ?? null,
     summary: text.summary,
     excerpt: shownExcerpt,

@@ -1,6 +1,8 @@
 // Story digest: rewritten incrementally as reports arrive; contradictions with earlier reporting are
 // stated explicitly. Latest progress is bound to a current public report, not generated independently.
+import * as cheerio from "cheerio";
 import { z } from "zod";
+import type { StoryBenchmark, StoryBenchmarkEntry, StoryBrief, StoryMetric, StorySpecTable } from "@aihot/contracts/site";
 import { modelRoute } from "../editorial/models.ts";
 import { looksEnglish, looksZh } from "../editorial/writing.ts";
 import { sql } from "../db.ts";
@@ -20,9 +22,99 @@ export const digestPromptName = (language: "en" | "zh") => (language === "en" ? 
 
 export const DIGEST_SYSTEM = promptText("story-digest");
 
+const finiteNumber = z.preprocess(
+  (v) => (typeof v === "string" && /^-?\d+(?:\.\d+)?$/.test(v.trim()) ? Number(v.trim()) : v),
+  z.number().finite(),
+);
+
+const StoryMetricSchema = z.object({
+  label: z.string().trim().min(1).max(64),
+  value: z.string().trim().min(1).max(64),
+  detail: z.string().trim().max(140).nullable().optional().catch(null),
+});
+
+const StoryBenchmarkEntrySchema = z.object({
+  model: z.string().trim().min(1).max(80),
+  value: finiteNumber,
+  display: z.string().trim().max(48).nullable().optional().catch(null),
+  highlight: z.boolean().optional().catch(false),
+});
+
+const StoryBenchmarkSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  unit: z.string().trim().max(24).nullable().optional().catch(null),
+  scaleMax: finiteNumber.nullable().optional().catch(null),
+  lowerIsBetter: z.boolean().optional().catch(false),
+  note: z.string().trim().max(180).nullable().optional().catch(null),
+  entries: z.array(StoryBenchmarkEntrySchema.catch(null as never)).max(10).transform((arr) => arr.filter((e): e is z.infer<typeof StoryBenchmarkEntrySchema> => e !== null)),
+});
+
+const StorySpecTableSchema = z.object({
+  title: z.string().trim().min(1).max(80),
+  columns: z.array(z.string().trim().min(1).max(48)).min(2).max(4),
+  rows: z.array(z.array(z.string().trim().max(240))).min(2).max(10),
+});
+
+export const StoryBriefSchema = z.object({
+  metrics: z.array(StoryMetricSchema.catch(null as never)).max(6).optional().catch(undefined),
+  benchmarks: z.array(StoryBenchmarkSchema.catch(null as never)).max(8).optional().catch(undefined),
+  table: StorySpecTableSchema.nullable().optional().catch(null),
+});
+
+/** Validates and cleans an optional structured story briefing; returns null when nothing concrete survives. */
+export function normalizeStoryBrief(raw: unknown): StoryBrief | null {
+  if (!raw || typeof raw !== "object") return null;
+  const parsed = StoryBriefSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const metrics: StoryMetric[] = (parsed.data.metrics ?? [])
+    .filter((m): m is z.infer<typeof StoryMetricSchema> => m !== null)
+    .slice(0, 4)
+    .map((m) => ({
+      label: m.label,
+      value: m.value,
+      ...(m.detail ? { detail: m.detail } : {}),
+    }));
+  const benchmarks: StoryBenchmark[] = (parsed.data.benchmarks ?? [])
+    .filter((b): b is z.infer<typeof StoryBenchmarkSchema> => b !== null && b.entries.length >= 2)
+    .slice(0, 6)
+    .map((b) => {
+      const entries: StoryBenchmarkEntry[] = b.entries.slice(0, 6).map((e) => ({
+        model: e.model,
+        value: e.value,
+        ...(e.display ? { display: e.display } : {}),
+        ...(e.highlight ? { highlight: true } : {}),
+      }));
+      const scaleMax = typeof b.scaleMax === "number" && b.scaleMax > 0 ? b.scaleMax : null;
+      return {
+        name: b.name,
+        ...(b.unit ? { unit: b.unit } : {}),
+        ...(scaleMax !== null ? { scaleMax } : {}),
+        ...(b.lowerIsBetter ? { lowerIsBetter: true } : {}),
+        ...(b.note ? { note: b.note } : {}),
+        entries,
+      };
+    });
+  let table: StorySpecTable | null = null;
+  if (parsed.data.table) {
+    const colCount = parsed.data.table.columns.length;
+    const rows = parsed.data.table.rows
+      .map((row) => row.slice(0, colCount))
+      .filter((row) => row.length === colCount && row.some((cell) => cell.length > 0))
+      .slice(0, 8);
+    if (rows.length >= 2) table = { title: parsed.data.table.title, columns: parsed.data.table.columns, rows };
+  }
+  if (!metrics.length && !benchmarks.length && !table) return null;
+  return {
+    ...(metrics.length ? { metrics } : {}),
+    ...(benchmarks.length ? { benchmarks } : {}),
+    ...(table ? { table } : {}),
+  };
+}
+
 export const DigestSchema = z.object({
   title: z.string().max(200).catch(""),
   digest: z.string().min(10).max(4000),
+  brief: StoryBriefSchema.nullable().optional().catch(null),
 });
 
 /** The model's answer must be in the story's language (the title of a hand-made story is not rewritten). */
@@ -36,25 +128,61 @@ export function digestSchemaFor(language: "en" | "zh", origin: string) {
 }
 
 /** Sampling of every digest request. */
-export const DIGEST_SAMPLING = { temperature: 0.3, maxTokens: 2000 };
+export const DIGEST_SAMPLING = { temperature: 0.3, maxTokens: 2800 };
 
 /** Bounds for optional article body-text excerpts passed to the digest model (never part of inputs_hash). */
 const EXCERPT_MAX_REPORTS = 5;
-const EXCERPT_MAX_CHARS = 2200;
-const EXCERPT_TOTAL_CHARS = 8000;
+const EXCERPT_MAX_CHARS = 2400;
+const EXCERPT_TOTAL_CHARS = 9000;
+const TABLE_MAX_CHARS = 1200;
 
-/** Bounded body-text excerpts for recent reports so single-source and summary-only items can synthesize concrete details. */
+/** Extracts up to two compact Markdown tables from article HTML so benchmark/spec tables are not flattened. */
+export function extractHtmlTables(html: string | null | undefined): string {
+  if (!html || !/<table\b/i.test(html)) return "";
+  const $ = cheerio.load(html, null, false);
+  const blocks: string[] = [];
+  let budget = TABLE_MAX_CHARS;
+  $("table").each((_, el) => {
+    if (blocks.length >= 2 || budget < 120) return false;
+    const rows: string[][] = [];
+    $(el).find("tr").each((__, tr) => {
+      if (rows.length >= 12) return false;
+      const cells = $(tr)
+        .children("th, td")
+        .map((___, cell) => $(cell).text().replace(/\s+/g, " ").replace(/\|/g, "/").trim().slice(0, 80))
+        .get();
+      if (cells.length >= 2 && cells.length <= 8 && cells.some(Boolean)) rows.push(cells);
+    });
+    if (rows.length < 2) return;
+    const cols = Math.min(6, Math.max(...rows.map((r) => r.length)));
+    const lines = rows.map((r) => `| ${Array.from({ length: cols }, (_, i) => r[i] ?? "").join(" | ")} |`);
+    const md = [lines[0]!, `| ${Array.from({ length: cols }, () => "---").join(" | ")} |`, ...lines.slice(1)].join("\n");
+    if (md.length <= budget) {
+      blocks.push(md);
+      budget -= md.length + 2;
+    }
+  });
+  return blocks.join("\n\n");
+}
+
+/** Bounded body-text excerpts (plus any extracted HTML tables) for recent reports so digests can synthesize concrete details & benchmarks. */
 export async function digestBodyExcerpts(db: typeof sql, articleIds: string[]): Promise<Map<string, string>> {
   const unique = [...new Set(articleIds)];
   if (unique.length === 0) return new Map();
-  const rows = await db<{ id: string; body_excerpt: string | null }[]>`
-    SELECT id, left(btrim(body_text), ${EXCERPT_MAX_CHARS + 200}) AS body_excerpt
+  const rows = await db<{ id: string; body_excerpt: string | null; body_html: string | null }[]>`
+    SELECT id, left(btrim(body_text), ${EXCERPT_MAX_CHARS + 200}) AS body_excerpt,
+      CASE WHEN body_html ~* '<table' THEN left(body_html, 80000) END AS body_html
     FROM articles
     WHERE id = ANY(${unique}::text[]) AND body_status = 'ok' AND body_text IS NOT NULL AND btrim(body_text) <> ''`;
   const out = new Map<string, string>();
   for (const row of rows) {
     const normalized = row.body_excerpt?.replace(/\s+/g, " ").trim() ?? "";
-    if (normalized) out.set(row.id, normalized.slice(0, EXCERPT_MAX_CHARS));
+    const tables = extractHtmlTables(row.body_html);
+    if (!normalized && !tables) continue;
+    const combined = tables
+      ? `${normalized.slice(0, Math.max(400, EXCERPT_MAX_CHARS - tables.length - 12))}\n原文表格：\n${tables}`
+      : normalized.slice(0, EXCERPT_MAX_CHARS);
+    out.set(row.id, combined);
   }
   return out;
 }
@@ -78,8 +206,8 @@ export function buildStoryDigestInput(
     let remaining = EXCERPT_TOTAL_CHARS;
     for (const r of [...recent.slice(-EXCERPT_MAX_REPORTS)].reverse()) {
       if (remaining <= 200) break;
-      const raw = opts.bodyExcerpts.get(r.id)?.replace(/\s+/g, " ").trim();
-      if (!raw || raw.length <= (r.summary?.length ?? 0) + 80) continue;
+      const raw = opts.bodyExcerpts.get(r.id)?.trim();
+      if (!raw || (raw.length <= (r.summary?.length ?? 0) + 80 && !raw.includes("原文表格："))) continue;
       const chunk = raw.slice(0, Math.min(EXCERPT_MAX_CHARS, remaining));
       selectedExcerpts.set(r.id, chunk);
       remaining -= chunk.length;
@@ -117,8 +245,8 @@ export async function composeStoryDigest(storyId: number, opts: { rewrite?: bool
   const ids = reports.map((r) => r.id).sort();
   // What this version is written from: the reports and what they currently say (corrections included).
   const inputsHash = digestInputsHash(reports);
-  const [last] = await sql<{ article_ids: string[]; inputs_hash: string | null; digest: string; receipt_id: number | null }[]>`
-    SELECT article_ids, inputs_hash, digest, receipt_id FROM story_digests WHERE story_id = ${storyId} ORDER BY version DESC LIMIT 1`;
+  const [last] = await sql<{ article_ids: string[]; inputs_hash: string | null; digest: string; brief: unknown; receipt_id: number | null }[]>`
+    SELECT article_ids, inputs_hash, digest, brief, receipt_id FROM story_digests WHERE story_id = ${storyId} ORDER BY version DESC LIMIT 1`;
   const sameReports = !!last && JSON.stringify([...last.article_ids].sort()) === JSON.stringify(ids);
   if (!opts.rewrite && sameReports && story.digest !== null && last!.inputs_hash === inputsHash) return { updated: false };
   // Same reports, different content: an editor corrected one. A report gone from the story (withdrawn,
@@ -131,10 +259,11 @@ export async function composeStoryDigest(storyId: number, opts: { rewrite?: bool
   const latest = reports[reports.length - 1]!.title;
   // A withdrawal clears the public projection but retains its history. Restoring exactly the same
   // evidence reuses that digest through the normal version/input checks, without another model call.
-  const res = !opts.rewrite && last?.inputs_hash === inputsHash ? { data: { title: "", digest: last.digest }, receiptId: last.receipt_id } : await chatJson({
+  const res = !opts.rewrite && last?.inputs_hash === inputsHash ? { data: { title: "", digest: last.digest, brief: last.brief }, receiptId: last.receipt_id } : await chatJson({
     ...(await modelRoute("digest")), purpose: "story_digest", subject: `story:${storyId}@${ids.length}`, promptVersion: digestVersion,
     system: language === "en" ? DIGEST_SYSTEM : promptText(digestPromptName(language)), user, schema: digestSchemaFor(language, story.origin), ...DIGEST_SAMPLING,
   });
+  const brief = normalizeStoryBrief(res.data.brief);
   const version = story.version + 1;
   const updated = await sql.begin(async (tx) => {
     const [current] = await tx<{ version: number; merged_into: number | null }[]>`
@@ -146,8 +275,8 @@ export async function composeStoryDigest(storyId: number, opts: { rewrite?: bool
       if (res.receiptId !== null) await completeReceipt(tx, res.receiptId);
       return false;
     }
-    await tx`INSERT INTO story_digests (story_id, version, digest, latest, receipt_id, article_ids, inputs_hash)
-             VALUES (${storyId}, ${version}, ${res.data.digest}, ${latest}, ${res.receiptId}, ${ids}, ${inputsHash})`;
+    await tx`INSERT INTO story_digests (story_id, version, digest, brief, latest, receipt_id, article_ids, inputs_hash)
+             VALUES (${storyId}, ${version}, ${res.data.digest}, ${brief ? tx.json(brief as never) : null}, ${latest}, ${res.receiptId}, ${ids}, ${inputsHash})`;
     await tx`UPDATE stories SET frame = CASE WHEN editorial_language <> ${language} AND nullif(btrim(summary),'') IS NOT NULL
                  THEN jsonb_set(coalesce(frame,'{}'::jsonb),'{summaryLanguage}',to_jsonb(coalesce(frame->>'summaryLanguage',editorial_language))) ELSE frame END,
                editorial_language = ${language}, digest = ${res.data.digest}, latest = ${latest}, digest_updated_at = now(),

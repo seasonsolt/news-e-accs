@@ -13,14 +13,48 @@ export const translationEntrySchema = z.object({
 export const translationBatchSchema = z.object({ schemaVersion: z.literal(1), targetLanguage: z.enum(['en','zh']), entries: z.array(translationEntrySchema).max(1000) }).strict().refine(batch => batch.entries.every(entry => (entry.targetLanguage ?? 'en') === batch.targetLanguage), 'entry target language must match batch');
 export type TranslationEntry = z.infer<typeof translationEntrySchema>;
 const proseKeys = new Set(['title', 'summary', 'reason', 'digest', 'latest', 'label', 'heading', 'headline', 'leadParagraph', 'overview', 'caption', 'text']);
+/** Returns true when a brief text field carries natural-language prose worth translating (skipping bare URLs, code, numbers, acronyms, and model IDs). */
+function translatableBriefText(text: unknown): text is string {
+  if (typeof text !== 'string' || !text.trim()) return false;
+  const stripped = text.replace(/`[^`]*`|https?:\/\/\S+/g, ' ').trim();
+  if (!/[\p{L}]/u.test(stripped)) return false;
+  if (/\p{Script=Han}/u.test(stripped)) return true;
+  return stripped.split(/[\s/·,:;()→—-]+/).some((token) => /^[A-Za-z][a-z]{2,}$/.test(token));
+}
+
 export function contentSource(kind: ContentKind, id: string, dto: any, targetLanguage: "en" | "zh" = "en"): TranslationEntry {
   const segments: TranslationEntry['segments'] = [];
   const add = (key: string, text: unknown) => { if (typeof text === 'string' && text.trim()) segments.push({ key, text }); };
+  // Editorial text includes current overrides; report republication revisions also invalidate.
+  // Unrelated counters, dates and image proxies cannot invalidate prose.
+  const sourceLanguage = dto.contentLanguage?.sourceLanguage ?? dto.editorialLanguage ?? "zh";
   if (kind === 'item') for (const key of ['title', 'summary', 'reason']) add(key, dto[key]);
   else if (kind === 'story') {
     for (const key of ['title', 'summary', 'digest', 'latest']) add(key, dto[key]);
     add('excerpt.text', dto.excerpt?.text);
     for (const [index, development] of (dto.developments ?? []).entries()) add(`developments.${index}.title`, development.title);
+    const brief = dto.brief;
+    if (brief && typeof brief === 'object') {
+      const addBrief = (key: string, text: unknown) => { if (translatableBriefText(text)) add(key, text); };
+      for (const [i, metric] of (brief.metrics ?? []).entries()) {
+        addBrief(`brief.metrics.${i}.label`, metric?.label);
+        addBrief(`brief.metrics.${i}.value`, metric?.value);
+        addBrief(`brief.metrics.${i}.detail`, metric?.detail);
+      }
+      for (const [i, bench] of (brief.benchmarks ?? []).entries()) {
+        addBrief(`brief.benchmarks.${i}.name`, bench?.name);
+        addBrief(`brief.benchmarks.${i}.unit`, bench?.unit);
+        addBrief(`brief.benchmarks.${i}.note`, bench?.note);
+        for (const [j, entry] of (bench?.entries ?? []).entries()) addBrief(`brief.benchmarks.${i}.entries.${j}.display`, entry?.display);
+      }
+      if (brief.table && typeof brief.table === 'object') {
+        addBrief('brief.table.title', brief.table.title);
+        for (const [c, col] of (brief.table.columns ?? []).entries()) addBrief(`brief.table.columns.${c}`, col);
+        for (const [r, row] of (brief.table.rows ?? []).entries()) {
+          for (const [c, cell] of (row ?? []).entries()) addBrief(`brief.table.rows.${r}.${c}`, cell);
+        }
+      }
+    }
   }
   else {
     const walk = (value: any, path: string) => {
@@ -33,9 +67,6 @@ export function contentSource(kind: ContentKind, id: string, dto: any, targetLan
     };
     walk(dto, '');
   }
-  // Editorial text includes current overrides; report republication revisions also invalidate.
-  // Unrelated counters, dates and image proxies cannot invalidate prose.
-  const sourceLanguage = dto.contentLanguage?.sourceLanguage ?? dto.editorialLanguage ?? "zh";
   const sourceHash = createHash('sha256').update(JSON.stringify({ kind, id, sourceLanguage, segments, ...(kind === 'report' ? { revision: dto.revision ?? null } : {}) })).digest('hex');
   return { kind, id, sourceHash, segments, sourceLanguage, targetLanguage, ...(kind === "report" && dto.revision ? { sourceRevision: dto.revision } : {}) };
 }

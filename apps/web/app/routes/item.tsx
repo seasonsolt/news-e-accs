@@ -32,6 +32,7 @@ import { copyText } from "../lib/clipboard";
 import { loadFollowups } from "../features/item/followups.server";
 import { StoryFollowups } from "../features/item/StoryFollowups";
 import { AuthorRoleMark, FactCard, StoryDigest, XCountsLine } from "../features/item/FactCard";
+import { StoryBriefPanel } from "../features/item/StoryBrief";
 import { MediaGallery } from "../features/item/MediaGallery";
 import { QuotedPost } from "../features/item/QuotedPost";
 import { IconArrowLeft, IconArrowUpRight, IconCheck, IconChevronRight, IconCopy, IconDownload, IconExternal, IconImage, IconMenu, IconShare } from "../components/icons";
@@ -186,7 +187,7 @@ export default function ItemPage() {
   const showOutline = item.outline.length >= 3;
   const fromX = item.channel === "x";
   const originalLabel = fromX ? tx("在 X 查看原推") : tx("打开原文");
-  const hasInSiteReading = Boolean((item.body && bodyHtml) || item.story?.digest);
+  const hasInSiteReading = Boolean((item.body && bodyHtml) || item.story?.digest || item.story?.brief || item.factMedia?.items.length);
 
   const related = item.relatedStories.filter((s) => s.publicId !== item.story?.publicId);
   const daily = item.daily && { to: `/daily/${item.daily.key}`, name: dailyName(item.daily, tx) };
@@ -389,6 +390,24 @@ export default function ItemPage() {
           {!item.body && isX && item.x!.media.length > 0 && <MediaGallery media={item.x!.media} postUrl={item.links.original} />}
           {!item.body && isX && item.x!.quoted?.html && <QuotedPost quoted={item.x!.quoted} original={lang === "original"} />}
 
+          {/* Structured key metrics, benchmark charts, and spec tables surface immediately below the summary. */}
+          {!item.body && item.story?.brief && (
+            <StoryBriefPanel brief={item.story.brief} lang={contentHtmlLanguage(item.story, locale) ?? "und"} />
+          )}
+
+          {/* Already-public official/first-party X charts covering this exact fact (when no inline web body is shown). */}
+          {!item.body && !isX && item.factMedia && item.factMedia.items.length > 0 && (
+            <section className="mt-8 border-t border-line-soft pt-6" aria-label={tx("官方图表")}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-[11.5px] font-semibold tracking-[0.1em] uppercase text-ink-3"><Text value="官方图表" /></h2>
+                <Link viewTransition to={`/items/${item.factMedia.itemId}`} className="text-[12px] text-ink-4 transition-colors hover:text-accent">
+                  {tx("图表来自 {0}", item.factMedia.sourceName)} · <Text value="查看原帖" />
+                </Link>
+              </div>
+              <MediaGallery media={item.factMedia.items} postUrl={item.factMedia.postUrl} contain />
+            </section>
+          )}
+
           {/* Without a licensed full body, the event's editorial digest is the primary on-page reading flow. */}
           {!item.body && item.story?.digest && (
             <StoryDigest digest={item.story.digest} lang={contentHtmlLanguage(item.story, locale) ?? "und"} expanded promoted />
@@ -446,6 +465,9 @@ export default function ItemPage() {
           {/* What the reader came for comes first: the other reports, the event and where to go next follow the text. */}
           {item.group && item.group.reportCount > 1 && <ItemSources group={item.group} parentId={item.id} />}
 
+          {item.body && item.story?.brief && (
+            <StoryBriefPanel brief={item.story.brief} lang={contentHtmlLanguage(item.story, locale) ?? "und"} className="mt-10 border-t border-line pt-6" />
+          )}
           {item.body && item.story?.digest && <StoryDigest digest={item.story.digest} lang={contentHtmlLanguage(item.story, locale) ?? "und"} />}
           {item.story && <StoryFollowups followups={followups} story={item.story} current={{ id: item.id, title: item.title, timelineAt: item.timelineAt }} />}
 

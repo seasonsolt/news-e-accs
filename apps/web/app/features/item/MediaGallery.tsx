@@ -22,33 +22,37 @@ function PlayMark() {
  * The post's pictures as tiles, all of them (X allows up to nine; list cards show four). Images open in
  * a viewer that steps through them; videos are only a still in our data, so they open the original post.
  */
-export function MediaGallery({ media, postUrl }: { media: MediaView[]; postUrl: string }) {
+export function MediaGallery({ media, postUrl, contain = false }: { media: MediaView[]; postUrl: string; contain?: boolean }) {
   const tx = useTranslate();
   const [open, setOpen] = useState<number | null>(null);
   const shown = media.slice(0, 9);
   const images = shown.filter((m) => m.kind !== "video");
   const single = shown.length === 1;
-  const tile = `group relative overflow-hidden border border-line bg-bg-sunk shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[var(--shadow-card-hover)] ${single ? "max-w-[520px] rounded-card" : "aspect-[16/10] rounded-tile"}`;
+  const tile = contain
+    ? "group relative overflow-hidden rounded-card border border-line bg-surface p-1.5 shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[var(--shadow-card-hover)]"
+    : `group relative overflow-hidden border border-line bg-bg-sunk shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[var(--shadow-card-hover)] ${single ? "max-w-[520px] rounded-card" : "aspect-[16/10] rounded-tile"}`;
   return (
     <>
-      <div className={`mt-6 grid gap-2.5 ${single ? "grid-cols-1" : shown.length === 2 || shown.length === 4 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
+      <div className={contain ? "mt-3 grid grid-cols-1 gap-3" : `mt-6 grid gap-2.5 ${single ? "grid-cols-1" : shown.length === 2 || shown.length === 4 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
         {shown.map((m) => {
           // A video whose still is unknown: a plain tile in the video's shape under the play mark.
           const img = m.kind === "video" && !m.poster ? (
-            <span className={`block w-full bg-gradient-to-br from-bg-sunk to-line-soft ${single ? "" : "h-full"}`}
-              style={single ? { aspectRatio: m.width && m.height ? `${m.width} / ${m.height}` : "16 / 9" } : undefined} />
+            <span className={`block w-full bg-gradient-to-br from-bg-sunk to-line-soft ${single || contain ? "" : "h-full"}`}
+              style={single || contain ? { aspectRatio: m.width && m.height ? `${m.width} / ${m.height}` : "16 / 9" } : undefined} />
           ) : (
             <Picture
               src={m.poster ?? m.url}
               srcSet={m.srcSet}
-              sizes={single ? "auto, (min-width: 560px) 520px, calc(100vw - 32px)" : "auto, (min-width: 800px) 248px, (min-width: 640px) calc(33.333vw - 19px), calc(50vw - 24px)"}
+              sizes={contain ? "(min-width: 768px) 720px, calc(100vw - 32px)" : single ? "auto, (min-width: 560px) 520px, calc(100vw - 32px)" : "auto, (min-width: 800px) 248px, (min-width: 640px) calc(33.333vw - 19px), calc(50vw - 24px)"}
               width={m.width ?? undefined}
               height={m.height ?? undefined}
               decoding="async"
               alt={m.alt ?? ""}
               loading="lazy"
-              className={`block w-full object-cover transition-transform duration-400 ease-[var(--spring-smooth)] group-hover:scale-[1.02] ${single ? "max-h-[420px]" : "h-full"}`}
-              style={single && m.width && m.height ? { aspectRatio: `${m.width} / ${m.height}` } : undefined}
+              className={contain
+                ? "block max-h-[460px] w-full rounded-tile object-contain"
+                : `block w-full object-cover transition-transform duration-400 ease-[var(--spring-smooth)] group-hover:scale-[1.02] ${single ? "max-h-[420px]" : "h-full"}`}
+              style={!contain && single && m.width && m.height ? { aspectRatio: `${m.width} / ${m.height}` } : undefined}
             />
           );
           return m.kind === "video" ? (

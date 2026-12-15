@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { SiteItemDetail } from "@aihot/contracts/site";
 import { IconChevronDown } from "../../components/icons";
 import { Text, useLocale, useTranslate } from "../../lib/i18n";
+import { RichInline } from "./StoryBrief";
 
 type Fact = NonNullable<SiteItemDetail["fact"]>;
 
@@ -96,11 +97,11 @@ export function StoryDigest({ digest, lang, expanded = false, promoted = false }
       {showAll ? (
         <div lang={lang} className={`mt-3 space-y-3.5 text-ink-2 [text-wrap:pretty] ${promoted ? "text-[15.5px] leading-[1.88]" : "text-[15px] leading-[1.85]"}`}>
           {paragraphs.map((paragraph, index) => (
-            <p key={index} className="whitespace-pre-line">{paragraph}</p>
+            <p key={index} className="whitespace-pre-line"><RichInline text={paragraph} /></p>
           ))}
         </div>
       ) : (
-        <p lang={lang} className="mt-2.5 line-clamp-4 whitespace-pre-line text-[15px] leading-[1.85] text-ink-2 [text-wrap:pretty]">{digest}</p>
+        <p lang={lang} className="mt-2.5 line-clamp-4 whitespace-pre-line text-[15px] leading-[1.85] text-ink-2 [text-wrap:pretty]"><RichInline text={digest} /></p>
       )}
       {long && (
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-2 inline-flex items-center gap-1 rounded-mark px-1 -ml-1 py-0.5 text-[12.5px] font-medium text-ink-3 transition-colors hover:text-accent">

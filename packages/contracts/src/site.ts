@@ -87,6 +87,53 @@ export interface StoryRef {
   title: string;
 }
 
+/** One headline numeric takeaway card in a structured story briefing. */
+export interface StoryMetric {
+  label: string;
+  value: string;
+  detail?: string | null;
+}
+
+/** One model or system entry inside a benchmark comparison chart. */
+export interface StoryBenchmarkEntry {
+  model: string;
+  value: number;
+  display?: string | null;
+  highlight?: boolean;
+}
+
+/** One grounded benchmark comparison (rendered as visual bars and, when shared, a matrix table). */
+export interface StoryBenchmark {
+  name: string;
+  unit?: string | null;
+  scaleMax?: number | null;
+  lowerIsBetter?: boolean;
+  note?: string | null;
+  entries: StoryBenchmarkEntry[];
+}
+
+/** A compact structured specification, pricing, or deployment table grounded in the story's reports. */
+export interface StorySpecTable {
+  title: string;
+  columns: string[];
+  rows: string[][];
+}
+
+/** Optional structured visual data accompanying a story digest (metrics, benchmarks, and spec table). */
+export interface StoryBrief {
+  metrics?: StoryMetric[];
+  benchmarks?: StoryBenchmark[];
+  table?: StorySpecTable | null;
+}
+
+/** Already-public visuals from an official/first-party X post covering the same fact (strictly obeys showsPost). */
+export interface FactMediaView {
+  sourceName: string;
+  itemId: string;
+  postUrl: string;
+  items: MediaView[];
+}
+
 /** What every site answer about an article carries; a card and a page each add the X post in their own form. */
 export interface ItemSummary {
   editorialLanguage?: EditorialLanguage;
@@ -219,8 +266,10 @@ export interface ItemDetail extends ItemSummary {
   googleNoindex: boolean;
   markdownAvailable: boolean;
   group: GroupInfo | null;
-  /** The event, with its digest so far when one has been written. */
-  story: (StoryRef & { digest?: string | null }) | null;
+  /** The event, with its digest and optional structured visual briefing when written. */
+  story: (StoryRef & { digest?: string | null; brief?: StoryBrief | null }) | null;
+  /** Official/first-party public X visuals of this same fact when the web report itself has no inline body. */
+  factMedia?: FactMediaView | null;
   /**
    * The fact this report is evidence of, as analysis structured it. Its words are not translated:
    * `language` says which script they are in. `quote` is one short sentence of the report's own
@@ -348,6 +397,7 @@ export interface StoryDetail {
   firstReportAt: string | null;
   latestAt: string | null;
   digest: string | null;
+  brief?: StoryBrief | null;
   digestUpdatedAt: string | null;
   /** The story's own factual summary, when it has one. */
   summary: string | null;

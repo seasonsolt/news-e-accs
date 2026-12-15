@@ -119,7 +119,7 @@ export function tagCondition(tag: string | null | undefined) {
 }
 
 /** A video's view carries its still as `poster`, null when there is none to draw (never the file itself). */
-function mediaView(m: Record<string, any>, mode: "card" | "thumb" | "full" = "thumb", responsive = false): MediaView | null {
+export function mediaView(m: Record<string, any>, mode: "card" | "thumb" | "full" = "thumb", responsive = false): MediaView | null {
   const video = m.kind === "video";
   const still = video ? videoStill(m as { url: string; poster?: string | null }) : null;
   // A video without a still keeps its own address, which pages link to and never draw.

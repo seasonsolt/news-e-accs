@@ -135,3 +135,77 @@ test("in WeChat, 复制 Markdown copies the article without the async clipboard"
     await web?.stop();
   }
 });
+
+test("summary-only item page renders KPI metrics, benchmark bars, matrix table, spec table, official figures, and clickable links", async () => {
+  const api = fakeApi((url) => {
+    if (url.pathname === "/api/site/items/brief-demo") return itemDetail({
+      id: "brief-demo",
+      title: "DeepSeek 发布 V4.1-Flash",
+      summary: "并行工具调用缩短端到端耗时。",
+      body: null,
+      story: {
+        publicId: "2b383cd4-6727-431c-be7d-b5329b1e2032",
+        title: "DeepSeek 发布 V4.1-Flash",
+        digest: "支持本地运行 `ollama run deepseek-v4.1-flash`，详见 https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214 。",
+        brief: {
+          metrics: [
+            { label: "参数 / 权重", value: "763B / 510GB", detail: "MIT 开源" },
+            { label: "OSWorld", value: "83.3", detail: "领先 GPT-6.2 Sol" },
+          ],
+          benchmarks: [
+            {
+              name: "OSWorld",
+              unit: "%",
+              scaleMax: 100,
+              entries: [
+                { model: "DeepSeek-V4.1-Flash-1214", value: 83.3, highlight: true },
+                { model: "GPT-6.2 Sol", value: 75.5 },
+              ],
+            },
+            {
+              name: "研究级数学",
+              unit: "%",
+              scaleMax: 100,
+              entries: [
+                { model: "DeepSeek-V4.1-Flash-1214", value: 65.7, highlight: true },
+                { model: "GPT-6.2 Sol", value: 86.2 },
+              ],
+            },
+          ],
+          table: {
+            title: "规格与部署",
+            columns: ["项目", "说明"],
+            rows: [
+              ["本地命令", "`ollama run deepseek-v4.1-flash`"],
+              ["权重地址", "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"],
+            ],
+          },
+        },
+      },
+      factMedia: {
+        sourceName: "DeepSeek · X",
+        itemId: "zg286qzwc4giak1a2wupx3w9f",
+        postUrl: "https://x.com/deepseek_ai/status/1",
+        items: [{ kind: "image", url: "/media/art/daily-editions/signal-garden-800.webp", width: 800, height: 267, alt: "官方基准表", poster: null }],
+      },
+    });
+  });
+  const browser = await chromium.launch({ channel: "chromium" });
+  let web: WebServer | undefined;
+  try {
+    web = await startWebServer(api);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await visit(page, web.origin + "/zh/items/brief-demo");
+    await expect(page.locator("[data-story-brief]")).toBeVisible();
+    await expect(page.getByText("763B / 510GB")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Benchmark 对比" })).toBeVisible();
+    // Both comparison matrix table and specs table render cleanly.
+    await expect(page.locator("[data-story-brief] table")).toHaveCount(2);
+    await expect(page.getByRole("heading", { name: "官方图表" })).toBeVisible();
+    await expect(page.locator("code", { hasText: "ollama run deepseek-v4.1-flash" }).first()).toBeVisible();
+    await expect(page.locator('a[href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"]').first()).toBeVisible();
+  } finally {
+    await browser.close();
+    await web?.stop();
+  }
+});

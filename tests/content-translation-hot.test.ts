@@ -6,7 +6,8 @@ import { randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 import { closeDb, sql } from '@aihot/backend/db';
 import type { HotEntry } from '@aihot/backend/events/hot';
-import { priorityContentEntries, saveTranslation } from '@aihot/backend/publication/content-language';
+import { localizePublication, priorityContentEntries, saveTranslation } from '@aihot/backend/publication/content-language';
+import { contentSource } from '@aihot/backend/publication/content-source';
 import { digestInputsHash, digestReports } from '@aihot/backend/publication/story-evidence';
 import { upsertMaterial } from '@aihot/backend/content/materials';
 import { publishArticle } from '@aihot/backend/publication/publish';
@@ -97,4 +98,30 @@ test('the newest daily and recent seated items queue their English story digests
   assert.ok(entry.segments.some((s) => s.key === 'digest'), 'the story digest itself is queued for translation');
   await saveTranslation({ ...entry, translations: Object.fromEntries(entry.segments.map((s) => [s.key, s.key === 'title' ? 'Acme 发布 Orion' : 'Acme 今日发布 Orion，降低延迟并扩大开发者 API 开放范围。'])) }, 'offline-agent', 'test-fixture', [], true);
   assert.deepEqual(await stories(), [], 'once translated, the story leaves the priority lane');
+
+  // Stories without brief keep the exact same sourceHash; stories with brief translate prose labels while skipping numeric/code tokens.
+  const withoutBrief = contentSource('story', story!.public_id, { editorialLanguage: 'en', title: 'Acme launches Orion', digest: 'Acme released Orion today.' }, 'zh');
+  const withNullBrief = contentSource('story', story!.public_id, { editorialLanguage: 'en', title: 'Acme launches Orion', digest: 'Acme released Orion today.', brief: null }, 'zh');
+  assert.equal(withoutBrief.sourceHash, withNullBrief.sourceHash);
+  const withBrief = contentSource('story', story!.public_id, {
+    editorialLanguage: 'en', title: 'Acme launches Orion', digest: 'Acme released Orion today.',
+    brief: {
+      metrics: [{ label: 'Parameters / Weights', value: '763B / 510GB', detail: 'MIT open-source' }],
+      benchmarks: [{ name: 'Research Math', unit: '%', note: 'Reported by Baoyu', entries: [{ model: 'Orion-1', value: 65.7, highlight: true }, { model: 'Peer-1', value: 53.9 }] }],
+      table: { title: 'Deployment', columns: ['Channel', 'Command'], rows: [['Ollama', '`ollama run orion`'], ['Weights', 'https://huggingface.co/acme/orion']] },
+    },
+  }, 'zh');
+  const keys = new Set(withBrief.segments.map((s) => s.key));
+  assert.ok(keys.has('brief.metrics.0.label') && keys.has('brief.metrics.0.detail'));
+  assert.ok(!keys.has('brief.metrics.0.value'), 'pure parameter/size strings stay untouched');
+  assert.ok(keys.has('brief.benchmarks.0.name') && keys.has('brief.benchmarks.0.note'));
+  assert.ok(!keys.has('brief.benchmarks.0.unit'), 'symbol units stay untouched');
+  assert.ok(!keys.has('brief.table.rows.0.1') && !keys.has('brief.table.rows.1.1'), 'CLI commands and bare URLs stay untouched');
+
+  // End-to-end localizePublication applies brief translations cleanly on an item.story projection.
+  const localized = await localizePublication({
+    editorialLanguage: 'en', id, title: 'Acme 发布 Orion', summary: '中文摘要',
+    story: { publicId: story!.public_id, editorialLanguage: 'en', title: 'Acme launches Orion', digest: 'Acme released Orion today with lower latency and broader API access for developers.' },
+  }, 'zh');
+  assert.equal(localized.story.title, 'Acme 发布 Orion');
 });

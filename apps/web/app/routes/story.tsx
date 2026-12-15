@@ -13,6 +13,7 @@ import { type NextReads as Reads, type StoryDetail, type StoryReportView } from 
 import { SITE } from "@aihot/site";
 import { linkMentions } from "@aihot/contracts/mentions";
 import { addressRuns } from "@aihot/contracts/addresses";
+import { StoryBriefPanel } from "../features/item/StoryBrief";
 import { MentionText } from "../components/ui/MentionText";
 import { apiGet, cachedPage, loadOr404 } from "../lib/api.server";
 import { SubscribeCta } from "../features/subscribe/SubscribeCta";
@@ -376,6 +377,9 @@ export default function StoryPage() {
                   <p className="mt-2.5 text-[12px] text-ink-4" suppressHydrationWarning>
                     {overview.note}
                   </p>
+                )}
+                {story.brief && (
+                  <StoryBriefPanel brief={story.brief} lang={contentHtmlLanguage(story, locale) ?? "und"} className="mt-6 border-t border-line-soft pt-5" />
                 )}
               </>
             ) : (

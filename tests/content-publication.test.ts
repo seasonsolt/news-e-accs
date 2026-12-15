@@ -12,7 +12,7 @@ import { loadItemDetail, shortQuote } from "@aihot/backend/publication/detail";
 import { itemAvailability } from "@aihot/backend/publication/availability";
 import { loadStoryDetail, v1HotTopics, v1Story } from "@aihot/backend/publication/stories";
 import { candidates } from "@aihot/backend/reports/edition";
-import { composeStoryDigest, DIGEST_PROMPT_VERSION, DIGEST_SAMPLING, DIGEST_SYSTEM, DigestSchema } from "@aihot/backend/events/digest";
+import { composeStoryDigest, DIGEST_PROMPT_VERSION, DIGEST_SAMPLING, DIGEST_SYSTEM, DigestSchema, extractHtmlTables, normalizeStoryBrief } from "@aihot/backend/events/digest";
 import { chatJson } from "@aihot/backend/providers/llm";
 import { computeHotRanking } from "@aihot/backend/events/hot";
 import { detachFromFact, moveToFact, rewriteStoryDigest } from "@aihot/backend/events/corrections";
@@ -556,3 +556,50 @@ for (const change of ["correction", "withdrawal", "detach", "addition"] as const
     }
   });
 }
+
+test("structured story brief persists with inputs_hash verification, extracts HTML tables, and surfaces official X factMedia", async () => {
+  const md = extractHtmlTables('<div><table><tr><th>Model</th><th>OSWorld</th></tr><tr><td>V4.1-Flash</td><td>83.3</td></tr></table></div>');
+  assert.match(md, /\| Model \| OSWorld \|/);
+  assert.match(md, /\| V4\.1-Flash \| 83\.3 \|/);
+  assert.equal(normalizeStoryBrief({ benchmarks: [{ name: "Single", entries: [{ model: "OnlyOne", value: 10 }] }] }), null, "a single entry is not a comparison");
+
+  const webSrc = await source("brief-web", "T1");
+  const xSrcId = `${key}-brief-x`;
+  await sql`INSERT INTO sources (id,name,kind,tier,participation_mode,config,first_party,next_fetch_at)
+    VALUES (${xSrcId},'Lab Official · X','x_search','T1_5','editorial',${sql.json({})},true,'2100-01-01')`;
+  const g = await story();
+  const webId = await report(webSrc, g, { title: "Lab releases Flash-2", hours: 2 });
+  await sql`UPDATE publications SET body_mode = 'summary' WHERE article_id = ${webId}`;
+  const xId = `${key}-brief-x-post`;
+  await sql`INSERT INTO articles (id,source_id,identity_key,url,title,timeline_at,discovered_at,published_at,x_post)
+    VALUES (${xId},${xSrcId},${xId},${`https://x.com/lab/status/123`},'Official charts',${at(1)},${at(1)},${at(1)},
+      ${sql.json({ handle: "lab", authorName: "Lab", text: "Benchmarks attached", media: [{ kind: "image", url: "https://pbs.twimg.com/media/chart1.png", width: 2400, height: 1200 }] })})`;
+  await sql`INSERT INTO publications (article_id,source_id,title,summary,url,channel,first_party,timeline_at,discovered_at,published_at,sort_at,story_id,fact_id,selected,eligible,visible_after,tags,body_mode,score,visibility)
+    VALUES (${xId},${xSrcId},'Official charts','Benchmarks attached','https://x.com/lab/status/123','x',true,${at(1)},${at(1)},${at(1)},${at(1)},${g.storyId},${g.factId},true,true,${at(1)},${[key]},'summary',80,'public')`;
+  await sql`INSERT INTO fact_articles (fact_id,article_id,role) VALUES (${g.factId},${xId},'report')`;
+
+  const sampleBrief = normalizeStoryBrief({
+    metrics: [{ label: "OSWorld", value: "83.3", detail: "+7.8 vs Sol" }],
+    benchmarks: [{ name: "OSWorld", unit: "%", scaleMax: 100, entries: [{ model: "Flash-2", value: 83.3, highlight: true }, { model: "Sol", value: 75.5 }] }],
+    table: { title: "Specs", columns: ["Item", "Value"], rows: [["License", "MIT"], ["Weights", "510GB"]] },
+  })!;
+  assert.equal((await composeStoryDigest(g.storyId)).updated, true);
+  await sql`UPDATE story_digests SET brief = ${sql.json(sampleBrief as never)} WHERE story_id = ${g.storyId}`;
+
+  const detail = await loadItemDetail(webId, "zh", now);
+  assert.equal(detail.kind, "found");
+  if (detail.kind !== "found") return;
+  assert.deepEqual(detail.item.story?.brief, sampleBrief);
+  assert.equal(detail.item.factMedia?.itemId, xId);
+  assert.equal(detail.item.factMedia?.items.length, 1);
+  assert.equal((await loadStoryDetail(g.storyId, now))?.brief?.benchmarks?.[0]?.name, "OSWorld");
+
+  // Withdrawing a cited report hides both digest and brief together.
+  await setVisibility(xId, { visibility: "withdrawn", reason: "withdraw", version: 0 }, "test");
+  const afterWithdraw = await storyTexts([g.storyId], now);
+  assert.equal(afterWithdraw.get(g.storyId)!.digest, null);
+  assert.equal(afterWithdraw.get(g.storyId)!.brief, null);
+  const detailAfter = await loadItemDetail(webId, "zh", now);
+  assert.equal(detailAfter.kind, "found");
+  if (detailAfter.kind === "found") assert.equal(detailAfter.item.factMedia, undefined);
+});

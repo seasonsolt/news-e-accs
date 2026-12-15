@@ -1,5 +1,5 @@
 // Item detail and Markdown export, both behind the same visibility and licence rules.
-import type { ItemDetail, OutlineEntry, SiteItemDetail, StoryRef } from "@aihot/contracts/site";
+import type { FactMediaView, ItemDetail, MediaView, OutlineEntry, SiteItemDetail, StoryBrief, StoryRef } from "@aihot/contracts/site";
 import { SITE } from "@aihot/site";
 import { bodyToMarkdown } from "../content/markdown.ts";
 import { withCover, type Cover } from "../content/cover.ts";
@@ -9,10 +9,10 @@ import { proxyBodyImages } from "../media/imgproxy.ts";
 import { sha256 } from "../lib/ids.ts";
 import { textToHtml } from "../content/sanitize.ts";
 import { xArticleBody } from "../content/posts.ts";
-import { eventPageCondition, isChineseBody, ITEM_COLUMNS, ITEM_FROM, previewView, seatHolders, showsPost, thinPageCondition, toItemSummary, xView, type ItemRow } from "./items.ts";
+import { eventPageCondition, isChineseBody, ITEM_COLUMNS, ITEM_FROM, mediaView, previewView, seatHolders, showsPost, thinPageCondition, toItemSummary, xView, type ItemRow } from "./items.ts";
 import { evidenceCondition, listedCondition, ownFactEvidenceCondition } from "./scope.ts";
 import { loadStoriesProse } from "./stories.ts";
-import { hasItemPage } from "./rules.ts";
+import { hasItemPage, publicSourceName } from "./rules.ts";
 import { targetLanguageProse } from "./content-source.ts";
 import { localizePublication } from "./content-language.ts";
 import { bodyEditionReady, editionPath, editionReady, EditionUnavailableError, type DistributionLanguage } from "./distribution.ts";
@@ -57,7 +57,7 @@ const count = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v 
  * evidence of it), whether the author is the news's source, an X post's counts at collection, and the
  * event's digest. Read from stored rows; nothing here calls a model.
  */
-async function loadContext(row: DetailRow, now: Date): Promise<Pick<ItemDetail, "fact" | "authorRole" | "xCounts"> & { digest: string | null }> {
+async function loadContext(row: DetailRow, now: Date): Promise<Pick<ItemDetail, "fact" | "authorRole" | "xCounts"> & { digest: string | null; brief: StoryBrief | null; storyEditorialLanguage?: "en" | "zh" }> {
   const [r] = await sql<{
     subject: string | null; action: string | null; object: string | null; occurred_at: Date | null; evidence: string | null;
     fact_found: boolean; author_role: string | null; raw: Record<string, unknown> | null; story_id: number | null;
@@ -70,7 +70,7 @@ async function loadContext(row: DetailRow, now: Date): Promise<Pick<ItemDetail, 
     LEFT JOIN facts f ON f.id = p.fact_id AND ${ownFactEvidenceCondition()}
     LEFT JOIN fact_articles fa ON fa.fact_id = f.id AND fa.article_id = p.article_id
     WHERE p.article_id = ${row.id}`;
-  if (!r) return { fact: null, authorRole: null, xCounts: null, digest: null };
+  if (!r) return { fact: null, authorRole: null, xCounts: null, digest: null, brief: null };
   const words = [r.subject, r.action, r.object].filter(Boolean).join(" ");
   // A post the site does not show is full text (rules.ts POLICY): none of it is quoted either.
   const quote = row.channel === "x" && !showsPost(row) ? null : shortQuote(r.evidence);
@@ -82,8 +82,66 @@ async function loadContext(row: DetailRow, now: Date): Promise<Pick<ItemDetail, 
   const xCounts = row.channel === "x" && [raw.views, raw.favorite, raw.retweet, raw.reply].some((v) => count(v) !== null)
     ? { views: count(raw.views), favorite: count(raw.favorite), retweet: count(raw.retweet), reply: count(raw.reply), collectedAt: typeof raw.countsAt === "string" ? raw.countsAt : row.discovered_at.toISOString() }
     : null;
-  const digest = r.story_id === null ? null : (await loadStoriesProse([Number(r.story_id)], now)).get(Number(r.story_id))?.digest ?? null;
-  return { fact, authorRole: r.author_role === "principal" || r.author_role === "relayer" ? r.author_role : null, xCounts, digest };
+  const storyProse = r.story_id === null ? null : (await loadStoriesProse([Number(r.story_id)], now)).get(Number(r.story_id)) ?? null;
+  return {
+    fact,
+    authorRole: r.author_role === "principal" || r.author_role === "relayer" ? r.author_role : null,
+    xCounts,
+    digest: storyProse?.digest ?? null,
+    brief: storyProse?.brief ?? null,
+    ...(storyProse ? { storyEditorialLanguage: storyProse.editorialLanguage } : {}),
+  };
+}
+
+/**
+ * Already-public visuals from official/first-party X posts covering the exact same fact, shown on
+ * summary-mode web reports that carry no licensed body of their own. Strictly enforces `showsPost`
+ * and never exposes unlicensed web article body images.
+ */
+async function loadFactMedia(row: DetailRow, now: Date): Promise<FactMediaView | null> {
+  if (row.channel === "x" || row.fact_id === null || row.visibility !== "public") return null;
+  const candidates = await sql<{
+    id: string; url: string; channel: string; body_mode: string; source_name: string; x_post: Record<string, any> | null;
+  }[]>`
+    SELECT p.article_id AS id, p.url, p.channel, p.body_mode, s.name AS source_name, a.x_post
+    FROM fact_articles fa
+    JOIN publications p ON p.article_id = fa.article_id
+    JOIN articles a ON a.id = p.article_id
+    JOIN sources s ON s.id = p.source_id
+    WHERE fa.fact_id = ${row.fact_id}
+      AND fa.article_id <> ${row.id}
+      AND p.channel = 'x'
+      AND ${evidenceCondition()}
+      AND ${listedCondition(now)}
+      AND (s.first_party OR s.tier IN ('T1', 'T1_5'))
+      AND jsonb_array_length(coalesce(a.x_post->'media', '[]'::jsonb)) > 0
+    ORDER BY s.first_party DESC, p.selected DESC, p.timeline_at ASC
+    LIMIT 6`;
+  const visible = candidates.filter((c) => showsPost(c));
+  const mapItems = (c: (typeof visible)[number]) =>
+    ((c.x_post?.media ?? []) as Array<Record<string, any>>)
+      .slice(0, 4)
+      .map((m) => mediaView(m, "full", true))
+      .filter((v): v is MediaView => v !== null);
+  // Prefer official chart/figure images over video-only stills.
+  let picked: { row: (typeof visible)[number]; items: MediaView[] } | null = null;
+  for (const c of visible) {
+    const items = mapItems(c);
+    if (!items.length) continue;
+    const hasImage = items.some((m) => m.kind === "image");
+    if (hasImage) {
+      picked = { row: c, items: items.filter((m) => m.kind === "image").slice(0, 4) };
+      break;
+    }
+    if (!picked) picked = { row: c, items };
+  }
+  if (!picked) return null;
+  return {
+    sourceName: publicSourceName(picked.row.source_name),
+    itemId: picked.row.id,
+    postUrl: picked.row.url,
+    items: picked.items,
+  };
 }
 
 /** `detail` is the canonical article (exports read it); `item` is what a page of the requested body language shows. */
@@ -245,11 +303,20 @@ export async function loadItemDetail(id: string, language: "zh" | "original" = "
   }
 
   // The reason goes with the seat; a report yielding it points to the one holding it.
-  const sameEvent = (await seatHolders([row], now)).get(row.id) ?? null;
-  const { digest, ...context } = await loadContext(row, now);
+  const [sameEvent, { digest, brief, storyEditorialLanguage, ...context }, factMedia] = await Promise.all([
+    seatHolders([row], now).then((m) => m.get(row.id) ?? null),
+    loadContext(row, now),
+    body ? Promise.resolve(null) : loadFactMedia(row, now),
+  ]);
   const detail: ItemDetail = {
     ...summary,
-    story: summary.story && digest ? { ...summary.story, digest } : summary.story,
+    story: summary.story ? {
+      ...summary.story,
+      ...(storyEditorialLanguage ? { editorialLanguage: storyEditorialLanguage } : {}),
+      ...(digest ? { digest } : {}),
+      ...(brief ? { brief } : {}),
+    } : null,
+    ...(factMedia ? { factMedia } : {}),
     ...context,
     x: post,
     ...(sameEvent ? { reason: null, sameEvent } : {}),
@@ -298,6 +365,23 @@ export async function exportMarkdown(id: string, lang: DistributionLanguage = "e
   lines.push(`- ${SITE.name}: ${siteUrl(editionPath(`/items/${id}`, lang))}`);
   lines.push(`- ${en ? "Original" : "原文"}: ${detail.links.original}`, "");
   if (detail.summary) lines.push(en ? "## Summary" : "## 摘要", "", detail.summary, "");
+  const brief = detail.story?.brief;
+  if (brief?.benchmarks?.length) {
+    lines.push(en ? "## Benchmarks" : "## Benchmark 对比", "");
+    for (const bench of brief.benchmarks) {
+      lines.push(`### ${bench.name}${bench.lowerIsBetter ? (en ? " (lower is better)" : "（越低越好）") : ""}`, "");
+      lines.push(`| ${en ? "Model" : "模型"} | ${en ? "Score" : "结果"} |`, "| --- | --- |");
+      for (const e of bench.entries) lines.push(`| ${e.model} | ${e.display ?? `${e.value}${bench.unit ?? ""}`} |`);
+      if (bench.note) lines.push("", `_${bench.note}_`);
+      lines.push("");
+    }
+  }
+  if (brief?.table) {
+    lines.push(`## ${brief.table.title}`, "");
+    lines.push(`| ${brief.table.columns.join(" | ")} |`, `| ${brief.table.columns.map(() => "---").join(" | ")} |`);
+    for (const row of brief.table.rows) lines.push(`| ${row.join(" | ")} |`);
+    lines.push("");
+  }
   if (detail.selected && detail.reason) lines.push(en ? "## Why it matters" : "## 推荐理由", "", detail.reason, "");
   const ready = bodyEditionReady(detail, lang);
   const html = lang === "zh" ? detail.body?.zh ?? detail.body?.original : detail.body?.original;
