@@ -28,7 +28,7 @@
   },
   "figures": {
     "figure-1": {
-      "file": "figure-1-architecture.png",
+      "file": "figure-1-architecture-v2.png",
       "width": 2400,
       "height": 1350,
       "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
@@ -42,7 +42,7 @@
       }
     },
     "figure-2": {
-      "file": "figure-2-telemetry.png",
+      "file": "figure-2-telemetry-v2.png",
       "width": 2400,
       "height": 1350,
       "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
@@ -56,7 +56,7 @@
       }
     },
     "figure-3": {
-      "file": "figure-3-rsi-flywheel.png",
+      "file": "figure-3-rsi-flywheel-v2.png",
       "width": 2400,
       "height": 1350,
       "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
