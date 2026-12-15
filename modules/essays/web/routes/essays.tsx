@@ -19,7 +19,20 @@ export async function loader({ request }: { request: Request }) {
   const list = await loadOr404<PublicEssayList>("/api/site/essays", { request, signal: request.signal, responseHeaders: upstream });
   const rawSeries = new URL(request.url).searchParams.get("series")?.trim() ?? "";
   const seriesFilter = /^[a-z0-9-]+$/.test(rawSeries) ? rawSeries : null;
-  return cachedPage(120, { essays: list.essays, seriesFilter }, upstream);
+  const seriesList: Array<{ slug: string; title: string; count: number }> = [];
+  const seenSeries = new Map<string, { slug: string; title: string; count: number }>();
+  for (const e of list.essays) {
+    if (!e.series) continue;
+    const existing = seenSeries.get(e.series.slug);
+    if (existing) existing.count += 1;
+    else {
+      const entry = { slug: e.series.slug, title: e.series.title, count: 1 };
+      seenSeries.set(e.series.slug, entry);
+      seriesList.push(entry);
+    }
+  }
+  const essays = seriesFilter ? list.essays.filter((e) => e.series?.slug === seriesFilter) : list.essays;
+  return cachedPage(120, { essays, seriesList, seriesFilter }, upstream);
 }
 
 export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
@@ -47,22 +60,10 @@ export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
 }
 
 export default function EssaysPage() {
-  const { essays, seriesFilter } = useLoaderData<typeof loader>();
+  const { essays, seriesList, seriesFilter } = useLoaderData<typeof loader>();
   const tx = useTranslate();
   const locale = useLocale();
-  const seriesList: Array<{ slug: string; title: string; count: number }> = [];
-  const seenSeries = new Map<string, { slug: string; title: string; count: number }>();
-  for (const e of essays) {
-    if (!e.series) continue;
-    const existing = seenSeries.get(e.series.slug);
-    if (existing) existing.count += 1;
-    else {
-      const entry = { slug: e.series.slug, title: e.series.title, count: 1 };
-      seenSeries.set(e.series.slug, entry);
-      seriesList.push(entry);
-    }
-  }
-  const visible = seriesFilter ? essays.filter((e) => e.series?.slug === seriesFilter) : essays;
+  const visible = essays;
   const feed = (
     <a href={essayFeedPath(locale)} className="inline-flex min-h-[44px] items-center gap-2 text-[14.5px] text-[color:var(--brass-hi)] hover:text-[color:var(--deck-ink)]">
       <IconRss size={16} />{tx("RSS 订阅")}
