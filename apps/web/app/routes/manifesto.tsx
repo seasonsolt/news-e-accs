@@ -31,9 +31,9 @@ interface EssayLink { slug: string; title: string; dek: string }
 
 export async function loader({ request }: { request: Request }) {
   if (!FEATURES.eaccConcepts) throw data({ message: "not_found" }, { status: 404 });
-  // The author's signed essays under the closing lines, when the site runs the essays module; the page stands without them.
+  // Core portal essays under the closing lines (excluding contributed dispatches); the page stands without them.
   const essays = webModules().some((m) => m.name === "essays")
-    ? await apiGet<{ essays: EssayLink[] }>("/api/site/essays", { request, signal: request.signal }).then((r) => r.essays.slice(0, 5).map(({ slug, title, dek }) => ({ slug, title, dek }))).catch(() => null)
+    ? await apiGet<{ essays: EssayLink[] }>("/api/site/essays?kind=essay", { request, signal: request.signal }).then((r) => r.essays.slice(0, 5).map(({ slug, title, dek }) => ({ slug, title, dek }))).catch(() => null)
     : null;
   return { essays };
 }

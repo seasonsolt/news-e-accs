@@ -1,5 +1,14 @@
 {
   "slug": "the-second-loop",
+  "kind": "contributed",
+  "author": {
+    "name": "seasonsolt",
+    "url": "/about",
+    "bio": {
+      "en": "Maintainer of e-acc.ai and hands-on AI systems builder.",
+      "zh": "e-acc.ai 维护者，一线 AI 工程实践者。"
+    }
+  },
   "publishedAt": "2026-12-15T08:00:00.000Z",
   "series": {
     "slug": "2026-year-in-review",

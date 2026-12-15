@@ -3,6 +3,21 @@
 export type EssayLanguage = "en" | "zh";
 export const ESSAY_LANGUAGES: readonly EssayLanguage[] = ["en", "zh"];
 
+/**
+ * Editorial lane for a published piece:
+ * - `essay`: core portal essay arguing the site's founding accelerationist view (shown under /manifesto).
+ * - `contributed`: signed author/guest dispatch whose views belong to the writer rather than the portal.
+ */
+export type EssayKind = "essay" | "contributed";
+
+export interface PublicEssayAuthor {
+  name: string;
+  /** Site-relative path (`/about`) or external profile URL (`https://…`), or null for plain text. */
+  path: string | null;
+  /** Optional localized bio line shown on contributed dispatches. */
+  bio?: string | null;
+}
+
 /** One language of an essay. `body` is the Markdown subset described in backend/render.ts. */
 export interface EssayEdition {
   title: string;
@@ -190,9 +205,11 @@ export interface PublicEssaySeriesNav extends PublicEssaySeries {
 export interface PublicEssaySummary {
   slug: string;
   path: string;
+  kind: EssayKind;
   title: string;
   dek: string;
   cover: PublicEssayImage;
+  author: PublicEssayAuthor;
   series?: PublicEssaySeries | null;
   publishedAt: string;
   modifiedAt: string;
@@ -204,7 +221,6 @@ export interface PublicEssay extends PublicEssaySummary {
   /** Sanitized HTML of the body, figures included. */
   html: string;
   wordCount: number;
-  author: { name: string; path: string };
   /** The 1200×630 picture for link previews. */
   card: string;
   /** The page in the other language. */

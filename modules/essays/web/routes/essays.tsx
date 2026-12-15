@@ -9,7 +9,7 @@ import { breadcrumbLd, pageMeta, siteUrl } from "@aihot/web/lib/seo";
 import { Deck } from "@aihot/web/components/shell/Deck";
 import { IconRss } from "@aihot/web/components/icons";
 import { MANIFESTO_AUTHOR } from "@aihot/industry/manifesto";
-import { ESSAYS_PATH, essayFeedPath, type PublicEssayList } from "../../contracts.ts";
+import { ESSAYS_PATH, essayFeedPath, type EssayKind, type PublicEssayList } from "../../contracts.ts";
 import { essayDate } from "../format.ts";
 
 export { pageHeaders as headers } from "@aihot/web/lib/api.server";
@@ -17,11 +17,16 @@ export { pageHeaders as headers } from "@aihot/web/lib/api.server";
 export async function loader({ request }: { request: Request }) {
   const upstream = new Headers();
   const list = await loadOr404<PublicEssayList>("/api/site/essays", { request, signal: request.signal, responseHeaders: upstream });
-  const rawSeries = new URL(request.url).searchParams.get("series")?.trim() ?? "";
+  const params = new URL(request.url).searchParams;
+  const rawSeries = params.get("series")?.trim() ?? "";
   const seriesFilter = /^[a-z0-9-]+$/.test(rawSeries) ? rawSeries : null;
+  const rawKind = params.get("kind")?.trim() ?? "";
+  const kindFilter: EssayKind | null = rawKind === "essay" || rawKind === "contributed" ? rawKind : null;
+  const kindCounts = { essay: 0, contributed: 0 };
   const seriesList: Array<{ slug: string; title: string; count: number }> = [];
   const seenSeries = new Map<string, { slug: string; title: string; count: number }>();
   for (const e of list.essays) {
+    kindCounts[e.kind ?? "essay"] += 1;
     if (!e.series) continue;
     const existing = seenSeries.get(e.series.slug);
     if (existing) existing.count += 1;
@@ -31,16 +36,17 @@ export async function loader({ request }: { request: Request }) {
       seriesList.push(entry);
     }
   }
-  const essays = seriesFilter ? list.essays.filter((e) => e.series?.slug === seriesFilter) : list.essays;
-  return cachedPage(120, { essays, seriesList, seriesFilter }, upstream);
+  const essays = list.essays.filter((e) =>
+    (!seriesFilter || e.series?.slug === seriesFilter) && (!kindFilter || (e.kind ?? "essay") === kindFilter));
+  return cachedPage(120, { essays, seriesList, seriesFilter, kindFilter, kindCounts }, upstream);
 }
 
 export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
   const locale = localeFromMatches(matches ?? []);
-  const title = translate(locale, "{0} 的署名长文", MANIFESTO_AUTHOR);
+  const title = translate(locale, "长文与笔者来稿");
   const base = siteUrl();
   const essays = loaderData?.essays ?? [];
-  const filtered = !!loaderData?.seriesFilter;
+  const filtered = !!loaderData?.seriesFilter || !!loaderData?.kindFilter;
   const tags = pageMeta({
     title,
     description: translate(locale, "{0} 的署名长文：根据作者笔记由 AI 起草，作者修改并审定。", MANIFESTO_AUTHOR),
@@ -60,10 +66,11 @@ export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
 }
 
 export default function EssaysPage() {
-  const { essays, seriesList, seriesFilter } = useLoaderData<typeof loader>();
+  const { essays, seriesList, seriesFilter, kindFilter, kindCounts } = useLoaderData<typeof loader>();
   const tx = useTranslate();
   const locale = useLocale();
   const visible = essays;
+  const showFilters = kindCounts.contributed > 0 || seriesList.length > 0;
   const feed = (
     <a href={essayFeedPath(locale)} className="inline-flex min-h-[44px] items-center gap-2 text-[14.5px] text-[color:var(--brass-hi)] hover:text-[color:var(--deck-ink)]">
       <IconRss size={16} />{tx("RSS 订阅")}
@@ -76,24 +83,44 @@ export default function EssaysPage() {
         art="masthead-press"
         label={tx("长文")}
         kicker={tx("长文")}
-        title={tx("{0} 的署名长文", MANIFESTO_AUTHOR)}
+        title={tx("长文与笔者来稿")}
         description={<>
-          <p>{tx("关于加速、智能与人类未来的署名长文，中英两版同时发布。")}</p>
-          <p className="mt-2">{tx("根据作者笔记由 AI 起草，作者修改并审定。")}</p>
+          <p>{tx("收录 e/acc 主线长文，以及一线实践者的署名来稿与行业观察，中英两版同时发布。")}</p>
+          <p className="mt-2">{tx("主线长文阐述本站视角，笔者来稿仅代表作者本人观点。")}</p>
         </>}
       >
         {feed}
       </Deck>
 
-      {seriesList.length > 0 && (
+      {showFilters && (
         <nav aria-label={tx("系列")} className="mt-8 flex flex-wrap items-center gap-2">
           <Link
             to={ESSAYS_PATH}
-            aria-current={!seriesFilter ? "page" : undefined}
-            className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-medium transition-colors ${!seriesFilter ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+            aria-current={!seriesFilter && !kindFilter ? "page" : undefined}
+            className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-medium transition-colors ${!seriesFilter && !kindFilter ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
           >
             {tx("全部长文")}
           </Link>
+          {kindCounts.contributed > 0 && (
+            <>
+              <Link
+                to={`${ESSAYS_PATH}?kind=essay`}
+                aria-current={kindFilter === "essay" && !seriesFilter ? "page" : undefined}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "essay" && !seriesFilter ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+              >
+                <span>{tx("主线长文")}</span>
+                <span className="font-mono text-[11.5px] opacity-75">{kindCounts.essay}</span>
+              </Link>
+              <Link
+                to={`${ESSAYS_PATH}?kind=contributed`}
+                aria-current={kindFilter === "contributed" && !seriesFilter ? "page" : undefined}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "contributed" && !seriesFilter ? "border-accent bg-[rgb(125_166_212/.14)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+              >
+                <span>{tx("笔者来稿")}</span>
+                <span className="font-mono text-[11.5px] opacity-75">{kindCounts.contributed}</span>
+              </Link>
+            </>
+          )}
           {seriesList.map((s) => {
             const active = seriesFilter === s.slug;
             return (
@@ -113,9 +140,11 @@ export default function EssaysPage() {
 
       {visible.length === 0 ? (
         <div className="mt-10 rounded-panel border border-line px-6 py-12 text-center">
-          <p className="text-[18px] font-semibold text-ink">{seriesFilter ? tx("这个系列还没有已发布的长文。") : tx("还没有发布的长文。")}</p>
+          <p className="text-[18px] font-semibold text-ink">
+            {seriesFilter ? tx("这个系列还没有已发布的长文。") : kindFilter ? tx("这个栏目还没有已发布的文章。") : tx("还没有发布的长文。")}
+          </p>
           <p className="mt-2 text-[14.5px] text-ink-3">
-            {seriesFilter ? <Link to={ESSAYS_PATH} className="underline underline-offset-4 hover:text-ink">{tx("全部长文")}</Link> : tx("第一篇发布后会出现在这里；可以先订阅 RSS。")}
+            {seriesFilter || kindFilter ? <Link to={ESSAYS_PATH} className="underline underline-offset-4 hover:text-ink">{tx("全部长文")}</Link> : tx("第一篇发布后会出现在这里；可以先订阅 RSS。")}
           </p>
         </div>
       ) : (
@@ -135,6 +164,11 @@ export default function EssaysPage() {
                 <span className="flex min-w-0 flex-col gap-3">
                   <span className="flex flex-wrap items-center gap-2 font-mono text-[12px] tracking-[0.12em] text-[color:var(--brass)]">
                     <time dateTime={e.publishedAt}>{essayDate(e.publishedAt, locale)}</time>
+                    {e.kind === "contributed" && (
+                      <span className="rounded-full border border-[rgb(125_166_212/.45)] bg-[rgb(125_166_212/.12)] px-2.5 py-0.5 text-[11px] tracking-[0.08em] text-accent">
+                        {tx("笔者来稿")} · {e.author.name}
+                      </span>
+                    )}
                     {e.series && (
                       <span className="rounded-full border border-[rgb(212_162_76/.4)] bg-[rgb(212_162_76/.1)] px-2.5 py-0.5 text-[11px] tracking-[0.08em] text-[color:var(--brass)]">
                         {e.series.title}{e.series.order !== undefined ? ` · #${String(e.series.order).padStart(2, "0")}` : ""}

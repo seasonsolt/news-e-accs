@@ -210,16 +210,20 @@ test("git-backed source essays under site/essays render in both editions with co
       assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/cover.jpg"), `${path}: cover media`);
       assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/figure-3-faithfulness.png"), `${path}: figure media`);
       assert.doesNotMatch(html, /2026 Year in Review|2026 年年度回顾/, `${path}: standalone essay stays outside the series`);
+      assert.doesNotMatch(html, /essay-contributed-note/, `${path}: core essay has no contributed banner`);
       checkTypedNodes(html, path);
     }
 
-    for (const [prefix, seriesTitle] of [["", "2026 Year in Review"], ["/zh", "2026 年年度回顾"]] as const) {
+    for (const [prefix, seriesTitle, kindLabel] of [["", "2026 Year in Review", "Contributed"], ["/zh", "2026 年年度回顾", "笔者来稿"]] as const) {
       for (const [slug, siblingSlug] of [["autumn-comes-for-openclaw", "the-second-loop"], ["the-second-loop", "autumn-comes-for-openclaw"]] as const) {
         const path = `${prefix}/essays/${slug}`;
         const response = await fetch(`${web.origin}${path}`);
         assert.equal(response.status, 200, path);
         const html = await response.text();
         assert.ok(html.includes(seriesTitle), `${path}: series title`);
+        assert.ok(html.includes(kindLabel), `${path}: contributed badge`);
+        assert.ok(html.includes("essay-contributed-note"), `${path}: contributed viewpoint banner`);
+        assert.ok(html.includes(`href="${prefix}/essays?kind=contributed"`), `${path}: links to contributed lane`);
         assert.ok(html.includes(`href="${prefix}/essays?series=2026-year-in-review"`), `${path}: links to series filter`);
         assert.ok(html.includes(`href="${prefix}/essays/${siblingSlug}"`), `${path}: series nav links sibling ${siblingSlug}`);
         if (slug === "the-second-loop") {
@@ -239,6 +243,18 @@ test("git-backed source essays under site/essays render in both editions with co
       assert.ok(!filteredHtml.includes("when-intelligence-stops-speaking-human"), `${prefix}: filtered index excludes standalone essay`);
       assert.match(filteredHtml, /name="robots" content="noindex/, `${prefix}: filtered series view is noindex`);
       assert.equal(canonical(filteredHtml), `${web.origin}${prefix}/essays`, `${prefix}: filtered view canonicalizes to index`);
+
+      const contributedOnly = await (await fetch(`${web.origin}${prefix}/essays?kind=contributed`)).text();
+      assert.ok(contributedOnly.includes("autumn-comes-for-openclaw") && contributedOnly.includes("the-second-loop"), `${prefix}: kind=contributed lists dispatches`);
+      assert.ok(!contributedOnly.includes("when-intelligence-stops-speaking-human"), `${prefix}: kind=contributed excludes core essay`);
+
+      const coreOnly = await (await fetch(`${web.origin}${prefix}/essays?kind=essay`)).text();
+      assert.ok(coreOnly.includes("when-intelligence-stops-speaking-human"), `${prefix}: kind=essay lists core essay`);
+      assert.ok(!coreOnly.includes("autumn-comes-for-openclaw") && !coreOnly.includes("the-second-loop"), `${prefix}: kind=essay excludes contributed dispatches`);
+
+      const manifestoHtml = await (await fetch(`${web.origin}${prefix}/manifesto`)).text();
+      assert.ok(manifestoHtml.includes("when-intelligence-stops-speaking-human"), `${prefix}: manifesto keeps core essay`);
+      assert.ok(!manifestoHtml.includes("autumn-comes-for-openclaw") && !manifestoHtml.includes("the-second-loop"), `${prefix}: manifesto excludes contributed dispatches`);
     }
   } finally {
     setSourceEssaysDir(null);

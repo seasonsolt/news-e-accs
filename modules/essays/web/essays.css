@@ -70,6 +70,22 @@
   background: rgb(212 162 76 / .2);
   color: #fff6e3;
 }
+.essay-kind-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  border: 1px solid rgb(125 166 212 / .48);
+  background: rgb(125 166 212 / .14);
+  color: #cfe3fa;
+  letter-spacing: .1em;
+  transition: border-color .18s ease, background-color .18s ease, color .18s ease;
+}
+.essay-kind-pill:hover {
+  border-color: #b4d2f4;
+  background: rgb(125 166 212 / .24);
+  color: #f4f9ff;
+}
 .essay-hero-title {
   margin-top: 20px;
   font-family: var(--font-display);
@@ -165,6 +181,28 @@
   min-width: 0;
   max-width: 720px;
   margin-inline: auto;
+}
+
+/* Subtle editorial framing banner for contributed dispatches. */
+.essay-contributed-note {
+  margin-bottom: 32px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-3);
+}
+.essay-contributed-note strong {
+  margin-right: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--accent);
 }
 
 /* Essay body typography: manifesto cadence with crisp section rules, gilded theses, and 16:9 figures. */
@@ -397,6 +435,7 @@
   text-align: center;
 }
 .essay-closing-signature { font-size: 17px; font-weight: 500; color: var(--ink); }
+.essay-closing-bio { max-width: 520px; font-size: 14px; line-height: 1.6; color: var(--ink-3); }
 .essay-disclosure { font-size: 13.5px; line-height: 1.6; color: var(--ink-4); }
 .essay-closing-actions {
   display: flex;

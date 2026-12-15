@@ -4,17 +4,20 @@ import type { FastifyInstance } from "fastify";
 import { sendJsonWithEtag, sendProblem, sendTextWithEtag, applyPublicHeaders, looseQuery } from "@aihot/api/http/respond";
 import { sendObject } from "@aihot/api/routes/static";
 import { siteHandler } from "@aihot/api/routes/site";
-import { ESSAY_MEDIA, essayFeedPath, type EssayLanguage } from "../contracts.ts";
+import { ESSAY_MEDIA, essayFeedPath, type EssayKind, type EssayLanguage } from "../contracts.ts";
 import { FILE, PICTURES } from "../backend/store.ts";
 import { essayBySlug, essayFeed, essayFileIsPublic, essayList } from "../backend/publication.ts";
 import { SLUG } from "../backend/render.ts";
 
 const CACHE = "public, max-age=120, s-maxage=300, stale-while-revalidate=3600";
 const language = (q: Record<string, string>): EssayLanguage => (q.lang === "zh" ? "zh" : "en");
+const kindParam = (q: Record<string, string>): EssayKind | undefined => (q.kind === "essay" || q.kind === "contributed" ? q.kind : undefined);
 
 export function registerEssayPublic(app: FastifyInstance) {
-  app.get("/api/site/essays", siteHandler(async (req, reply) =>
-    sendJsonWithEtag(req, reply, await essayList(language(looseQuery(req))), { etagPrefix: "essays", cacheControl: CACHE })));
+  app.get("/api/site/essays", siteHandler(async (req, reply) => {
+    const q = looseQuery(req);
+    return sendJsonWithEtag(req, reply, await essayList(language(q), 200, kindParam(q)), { etagPrefix: "essays", cacheControl: CACHE });
+  }));
 
   app.get("/api/site/essays/:slug", siteHandler(async (req, reply) => {
     const { slug } = req.params as { slug: string };

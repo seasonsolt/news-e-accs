@@ -40,10 +40,16 @@ export async function loader({ request, params }: { request: Request; params: { 
 /** The page's address without the edition prefix: pageMeta and the structured data add it. */
 const pagePath = (slug: string) => `${ESSAYS_PATH}/${slug}`;
 
+function authorUrl(path: string | null, base: string): string {
+  if (!path) return `${base}/about`;
+  return /^https?:\/\//.test(path) ? path : `${base}${path}`;
+}
+
 function structuredData(essay: PublicEssay, locale: Locale) {
   const base = siteUrl();
   const url = `${base}${pagePath(essay.slug)}`;
   const essays = translate(locale, "长文");
+  const section = essay.series?.title ?? (essay.kind === "contributed" ? translate(locale, "笔者来稿") : undefined);
   return [
     {
       "@context": "https://schema.org",
@@ -53,13 +59,13 @@ function structuredData(essay: PublicEssay, locale: Locale) {
       image: [`${base}${essay.card}`, `${base}${essay.cover.src}`],
       datePublished: essay.publishedAt,
       dateModified: essay.modifiedAt,
-      author: { "@type": "Person", name: essay.author.name, url: `${base}${essay.author.path}` },
+      author: { "@type": "Person", name: essay.author.name, url: authorUrl(essay.author.path, base) },
       publisher: { "@type": "Organization", name: SITE.organization.name, url: base, logo: `${base}/icon.png` },
       mainEntityOfPage: url,
       url,
       inLanguage: htmlLanguage(locale),
       wordCount: essay.wordCount,
-      ...(essay.series ? { articleSection: essay.series.title } : {}),
+      ...(section ? { articleSection: section } : {}),
     },
     breadcrumbLd([{ name: SITE.name, path: "/" }, { name: essays, path: ESSAYS_PATH }, { name: essay.title, path: pagePath(essay.slug) }]),
   ];
@@ -176,6 +182,14 @@ export default function EssayPage() {
         <div className="essay-hero-inner">
           <p className="essay-hero-kicker">
             <Link to={ESSAYS_PATH}>{tx("长文")}</Link>
+            {essay.kind === "contributed" && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <Link to={`${ESSAYS_PATH}?kind=contributed`} className="essay-kind-pill">
+                  {tx("笔者来稿")}
+                </Link>
+              </>
+            )}
             {essay.series && (
               <>
                 <span aria-hidden="true"> · </span>
@@ -211,7 +225,16 @@ export default function EssayPage() {
               {startLabel}
             </a>
             <span className="essay-hero-byline">
-              {tx("essays.byline")} <Link to={essay.author.path} rel="author">{essay.author.name}</Link>
+              {tx(essay.kind === "contributed" ? "essays.contributedBy" : "essays.byline")}{" "}
+              {essay.author.path ? (
+                /^https?:\/\//.test(essay.author.path) ? (
+                  <a href={essay.author.path} rel="noopener author">{essay.author.name}</a>
+                ) : (
+                  <Link to={essay.author.path} rel="author">{essay.author.name}</Link>
+                )
+              ) : (
+                <span>{essay.author.name}</span>
+              )}
               <span aria-hidden="true"> · </span>
               {readLabel}
             </span>
@@ -262,6 +285,12 @@ export default function EssayPage() {
         )}
 
         <article className="essay-article">
+          {essay.kind === "contributed" && (
+            <p className="essay-contributed-note">
+              <strong>{tx("笔者来稿")}</strong>
+              {tx("本文由 {0} 供稿，代表笔者个人工程实践与观察视角，不代表 e/acc 门户立场。", essay.author.name)}
+            </p>
+          )}
           <div ref={proseRef} className="essay-body" dangerouslySetInnerHTML={{ __html: essay.html }} />
           {essay.seriesNav && (() => {
             const nav = essay.seriesNav;
@@ -320,7 +349,12 @@ export default function EssayPage() {
 
       <section className="essay-closing" aria-label={essay.title}>
         <p className="essay-closing-signature">—— {essay.author.name}</p>
-        <p className="essay-disclosure">{tx("根据作者笔记由 AI 起草，作者修改并审定。")}</p>
+        {essay.author.bio && <p className="essay-closing-bio">{essay.author.bio}</p>}
+        <p className="essay-disclosure">
+          {tx(essay.kind === "contributed"
+            ? "笔者来稿，仅代表作者本人观点；根据笔者笔记由 AI 协助整理，笔者本人修改并审定。"
+            : "根据作者笔记由 AI 起草，作者修改并审定。")}
+        </p>
         <nav className="essay-closing-actions" aria-label={tx("长文")}>
           <button type="button" className="essay-action-btn gap-2" onClick={share}>
             {shared && <IconCheck size={15} className="anim-swap-in text-[var(--brass-hi)]" />}

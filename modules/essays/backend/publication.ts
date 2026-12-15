@@ -5,12 +5,14 @@ import { siteUrl } from "@aihot/backend/publication/links";
 import type { LetterFeature, SitemapEntry } from "@aihot/backend/modules";
 import { MANIFESTO_AUTHOR } from "@aihot/industry/manifesto";
 import { SITE } from "@aihot/site";
-import { ESSAY_MEDIA, ESSAYS_PATH, essayFeedPath, essayPath, type EssayLanguage, type PublicEssay, type PublicEssayList, type PublicEssaySeries, type PublicEssaySeriesNav, type PublicEssaySummary } from "../contracts.ts";
-import { sourceEssayRows, type SourceSeriesMeta } from "./source.ts";
+import { ESSAY_MEDIA, ESSAYS_PATH, essayFeedPath, essayPath, type EssayKind, type EssayLanguage, type PublicEssay, type PublicEssayAuthor, type PublicEssayList, type PublicEssaySeries, type PublicEssaySeriesNav, type PublicEssaySummary } from "../contracts.ts";
+import { sourceEssayRows, type SourceAuthorMeta, type SourceSeriesMeta } from "./source.ts";
 import type { PublishedCover, PublishedEdition } from "./store.ts";
 
 interface LiveRow {
   slug: string;
+  kind?: EssayKind;
+  author?: SourceAuthorMeta | null;
   editions: Record<EssayLanguage, PublishedEdition>;
   cover: PublishedCover;
   series?: SourceSeriesMeta | null;
@@ -20,6 +22,12 @@ interface LiveRow {
 }
 
 const AUTHOR_PATH = "/about";
+
+function formatAuthor(author: SourceAuthorMeta | null | undefined, language: EssayLanguage): PublicEssayAuthor {
+  if (!author) return { name: MANIFESTO_AUTHOR, path: AUTHOR_PATH };
+  const bio = author.bio?.[language]?.trim() || null;
+  return { name: author.name, path: author.url ?? null, ...(bio ? { bio } : {}) };
+}
 
 function formatSeries(series: SourceSeriesMeta | null | undefined, language: EssayLanguage): PublicEssaySeries | null {
   if (!series) return null;
@@ -35,8 +43,9 @@ function summary(row: LiveRow, language: EssayLanguage): PublicEssaySummary {
   const media = row.mediaBase ?? ESSAY_MEDIA;
   const series = formatSeries(row.series, language);
   return {
-    slug: row.slug, path: essayPath(row.slug, language), title: e.title, dek: e.dek,
+    slug: row.slug, path: essayPath(row.slug, language), kind: row.kind ?? "essay", title: e.title, dek: e.dek,
     cover: { src: `${media}/${row.cover.file}`, width: row.cover.width, height: row.cover.height, alt: row.cover.alt[language], credit: row.cover.credit },
+    author: formatAuthor(row.author, language),
     ...(series ? { series } : {}),
     publishedAt: row.first_published_at.toISOString(), modifiedAt: row.published_at.toISOString(),
   };
@@ -75,8 +84,10 @@ async function liveRows(limit = 200): Promise<LiveRow[]> {
   return merged.slice(0, limit);
 }
 
-export async function essayList(language: EssayLanguage, limit = 200): Promise<PublicEssayList> {
-  return { essays: (await liveRows(limit)).map((r) => summary(r, language)) };
+export async function essayList(language: EssayLanguage, limit = 200, kind?: EssayKind): Promise<PublicEssayList> {
+  const rows = await liveRows(limit);
+  const filtered = kind ? rows.filter((r) => (r.kind ?? "essay") === kind) : rows;
+  return { essays: filtered.map((r) => summary(r, language)) };
 }
 
 export type EssayLookup = { kind: "found"; essay: PublicEssay } | { kind: "withdrawn" } | { kind: "not_found" };
@@ -90,7 +101,7 @@ export async function essayBySlug(slug: string, language: EssayLanguage): Promis
       kind: "found",
       essay: {
         ...summary(source, language), language, description: e.description, html: e.html, wordCount: e.wordCount,
-        author: { name: MANIFESTO_AUTHOR, path: AUTHOR_PATH }, card: `${source.mediaBase}/${source.cover.card}`,
+        card: `${source.mediaBase}/${source.cover.card}`,
         alternate: essayPath(source.slug, language === "en" ? "zh" : "en"),
         ...(seriesNav ? { seriesNav } : {}),
       },
@@ -109,7 +120,7 @@ export async function essayBySlug(slug: string, language: EssayLanguage): Promis
     kind: "found",
     essay: {
       ...summary(row, language), language, description: e.description, html: e.html, wordCount: e.wordCount,
-      author: { name: MANIFESTO_AUTHOR, path: AUTHOR_PATH }, card: `${ESSAY_MEDIA}/${row.cover.card}`,
+      card: `${ESSAY_MEDIA}/${row.cover.card}`,
       alternate: essayPath(row.slug, language === "en" ? "zh" : "en"),
     },
   };
@@ -130,13 +141,17 @@ export async function essayFeed(language: EssayLanguage): Promise<string> {
   const items = rows.map((r) => {
     const e = r.editions[language];
     const link = siteUrl(essayPath(r.slug, language));
-    const category = r.series ? `\n      <category>${xml(r.series[language].title)}</category>` : "";
+    const author = formatAuthor(r.author, language);
+    const categories = [
+      ...((r.kind ?? "essay") === "contributed" ? [zh ? "笔者来稿" : "Contributed"] : []),
+      ...(r.series ? [r.series[language].title] : []),
+    ].map((c) => `\n      <category>${xml(c)}</category>`).join("");
     return `    <item>
       <title>${xml(e.title)}</title>
       <link>${xml(link)}</link>
       <guid isPermaLink="true">${xml(link)}</guid>
       <pubDate>${r.first_published_at.toUTCString()}</pubDate>
-      <dc:creator>${xml(MANIFESTO_AUTHOR)}</dc:creator>${category}
+      <dc:creator>${xml(author.name)}</dc:creator>${categories}
       <description>${xml(e.dek)}</description>
       <content:encoded><![CDATA[${absolute(e.html).replaceAll("]]>", "]]]]><![CDATA[>")}]]></content:encoded>
     </item>`;
@@ -187,11 +202,14 @@ export async function essaysSince(since: Date, language: EssayLanguage): Promise
     .filter((r) => r.first_published_at > since)
     .sort((a, b) => a.first_published_at.getTime() - b.first_published_at.getTime())
     .slice(0, 3);
-  return rows.map((r) => ({
-    kicker: r.series
-      ? (language === "zh" ? `新长文 · ${r.series.zh.title}` : `New essay · ${r.series.en.title}`)
-      : (language === "zh" ? "新长文" : "New essay"),
-    title: r.editions[language].title, dek: r.editions[language].dek,
-    url: siteUrl(essayPath(r.slug, language)),
-  }));
+  return rows.map((r) => {
+    const base = (r.kind ?? "essay") === "contributed"
+      ? (language === "zh" ? "笔者来稿" : "Contributed")
+      : (language === "zh" ? "新长文" : "New essay");
+    return {
+      kicker: r.series ? `${base} · ${r.series[language].title}` : base,
+      title: r.editions[language].title, dek: r.editions[language].dek,
+      url: siteUrl(essayPath(r.slug, language)),
+    };
+  });
 }

@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ESSAY_LANGUAGES, type EssayLanguage } from "../contracts.ts";
+import { ESSAY_LANGUAGES, type EssayKind, type EssayLanguage } from "../contracts.ts";
 import { hasCheck, renderBody, SLUG, wordCount, type FigureImage } from "./render.ts";
 import type { PublishedCover, PublishedEdition } from "./store.ts";
 
@@ -14,8 +14,16 @@ export interface SourceSeriesMeta {
   zh: { title: string };
 }
 
+export interface SourceAuthorMeta {
+  name: string;
+  url?: string | null;
+  bio?: Partial<Record<EssayLanguage, string>>;
+}
+
 export interface SourceEssayRow {
   slug: string;
+  kind: EssayKind;
+  author: SourceAuthorMeta | null;
   editions: Record<EssayLanguage, PublishedEdition>;
   cover: PublishedCover;
   series: SourceSeriesMeta | null;
@@ -36,6 +44,8 @@ interface SourceImageMeta {
 
 interface SourceMeta {
   slug: string;
+  kind?: EssayKind;
+  author?: SourceAuthorMeta | null;
   publishedAt: string;
   modifiedAt?: string;
   series?: SourceSeriesMeta | null;
@@ -59,6 +69,22 @@ function readOne(dir: string, slug: string): SourceEssayRow {
   if (!SLUG.test(slug)) throw new Error(`invalid source essay slug: ${slug}`);
   const meta = JSON.parse(readFileSync(path.join(dir, "essay.json"), "utf8")) as SourceMeta;
   if (meta.slug !== slug) throw new Error(`source essay slug mismatch: ${slug} vs ${meta.slug}`);
+  const kind: EssayKind = meta.kind ?? "essay";
+  if (kind !== "essay" && kind !== "contributed") throw new Error(`invalid source essay kind: ${String(kind)}`);
+  let author: SourceAuthorMeta | null = null;
+  if (meta.author) {
+    const name = meta.author.name?.trim();
+    if (!name) throw new Error(`source essay author requires a name: ${slug}`);
+    const url = meta.author.url?.trim() || null;
+    if (url && !/^https?:\/\//.test(url) && !url.startsWith("/")) {
+      throw new Error(`invalid source essay author url: ${url}`);
+    }
+    author = {
+      name,
+      url,
+      ...(meta.author.bio ? { bio: meta.author.bio } : {}),
+    };
+  }
   let series: SourceSeriesMeta | null = null;
   if (meta.series) {
     if (!SLUG.test(meta.series.slug)) throw new Error(`invalid source essay series slug: ${meta.series.slug}`);
@@ -104,7 +130,7 @@ function readOne(dir: string, slug: string): SourceEssayRow {
     credit: meta.cover.credit ?? null,
     card: meta.cover.card ?? meta.cover.file,
   };
-  return { slug, editions, cover, series, mediaBase, first_published_at: published, published_at: modified };
+  return { slug, kind, author, editions, cover, series, mediaBase, first_published_at: published, published_at: modified };
 }
 
 export function sourceEssayRows(): SourceEssayRow[] {
