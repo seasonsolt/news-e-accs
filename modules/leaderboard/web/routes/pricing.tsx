@@ -236,7 +236,10 @@ export default function PricingPage() {
           {verifiedOn ? tx("价格随模型榜每天更新四次，最近一次在 {0}，每行的核对日期见表格。", verifiedOn) : tx("价格尚未更新。")}
           {run.fx && ` ${tx("汇率：1 美元 = {0} 元（{1}，{2}）。", run.fx.rate, run.fx.sourceName, run.fx.asOf)}`}
         </p>
-        <Link to="/leaderboard" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="查看模型榜排名" /><IconArrowRight size={13} /></Link>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1">
+          <Link to="/leaderboard" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="查看模型榜排名" /><IconArrowRight size={13} /></Link>
+          <Link to="/index/cost-of-intelligence" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="同等能力的价格降得多快：智能成本指数 →" /></Link>
+        </div>
       </section>
 
       <section className="mt-10">

@@ -248,6 +248,8 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "{0} 在 {1} 模型榜的成绩": "{0} results on the {1} model leaderboard",
   "{0} 的共识指数、分类名次与各项公开评测的原始成绩。": "The consensus index, category ranks and raw public benchmark results for {0}.",
   "{0} 排行榜：各模型成绩": "{0} Leaderboard: AI Model Scores",
+  "{0}：评测观察说明": "{0}: Benchmark Under Review",
+  "当前第 1 名：{0}（{1}）。": "Current #1: {0} ({1}). ",
   "了解 {0} 采用和观察中的评测来源、方法与数据进展。": "Explore the benchmark sources used by {0} or under observation, their methods and data updates.",
   "查看 {0} 模型榜如何核验公开成绩、比较共同参评结果、处理缺失证据，并确定排名和 0—100 共识指数。": "How the {0} model leaderboard verifies public results, compares shared benchmarks, handles missing evidence and determines ranks and the 0–100 consensus index.",
   "{0} 每天检查四次上游结果。只有评测方实际发布了新模型的成绩，才能用于排名；网页刷新、价格更新或我们的抓取时间，都不算重新评测。": "{0} checks upstream results four times a day. A new model can rank only after an organization publishes its results. Page refreshes, price updates and our collection timestamps do not count as new evaluations.",

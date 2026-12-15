@@ -17,6 +17,7 @@ export const CHINESE: Readonly<Record<string, string>> = {
   "GPQA is saturating: above 90% it separates models less well, and a harder benchmark will take over the top tier.": "GPQA 正在饱和：90% 以上的档位区分度变小，以后要换更难的评测作为高档门槛。",
   "Download CSV": "下载 CSV",
   "{0} models with a GPQA score and a first-party price": "{0} 个模型同时有 GPQA 分数和官方价格",
+  "Official prices checked {0}": "官方价格核对于 {0}",
   "Updated {0}": "更新于 {0}",
   "CNY prices at {0} per USD ({1})": "人民币价格按 1 美元 = {0} 元折算（{1}）",
   "Price falls by threshold": "各档位的降价幅度",

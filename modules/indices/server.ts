@@ -5,12 +5,30 @@ import { defineServerModule } from "@aihot/backend/modules";
 import { siteUrl } from "@aihot/backend/publication/links";
 import { registerIndices } from "./api/indices.ts";
 import { costOfIntelligenceAnswer } from "./backend/agent.ts";
+import { findPriceGaps } from "./backend/cost-of-intelligence.ts";
 import { loadCostOfIntelligence } from "./backend/publication.ts";
+
+const PRICE_STALE_DAYS = 30;
 
 export default defineServerModule({
   name: "indices",
   http: registerIndices,
   newsletter: { cost: async () => costReading(await loadCostOfIntelligence()) },
+  async alerts(now) {
+    const { verifiedOn, missing } = await findPriceGaps();
+    const ageDays = verifiedOn ? Math.floor((now - Date.parse(`${verifiedOn}T00:00:00Z`)) / 86_400_000) : null;
+    const stale = ageDays !== null && ageDays > PRICE_STALE_DAYS;
+    if (!missing.length && !stale) return [];
+    const parts: string[] = [];
+    if (missing.length) parts.push(`${missing.length} 个 GPQA ≥ 75% 的在售模型尚未录入官方价：${missing.slice(0, 6).map((m) => `${m.name} (${Math.round(m.score * 100)}%)`).join("、")}`);
+    if (stale) parts.push(`官方价种子文件上次核对于 ${verifiedOn}（已过 ${ageDays} 天）`);
+    return [{
+      key: "indices.prices",
+      level: "later",
+      title: "智能成本指数需要补录官方价格",
+      detail: parts.join("；"),
+    }];
+  },
   agent: {
     abilities: [{
       path: "/cost-of-intelligence",
@@ -23,15 +41,19 @@ export default defineServerModule({
         tool: COST_OF_INTELLIGENCE_TOOL,
         use: "for how fast the price of a fixed AI capability falls",
         description: "The cost-of-intelligence index: for each GPQA Diamond threshold, the cheapest first-party API price (blended USD per million tokens) at which a model at or above it could be bought, how many times cheaper it has become, and how many months the price takes to halve.",
-        input: z.object({}),
-        run: async () => {
+        input: z.object({
+          lang: z.enum(["en", "zh"]).default("zh").describe("Response language: 'en' or 'zh' (defaults to 'zh')."),
+        }),
+        run: async (args) => {
+          const lang = args.lang === "en" ? "en" : "zh";
           const data = await loadCostOfIntelligence();
           return {
-            text: costOfIntelligenceAnswer(data),
+            text: costOfIntelligenceAnswer(data, lang),
             structured: {
               asOf: data.asOf,
+              pricesVerifiedOn: data.pricesVerifiedOn ?? null,
               modelCount: data.modelCount,
-              page: siteUrl("/index/cost-of-intelligence"),
+              page: siteUrl(lang === "en" ? "/index/cost-of-intelligence" : "/zh/index/cost-of-intelligence"),
               csv: siteUrl("/api/site/indices/cost-of-intelligence.csv"),
               tiers: data.tiers.map((t) => ({ threshold: t.threshold, reference: t.reference, ratio: t.ratio, halvingMonths: t.halvingMonths, first: t.points[0] ?? null, current: t.points.at(-1) ?? null })),
             },

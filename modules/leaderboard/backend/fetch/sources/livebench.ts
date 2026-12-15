@@ -30,14 +30,25 @@ function parseCsv(text: string): string[][] {
   return text.trim().split(/\r?\n/).map((l) => l.split(","));
 }
 
+async function fetchReleaseAsset(file: string) {
+  // LiveBench moved v1 release files under /v1/ when launching LiveBench 2.0; fall back to root if needed.
+  const primary = await guardedFetch(`https://livebench.ai/v1/${file}`, { timeoutMs: 30_000 });
+  if (primary.status === 200) return primary;
+  const legacy = await guardedFetch(`https://livebench.ai/${file}`, { timeoutMs: 30_000 });
+  if (legacy.status === 200) return legacy;
+  throw new Error(`livebench ${file} HTTP ${primary.status}`);
+}
+
 export const livebench: Fetcher = {
   sourceKeys: BOARDS.map((b) => b.key),
   async fetch() {
     const release = await latestRelease();
     const tag = release.replaceAll("-", "_");
-    const categories = JSON.parse((await guardedFetch(`https://livebench.ai/categories_${tag}.json`, { timeoutMs: 30_000 })).text()) as Record<string, string[]>;
-    const table = await guardedFetch(`https://livebench.ai/table_${tag}.csv`, { timeoutMs: 30_000 });
-    if (table.status !== 200) throw new Error(`livebench table ${release} HTTP ${table.status}`);
+    const rawCategories = JSON.parse((await fetchReleaseAsset(`categories_${tag}.json`)).text()) as Record<string, unknown>;
+    const categories = Object.fromEntries(
+      Object.entries(rawCategories).filter((entry): entry is [string, string[]] => Array.isArray(entry[1])),
+    );
+    const table = await fetchReleaseAsset(`table_${tag}.csv`);
     const upstream = table.headers.get("last-modified");
     const [header, ...lines] = parseCsv(table.text());
     const col = new Map(header!.map((h, i) => [h, i]));

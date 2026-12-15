@@ -11,7 +11,7 @@ const REFERENCE_ONLY = "保留模型与 Agent 的完整系统成绩供参考，�
 
 interface Display { url: string; label: string }
 interface Submission {
-  source_filter: { agent: string; agent_version: string | null; model_name: string; reasoning_effort: string | null };
+  source_filter: { agent: string; agent_version: string | null; model_name: string | null; reasoning_effort: string | null };
   metadata: { agent_display: Display; model_display: Display; model_org: Display; date: string | null; reasoning_effort: string | null };
   metrics: { accuracy: number; accuracy_ci95_half_width: number | null; n_trials: number | null };
 }
@@ -43,7 +43,8 @@ export const terminalBench: Fetcher = {
       const effort = s.metadata.reasoning_effort && s.metadata.reasoning_effort !== "none" ? s.metadata.reasoning_effort : null;
       const label = `${s.metadata.agent_display.label}${s.source_filter.agent_version ? ` ${s.source_filter.agent_version}` : ""} · ${effort ? `${effort} 推理` : "来源未报告推理档位"}`;
       const hw = m.accuracy_ci95_half_width;
-      const name = s.source_filter.model_name.split("/").pop()!;
+      const apiModelId = typeof s.source_filter.model_name === "string" && s.source_filter.model_name.trim() ? s.source_filter.model_name.trim() : null;
+      const name = apiModelId?.split("/").pop() || s.metadata.model_display.label;
       rows.push({
         sourceModelName: name,
         configurationKey: `tb4:${f.name}`,
@@ -70,7 +71,7 @@ export const terminalBench: Fetcher = {
           uncertaintyUnit: "percentage-points",
           uncertaintyMethod: "1.96 × per-task repeated-trial standard error; trial count is not independent task count",
           benchmarkVersion: version,
-          sourceApiModelId: s.source_filter.model_name,
+          sourceApiModelId: apiModelId ?? s.metadata.model_display.label,
           sourceSubmissionId: f.name,
           sourceSubmissionUrl: `https://raw.githubusercontent.com/${REPO}/${head.sha}/${DIR}/${f.name}`,
           sourceAccuracyPercent: m.accuracy,

@@ -67,6 +67,7 @@ test("the index API steps from GPT-4's launch price to the cheaper CNY model, an
   assert.equal(low.ratio !== null && Math.round(low.ratio), 202);
   assert.deepEqual(body.tiers.find((t) => t.key === "gpqa-50")!.points.map((p) => [p.model.slug, p.score]), [["glm-5-3-flash", 0.62]], "a model counts with its best configuration");
   assert.equal(body.modelCount, 2);
+  assert.match(body.pricesVerifiedOn ?? "", /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(body.fx, { rate: 7, asOf: "2026-10-09" });
   assert.equal(body.gpqa.url, "https://epoch.ai/benchmarks/gpqa-diamond");
   assert.equal((await app.inject({ url: "/api/site/indices/cost-of-intelligence", headers: { "if-none-match": response.headers.etag } })).statusCode, 304);
@@ -116,6 +117,18 @@ test("agents read the index as Markdown at its own address and as an MCP tool, a
   assert.match(called.content[0].text, /智能成本指数/);
   const low = called.structuredContent.tiers.find((t: { threshold: number }) => t.threshold === 0.35);
   assert.deepEqual([low.first.model.slug, low.current.model.slug, Math.round(low.ratio)], ["gpt-4-0314", "glm-5-3-flash", 202]);
+
+  const calledEn = (await rpc("tools/call", { name, arguments: { lang: "en" } })).result;
+  assert.notEqual(calledEn.isError, true, JSON.stringify(calledEn));
+  assert.match(calledEn.content[0].text, /Cost of Intelligence Index/);
+
+  // Alerts report stale official price files or commercially priced high-GPQA models missing from the seed files.
+  const freshAlerts = await indices.alerts!(Date.parse("2026-12-20T00:00:00Z"));
+  assert.deepEqual(freshAlerts, [], "no alert when every priced GPQA >= 75% model is covered and verification is recent");
+  const staleAlerts = await indices.alerts!(Date.parse("2027-02-01T00:00:00Z"));
+  assert.equal(staleAlerts.length, 1);
+  assert.equal(staleAlerts[0]!.key, "indices.prices");
+  assert.match(staleAlerts[0]!.detail!, /2026-12-15/);
 });
 
 test("the index is routed to the api, listed in the sitemap and llms.txt, and rendered in both editions", async () => {
@@ -157,6 +170,7 @@ test("the index is routed to the api, listed in the sitemap and llms.txt, and re
       assert.match(html, /hrefLang="zh-CN"|hreflang="zh-CN"/);
       assert.match(html, /<svg[^>]+role="img"/);
       assert.ok(html.includes("Test CNY model"), `${prefix}: the steps table names the model`);
+      assert.ok(html.includes(prefix ? "官方价格核对于" : "Official prices checked"), `${prefix}: shows official price check date`);
       assert.ok(html.includes("/api/site/indices/cost-of-intelligence.csv"));
       assert.equal(allowed("/index/cost-of-intelligence.png"), true, "crawlers may fetch the chart");
       const chart = prefix ? "/index/cost-of-intelligence.png?lang=zh" : "/index/cost-of-intelligence.png";

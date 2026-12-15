@@ -191,7 +191,10 @@ test("existing imported rows remain readable with their original run summary", a
   const urls = (await loadDiscoveryEntries()).map((e) => e.loc);
   assert.ok(urls.includes(`/leaderboard/${slugs[0]}`));
   assert.equal(urls.includes(`/leaderboard/${slugs[30]}`), false);
-  for (const group of SOURCE_GROUPS) for (const s of group.sources) assert.ok(urls.includes(`/leaderboard/sources/${s.key}`));
+  assert.ok(urls.includes("/leaderboard/sources/livebench-coding"), "collected sources enter discovery");
+  for (const uncollected of ["design-arena-design", "tau-banking", "artificial-analysis"]) {
+    assert.equal(urls.includes(`/leaderboard/sources/${uncollected}`), false, `${uncollected} without a collected snapshot stays out of discovery`);
+  }
   const [stored] = await sql<{ summary: { sources: Array<{ saturated?: boolean }> } }[]>`SELECT summary FROM lb_runs WHERE id = ${oldRun}`;
   assert.equal(stored.summary.sources[0].saturated, undefined, "pre-v16 summaries stay unchanged");
 });
@@ -504,6 +507,7 @@ test("built pages keep both language URLs, layout, history and the default share
         for (const c of crumbs.itemListElement) assert.ok(c.name.length > 0);
         const pair = `${slugs[0]}-vs-${slugs[1]}`;
         assert.ok(html.includes(`href="${prefix}/pricing/compare/${pair}"`), `${prefix} the pricing page links its popular comparisons`);
+        assert.ok(html.includes(`href="${prefix}/index/cost-of-intelligence"`), `${prefix} pricing links to the cost-of-intelligence index`);
 
         const reversed = await fetch(`${web.origin}${prefix}/pricing/compare/${slugs[1]}-vs-${slugs[0]}`, { redirect: "manual" });
         assert.deepEqual([reversed.status, reversed.headers.get("location")], [301, `${prefix}/pricing/compare/${pair}`], prefix);
@@ -532,6 +536,19 @@ test("built pages keep both language URLs, layout, history and the default share
         assert.match(model, prefix ? /name="description" content="每百万 token：输入 \$2、输出 \$10。查看 Stored model 0/ : /name="description" content="API pricing: \$2 input and \$10 output per million tokens\. View /);
         const source = await (await fetch(`${web.origin}${prefix}/leaderboard/sources/livebench-coding`)).text();
         assert.match(source, prefix ? /<title>[^<]+ 排行榜：各模型成绩/ : /<title>[^<]+ Leaderboard: AI Model Scores/);
+        assert.doesNotMatch(source, /name="robots" content="noindex/, `${prefix} collected source is indexable`);
+        assert.match(source, prefix ? /当前第 1 名：upstream-0/ : /Current #1: upstream-0/);
+        const sourceLd = [...source.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap((m) => [JSON.parse(m[1]!)].flat());
+        const sourceDataset = sourceLd.find((x: { "@type"?: string }) => x["@type"] === "Dataset");
+        assert.ok(sourceDataset, `${prefix} collected source emits Dataset JSON-LD`);
+        for (const field of ["name", "description", "url", "dateModified", "license"]) assert.ok(typeof sourceDataset[field] === "string" && sourceDataset[field].length > 0, `${prefix} source Dataset.${field}`);
+        assert.ok(typeof sourceDataset.creator?.name === "string" && sourceDataset.creator.name.length > 0, `${prefix} source Dataset.creator`);
+
+        const observing = await (await fetch(`${web.origin}${prefix}/leaderboard/sources/design-arena-design`)).text();
+        assert.match(observing, prefix ? /<title>[^<]+：评测观察说明/ : /<title>[^<]+: Benchmark Under Review/);
+        assert.match(observing, /name="robots" content="noindex, follow"/, `${prefix} uncollected observing source is noindex`);
+        const obsLd = [...observing.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap((m) => [JSON.parse(m[1]!)].flat());
+        assert.equal(obsLd.some((x: { "@type"?: string }) => x["@type"] === "Dataset"), false, `${prefix} uncollected source emits no Dataset JSON-LD`);
       }
     });
 

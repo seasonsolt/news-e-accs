@@ -20,11 +20,30 @@ export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
   const locale = localeFromMatches(matches ?? []);
   const tx = (message: string, ...values: unknown[]) => translate(locale, message, ...values);
   if (!loaderData) return pageMeta({ title: "页面不存在", path: "/leaderboard/sources", noindex: true }, locale);
-  const { source } = loaderData;
+  const { source, collected, rows, upstreamAt, syncedAt } = loaderData;
   const path = `/leaderboard/sources/${source.key}`;
+  const breadcrumbs = breadcrumbLd([
+    { name: tx("模型榜"), path: "/leaderboard" },
+    { name: tx("评测来源"), path: "/leaderboard/sources" },
+    { name: source.name, path },
+  ]);
+  if (!collected) {
+    return pageMeta({
+      title: tx("{0}：评测观察说明", source.name),
+      description: source.description,
+      path,
+      noindex: true,
+      jsonLd: breadcrumbs,
+    }, locale);
+  }
+  const leader = rows[0];
+  const description = leader
+    ? `${tx("当前第 1 名：{0}（{1}）。", leader.sourceModelName, leader.display)}${source.description}`
+    : source.description;
+  const modified = (upstreamAt ?? syncedAt)?.slice(0, 10);
   return pageMeta({
     title: tx("{0} 排行榜：各模型成绩", source.name),
-    description: source.description,
+    description,
     path,
     jsonLd: [
       {
@@ -33,14 +52,17 @@ export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
         name: source.fullName,
         description: source.description,
         url: `${siteUrl()}${path}`,
-        creator: { "@type": "Organization", name: source.operator },
+        creator: {
+          "@type": "Organization",
+          name: source.operator,
+          ...(source.officialUrl ? { url: source.officialUrl } : {}),
+        },
+        isAccessibleForFree: true,
+        ...(modified ? { dateModified: modified } : {}),
+        ...(source.license ? { license: source.license } : {}),
         ...(source.officialUrl ? { sameAs: source.officialUrl } : {}),
       },
-      breadcrumbLd([
-        { name: tx("模型榜"), path: "/leaderboard" },
-        { name: tx("评测来源"), path: "/leaderboard/sources" },
-        { name: source.name, path },
-      ]),
+      breadcrumbs,
     ],
   }, locale);
 }

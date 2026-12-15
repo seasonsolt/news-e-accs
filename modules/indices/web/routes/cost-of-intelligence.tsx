@@ -7,6 +7,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useLoaderData } from "react-router";
 import type { CoiPoint, CoiTier, CostOfIntelligence } from "@aihot/indices/contracts";
 import { loadOr404 } from "@aihot/web/lib/api.server";
+import { Link } from "@aihot/web/lib/navigation";
 import { localeFromMatches, Text, translate, useLocale, useTranslate } from "@aihot/web/lib/i18n";
 import { localePath } from "@aihot/web/lib/locale";
 import { breadcrumbLd, pageMeta, siteUrl } from "@aihot/web/lib/seo";
@@ -455,7 +456,11 @@ function Steps({ data, selected, onSelect }: { data: CostOfIntelligence; selecte
             <li key={`${p.date}-${p.model.slug}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line-soft py-3 sm:grid-cols-[100px_minmax(0,1.3fr)_minmax(0,1.6fr)_88px_64px]">
               <span className="num text-[12.5px] text-ink-4 max-sm:col-span-2">{p.date}</span>
               <span className="min-w-0">
-                <span className="block truncate text-[15px] font-medium text-ink">{p.model.name}</span>
+                {p.model.hasPage ? (
+                  <Link to={`/leaderboard/${p.model.slug}`} className="block truncate text-[15px] font-medium text-ink transition-colors hover:text-[color:var(--brass-hi)]">{p.model.name}</Link>
+                ) : (
+                  <span className="block truncate text-[15px] font-medium text-ink">{p.model.name}</span>
+                )}
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-ink-4">
                   {p.model.provider && <span>{p.model.provider}</span>}
                   <span className="num">{`GPQA ${pct(p.score)}`}</span>
@@ -557,6 +562,7 @@ function Method({ data }: { data: CostOfIntelligence }) {
         </div>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink-4">
           <span>{tx("{0} models with a GPQA score and a first-party price", data.modelCount)}</span>
+          {data.pricesVerifiedOn && <span className="num">{tx("Official prices checked {0}", data.pricesVerifiedOn)}</span>}
           {data.fx && <span className="num">{tx("CNY prices at {0} per USD ({1})", data.fx.rate.toFixed(4), data.fx.asOf)}</span>}
         </p>
         {data.tiers.some((t) => t.points.some((p) => !p.verified)) && (

@@ -8,7 +8,33 @@ import type { CostOfIntelligence } from "../contracts.ts";
 
 const usd = (price: number) => `$${price < 1 ? price.toPrecision(2) : price.toFixed(2)}`;
 
-export function costOfIntelligenceAnswer(data: CostOfIntelligence): string {
+export function costOfIntelligenceAnswer(data: CostOfIntelligence, lang: "zh" | "en" = "zh"): string {
+  if (lang === "en") {
+    const head = [
+      `# ${SITE.name} Cost of Intelligence Index (${data.asOf})`,
+      "",
+      "Cheapest first-party API price (blended 3:1 input:output USD per million tokens) for a model reaching each GPQA Diamond accuracy threshold over time. Each tier steps down whenever a cheaper model launches or cuts its list price.",
+      "",
+      "| GPQA Threshold | First Model | Cheapest Now | Cheaper By | Halving Time |",
+      "|---|---|---|---|---|",
+      ...data.tiers.map((t) => {
+        const first = t.points[0];
+        const now = t.points.at(-1);
+        if (!first || !now) return `| ≥ ${Math.round(t.threshold * 100)}% | — | No model yet | — | — |`;
+        return `| ≥ ${Math.round(t.threshold * 100)}% (${t.reference}) | ${first.date} ${first.model.name} ${usd(first.price)} | ${now.date} ${now.model.name} ${usd(now.price)} | ${t.ratio ? `${Math.round(t.ratio)}×` : "—"} | ${t.halvingMonths ? `${t.halvingMonths.toFixed(1)} months` : "—"} |`;
+      }),
+      "",
+      `${data.modelCount} models with both a GPQA Diamond score and a verified first-party API list price${data.pricesVerifiedOn ? ` (official prices checked ${data.pricesVerifiedOn})` : ""}.${data.fx ? ` CNY prices converted at ${data.fx.rate} CNY/USD (${data.fx.asOf}).` : ""} GPQA Diamond scores from Epoch AI (CC BY 4.0).`,
+      "",
+      `Page: ${siteUrl("/index/cost-of-intelligence")} | CSV: ${siteUrl("/api/site/indices/cost-of-intelligence.csv")}`,
+    ];
+    return answer(head, null, [
+      "Lead with the headline price fall multiple and halving time, then cite the specific cheapest model and price for the threshold the user asks about.",
+      "Prices are per million tokens, not per task (reasoning models spend more tokens); refer to the page for the latest snapshot.",
+      `Attribute as "${SITE.name} Cost of Intelligence Index" with the page link.`,
+      NO_INTERNALS,
+    ]);
+  }
   const head = [
     `# ${SITE.name} 智能成本指数（${data.asOf}）`,
     "",
@@ -23,7 +49,7 @@ export function costOfIntelligenceAnswer(data: CostOfIntelligence): string {
       return `| ≥ ${Math.round(t.threshold * 100)}%（${t.reference}） | ${first.date} ${first.model.name} ${usd(first.price)} | ${now.date} ${now.model.name} ${usd(now.price)} | ${t.ratio ? `${Math.round(t.ratio)} 倍` : "—"} | ${t.halvingMonths ? `${t.halvingMonths.toFixed(1)} 个月` : "—"} |`;
     }),
     "",
-    `共 ${data.modelCount} 个同时有 GPQA 分数和官方 API 价格的模型。价格是厂商官方标准价，每条附出处；人民币价格按${data.fx ? ` ${data.fx.asOf} 的汇率 ${data.fx.rate} ` : "最新汇率"}折算。GPQA 分数来自 Epoch AI（CC BY 4.0）。`,
+    `共 ${data.modelCount} 个同时有 GPQA 分数和官方 API 价格的模型${data.pricesVerifiedOn ? `（官方价核对于 ${data.pricesVerifiedOn}）` : ""}。价格是厂商官方标准价，每条附出处；人民币价格按${data.fx ? ` ${data.fx.asOf} 的汇率 ${data.fx.rate} ` : "最新汇率"}折算。GPQA 分数来自 Epoch AI（CC BY 4.0）。`,
     "",
     `页面：${siteUrl("/index/cost-of-intelligence")}　数据下载（CSV）：${siteUrl("/api/site/indices/cost-of-intelligence.csv")}`,
   ];

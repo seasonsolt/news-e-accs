@@ -75,7 +75,7 @@ modules/leaderboard/
 | `server.ts` 的 `http` | 七个 `/api/site/leaderboard/*` 读取接口；静态 Logo 通过引擎 `sendFile` 返回类型、ETag、缓存头与 404 |
 | `schedules`、`workerStarted` | 四次每日计算与新站首次计算 |
 | `admin.runs`、`alerts` | `leaderboard.fetch` 运行状态、失败来源表与超过 26 小时未成功的告警 |
-| `llms`、`sitemap` | 有公开轮次才列出 llms.txt 链接；固定榜页、全部来源页与所有模型页进入 sitemap |
+| `llms`、`sitemap` | 有公开轮次才列出 llms.txt 链接；固定榜页、已采集的来源页与所有模型页进入 sitemap（未采集的观察中来源标 `noindex`） |
 | `web.tsx` 的 `sidebar`、`admin.runs` | 主导航和手机底栏的“前沿”（`/frontier`，榜页、价格页和 `/index/…` 都算在它下面），按需加载的后台运行部件 |
 | `module.ts` 的 `timePaths` | 时间机器跟随榜页 |
 | `darkMarks` | 复用引擎 BrandMark 的 Kimi 深色底板 |

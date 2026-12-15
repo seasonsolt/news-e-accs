@@ -721,16 +721,21 @@ export async function loadComparison(pair: string, lang: LeaderboardLanguage = "
   };
 }
 
-/** Public leaderboard URLs for the sitemap. */
+/** Public leaderboard URLs for the sitemap (only sources with collected public rows are listed). */
 export async function leaderboardUrls(): Promise<string[]> {
   try {
     const view = await runView();
+    const collectedKeys = new Set(
+      (await sql<{ source_key: string }[]>`SELECT DISTINCT source_key FROM lb_snapshots`).map((r) => r.source_key),
+    );
     return [
       "/leaderboard",
       ...LEADERBOARD_PUBLIC_BOARDS.filter((k) => k !== "overall").map((k) => `/leaderboard/category/${k}`),
       "/leaderboard/sources",
       "/leaderboard/rules",
-      ...SOURCE_GROUPS.flatMap((g) => g.sources.map((s) => `/leaderboard/sources/${s.key}`)),
+      ...SOURCE_GROUPS.flatMap((g) => g.sources)
+        .filter((s) => PUBLIC_ROW_STATUSES.has(s.status) && collectedKeys.has(s.key))
+        .map((s) => `/leaderboard/sources/${s.key}`),
       ...[...view.pageSlugs, ...view.retiredPages.keys()].map((slug) => `/leaderboard/${slug}`),
     ];
   } catch {

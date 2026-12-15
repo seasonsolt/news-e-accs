@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { computeCostOfIntelligence, halvingMonths, OFFICIAL_PRICE_FILE, readOfficialPrices, readPriceHistory, type CoiInput, type PriceEntry, type ScoredModel } from "../backend/cost-of-intelligence.ts";
+import { computeCostOfIntelligence, halvingMonths, OFFICIAL_PRICE_FILE, readOfficialPrices, readPriceHistory, readPriceHistoryMeta, type CoiInput, type PriceEntry, type ScoredModel } from "../backend/cost-of-intelligence.ts";
 
 const model = (slug: string, score: number, releasedOn: string | null = null): ScoredModel => ({ slug, name: slug.toUpperCase(), provider: null, releasedOn, score });
 const price = (slug: string, from: string, input: number, output: number, extra: Partial<PriceEntry> = {}): PriceEntry =>
@@ -23,6 +23,8 @@ test("each threshold steps to the cheapest model at or above it, on launches and
   assert.equal(tier.ratio, 5);
   assert.equal(tier.points.at(-1)!.verified, false, "an unverified price stays marked");
   assert.equal(computeCostOfIntelligence(input).modelCount, 3);
+  const withPages = computeCostOfIntelligence({ ...input, pageSlugs: new Set(["b"]) });
+  assert.deepEqual(withPages.tiers[0]!.points.map((p) => [p.model.slug, Boolean(p.model.hasPage)]), [["a", false], ["b", true], ["a", false]]);
 });
 
 test("a launch at the price already on the line is not a step", () => {
@@ -73,7 +75,13 @@ test("the price history names known models, in date order, with official https s
   const seeds = path.resolve(import.meta.dirname, "../../leaderboard/seeds");
   const directory = readdirSync(seeds).filter((f) => f.startsWith("lb-models-")).sort().at(-1)!;
   // Models released after the directory file was cut.
-  const later = ["gemini-4-argon", "claude-haiku-5-5", "claude-sonnet-5-5", "gpt-6-1-sol", "mistral-large-4-0", "deepseek-v-4-1-flash-1017"];
+  const later = [
+    "gemini-4-argon", "claude-haiku-5-5", "claude-sonnet-5-5", "gpt-6-1-sol", "mistral-large-4-0", "deepseek-v-4-1-flash-1017",
+    "gpt-6-1-terra", "claude-fable-5-2", "gemini-4-carbon", "gemini-4-hydrogen", "qwen-4-max", "gpt-6-2-sol",
+    "gpt-6-2-astra", "gemini-4-neon", "inkling-2-mini", "glm-5-4", "qwen-4-35-b-a-3-b", "gpt-6-3-astra",
+  ];
+  const meta = readPriceHistoryMeta();
+  assert.match(meta.verifiedOn ?? "", /^\d{4}-\d{2}-\d{2}$/, "price-history carries a top-level verifiedOn date");
   const known = new Set([...(JSON.parse(readFileSync(path.join(seeds, directory), "utf8")) as { models: unknown[][] }).models.map((m) => m[0] as string), ...later]);
   const raw = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../seeds/price-history.json"), "utf8")) as { prices: Array<Record<string, unknown>> };
   const bySlug = new Map<string, Array<Record<string, unknown>>>();

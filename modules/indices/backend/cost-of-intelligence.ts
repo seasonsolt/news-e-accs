@@ -51,6 +51,8 @@ export interface CoiInput {
   current: CurrentPrice[];
   /** CNY per USD; CNY prices are left out without it. */
   usdCny: number | null;
+  /** Slugs that currently have a public `/leaderboard/:slug` page. */
+  pageSlugs?: ReadonlySet<string>;
 }
 
 /** The official prices in the leaderboard's seed file, as current prices. */
@@ -60,9 +62,13 @@ export function readOfficialPrices(file = OFFICIAL_PRICE_FILE): CurrentPrice[] {
     input === null || output === null ? [] : [{ slug, currency, input, output, source, verifiedOn: raw.verifiedOn }]);
 }
 
+export function readPriceHistoryMeta(file = PRICE_HISTORY_FILE): { verifiedOn: string | null; prices: PriceEntry[] } {
+  const raw = JSON.parse(readFileSync(file, "utf8")) as { verifiedOn?: string; prices: PriceEntry[] };
+  return { verifiedOn: typeof raw.verifiedOn === "string" ? raw.verifiedOn : null, prices: raw.prices };
+}
+
 export function readPriceHistory(file = PRICE_HISTORY_FILE): PriceEntry[] {
-  const raw = JSON.parse(readFileSync(file, "utf8")) as { prices: PriceEntry[] };
-  return raw.prices;
+  return readPriceHistoryMeta(file).prices;
 }
 
 const blended = (input: number, output: number) => (3 * input + output) / 4;
@@ -115,7 +121,12 @@ export function computeCostOfIntelligence(input: CoiInput): Omit<CostOfIntellige
       points.push({
         date,
         price: best.price.price,
-        model: { slug: best.model.slug, name: best.model.name, provider: best.model.provider },
+        model: {
+          slug: best.model.slug,
+          name: best.model.name,
+          provider: best.model.provider,
+          ...(input.pageSlugs?.has(best.model.slug) ? { hasPage: true } : {}),
+        },
         score: best.model.score,
         currency: best.price.currency,
         input: best.price.input,
@@ -176,12 +187,42 @@ async function load(): Promise<CostOfIntelligence> {
     : [];
   const [fx] = await sql<{ rate: number; as_of: string }[]>`
     SELECT rate::float8 AS rate, to_char(as_of, 'YYYY-MM-DD') AS as_of FROM fx_rates WHERE pair = 'USD/CNY' ORDER BY as_of DESC LIMIT 1`;
-  const result = computeCostOfIntelligence({ today: beijingDate(new Date()), models, history: readPriceHistory(), current: readOfficialPrices(), usdCny: fx?.rate ?? null });
+  const pageRows = await sql<{ slug: string }[]>`
+    SELECT DISTINCT m.slug FROM lb_rankings r JOIN lb_models m ON m.id = r.model_id WHERE r.rank <= 30`.catch(() => []);
+  const pageSlugs = new Set(pageRows.map((r) => r.slug));
+  const historyMeta = readPriceHistoryMeta();
+  const current = readOfficialPrices();
+  const verifiedDates = [historyMeta.verifiedOn, current[0]?.verifiedOn ?? null, ...historyMeta.prices.map((p) => p.from)]
+    .filter((d): d is string => Boolean(d))
+    .sort();
+  const result = computeCostOfIntelligence({ today: beijingDate(new Date()), models, history: historyMeta.prices, current, usdCny: fx?.rate ?? null, pageSlugs });
   return {
     ...result,
+    pricesVerifiedOn: verifiedDates.at(-1) ?? null,
     fx: fx ? { rate: fx.rate, asOf: fx.as_of } : null,
     gpqa: { fetchedAt: snapshot?.fetched_at.toISOString() ?? "", url: snapshot?.attribution_url ?? null, license: snapshot?.license ?? null },
   };
+}
+
+/** Commercially priced GPQA ≥ 75% models missing from the first-party seed files, plus the last verified date. */
+export async function findPriceGaps(): Promise<{ verifiedOn: string | null; missing: Array<{ slug: string; name: string; score: number }> }> {
+  const historyMeta = readPriceHistoryMeta();
+  const current = readOfficialPrices();
+  const covered = new Set([...historyMeta.prices.map((p) => p.slug), ...current.map((p) => p.slug)]);
+  const verifiedDates = [historyMeta.verifiedOn, current[0]?.verifiedOn ?? null].filter((d): d is string => Boolean(d)).sort();
+  const [snapshot] = await sql<{ id: string }[]>`
+    SELECT id FROM lb_snapshots WHERE source_key = 'epoch-gpqa' ORDER BY fetched_at DESC LIMIT 1`.catch(() => []);
+  if (!snapshot) return { verifiedOn: verifiedDates.at(-1) ?? null, missing: [] };
+  const rows = await sql<{ slug: string; name: string; score: number }[]>`
+    SELECT m.slug, m.name, max(s.raw_score)::float8 AS score
+    FROM lb_scores s
+    JOIN lb_models m ON m.id = s.model_id
+    JOIN lb_prices p ON p.model_id = m.id
+    WHERE s.snapshot_id = ${snapshot.id} AND s.raw_score >= 0.75 AND p.input IS NOT NULL AND p.output IS NOT NULL
+    GROUP BY m.id
+    ORDER BY max(s.raw_score) DESC`;
+  const missing = rows.filter((r) => !covered.has(r.slug) && !/-(?:fallback|self-hosted|oss|together|modal|gguf)$/.test(r.slug));
+  return { verifiedOn: verifiedDates.at(-1) ?? null, missing };
 }
 
 const index = cached(load, { freshMs: 10 * 60_000, maxStaleMs: 24 * 3600_000 });

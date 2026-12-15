@@ -6,7 +6,7 @@ export interface CoiPoint {
   date: string;
   /** Blended USD per million tokens: (3 × input + output) / 4. */
   price: number;
-  model: { slug: string; name: string; provider: string | null };
+  model: { slug: string; name: string; provider: string | null; hasPage?: boolean };
   /** GPQA Diamond accuracy, 0–1. */
   score: number;
   /** The listed price in its own currency, per million tokens. */
@@ -36,6 +36,8 @@ export interface CostOfIntelligence {
   tiers: CoiTier[];
   /** Models with both a GPQA score and a first-party price. */
   modelCount: number;
+  /** Most recent date on which the first-party official price files were verified. */
+  pricesVerifiedOn?: string | null;
   fx: { rate: number; asOf: string } | null;
   gpqa: { fetchedAt: string; url: string | null; license: string | null };
 }

@@ -3,7 +3,8 @@
 // model × reasoning effort on the main subset.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseFrontierCode } from "@aihot/leaderboard/backend/fetch/sources/frontiercode";
+import { extractFrontierCodePayload, parseFrontierCode } from "@aihot/leaderboard/backend/fetch/sources/frontiercode";
+import { isRowCountPlausible } from "@aihot/leaderboard/backend/fetch/refresh";
 import { SATURATION_FACTOR, SATURATION_SPREAD_PP, SATURATION_TOP, SCORING_SOURCES, saturationOf } from "@aihot/leaderboard/backend/method/v16";
 
 test("the coding budget is 12%, led by FrontierCode", () => {
@@ -66,4 +67,28 @@ test("FrontierCode: one row per model and effort on the main subset", () => {
   assert.equal(claude!.metadata!.correct, 61);
   assert.notEqual(high!.configuration, medium!.configuration, "efforts are distinct configurations");
   assert.throws(() => parseFrontierCode({}), /v1_1 missing/);
+
+  // Next.js RSC payload extraction (split across two __next_f chunks) and direct Revision parsing.
+  const embedded = {
+    models: ["SWE-2.1", "SWE-1.6"],
+    harness: { "SWE-2.1": "Devin CLI", "SWE-1.6": "Devin CLI" },
+    efforts: { "SWE-2.1": ["high"], "SWE-1.6": ["na"] },
+    subsets: { main: 132 },
+    data: { "SWE-2.1": { high: run(0.45, 59) }, "SWE-1.6": { na: run(0.31, 41) } },
+  };
+  const rsc = `37:["$","$L56",null,{"payload":${JSON.stringify(embedded)}}]`;
+  const split = Math.floor(rsc.length / 2);
+  const html = `<script>self.__next_f.push([1,${JSON.stringify(rsc.slice(0, split))}])</script><script>self.__next_f.push([1,${JSON.stringify(rsc.slice(split))}])</script>`;
+  const parsed = parseFrontierCode(extractFrontierCodePayload(html));
+  assert.equal(parsed.rows.length, 2);
+  assert.equal(parsed.rows[0]!.sampleSize, 132);
+  assert.equal(parsed.rows[1]!.metadata!.reasoningEffort, "na");
+  assert.doesNotMatch(parsed.rows[1]!.configuration.label, /\bna\b/i);
+});
+
+test("snapshot row-count guard blocks sudden drops on the same version but allows upstream version upgrades", () => {
+  assert.equal(isRowCountPlausible(0, { n: 100, metadata: { intelligenceIndexVersion: 4.3 } }, { intelligenceIndexVersion: 5 }), "no rows parsed");
+  assert.match(isRowCountPlausible(187, { n: 704, metadata: { intelligenceIndexVersion: 4.3 } }, { intelligenceIndexVersion: 4.3 })!, /only 187 rows/);
+  assert.equal(isRowCountPlausible(187, { n: 704, metadata: { intelligenceIndexVersion: 4.3 } }, { intelligenceIndexVersion: 5 }), null);
+  assert.equal(isRowCountPlausible(400, { n: 704, metadata: { intelligenceIndexVersion: 4.3 } }, { intelligenceIndexVersion: 4.3 }), null);
 });

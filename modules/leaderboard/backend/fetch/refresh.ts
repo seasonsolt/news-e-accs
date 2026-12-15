@@ -23,13 +23,39 @@ export interface SourceState {
 
 const STATE_KEY = "leaderboard.fetch";
 
-/** A parse that suddenly yields under half the rows of the last snapshot is treated as broken, not as news. */
+const VERSION_KEYS = ["intelligenceIndexVersion", "benchmarkVersion", "release"] as const;
+
+function versionOf(metadata: Record<string, unknown> | null | undefined): string | null {
+  if (!metadata) return null;
+  for (const key of VERSION_KEYS) {
+    const value = metadata[key];
+    if (value !== null && value !== undefined && String(value).trim() !== "") return `${key}:${value}`;
+  }
+  return null;
+}
+
+/**
+ * A parse that suddenly yields under half the rows of the last snapshot is treated as broken, not as news,
+ * unless the upstream benchmark explicitly incremented its published version (e.g. AA Intelligence Index v4 → v5).
+ */
+export function isRowCountPlausible(
+  rowCount: number,
+  prev: { n: number | null; metadata?: Record<string, unknown> | null } | undefined,
+  nextMetadata?: Record<string, unknown> | null,
+): string | null {
+  if (!rowCount) return "no rows parsed";
+  const prevVersion = versionOf(prev?.metadata);
+  const nextVersion = versionOf(nextMetadata);
+  const versionChanged = Boolean(prevVersion && nextVersion && prevVersion !== nextVersion);
+  if (prev?.n && rowCount < prev.n / 2 && !versionChanged) return `only ${rowCount} rows (last snapshot had ${prev.n})`;
+  return null;
+}
+
 async function plausible(r: FetchResult): Promise<string | null> {
   if (!r.rows.length) return "no rows parsed";
-  const [prev] = await sql<{ n: number | null }[]>`
-    SELECT (metadata->>'rawRowCount')::int AS n FROM lb_snapshots WHERE source_key = ${r.sourceKey} ORDER BY fetched_at DESC LIMIT 1`;
-  if (prev?.n && r.rows.length < prev.n / 2) return `only ${r.rows.length} rows (last snapshot had ${prev.n})`;
-  return null;
+  const [prev] = await sql<{ n: number | null; metadata: Record<string, unknown> | null }[]>`
+    SELECT (metadata->>'rawRowCount')::int AS n, metadata FROM lb_snapshots WHERE source_key = ${r.sourceKey} ORDER BY fetched_at DESC LIMIT 1`;
+  return isRowCountPlausible(r.rows.length, prev, r.metadata);
 }
 
 export async function fetchSources(opts: { keys?: string[]; force?: boolean } = {}): Promise<Record<string, SourceState>> {
