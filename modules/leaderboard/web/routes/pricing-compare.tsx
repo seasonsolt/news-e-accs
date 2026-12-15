@@ -3,7 +3,7 @@ import { localeFromMatches, Text, translate, useTranslate } from "@aihot/web/lib
 import type { ReactNode } from "react";
 import { redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaArgs } from "react-router";
-import type { LbCompareResponse, LbCompareSide } from "@aihot/leaderboard/contracts";
+import type { LbCompareBenchmark, LbCompareResponse, LbCompareSide } from "@aihot/leaderboard/contracts";
 import { loadOr404 } from "@aihot/web/lib/api.server";
 import { localePath, requestLocale } from "@aihot/web/lib/locale";
 import { breadcrumbLd, pageMeta } from "@aihot/web/lib/seo";
@@ -43,6 +43,97 @@ function rankSummary(tx: Tx, [a, b]: LbCompareResponse["sides"]): string | null 
   return tx("综合榜上 {0} 排第 {1}，{2} 不在榜单前列。", ranked.row.model.name, ranked.row.rank, (ranked === a ? b : a).row.model.name);
 }
 
+interface CompareFaqItem {
+  question: string;
+  answer: string;
+}
+
+function tallyBenchmarks(benchmarks: LbCompareBenchmark[]) {
+  let winsA = 0;
+  let winsB = 0;
+  let ties = 0;
+  for (const row of benchmarks) {
+    if (row.winner === "a") winsA += 1;
+    else if (row.winner === "b") winsB += 1;
+    else if (row.winner === "tie") ties += 1;
+  }
+  return { winsA, winsB, ties, total: benchmarks.length };
+}
+
+/** Live-data Q&As rendered both on the page and as FAQPage JSON-LD. */
+function buildCompareFaq(tx: Tx, data: LbCompareResponse): CompareFaqItem[] {
+  const [a, b] = data.sides;
+  const nameA = a.row.model.name;
+  const nameB = b.row.model.name;
+  const chat = PRESETS[0];
+  const ca = requestCost(a.row, chat.input, chat.output)!;
+  const cb = requestCost(b.row, chat.input, chat.output)!;
+  const priceLine = tx("每百万 Token：{0} 输入 {1}、输出 {2}；{3} 输入 {4}、输出 {5}。",
+    nameA, usd(a.row.usd.input), usd(a.row.usd.output), nameB, usd(b.row.usd.input), usd(b.row.usd.output));
+
+  const items: CompareFaqItem[] = [
+    {
+      question: tx("{0} 和 {1} 哪个 API 更便宜？", nameA, nameB),
+      answer: `${priceLine}${chatSummary(tx, data.sides)}`,
+    },
+  ];
+
+  const benchmarks = data.benchmarks ?? [];
+  const tally = tallyBenchmarks(benchmarks);
+  const rankLine = rankSummary(tx, data.sides);
+  if (rankLine || tally.total > 0) {
+    const benchLine = tally.total > 0
+      ? tx("在 {0} 项双方共同参评的公开基准中，{1} 领先 {2} 项，{3} 领先 {4} 项，持平 {5} 项。",
+          tally.total, nameA, tally.winsA, nameB, tally.winsB, tally.ties)
+      : "";
+    items.push({
+      question: tx("{0} 和 {1} 谁的评测成绩更高？", nameA, nameB),
+      answer: [rankLine, benchLine].filter(Boolean).join(""),
+    });
+  }
+
+  const ra = a.row.rank;
+  const rb = b.row.rank;
+  let choice: string;
+  if (ca === cb) {
+    choice = ra !== null && rb !== null && ra !== rb
+      ? tx("两者按量调用成本相同；综合榜上 {0} 排第 {1}、高于 {2}（第 {3}），常规任务优先选 {0}。",
+          ra < rb ? nameA : nameB, Math.min(ra, rb), ra < rb ? nameB : nameA, Math.max(ra, rb))
+      : tx("两者按量调用成本相同，建议结合上方各分项评测和上下文窗口按具体任务选择。");
+  } else {
+    const aCheaper = ca < cb;
+    const cheap = aCheaper ? a : b;
+    const dear = aCheaper ? b : a;
+    const ratio = times(Math.max(ca, cb) / Math.min(ca, cb));
+    const rc = cheap.row.rank;
+    const rd = dear.row.rank;
+    if (rc !== null && rd !== null && rc < rd) {
+      choice = tx("{0} 在综合榜上排名更高（#{1} 对比 #{2}），同时聊天场景便宜约 {3} 倍，综合性价比更占优。",
+        cheap.row.model.name, rc, rd, ratio);
+    } else if (rc !== null && rd !== null && rd < rc) {
+      choice = tx("追求最高质量可选 {0}（综合榜 #{1}）；重视成本控制可选 {2}（综合榜 #{3}），聊天场景便宜约 {4} 倍。",
+        dear.row.model.name, rd, cheap.row.model.name, rc, ratio);
+    } else {
+      choice = tx("预算敏感或高并发场景优先选 {0}（便宜约 {1} 倍）；对特定专项能力有要求时，对照上方实测分项成绩再决定。",
+        cheap.row.model.name, ratio);
+    }
+  }
+  items.push({
+    question: tx("{0} 与 {1} 应该怎么选？", nameA, nameB),
+    answer: choice,
+  });
+
+  const verified = [a.row.price.verifiedOn, b.row.price.verifiedOn].filter((d): d is string => Boolean(d)).sort().at(-1);
+  items.push({
+    question: tx("这里的价格和评测数据如何更新？"),
+    answer: verified
+      ? tx("API 价格与公开模型榜每天同步四次，当前页最新核对日期为 {0}。价格优先采用 OpenRouter 标准按量付费价（未收录模型保留厂商官方价），评测成绩来自多源公开基准的共识榜。", verified)
+      : tx("API 价格与公开模型榜每天同步四次。价格优先采用 OpenRouter 标准按量付费价（未收录模型保留厂商官方价），评测成绩来自多源公开基准的共识榜。"),
+  });
+
+  return items;
+}
+
 export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
   const locale = localeFromMatches(matches ?? []);
   const tx: Tx = (message, ...values) => translate(locale, message, ...values);
@@ -50,19 +141,35 @@ export function meta({ matches, loaderData }: MetaArgs<typeof loader>) {
   const [a, b] = loaderData.sides;
   const path = `/pricing/compare/${loaderData.pair}`;
   const title = tx("{0} 与 {1} API 价格对比", a.row.model.name, b.row.model.name);
+  const faq = buildCompareFaq(tx, loaderData);
+  const jsonLd: Record<string, unknown>[] = [
+    breadcrumbLd([
+      { name: tx("模型榜"), path: "/leaderboard" },
+      { name: tx("API 价格"), path: "/pricing" },
+      { name: title, path },
+    ]),
+  ];
+  if (faq.length) {
+    jsonLd.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faq.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.answer,
+        },
+      })),
+    });
+  }
   return pageMeta({
     noindex: !loaderData.featured,
     title: tx("{0} 与 {1} API 价格对比 2026：每次调用成本", a.row.model.name, b.row.model.name),
     rawTitle: true,
     description: `${tx("每百万 Token：{0} 输入 {1}、输出 {2}；{3} 输入 {4}、输出 {5}。", a.row.model.name, usd(a.row.usd.input), usd(a.row.usd.output), b.row.model.name, usd(b.row.usd.input), usd(b.row.usd.output))}${chatSummary(tx, loaderData.sides)}`,
     path,
-    jsonLd: [
-      breadcrumbLd([
-        { name: tx("模型榜"), path: "/leaderboard" },
-        { name: tx("API 价格"), path: "/pricing" },
-        { name: title, path },
-      ]),
-    ],
+    jsonLd,
   }, locale);
 }
 
@@ -141,6 +248,47 @@ function SpecTable({ sides }: { sides: LbCompareResponse["sides"] }) {
   );
 }
 
+function BenchmarkTable({ sides, benchmarks }: { sides: LbCompareResponse["sides"]; benchmarks: LbCompareBenchmark[] }) {
+  const tx = useTranslate();
+  const [a, b] = sides;
+  const tally = tallyBenchmarks(benchmarks);
+  return (
+    <section className="mt-10">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[17px] font-bold text-ink"><Text value="公开评测正面对比" /></h2>
+        <p className="num text-[12.5px] text-ink-3">
+          {tx("{0} 胜 {1} 项 · {2} 胜 {3} 项 · 平 {4} 项", a.row.model.name, tally.winsA, b.row.model.name, tally.winsB, tally.ties)}
+        </p>
+      </div>
+      <p className="mt-1 text-[12.5px] text-ink-3"><Text value="列出双方共同参加的计分基准成绩（按权重从高到低排列），绿色标注该项领先方。" /></p>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[520px] text-[13px]">
+          <thead className="text-[12px] text-ink-4">
+            <tr className="border-b border-line">
+              <th className="py-2 text-left font-medium"><Text value="评测来源" /></th>
+              <th className="py-2 pl-3 text-left font-medium"><Text value="维度" /></th>
+              <th className="py-2 pl-3 text-right font-medium">{a.row.model.name}</th>
+              <th className="py-2 pl-3 text-right font-medium">{b.row.model.name}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {benchmarks.map((row) => (
+              <tr key={row.sourceKey} className="border-b border-line-soft last:border-0">
+                <th scope="row" className="py-2.5 text-left font-normal">
+                  <Link to={`/leaderboard/sources/${row.sourceKey}`} className="text-ink-2 hover:text-accent">{row.sourceName}</Link>
+                </th>
+                <td className="py-2.5 pl-3 text-[12px] text-ink-4">{row.groupName || "—"}</td>
+                <td className={`num py-2.5 pl-3 text-right ${row.winner === "a" ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-ink-2"}`}>{row.scoreA}</td>
+                <td className={`num py-2.5 pl-3 text-right ${row.winner === "b" ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-ink-2"}`}>{row.scoreB}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 function CostTable({ sides }: { sides: LbCompareResponse["sides"] }) {
   const tx = useTranslate();
   return (
@@ -202,6 +350,8 @@ export default function PricingComparePage() {
   const data = useLoaderData<typeof loader>();
   const [a, b] = data.sides;
   const ranks = rankSummary(tx, data.sides);
+  const benchmarks = data.benchmarks ?? [];
+  const faq = buildCompareFaq(tx, data);
   return (
     <div className="pb-12">
       <Deck
@@ -218,6 +368,7 @@ export default function PricingComparePage() {
         <div className="flex flex-wrap gap-x-5 gap-y-1">
           <Link to="/pricing#calculator" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="用计算器按自己的用量算" /><IconArrowRight size={13} /></Link>
           <Link to="/leaderboard" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="查看模型榜排名" /><IconArrowRight size={13} /></Link>
+          <Link to="/index/cost-of-intelligence" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="同等能力的历史降价趋势" /><IconArrowRight size={13} /></Link>
         </div>
       </section>
 
@@ -226,11 +377,27 @@ export default function PricingComparePage() {
         <SpecTable sides={data.sides} />
       </section>
 
+      {benchmarks.length > 0 && <BenchmarkTable sides={data.sides} benchmarks={benchmarks} />}
+
       <section className="mt-10">
         <h2 className="text-[17px] font-bold text-ink"><Text value="按用量算每次调用成本" /></h2>
         <p className="mt-1 text-[12.5px] text-ink-3"><Text value="不含缓存折扣与批量优惠。" /></p>
         <CostTable sides={data.sides} />
       </section>
+
+      {faq.length > 0 && (
+        <section id="faq" className="mt-10">
+          <h2 className="text-[17px] font-bold text-ink"><Text value="常见问题" /></h2>
+          <dl className="mt-4 divide-y divide-line-soft rounded-card border border-line bg-surface">
+            {faq.map((item) => (
+              <div key={item.question} className="px-4 py-3.5 sm:px-5">
+                <dt className="text-[14px] font-semibold text-ink">{item.question}</dt>
+                <dd className="mt-1 text-[13px] leading-relaxed text-ink-3">{item.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       {(a.related.length > 0 || b.related.length > 0) && (
         <section className="mt-10">

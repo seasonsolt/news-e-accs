@@ -48,8 +48,8 @@ async function fixture() {
     VALUES (${reportId}, ${source}, ${text}, ${text}, 'https://example.org/report', 'news', true, now() - interval '1 hour', now() - interval '1 hour', now() - interval '1 hour', now() - interval '1 hour',
       ${storyId}, ${fact!.id}, true, true, now() - interval '1 hour', '{}', 'summary', 80, 'public', 'en')`;
   await sql`INSERT INTO fact_articles (fact_id, article_id, role, evidence) VALUES (${fact!.id}, ${reportId}, 'report', ${text})`;
-  // Two more outlets: an event page stands in search only with a digest and three sources (STORY_INDEX_MIN_SOURCES).
-  for (const [n, minutes] of [[2, 50], [3, 40]] as const) {
+  // Three more outlets: an event page stands in search only with a digest and four sources (STORY_INDEX_MIN_SOURCES).
+  for (const [n, minutes] of [[2, 50], [3, 40], [4, 30]] as const) {
     const outlet = `${source}-${n}`;
     const otherId = `report-${randomUUID()}`;
     const other = `Acme's limited inference test is covered by outlet ${n}.`;
@@ -107,7 +107,7 @@ test("admin-only review, worker drafting, substantive editing, publication and r
   assert.equal(await publishedDepth(f.storyId), null, "pending draft is private");
   const pending = await entry(id);
   assert.equal(pending.status, "pending");
-  assert.equal((await app.inject("/api/admin/review")).json<ReviewQueue>().entries.find((e) => e.id === id)!.evidence.length, 3);
+  assert.equal((await app.inject("/api/admin/review")).json<ReviewQueue>().entries.find((e) => e.id === id)!.evidence.length, 4);
   const edited = { ...f.content, accelerates: "This could make repeated experiments affordable; independent testing is still needed." };
   assert.equal((await command(id, pending.version, "save", edited)).statusCode, 200);
   assert.equal((await command(id, pending.version, "publish", edited)).statusCode, 409, "stale editor cannot overwrite saved edits");

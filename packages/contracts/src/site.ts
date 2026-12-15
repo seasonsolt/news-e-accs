@@ -374,10 +374,10 @@ export interface StoryFactView {
 /**
  * An event page stands in Google search (and the XML sitemap) once its public reports come from this
  * many sources and it has a written digest (publication/scope.ts storyIndexCondition); its member
- * articles then yield to the event page at Google. Two-source events with a digest remain indexable
- * for other engines (STORY_DISCOVERY_MIN_SOURCES, googleNoindex: true).
+ * articles then yield to the event page at Google. Thinner multi-source events with a digest remain
+ * indexable for other engines (STORY_DISCOVERY_MIN_SOURCES, googleNoindex: true).
  */
-export const STORY_INDEX_MIN_SOURCES = 3;
+export const STORY_INDEX_MIN_SOURCES = 4;
 export const STORY_DISCOVERY_MIN_SOURCES = 2;
 
 export interface StoryDetail {

@@ -66,7 +66,7 @@ const ids: Record<string, string> = {};
 const stories: Record<string, string> = {};
 
 before(async () => {
-  for (const [sid, name] of [[source, "Focus"], [`${source}-b`, "Focus B"], [`${source}-c`, "Focus C"]]) {
+  for (const [sid, name] of [[source, "Focus"], [`${source}-b`, "Focus B"], [`${source}-c`, "Focus C"], [`${source}-d`, "Focus D"]]) {
     await sql`INSERT INTO sources (id,name,kind,tier,participation_mode) VALUES (${sid!},${name!},'rss','T1','editorial')`;
   }
   Object.assign(ids, {
@@ -81,11 +81,12 @@ before(async () => {
     hidden: await report("hidden", { at: ago(1), indexable: false, selected: false }),
     pairA: await report("pair-a", { at: ago(1), body: long }),
     pairB: await report("pair-b", { at: ago(2), body: long, outlet: "b" }),
-    pairManual: await report("pair-manual", { at: ago(3), body: long, manual: true, outlet: "c" }),
+    pairC: await report("pair-c", { at: ago(2.5), body: long, outlet: "c" }),
+    pairManual: await report("pair-manual", { at: ago(3), body: long, manual: true, outlet: "d" }),
     single: await report("single", { at: ago(1), body: long }),
   });
   Object.assign(stories, {
-    pair: await story([ids.pairA!, ids.pairB!, ids.pairManual!], true),
+    pair: await story([ids.pairA!, ids.pairB!, ids.pairC!, ids.pairManual!], true),
     single: await story([ids.single!], true),
   });
 });

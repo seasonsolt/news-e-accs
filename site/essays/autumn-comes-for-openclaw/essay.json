@@ -1,0 +1,44 @@
+{
+  "slug": "autumn-comes-for-openclaw",
+  "publishedAt": "2026-12-15T05:30:00.000Z",
+  "cover": {
+    "file": "cover.jpg",
+    "width": 1344,
+    "height": 756,
+    "alt": {
+      "en": "A quiet dark-sand beach at twilight where only four small brass-and-vermilion lobsters remain near the receding tide and a single dry autumn leaf rests in the foreground.",
+      "zh": "暮色中空旷的黑沙滩，退潮水线边只剩几只小小的黄铜朱红龙虾，前景飘落着一片干枯的秋叶。"
+    }
+  },
+  "figures": {
+    "figure-1": {
+      "file": "figure-1-spring-tide.jpg",
+      "width": 1344,
+      "height": 756,
+      "alt": {
+        "en": "A crowded spring shoreline at high tide covered with dozens of brass-and-vermilion clockwork lobsters climbing out of luminous tide pools while lantern-bearing onlookers watch from a stone pier.",
+        "zh": "春日涨潮的海岸线上，成群黄铜与朱红色的机械龙虾从发光的潮池爬上沙滩，远处石堤上站着提灯围观的人群。"
+      }
+    },
+    "figure-2": {
+      "file": "figure-2-boom-to-autumn.png",
+      "width": 2400,
+      "height": 1350,
+      "credit": "https://github.com/openclaw/openclaw",
+      "alt": {
+        "en": "Empirical timeline of OpenClaw in 2026 from CVE-2026-25253 and 135,000+ exposed instances through the April traffic plunge, OpenClaw 2.0 on August 31, Tencent QClaw's December 24 shutdown, and 396,189 live GitHub stars.",
+        "zh": "OpenClaw 2026 实证时间线：从 CVE-2026-25253 与 13.5 万公网暴露实例、4 月流量断崖、8 月 31 日 2.0 重构，到腾讯 QClaw 12 月 24 日停运与主仓库 39.6 万星的分化。"
+      }
+    }
+  },
+  "en": {
+    "title": "Autumn Comes for OpenClaw",
+    "dek": "A viral spring of self-hosted AI agents ended in exposed gateways, revoked accounts, and a December shutdown for consumer wrappers. OpenClaw 2.0 rebuilt the engine — now we can finally see what survives after the tide goes out.",
+    "description": "What survived the 2026 OpenClaw boom and bust: 135K exposed gateways, QClaw's December shutdown, OpenClaw 2.0's rewrite, and the economics of local agents."
+  },
+  "zh": {
+    "title": "秋风起，龙虾瘦：热潮退去后，OpenClaw 留下了什么",
+    "dek": "春天全民养虾，夏天密钥泄露、账号封禁与付费卸载潮接踵而至，大厂套壳即将关停。8 月底 OpenClaw 2.0 带着史上最大更新重新上岸，入冬之前，终于能看清沙滩上到底留下了谁。",
+    "description": "从 13.5 万公网暴露实例与腾讯 QClaw 停运，到 OpenClaw 2.0 重构与 39.6 万星：复盘 2026 养虾热退潮后真正活下来的本地 Agent。"
+  }
+}

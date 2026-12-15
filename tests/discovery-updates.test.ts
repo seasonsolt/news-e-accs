@@ -58,6 +58,7 @@ test('discovery dates follow page content and publication scope', async () => {
   await material('dates-visible');
   await material('dates-companion', { source: 'discovery-editorial-b' });
   await material('dates-third', { source: 'discovery-editorial-c' });
+  await material('dates-fourth', { source: 'discovery-editorial-d' });
   await material('dates-future', { future: true });
   await material('dates-signal', { source: 'discovery-signal' });
   await sql`INSERT INTO reports (kind,key,window_start,window_end,content,generated_at,updated_at)
@@ -69,8 +70,8 @@ test('discovery dates follow page content and publication scope', async () => {
   const [story] = await sql<{ id: number }[]>`INSERT INTO stories (public_id,title,created_at,updated_at,digest,digest_updated_at)
     VALUES (${publicId},'事件','2026-10-02','2026-10-08','摘要','2026-10-05T06:00:00Z') RETURNING id`;
   const [fact] = await sql<{ id: number }[]>`INSERT INTO facts (public_id,story_id,title) VALUES (${randomUUID()},${story!.id},'事实') RETURNING id`;
-  // A thin story is noindex (STORY_INDEX_MIN_SOURCES): this one has a digest and three sources.
-  for (const id of ['dates-visible', 'dates-companion', 'dates-third']) await sql`INSERT INTO fact_articles (fact_id,article_id,role) VALUES (${fact!.id},${id},'primary')`;
+  // A thin story is noindex (STORY_INDEX_MIN_SOURCES): this one has a digest and four sources.
+  for (const id of ['dates-visible', 'dates-companion', 'dates-third', 'dates-fourth']) await sql`INSERT INTO fact_articles (fact_id,article_id,role) VALUES (${fact!.id},${id},'primary')`;
   const entries = await loadDiscoveryEntries(new Date('2026-10-09'));
   // New pages are dated so search engines can find them; a translation or bookkeeping update is not a date.
   assert.equal(entries.find(e => e.loc === '/items/dates-visible')?.lastmod?.toISOString(), '2026-10-03T00:00:00.000Z');
@@ -133,7 +134,7 @@ test('reports and indexable stories emit /zh/ entries only when their Chinese ed
     const [st] = await sql<{ id: number }[]>`INSERT INTO stories (public_id, editorial_language, title, digest, latest_at, created_at, updated_at, digest_updated_at)
       VALUES (${publicId}, ${language}, ${language === 'en' ? 'Fresh English Story' : '原生中文事件'}, ${language === 'en' ? 'English digest.' : '中文综述。'}, '2026-10-08T12:00:00Z', '2026-10-08T12:00:00Z', '2026-10-08T12:00:00Z', '2026-10-08T12:00:00Z') RETURNING id`;
     const [fact] = await sql<{ id: number }[]>`INSERT INTO facts (public_id, story_id, editorial_language, title) VALUES (${randomUUID()}, ${st!.id}, ${language}, ${language === 'en' ? 'English fact' : '中文事实'}) RETURNING id`;
-    for (const suffix of ['a', 'b', 'c']) {
+    for (const suffix of ['a', 'b', 'c', 'd']) {
       const id = `${prefix}-${suffix}`;
       await makeAnalyzedArticle(id, `discovery-editorial-${suffix}`, language);
       await sql`INSERT INTO fact_articles (fact_id, article_id, role) VALUES (${fact!.id}, ${id}, 'primary')`;
@@ -206,13 +207,14 @@ test('reports and indexable stories emit /zh/ entries only when their Chinese ed
   assert.ok(!staleLocs.has(`/zh/story/${enStoryId}`), 'stale story translation is not emitted');
 });
 
-test('a story with a digest needs three sources for the sitemap and two for other engines; thinner stories stay noindex everywhere', async () => {
+test('a story with a digest needs four sources for the sitemap and two for other engines; thinner stories stay noindex everywhere', async () => {
   await material('story-one-a');
   await material('story-one-b');
   await material('story-one-c');
-  for (const [id, source] of [['story-wide-a', 'discovery-editorial'], ['story-wide-b', 'discovery-editorial-b'], ['story-wide-c', 'discovery-editorial-c'],
-    ['story-bare-a', 'discovery-editorial'], ['story-bare-b', 'discovery-editorial-b'], ['story-bare-c', 'discovery-editorial-c'],
-    ['story-listed-a', 'discovery-editorial'], ['story-listed-b', 'discovery-editorial-b'], ['story-listed-c', 'discovery-editorial-c']]) await material(id!, { source });
+  await material('story-one-d');
+  for (const [id, source] of [['story-wide-a', 'discovery-editorial'], ['story-wide-b', 'discovery-editorial-b'], ['story-wide-c', 'discovery-editorial-c'], ['story-wide-d', 'discovery-editorial-d'],
+    ['story-bare-a', 'discovery-editorial'], ['story-bare-b', 'discovery-editorial-b'], ['story-bare-c', 'discovery-editorial-c'], ['story-bare-d', 'discovery-editorial-d'],
+    ['story-listed-a', 'discovery-editorial'], ['story-listed-b', 'discovery-editorial-b'], ['story-listed-c', 'discovery-editorial-c'], ['story-listed-d', 'discovery-editorial-d']]) await material(id!, { source });
   const add = async (ids: string[], digest: string | null, mentions: string[] = []) => {
     const publicId = randomUUID();
     const [story] = await sql<{ id: number }[]>`INSERT INTO stories (public_id,title,latest_at,digest,digest_updated_at,created_at,updated_at)
@@ -222,20 +224,20 @@ test('a story with a digest needs three sources for the sitemap and two for othe
     for (const id of mentions) await sql`INSERT INTO fact_articles (fact_id,article_id,role) VALUES (${fact!.id},${id},'mention')`;
     return publicId;
   };
-  const oneSource = await add(['story-one-a', 'story-one-b', 'story-one-c'], '综述');
-  const noDigest = await add(['story-bare-a', 'story-bare-b', 'story-bare-c'], null);
-  const standing = await add(['story-wide-a', 'story-wide-b', 'story-wide-c'], '综述');
-  const listedOnly = await add(['story-listed-a', 'story-listed-b'], '综述', ['story-listed-c']);
+  const oneSource = await add(['story-one-a', 'story-one-b', 'story-one-c', 'story-one-d'], '综述');
+  const noDigest = await add(['story-bare-a', 'story-bare-b', 'story-bare-c', 'story-bare-d'], null);
+  const standing = await add(['story-wide-a', 'story-wide-b', 'story-wide-c', 'story-wide-d'], '综述');
+  const listedOnly = await add(['story-listed-a', 'story-listed-b', 'story-listed-c'], '综述', ['story-listed-d']);
   const at = new Date('2026-10-09');
   const full = await loadDiscoveryEntries(at);
   const sitemap = await loadDiscoveryEntries(at, { stories: 500, urls: 100 });
   for (const listed of [full, sitemap]) {
-    assert.ok(!listed.some(e => e.loc === `/story/${oneSource}`), 'three reports from one outlet: its page is noindex everywhere');
+    assert.ok(!listed.some(e => e.loc === `/story/${oneSource}`), 'four reports from one outlet: its page is noindex everywhere');
     assert.ok(!listed.some(e => e.loc === `/story/${noDigest}`), 'no digest: the page only lists reports');
     assert.ok(listed.some(e => e.loc === `/story/${standing}`));
   }
-  assert.ok(!sitemap.some(e => e.loc === `/story/${listedOnly}`), 'a third outlet that only lists the event in a roundup does not meet Google\'s 3-source sitemap bar');
-  assert.ok(full.some(e => e.loc === `/story/${listedOnly}`), 'two primary sources with a digest stay in notifications for other engines');
+  assert.ok(!sitemap.some(e => e.loc === `/story/${listedOnly}`), 'a fourth outlet that only lists the event in a roundup does not meet Google\'s 4-source sitemap bar');
+  assert.ok(full.some(e => e.loc === `/story/${listedOnly}`), 'three primary sources with a digest stay in notifications for other engines');
   // The event page's robots tags read the same rule.
   const flags = async (publicId: string) => {
     const [row] = await sql<{ id: number }[]>`SELECT id FROM stories WHERE public_id = ${publicId}`;

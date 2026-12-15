@@ -37,13 +37,13 @@ test("the sitemap pairs mirrored editions and names only fresh native English st
   // Past the copy the previous test left in the five-minute cache.
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 6 * 60_000 });
   const source = `discovery-news-${tag()}`;
-  for (const suffix of ["a", "b", "c"]) await sql`INSERT INTO sources (id,name,kind,tier,participation_mode) VALUES (${`${source}-${suffix}`},'Discovery news','rss','T1','editorial')`;
+  for (const suffix of ["a", "b", "c", "d"]) await sql`INSERT INTO sources (id,name,kind,tier,participation_mode) VALUES (${`${source}-${suffix}`},'Discovery news','rss','T1','editorial')`;
     const story = async (title: string, language: "en" | "zh", created: string, analyzed = false) => {
     const publicId = randomUUID();
     const [row] = await sql<{ id: number }[]>`INSERT INTO stories (public_id,title,editorial_language,latest_at,created_at,digest) VALUES (${publicId},${title},${language},now(),${created}::timestamptz,'Digest') RETURNING id`;
     const [fact] = await sql<{ id: number }[]>`INSERT INTO facts (public_id,story_id,editorial_language,title) VALUES (${randomUUID()},${row!.id},${language},${title}) RETURNING id`;
-    // A digest and three sources: a thinner story is not indexed.
-    for (const [suffix, role] of [["a", "primary"], ["b", "report"], ["c", "report"]] as const) {
+    // A digest and four sources: a thinner story is not indexed at Google.
+    for (const [suffix, role] of [["a", "primary"], ["b", "report"], ["c", "report"], ["d", "report"]] as const) {
       const id = `${source}-${publicId}-${suffix}`;
       await sql`INSERT INTO articles (id,source_id,identity_key,url,title,language,timeline_at,discovered_at)
         VALUES (${id},${`${source}-${suffix}`},${id},${`https://example.org/${id}`},${title},${language},now(),now())`;

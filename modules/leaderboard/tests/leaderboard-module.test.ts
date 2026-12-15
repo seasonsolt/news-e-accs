@@ -219,6 +219,7 @@ const PROPER_NOUN_FIELDS = new Set([
   "model.name", "model.provider", "model.brand.monogram",
   "comparisons[].model.name", "comparisons[].model.provider", "comparisons[].model.brand.monogram",
   "comparisons[].names[]",
+  "priceComparisons[].model.name", "priceComparisons[].model.provider", "priceComparisons[].model.brand.monogram",
   "evidence[].items[].sourceModelName", "rows[].sourceModelName", "rows[].provider",
 ]);
 
@@ -359,6 +360,13 @@ test("two priced models compare under one address; only the featured pairs are l
     assert.deepEqual(a.boards.map((x: { key: string; rank: number | null }) => [x.key, x.rank]).slice(0, 1), [["overall", 1]]);
     assert.ok(a.boards.every((x: { name: string; href: string }) => x.name && x.href.startsWith("/leaderboard")));
     assert.deepEqual(a.related, [], "its other featured pairs, not this one: there are none with two featured models");
+    assert.ok(Array.isArray(body.benchmarks) && body.benchmarks.length === 1, "includes shared scoring benchmarks");
+    assert.deepEqual(
+      [body.benchmarks[0].sourceKey, body.benchmarks[0].scoreA, body.benchmarks[0].scoreB, body.benchmarks[0].winner],
+      ["livebench-coding", "81.3%", "81.3%", "tie"],
+    );
+    const modelWithPeers = (await app.inject(`/api/site/leaderboard/models/${slugs[0]}?lang=en`)).json();
+    assert.deepEqual(modelWithPeers.priceComparisons?.map((c: { pair: string }) => c.pair), [pair], "featured model links its compare pages");
     assert.equal((await app.inject(`/api/site/leaderboard/pricing/compare/${slugs[1]}-vs-${slugs[0]}`)).json().pair, pair, "either order names the same pair");
     const unfeatured = (await app.inject(`/api/site/leaderboard/pricing/compare/${slugs[0]}-vs-${slugs[30]}`)).json();
     assert.deepEqual([unfeatured.featured, unfeatured.sides[1].related], [false, []]);
@@ -538,15 +546,27 @@ test("built pages keep both language URLs, layout, history and the default share
         assert.ok(page.includes(prefix ? "Stored model 1 便宜 3.5 倍" : "Stored model 1 is 3.5× cheaper"), prefix);
         assert.ok(page.includes(prefix ? "标价 ¥8" : "List ¥8"), `${prefix} the CNY side keeps its list price`);
         assert.ok(page.includes(`href="${prefix}/leaderboard/${slugs[0]}"`) && page.includes(`href="${prefix}/pricing#calculator"`), prefix);
+        assert.ok(page.includes(`href="${prefix}/index/cost-of-intelligence"`), `${prefix} compare links to cost-of-intelligence`);
+        assert.ok(page.includes(`href="${prefix}/leaderboard/sources/livebench-coding"`), `${prefix} compare renders head-to-head benchmark table`);
+        assert.ok(page.includes('id="faq"'), `${prefix} compare renders live FAQ`);
         const compareLd = [...page.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap((m) => [JSON.parse(m[1]!)].flat());
         const compareCrumbs = compareLd.find((x: { "@type"?: string }) => x["@type"] === "BreadcrumbList");
         assert.deepEqual(compareCrumbs.itemListElement.map((c: { item: string }) => c.item), [`${web.origin}${prefix}/leaderboard`, `${web.origin}${prefix}/pricing`, `${web.origin}${prefix}/pricing/compare/${pair}`]);
         for (const c of compareCrumbs.itemListElement) assert.ok(c.name.length > 0);
+        const compareFaq = compareLd.find((x: { "@type"?: string }) => x["@type"] === "FAQPage");
+        assert.ok(compareFaq && Array.isArray(compareFaq.mainEntity) && compareFaq.mainEntity.length >= 4, `${prefix} compare emits FAQPage JSON-LD`);
+        for (const q of compareFaq.mainEntity as Array<{ "@type"?: string; name?: string; acceptedAnswer?: { "@type"?: string; text?: string } }>) {
+          assert.equal(q["@type"], "Question");
+          assert.ok(typeof q.name === "string" && q.name.trim().length > 0, `${prefix} compare Question.name`);
+          assert.equal(q.acceptedAnswer?.["@type"], "Answer");
+          assert.ok(typeof q.acceptedAnswer?.text === "string" && q.acceptedAnswer.text.trim().length > 0, `${prefix} compare Answer.text`);
+        }
         const unfeatured = await (await fetch(`${web.origin}${prefix}/pricing/compare/${slugs[0]}-vs-${slugs[30]}`)).text();
         assert.ok(unfeatured.includes('name="robots" content="noindex, follow"'), `${prefix} other pairs are not indexed`);
         assert.equal((await fetch(`${web.origin}${prefix}/pricing/compare/${slugs[0]}-vs-nope`)).status, 404, prefix);
         // A model page names its list price up front; the English title leads with pricing, the Chinese with rank.
         const model = await (await fetch(`${web.origin}${prefix}/leaderboard/${slugs[0]}`)).text();
+        assert.ok(model.includes(`href="${prefix}/pricing/compare/${pair}"`), `${prefix} featured model page links to pricing comparisons`);
         assert.match(model, prefix ? /<title>Stored model 0 排名与各榜成绩/ : /<title>Stored model 0 API Pricing, Benchmarks and Ranking/);
         assert.match(model, prefix ? /name="description" content="每百万 token：输入 \$2、输出 \$10。查看 Stored model 0/ : /name="description" content="API pricing: \$2 input and \$10 output per million tokens\. View /);
         const source = await (await fetch(`${web.origin}${prefix}/leaderboard/sources/livebench-coding`)).text();

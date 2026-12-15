@@ -176,6 +176,8 @@ export interface LbModelDetail {
   evidence: LbEvidenceGroup[];
   unmeasured: Array<{ key: string; name: string }>;
   comparisons: LbComparison[];
+  /** Featured API pricing comparisons for this model, when it is among the top priced models. */
+  priceComparisons?: Array<{ pair: string; model: LbModelRef }>;
   /** Present when the model is on no public board of the latest run: `run` is then the last run that ranked it. */
   retired?: true;
 }
@@ -296,6 +298,16 @@ export interface LbStoryModels {
   compare: string | null;
 }
 
+export interface LbCompareBenchmark {
+  sourceKey: string;
+  sourceName: string;
+  groupName: string;
+  scoreA: string;
+  scoreB: string;
+  winner: "a" | "b" | "tie" | null;
+  weight: number;
+}
+
 export interface LbCompareResponse {
   run: LbRunInfo;
   /** The pair as the page's address: both slugs in alphabetical order, joined by "-vs-". */
@@ -303,6 +315,8 @@ export interface LbCompareResponse {
   /** Whether the page is indexable: both models are among the featured ones. */
   featured: boolean;
   sides: [LbCompareSide, LbCompareSide];
+  /** Head-to-head scores across shared scoring benchmarks, highest weight first. */
+  benchmarks?: LbCompareBenchmark[];
 }
 
 export interface LbFetchOverview {

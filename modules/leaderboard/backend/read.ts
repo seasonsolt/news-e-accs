@@ -5,6 +5,7 @@ import { LEADERBOARD_PUBLIC_BOARDS, type LeaderboardBoardKey } from "@aihot/lead
 import type {
   LbBoardEntry,
   LbBoardResponse,
+  LbCompareBenchmark,
   LbCompareResponse,
   LbCompareSide,
   LbComparison,
@@ -448,6 +449,11 @@ async function modelDetail(view: RunView, slug: string, lang: LeaderboardLanguag
     .filter((k) => !itemsBySource.has(k))
     .map((k) => ({ key: k, name: registrySource(k, lang)?.source.name ?? k }));
 
+  const featured = featuredSlugs(view);
+  const priceComparisons = featured.includes(slug)
+    ? featured.filter((s) => s !== slug).map((s) => ({ pair: comparePair(slug, s), model: modelRef(view, view.models.get(s)!) }))
+    : [];
+
   return {
     run: runInfo(view.info, lang),
     model: { ...modelRef(view, m), contextWindowTokens: m.context_window_tokens },
@@ -464,6 +470,7 @@ async function modelDetail(view: RunView, slug: string, lang: LeaderboardLanguag
     evidence,
     unmeasured,
     comparisons: overall && overallEntry ? nearbyComparisons(view, overall, slug, overallEntry.rank, lang) : [],
+    ...(priceComparisons.length ? { priceComparisons } : {}),
   };
 }
 
@@ -785,11 +792,44 @@ export async function loadComparison(pair: string, lang: LeaderboardLanguage = "
       ? featured.filter((s) => s !== m.slug && s !== other).map((s) => ({ pair: comparePair(m.slug, s), model: modelRef(view, view.models.get(s)!) }))
       : [],
   });
+  const overall = view.boards.get("overall");
+  const slugA = found[0].m.slug;
+  const slugB = found[1].m.slug;
+  const seenBench = new Set<string>();
+  const benchmarks: LbCompareBenchmark[] = overall
+    ? Object.entries(overall.registry)
+        .filter(([, r]) => r.weight > 0)
+        .sort((a, b) => b[1].weight - a[1].weight || a[0].localeCompare(b[0]))
+        .flatMap(([unit, r]) => {
+          const sig = overall.signals.get(unit);
+          const sa = sig?.get(slugA);
+          const sb = sig?.get(slugB);
+          if (!sa || !sb) return [];
+          const sourceKey = sourceKeyOfUnit(unit);
+          if (seenBench.has(sourceKey)) return [];
+          seenBench.add(sourceKey);
+          const reg = registrySource(sourceKey, lang);
+          const format = signalFormat(unit, overall);
+          const diff = sa.score - sb.score;
+          const winner: LbCompareBenchmark["winner"] =
+            Math.abs(diff) <= 1e-6 ? "tie" : (r.direction === "LOWER" ? (diff < 0 ? "a" : "b") : (diff > 0 ? "a" : "b"));
+          return [{
+            sourceKey,
+            sourceName: reg?.source.name ?? sourceKey,
+            groupName: reg?.group.name ?? "",
+            scoreA: formatScore(sa.score, format),
+            scoreB: formatScore(sb.score, format),
+            winner,
+            weight: r.weight,
+          }];
+        })
+    : [];
   return {
     run: runInfo(view.info, lang),
-    pair: comparePair(found[0].m.slug, found[1].m.slug),
-    featured: featured.includes(found[0].m.slug) && featured.includes(found[1].m.slug),
-    sides: [side(found[0], found[1].m.slug), side(found[1], found[0].m.slug)],
+    pair: comparePair(slugA, slugB),
+    featured: featured.includes(slugA) && featured.includes(slugB),
+    sides: [side(found[0], slugB), side(found[1], slugA)],
+    ...(benchmarks.length ? { benchmarks } : {}),
   };
 }
 

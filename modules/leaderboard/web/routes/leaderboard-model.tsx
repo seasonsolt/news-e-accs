@@ -391,6 +391,22 @@ export default function LeaderboardModelPage() {
         )}
       </section>
 
+      {(d.priceComparisons?.length ?? 0) > 0 && (
+        <section className="mt-10 border-t border-line pt-6">
+          <h2 className="text-[15px] font-semibold text-ink"><Text value="同级模型 API 价格对比" /></h2>
+          <p className="mt-1 text-[12.5px] text-ink-3"><Text value="查看该模型与榜单前列模型在每次调用成本与共同评测上的逐项对比。" /></p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {d.priceComparisons!.map((c) => (
+              <li key={c.pair}>
+                <Link to={`/pricing/compare/${c.pair}`} className="chip hover:border-accent hover:text-accent">
+                  {tx("{0} 与 {1}", model.name, c.model.name)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="mt-10 border-t border-line pt-6">
         <h2 className="text-[15px] font-semibold text-ink"><Text value="还有一些未知" /></h2>
         <p className="mt-1.5 text-[13px] leading-relaxed text-ink-3"><Text value="缺失的评测不会记成零分。模型的名次会随新证据变化，分数相近时不宜过度解读细小差距。" /></p>

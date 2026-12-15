@@ -157,7 +157,7 @@ export async function loadDiscoveryEntries(at = new Date(), limits?: { stories: 
   // Later topic pages stay indexable and linked from the first one; discovery lists only that first
   // page, so the inventory does not grow with every twenty reports.
   for (const t of topics) if (t.indexable) pushWithMirror({ loc: `/topics/${t.slug}`, revision: t.revision, changefreq: "daily", priority: 0.6 });
-  // A story needs listed evidence of its own and a written digest: three sources for the XML sitemap
+  // A story needs listed evidence of its own and a written digest: four sources for the XML sitemap
   // (Google, STORY_INDEX_MIN_SOURCES), two sources for full discovery notifications (Bing / Baidu,
   // STORY_DISCOVERY_MIN_SOURCES); single-source or undigested stories stay noindex everywhere. Its
   // identity follows current readable reports as well as the digest, so a correction or regrouping is

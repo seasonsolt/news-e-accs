@@ -178,9 +178,10 @@ test('the report goes first, then pages that answer lasting searches, then stori
     await material(id, at);
     await material(`${id}-also`, at, 'baidu-editorial-b');
     await material(`${id}-third`, at, 'baidu-editorial-c');
+    await material(`${id}-fourth`, at, 'baidu-editorial-d');
   }
   // Public ids sort against their age, so only the stories' own order puts the newer first. Each has a digest
-  // and three sources: a thinner story has a noindex page and is never pushed.
+  // and four sources: a thinner story has a noindex page at Google (two sources stay pushable at Baidu).
   const story = async (publicId: string, articles: string[], latest: string) => {
     const [row] = await sql<{ id: number }[]>`INSERT INTO stories (public_id,title,latest_at,created_at,updated_at,digest)
       VALUES (${publicId},'事件',${latest},${latest},${latest},'综述') RETURNING id`;
@@ -189,8 +190,8 @@ test('the report goes first, then pages that answer lasting searches, then stori
   };
   const olderStory = '00000000-0000-4000-8000-000000000000';
   const publicId = 'ffffffff-ffff-4fff-bfff-ffffffffffff';
-  await story(olderStory, ['baidu-older', 'baidu-older-also', 'baidu-older-third'], '2026-10-09T02:10:00Z');
-  await story(publicId, ['baidu-newer', 'baidu-newer-also', 'baidu-newer-third'], '2026-10-09T02:20:00Z');
+  await story(olderStory, ['baidu-older', 'baidu-older-also', 'baidu-older-third', 'baidu-older-fourth'], '2026-10-09T02:10:00Z');
+  await story(publicId, ['baidu-newer', 'baidu-newer-also', 'baidu-newer-third', 'baidu-newer-fourth'], '2026-10-09T02:20:00Z');
   await sql`INSERT INTO reports (kind,key,window_start,window_end,content,generated_at,updated_at)
     VALUES ('weekly','2026-W41','2026-10-05','2026-10-11','{}','2026-10-09T02:30:00Z','2026-10-09T02:30:00Z')`;
   await submitBaiduPush(DAY1_LATER);
