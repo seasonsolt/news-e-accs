@@ -10,6 +10,7 @@
     }
   },
   "publishedAt": "2026-12-15T08:00:00.000Z",
+  "modifiedAt": "2026-12-15T09:15:00.000Z",
   "series": {
     "slug": "2026-year-in-review",
     "order": 2,
@@ -60,8 +61,8 @@
       "height": 1350,
       "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
       "caption": {
-        "en": "Figure 3 — Enterprise RSI in practice: four tamper-locked gates and the L0–L3 verification pyramid that sink escaped production defects into millisecond CI checks.",
-        "zh": "图 3｜企业级 RSI 飞轮与 L0–L3 验证金字塔：将每一次生产纠偏与逃逸缺陷下沉至毫秒级零成本门禁，并用 12 项防篡改资产锁死评分底线。"
+        "en": "Figure 3 — Continual RSI & Self-Improvement Memory (H, SIM): four tamper-locked gates and the L0–L3 pyramid bridging arXiv:2611.18856 with production regression locks.",
+        "zh": "图 3｜持续递归自改进（CRSI）与自进化记忆 (H, SIM)：将 arXiv:2611.18856 的优化器记忆机制落成 4 道工程防线与 L0–L3 验证金字塔。"
       },
       "alt": {
         "en": "Diagram of the four-gate Enterprise RSI flywheel (15+ passive production signals, 1,211 findings ledger with 91.1% regression test lock, red-first sinking and profile pruning, 12 tamper-guarded CI eval assets) alongside the tapered L0 to L3 verification pyramid.",

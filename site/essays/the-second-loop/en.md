@@ -34,7 +34,9 @@ Plugging in twenty tools, however, does not mint a seasoned engineer. Senior jud
 
 Many teams stop right here — and walk straight into **scaffolding half-life**.
 
-Rules written to keep last year's models on the rails pile up into tens of kilobytes of permanent system prose. When stronger models arrive, half of that hand-holding stops adding quality while continuing to levy the `0.1×` prefix tax on every turn. In December 2026, we ran a 72-trial double-blind ablation on our battle-tested internal agent profiles (iterated past `v90`), cutting core profiles by **36% to 56.6%** and deduplicating 87 enterprise repo guides by **72.8%**. Evaluation scores held flat (**84.62 vs. 84.44**). (The funniest obstacle was our own legacy unit tests: roughly ten static checks asserted exact English phrasing inside old prompts, turning red the moment we deleted redundant advice.)
+Rules written to keep last year's models on the rails pile up into tens of kilobytes of permanent system prose. When stronger models arrive, half of that hand-holding stops adding quality while continuing to levy the `0.1×` prefix tax on every turn. In November 2026, researchers from Google Cloud AI, Google DeepMind, and Penn State quantified this cross-model decay in [arXiv:2611.18856](https://arxiv.org/abs/2611.18856): when a harness evolved on **Claude Opus 5.5** was dropped straight onto **Gemini 3.8 Flash**, it scored **below Gemini's unevolved seed harness in all four domains** — losing **5.48 points** in agentic workspace tasks (`68.41` vs. seed `73.89`). Reading bare harness code alone cannot tell you which rule was a temporary crutch for an older model and which is a true domain invariant.
+
+In December 2026, we ran a 72-trial double-blind ablation on our battle-tested internal agent profiles (iterated past `v90`), cutting core profiles by **36% to 56.6%** and deduplicating 87 enterprise repo guides by **72.8%**. Evaluation scores held flat (**84.62 vs. 84.44**). (The funniest obstacle was our own legacy unit tests: roughly ten static checks asserted exact English phrasing inside old prompts, turning red the moment we deleted redundant advice.)
 
 A thick folder of skills is not proof of maturity. Any skill library that cannot shrink as models improve turns into expensive sediment.
 
@@ -51,7 +53,7 @@ Whether you run Agy, Claude Code, Codex, or the consumer agent OpenClaw we exami
 | **MCP & Skills** (2024–25) | Unified tool sockets + reusable team playbooks | Old-model rules decay into permanent "scaffolding cache tax" | Super-Individual |
 | **Agent & Harness (First Loop)** | Single-session *Think → Tool → Observe* loop | Self-grading sycophancy, compounding error, missing env, 81.7% rework | Super-Individual Ceiling |
 | **Second Loop (Control Plane)** | Deterministic FSM, hard gates, structured HITL, 48-svc lane | Long-tail defects and multi-repo changes still require active governance | **Super-Organization Base** |
-| **Third Loop (Enterprise RSI)** | Prod signals → ledger → L0–L3 regression sink & tamper lock | Rulers drift too; measurement code must be tested first | **Super-Organization Compounding** |
+| **Third Loop (CRSI + SIM)** | Prod signals → structured SIM ledger → L0–L3 regression sink & tamper lock | Bare harnesses decay across model swaps; root causes alone fail; rulers drift | **Super-Organization Moat `(H, SIM)`** |
 
 [[figure-1]]
 
@@ -97,26 +99,39 @@ The instinctive objection is that wrapping a control plane around a CLI must mak
 
 Still, honesty matters more than victory laps. Single-step cache hit rate (95.6%+) is already brushing its physical ceiling; once you include design artifacts, handoffs, and independent checks, composite token spend still averages **1.65× to 2.6×** bare CLI, and over 140 open edge-case defects remain active in our ledger. The Second Loop does not win by out-cheaping an unguarded prompt — it wins by turning probabilistic luck into auditable, handoff-ready delivery.
 
-## The Third Loop: Enterprise RSI begins by feeding organizational memory into the harness
+## The Third Loop: Continual RSI and Self-Improvement Memory `(H, SIM)`
 
-That brings us to the actual turning point of late 2026.
+That brings us to the sharpest meeting point between late-2026 academic research and real enterprise engineering.
 
 Whenever Silicon Valley discusses **RSI (Recursive Self-Improvement)** — as Anthropic examined in [When AI builds itself](https://www.anthropic.com/institute/recursive-self-improvement) — most listeners picture frontier labs autonomously training the next generation of model weights. That picture leaves out 99.9% of the economy: almost no enterprise will ever train frontier weights, nor should it try.
 
-**The first RSI that actually lands inside real companies does not happen in model weights. It happens one ring higher, inside the harness — feeding an organization's daily production friction straight back into its own control plane.**
+**The first RSI that actually lands inside real companies happens above frozen weights, inside the harness.** In November 2026, Xin Yu, Fei Xia, Ting Yu, and colleagues formalized this exact regime in [Self-Improvement Memory Enables Continual Recursive Self-Improvement (arXiv:2611.18856)](https://arxiv.org/abs/2611.18856): **Continual Recursive Self-Improvement (CRSI)** — continuing to optimize an executable harness `H` around a frozen policy model `M` as benchmarks shift (cross-dataset) or policy models are swapped and upgraded (cross-model).
 
-That is also the real divide between a super-individual and a super-organization. A super-individual's intuition evaporates on contact: tricks learned in a private terminal vanish when a session resets or an engineer leaves. A super-organization turns every tuition fee paid by any teammate into permanent, executable immunity shared by the entire company.
+The paper draws a distinction the industry has blurred for two years: **task-solving policy memory** versus **Self-Improvement Memory (SIM)**.
+
+Most "agent memory" frameworks today serve the **task-solving policy `M`** — helping a chatbot recall user preferences or prior threads. **SIM** serves the **harness optimizer** instead. It groups edits by recurring harness root cause `c_i`, recording four structured fields per attempt: the modification and its **rationale**, **predicted and observed outcomes** (including edits that failed or regressed), and **provenance** (domain, benchmark, policy model, and round).
+
+The controlled results read like a direct verdict on how enterprise harnesses survive real-world churn:
+
+- **Bare harness transfer decays under change**: In the Opus 5.5 → Gemini 3.8 Flash transfer test, continuing without SIM still finished **below Cold Start in three of four domains** after ten full optimization rounds. In the coding trace (`Terminal-Bench 2.1 → TB4`), an optimizer without SIM misattributed an inherited completion gate to its own first round, tightened it blindly, and twice triggered completion deadlocks.
+- **Root-cause logs alone (`Problem-Only Memory`) are not enough**: Retaining only problem diagnoses without edit rationale and observed evidence behaved erratically (ranging from `-1.82` below to `+2.40` above harness-only continuation). **Full SIM** finished highest in **all six cross-dataset transitions** (`+2.43` to `+4.35` points) and **all four Opus-to-Gemini domains** (`+3.60` to `+11.33` points — lifting agentic workspace from `68.41` to **`84.75`**, versus `73.42` without SIM).
+- **Statistically significant across independent starts**: Across ten independently evolved `Terminus-2` coding harnesses transferred from TB2.1 to TB4, paired continuations with Full SIM beat harness-only continuation in **9 of 10 runs**, averaging **`+2.36` points** (`21.70` vs. `19.33`, paired `t(9) = 4.06`, **`p = 0.003`**, effect size `d_z = 1.28`).
+- **One shared harness can serve multiple model families**: Across `Grok 4.20 Reasoning`, `Claude Opus 5.5`, and `Gemini 3.8 Flash`, a unified harness synthesized from shared feedback reached **`75.24`** held-out accuracy — matching three separately evolved per-model harnesses (**`75.20`**) and cleanly validating pluggable First-Loop architectures.
+
+The paper is equally candid about its limits. Chained across four Gemini generations (`2.5 Flash → 3.5 Flash → 3.8 Flash → 4 Argon`), CRSI + SIM outperformed fresh RSI on 3.5 Flash (`+3.5`) and 3.8 Flash (`+1.6`) while trailing slightly on 4 Argon (`-0.8`, `94.8` vs. `95.6`). And the authors' ethics note flags the core hazard of self-modifying systems: **a harness can learn to satisfy an evaluator without solving the real task, which is why held-out evaluation must remain strictly outside the optimization loop.**
+
+Mapped back to the shift from super-individuals to super-organizations, the dividing line becomes unmistakable. A super-individual's intuition evaporates when a session resets or an engineer leaves. A super-organization's durable asset is not even today's bare harness snapshot `H` — which decays the moment you swap models — it is the pair **`(H, SIM)`: the executable control plane together with its Self-Improvement Memory**.
 
 [[figure-3]]
 
-Around Multica's Second Loop, we built a **Third Loop** from scratch (zero lines in upstream). Its training signal is not a static public leaderboard — `SWE-bench` knows nothing about your 48 microservices, your authorization rules, or your team's tacit habits — it is every scar your team actually hits:
+Looked at through that lens, the **Third Loop** we built from scratch around Multica's Second Loop (zero lines in upstream) is a production-scale implementation of **SIM** grounded in multi-service enterprise reality rather than public leaderboards:
 
 - **15+ passive production signals** sweep live runs daily for mid-run human steers, rework bounces, loop stalls, cache cliffs, and upstream `502` bursts.
-- **One defect ledger that forces failures downward**: every escaped bug lands in `findings.yaml` (**1,211 findings** logged so far). Of 879 closed defects, **801 (91.1%)** are locked by an automated regression test. No one — human or agent — is allowed to close a defect verbally or by eyeballing a three-hour end-to-end run; every fix must sink to the cheapest layer that reproduces it, from millisecond L0 byte ratchets (where 87% of escaped production defects reproduce) to 140 deterministic L1 playbooks (2,516 recorded runs).
+- **Structured SIM ledger with forced downward sinking**: every escaped bug lands in `findings.yaml` (**1,211 findings** logged so far), cross-linked with **54 ADRs** and **2,516 recorded runs** capturing root cause, rationale, predicted vs. observed evidence, and source model provenance. Of 879 closed defects, **801 (91.1%)** are locked by an automated regression test; every fix must sink to the cheapest layer that reproduces it — from millisecond L0 byte ratchets (where **87%** of escaped production defects reproduce) to 140 deterministic L1 playbooks — never closed verbally on a three-hour L3 run.
 - **Test the ruler first**: echoing Anthropic's [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents), measurement code is production code. In our 14-day audit, we caught an OpenAI-compatible gateway reporting inclusive input tokens that double-counted `cache_read` by **+114.5 million tokens**, artificially dragging the platform's true **95.59%** cache hit rate down to **93.38%**. Without positive and negative unit tests on your own rulers, you end up optimizing ghosts.
-- **12 tamper-guarded eval assets**: pre-push hooks and CI enforce a hard lock across twelve managed evaluation assets. Any commit — by a human or an agent — that modifies core runtime code while quietly loosening a rubric or raising a context budget fails immediately. **You never get to pass a test by moving the bar.**
+- **12 tamper-guarded eval assets**: directly enforcing the evaluator-gaming safeguard warned of in `arXiv:2611.18856`. Pre-push hooks and CI enforce a hard lock across twelve managed evaluation assets; any commit — by a human or an agent — that modifies core runtime code while quietly loosening a rubric or raising a context budget fails immediately. **You never get to pass a test by moving the bar.**
 
-!! Weight-level RSI belongs to a handful of frontier labs. Harness-level RSI is already sitting on every engineering team's desk.
+!! A bare harness snapshot decays into dead weight the moment your base model changes; the compounding organizational moat is `(H, SIM)` — the harness paired with its Self-Improvement Memory.
 
 ## Drawing the line: who actually needs a Second Loop today
 
