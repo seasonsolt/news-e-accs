@@ -786,7 +786,12 @@ export function mergeSubtitlesForLandscape(
  * (~4.5 chars/sec + per-beat pauses) for instant 60fps browser preview in the Admin Storyboard Studio.
  */
 export function estimateStoryboardTiming(
-  beats: ReadonlyArray<StoryboardBeat>,
+  // Only what timing reads, so a beat of either 视频号 format (the daily news video, 「AI 一问」) fits.
+  beats: ReadonlyArray<
+    Pick<StoryboardBeat, "id" | "narrationDisplay" | "narrationSpoken" | "highlightKeywords"> & {
+      delivery: Pick<StoryboardBeat["delivery"], "pace" | "pauseBeforeMs" | "pauseAfterMs">;
+    }
+  >,
   options: { maxEm?: number } = {},
 ): VideoCutTiming {
   const maxEm = options.maxEm ?? SUBTITLE_MAX_EM;

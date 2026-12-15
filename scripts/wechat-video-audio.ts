@@ -403,8 +403,11 @@ export interface VoicePlacement {
 }
 
 export interface SfxEvent {
-  cue: SfxCue;
+  /** Name of the cue's WAV in the SFX kit. */
+  cue: SfxCue | (string & {});
   atSec: number;
+  /** Level in the mix, for a cue set of its own (「AI 一问」). The daily news video's cues take theirs from SFX_GAINS_DB. */
+  gainDb?: number;
 }
 
 export interface LoudnessMetrics {
@@ -450,7 +453,8 @@ export async function masterBroadcastAudio(options: {
     if (ev.cue === "none") continue;
     const p = path.join(options.sfxDir, `${ev.cue}.wav`);
     const ok = await stat(p).then((s) => s.size > 512).catch(() => false);
-    if (ok) activeSfx.push({ path: p, atSec: Math.max(0, ev.atSec), gainDb: SFX_GAINS_DB[ev.cue] });
+    const gainDb = ev.gainDb ?? (SFX_GAINS_DB as Record<string, number | undefined>)[ev.cue];
+    if (ok && gainDb !== undefined) activeSfx.push({ path: p, atSec: Math.max(0, ev.atSec), gainDb });
   }
 
   const inputs: string[] = [];

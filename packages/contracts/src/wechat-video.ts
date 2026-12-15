@@ -558,9 +558,10 @@ function formatSafeFallbackDate(date?: string): string {
 /**
  * Sanitizes any headline into a strictly valid WeChat Channels `短标题` (6–16 chars, official symbol whitelist only).
  * Converts version/decimal patterns naturally (e.g. `GPT-6.3` -> `GPT6点3`, `4.39%` -> `4点39%`) and trims on
- * clause boundaries when possible to avoid dangling truncated fragments.
+ * clause boundaries when possible to avoid dangling truncated fragments. A headline under 6 characters is
+ * prefixed with `series`, the name of the video series it belongs to.
  */
-export function sanitizeWechatShortTitle(raw: string, fallbackDate?: string): string {
+export function sanitizeWechatShortTitle(raw: string, fallbackDate?: string, series = "AI早报"): string {
   let s = (raw ?? "")
     .normalize("NFKC")
     // Model/version hyphen between letter and digit: GPT-6.3 -> GPT6.3, Llama-4 -> Llama4
@@ -615,10 +616,10 @@ export function sanitizeWechatShortTitle(raw: string, fallbackDate?: string): st
 
   // Enforce WeChat Channels' minimum 6-character requirement
   if (Array.from(s).length < 6) {
-    const prefix = s ? `AI早报 ${s}` : `AI早报 ${formatSafeFallbackDate(fallbackDate)}`;
+    const prefix = s ? `${series} ${s}` : `${series} ${formatSafeFallbackDate(fallbackDate)}`;
     s = Array.from(prefix).slice(0, 16).join("").trim();
     if (Array.from(s).length < 6) {
-      s = `AI早报 ${formatSafeFallbackDate(fallbackDate)}`;
+      s = `${series} ${formatSafeFallbackDate(fallbackDate)}`;
     }
   }
 

@@ -363,7 +363,7 @@ function slugToTitle(slug: string): string {
     .join(" ");
 }
 
-function extractJsonObject(raw: string): unknown {
+export function extractJsonObject(raw: string): unknown {
   const trimmed = raw.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const body = (fenced ? fenced[1]! : trimmed).trim();
@@ -377,7 +377,7 @@ function extractJsonObject(raw: string): unknown {
   }
 }
 
-async function fetchText(url: string, timeoutMs = 20_000): Promise<{ status: number; text: string }> {
+export async function fetchText(url: string, timeoutMs = 20_000): Promise<{ status: number; text: string }> {
   const res = await fetch(url, {
     headers: { "user-agent": SITE.crawlerName, accept: "application/json, text/html;q=0.9" },
     signal: AbortSignal.timeout(timeoutMs),
@@ -385,7 +385,7 @@ async function fetchText(url: string, timeoutMs = 20_000): Promise<{ status: num
   return { status: res.status, text: await res.text() };
 }
 
-async function fetchJsonOrNull<T>(url: string, timeoutMs = 20_000): Promise<T | null> {
+export async function fetchJsonOrNull<T>(url: string, timeoutMs = 20_000): Promise<T | null> {
   try {
     const { status, text } = await fetchText(url, timeoutMs);
     if (status !== 200) return null;
@@ -397,7 +397,7 @@ async function fetchJsonOrNull<T>(url: string, timeoutMs = 20_000): Promise<T | 
 
 // ── Standalone Zero-Codex LLM Providers (`agy` CLI & OpenAI-Compatible HTTP) ──
 
-function resolveAgyBin(): string | null {
+export function resolveAgyBin(): string | null {
   const candidates = [
     process.env.AGY_BIN?.trim() || "",
     path.join(homedir(), ".local/bin/agy"),
@@ -415,14 +415,14 @@ function resolveAgyBin(): string | null {
   }
 }
 
-interface HttpLlmConfig {
+export interface HttpLlmConfig {
   baseUrl: string;
   apiKey: string;
   model: string;
   extra: Record<string, unknown>;
 }
 
-function resolveHttpConfig(modelOverride?: string): HttpLlmConfig | null {
+export function resolveHttpConfig(modelOverride?: string): HttpLlmConfig | null {
   const apiKey = process.env.LLM_API_KEY?.trim() || process.env.DEEPSEEK_API_KEY?.trim() || "";
   if (!apiKey) return null;
   const baseUrl = (
@@ -443,7 +443,7 @@ function resolveHttpConfig(modelOverride?: string): HttpLlmConfig | null {
   return { baseUrl, apiKey, model, extra };
 }
 
-async function runAgyRaw(bin: string, model: string, prompt: string, timeoutMs = 180_000): Promise<string> {
+export async function runAgyRaw(bin: string, model: string, prompt: string, timeoutMs = 180_000): Promise<string> {
   const work = await mkdtemp(path.join(tmpdir(), "eacc-agy-spec-"));
   try {
     const args = [
@@ -514,7 +514,7 @@ async function runAgyRaw(bin: string, model: string, prompt: string, timeoutMs =
   }
 }
 
-async function runHttpRaw(
+export async function runHttpRaw(
   http: HttpLlmConfig,
   system: string,
   user: string,
@@ -659,7 +659,7 @@ export function extractOfficialDailyArtFromHtml(html: string): OfficialDailyArtT
   return { slug, paper, ink, accent, focusPct };
 }
 
-async function hydratePlate(
+export async function hydratePlate(
   baseUrl: string,
   date: string,
   plateOutPath?: string,

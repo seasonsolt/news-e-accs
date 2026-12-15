@@ -6,8 +6,9 @@ stock macOS/Linux Python 3.10+ as well as Colab GPUs without extra installs.
 
 Subcommands:
   python3 scripts/wechat-video-sfx.py sfx --out-dir <dir> [--mint-elevenlabs] [--force]
-      Ensures all 7 broadcast Micro-SFX cues (48 kHz stereo 16-bit WAV) exist in <dir>:
-        impact, whoosh, data_pop, rapid_tick, quote_chime, egg_stamp, closing_chime
+      Ensures one Micro-SFX cue (48 kHz stereo 16-bit WAV) per name in SFX_CUES exists in <dir>:
+        impact, whoosh, data_pop, rapid_tick, quote_chime, egg_stamp, closing_chime (the daily news video)
+        step_tick, strike, reveal_chime (「AI 一问」, which also uses impact, whoosh, data_pop, closing_chime)
       With --mint-elevenlabs (when ELEVENLABS_API_KEY is set), generates studio foley once via ElevenLabs
       Sound Effects v2 API and converts to 48 kHz stereo WAV via ffmpeg, falling back cleanly to physical-
       modeling DSP synthesis if offline or if any request fails.
@@ -45,6 +46,9 @@ SFX_CUES = (
     "quote_chime",
     "egg_stamp",
     "closing_chime",
+    "step_tick",
+    "strike",
+    "reveal_chime",
 )
 
 ELEVENLABS_SFX_PROMPTS: dict[str, tuple[str, float]] = {
@@ -55,6 +59,9 @@ ELEVENLABS_SFX_PROMPTS: dict[str, tuple[str, float]] = {
     "quote_chime": ("Warm muted Rhodes electric piano harmonic fifth chime for editorial quote highlight, subtle and sophisticated", 0.9),
     "egg_stamp": ("Playful dry wooden marimba double tap with light paper stamp snap for witty comedy reveal", 0.6),
     "closing_chime": ("Sophisticated three note warm ascending glass marimba broadcast brand outro chord, clean and resolving", 1.2),
+    "step_tick": ("Single light dry soft wooden tick, like one step of a diagram lighting up, tiny and quiet, no reverb", 0.5),
+    "strike": ("One short soft pencil stroke across paper, crossing out a word, gentle graphite scratch, dry, not a buzzer", 0.5),
+    "reveal_chime": ("One single warm unhurried soft electric piano tone, gentle bell-like sustain, calm, no melody, no chord", 1.4),
 }
 
 
@@ -302,6 +309,79 @@ def synth_closing_chime() -> tuple[array.array, array.array]:
     return add_stereo_hall(left, right, wet=0.22)
 
 
+def synth_step_tick() -> tuple[array.array, array.array]:
+    """One light, dry tick as a step of the mechanism lights up: a small wooden click, no room."""
+    n = int(0.07 * SR)
+    rng = random.Random(303)
+    left = array.array("d", [0.0] * n)
+    right = array.array("d", [0.0] * n)
+    for i in range(n):
+        t = i / SR
+        att = min(1.0, t / 0.0008)
+        body = (0.62 * math.sin(TWO_PI * 1480.0 * t) + 0.26 * math.sin(TWO_PI * 2960.0 * t)) * math.exp(-t / 0.0085)
+        grain = 0.18 * rng.uniform(-1.0, 1.0) * math.exp(-t / 0.0022)
+        val = (body + grain) * att
+        left[i] = val * 0.96
+        right[i] = val
+    left = one_pole_hp(left, 520.0)
+    right = one_pole_hp(right, 520.0)
+    return left, right
+
+
+def synth_reveal_chime() -> tuple[array.array, array.array]:
+    """One warm, unhurried A4 tone for the answer: a soft onset and a long, even decay, no second note."""
+    n = int(1.7 * SR)
+    left = array.array("d", [0.0] * n)
+    right = array.array("d", [0.0] * n)
+    tone = rhodes_note(440.0, 1.55, 0.7)
+    soft_in = int(0.018 * SR)
+    tail = int(0.5 * SR)
+    tail_from = len(tone) - tail
+    for i, v in enumerate(tone):
+        g = min(1.0, i / soft_in)
+        if i >= tail_from:
+            # Let the decay finish on its own instead of being cut at the end of the note.
+            g *= 0.5 * (1.0 + math.cos(math.pi * (i - tail_from) / tail))
+        left[i] += v * g * 0.92
+        right[i] += v * g
+    left = one_pole_lp(left, 3800.0)
+    right = one_pole_lp(right, 3800.0)
+    return add_stereo_hall(left, right, wet=0.16)
+
+
+def synth_strike() -> tuple[array.array, array.array]:
+    """A short, soft pencil stroke across paper as the wrong belief is crossed out: grainy band noise, no tone."""
+    n = int(0.30 * SR)
+    rng = random.Random(404)
+    left = array.array("d", [0.0] * n)
+    right = array.array("d", [0.0] * n)
+    lp = 0.0
+    hp_y = 0.0
+    hp_x = 0.0
+    grain = 1.0
+    stroke = 0.24
+    for i in range(n):
+        t = i / SR
+        u = min(1.0, t / stroke)
+        # Pressure rises fast and lifts off gently at the end of the stroke.
+        env = (min(1.0, t / 0.018) * (1.0 - u) ** 0.7) if t < stroke else 0.0
+        # Paper tooth: the lead catches and releases a few hundred times a second.
+        if i % 96 == 0:
+            grain = 0.55 + 0.45 * rng.random()
+        x = rng.uniform(-1.0, 1.0) * grain
+        # Band-limit to a dry ~1.2-5 kHz scratch; the top drifts up as the stroke speeds up.
+        cutoff = 4200.0 + 900.0 * u
+        a = (TWO_PI * cutoff / SR) / (1.0 + TWO_PI * cutoff / SR)
+        lp += a * (x - lp)
+        hp_y = 0.864 * (hp_y + lp - hp_x)
+        hp_x = lp
+        val = hp_y * env
+        pan = -0.35 + 0.7 * u
+        left[i] = val * math.sqrt((1.0 - pan) * 0.5)
+        right[i] = val * math.sqrt((1.0 + pan) * 0.5)
+    return left, right
+
+
 DSP_SYNTHS = {
     "impact": synth_impact,
     "whoosh": synth_whoosh,
@@ -310,6 +390,9 @@ DSP_SYNTHS = {
     "quote_chime": synth_quote_chime,
     "egg_stamp": synth_egg_stamp,
     "closing_chime": synth_closing_chime,
+    "step_tick": synth_step_tick,
+    "strike": synth_strike,
+    "reveal_chime": synth_reveal_chime,
 }
 
 

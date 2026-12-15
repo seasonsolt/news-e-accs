@@ -37,6 +37,12 @@ export interface VideoRenderMetrics {
   visualStyle?: string;
   durationSec?: number;
   coverHookHeadline?: string;
+  /** Set by the 「AI 一问」 renderer (scripts/question-video.ts): its series name, cover headline and the episode in three lines. */
+  series?: string;
+  coverHeadline?: string;
+  question?: string;
+  answer?: string;
+  takeaway?: string;
   qualityScore?: number | null;
   alignmentCoverage?: number;
   qaWarnings?: string[];
@@ -141,7 +147,7 @@ export function evaluatePublishGate(
 export async function loadPublishArtifacts(dirPath: string): Promise<PublishArtifacts> {
   const dir = expand(dirPath);
   const entries = await readdir(dir).catch(() => [] as string[]);
-  const mp4 = entries.find((f) => /^AI早报-\d{4}-\d{2}-\d{2}\.mp4$/.test(f)) ?? entries.find((f) => f.endsWith(".mp4"));
+  const mp4 = entries.find((f) => /^AI(?:早报|一问)-\d{4}-\d{2}-\d{2}\.mp4$/.test(f)) ?? entries.find((f) => f.endsWith(".mp4"));
   if (!mp4) throw new Error(`目录里找不到成片 MP4：${dir}`);
 
   const videoPath = path.join(dir, mp4);
@@ -164,8 +170,8 @@ export async function loadPublishArtifacts(dirPath: string): Promise<PublishArti
   const [cover3x4Path, cover9x16Path] = await Promise.all([checkFile("cover-3x4.png"), checkFile("cover-9x16.png")]);
 
   // WeChat Channels short title: strictly 6–16 characters, official punctuation whitelist only.
-  const rawHook = metrics.coverHookHeadline ?? captionRaw.split("\n")[0] ?? "";
-  const shortTitle = sanitizeWechatShortTitle(rawHook, date);
+  const rawHook = metrics.coverHeadline ?? metrics.coverHookHeadline ?? captionRaw.split("\n")[0] ?? "";
+  const shortTitle = sanitizeWechatShortTitle(rawHook, date, metrics.series?.replace(/\s+/g, ""));
 
   return {
     dir,
@@ -876,6 +882,7 @@ async function runUploadFlow(options: {
           const ultraSafe = sanitizeWechatShortTitle(
             appliedShortTitle.replace(/[^0-9A-Za-z\u4e00-\u9fff ]/g, " "),
             artifacts.date,
+            artifacts.metrics.series?.replace(/\s+/g, ""),
           );
           console.warn(`  检测到短标题校验告警（${shortErrors[0]}），自动降级为纯文本短标题：${ultraSafe}`);
           appliedShortTitle = ultraSafe;
@@ -1375,6 +1382,9 @@ async function runUploadFlow(options: {
     const noteLines = [
       `状态：${isReviewDraft ? "已存入视频号草稿箱（等待你最终审核发表）" : finalOutcome}`,
       `短标题：${artifacts.shortTitle}`,
+      ...(artifacts.metrics.question ? [`问题：${artifacts.metrics.question}`] : []),
+      ...(artifacts.metrics.answer ? [`答案：${artifacts.metrics.answer}`] : []),
+      ...(artifacts.metrics.takeaway ? [`带走的一句：${artifacts.metrics.takeaway}`] : []),
       `原创声明：${declaredOriginal ? `已勾选（类型：${selectedOriginalType ?? origConfig.originalType}）` : `未勾选（${originalNote}）`}`,
       `时长：${artifacts.metrics.durationSec ?? "?"}s | 质量分：${artifacts.metrics.qualityScore ?? "N/A"}/100 | 风格：${artifacts.metrics.visualStyle ?? "editorial_plate"}`,
       ...(gate.reasons.length ? [`门禁/安全阀提示：${gate.reasons.join("；")}`] : ["质量门禁：全部通过"]),
@@ -1384,7 +1394,7 @@ async function runUploadFlow(options: {
     ];
 
     await notifyVideoEvent({
-      title: `e/acc AI 早报 ${artifacts.date} · ${isReviewDraft ? "草稿已就绪，等你审核发表" : "已发表"}`,
+      title: `e/acc ${artifacts.metrics.series ?? "AI 早报"} ${artifacts.date} · ${isReviewDraft ? "草稿已就绪，等你审核发表" : "已发表"}`,
       body: noteLines.join("\n"),
       level: gate.passed ? "success" : "warn",
       imagePath: artifacts.cover3x4Path ?? resultShot,

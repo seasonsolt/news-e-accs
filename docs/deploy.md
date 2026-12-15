@@ -62,6 +62,12 @@ MCP 默认接受 `SITE_URL` 的主机以及 `localhost`、`127.0.0.1`、`[::1]`�
 
 ### 更新
 
+### 视频号多了一个主题「AI 一问」（2026 年 12 月 15 日）
+
+没有数据库迁移，没有新的环境变量，不改动已有数据。每日新闻视频（「AI 早报」）照旧；另加了一个独立的视频主题「AI 一问」：一期只回答一个问题。它只在本机用脚本跑（`npm run question-video:spec`、`npm run question-video`），成片放在自己的目录 `~/Movies/e-acc-yiwen/`，服务器上没有它的接口、后台页面和定时任务。用法见下面的 [视频号「AI 一问」](#视频号ai-一问)。
+
+这次同时带进来每日新闻视频的国内配音：`WECHAT_VIDEO_TTS_PROVIDER` 可以选火山引擎或 MiniMax 的中文语音，变量在 `.env.example` 的视频号一段；这些密钥都不配时，和原来一样用 ElevenLabs。
+
 ### 按日期的日报页不再收录（2026 年 11 月 20 日）
 
 没有数据库迁移，没有新的环境变量，不改动已有数据。按日期的日报页（`/daily/<日期>`）现在带 `noindex, follow`，也不再进站点地图、IndexNow 和百度推送。这些页主要是当天的标题清单，在搜索里有曝光却几乎没有点击，属于拖低整站判断的薄页。
@@ -656,6 +662,25 @@ v1 默认目标语言仍为中文；英文主稿缺少有效中文 edition 时�
    ```
    如需卸载执行 `npm run wechat-video:install-mini -- --uninstall`；如需立刻手动触发一次完整日更执行 `npm run wechat-video:daily -- --date <日期> --mode draft`。
 5. **视频号数据复盘（`npm run wechat-video:analytics`）**：用同一个已登录的 `channels-profile` 只读打开视频号助手的数据页与作品列表，采集近期作品的播放、完播率、平均观看时长、点赞、转发、收藏、评论与关注变化，追加到 `~/Movies/e-acc-daily/_analytics/history.jsonl`，并结合各期分镜（开场钩子、时长、节拍结构）用 `agy`（不可用时回退 OpenAI 兼容接口，都没有就用规则统计）写出 `weekly-review-<日期>.md`：表现排名、钩子/时长/封面诊断与下周 3 条优化规则。登录过期时只写基线并以退出码 `20` 结束；加 `--telegram-live-login` 会把实时二维码发到 Telegram 等本人扫码，加 `--notify` 把摘要推送到 Telegram。
+
+### 视频号「AI 一问」
+
+每日新闻视频（上一节）之外的另一个主题，不替换它：一期只回答一个问题。从当天日报里挑一条消息，按“问题 → 大家以为 → 转折 → 解释 → 答案 → 但要注意 → 带走的一句”七段讲完，一分钟左右。两个主题各有各的分镜格式、提示词（`industry/prompts/question-video-*.md`）、脚本和输出目录；配音、混音、音效和推进草稿箱的脚本是共用的，配音和后端的环境变量也和上一节相同。
+
+它只在本机用脚本跑。服务器上没有它的接口、后台页面和数据表，也没有装定时任务：
+
+```bash
+npm run question-video:spec -- <日期>              # 读公开的日报和热点，写分镜到 ~/Movies/e-acc-yiwen/<日期>/render-spec.json
+npm run question-video -- <日期> --style obsidian   # 读这份分镜，成片 AI一问-<日期>.mp4、封面和文案放进同一个目录
+npm run wechat-video:publish -- --dir ~/Movies/e-acc-yiwen/<日期> --mode draft   # 推进视频号助手草稿箱
+```
+
+- 日期省略时取北京时间当天。分镜放在别处时用 `--spec <路径>`，成片换目录用 `--out <目录>`。
+- 写分镜要调用模型：本机登录了 `agy` 就用它，否则用 `LLM_API_KEY` 指向的接口。写完会自检——名字和数字要能在来源里找到、七段齐全且顺序对、一拍屏幕上只放一件事——不过关的地方让模型改，最多改两次。分镜是普通 JSON，渲染前可以直接改字。
+- `--style` 选画面：`editorial`（浅色纸面）或 `obsidian`（深色）。每一帧都带“AI 生成 · AI 配音”的标注。
+- 目录里除了成片，还有封面（`cover-3x4.png`、`cover-9x16.png`）、字幕、`check.txt`（成片自检）、`fact-check.json`（逐条事实核对）和各平台文案 `PUBLISH_PACK.md`。发布前请照着核对清单看一遍，并听一遍配音里的数字和专名。
+- 推进草稿箱用的是每日新闻视频那套登录态和安全阀（见上一节第 2、3 步）；真正点“发表”仍然要 `--mode publish` 加 `WECHAT_VIDEO_AUTOPUBLISH_ENABLED=true`。
+- `wechat-video:install-mini` 装的定时任务和 Telegram 审片按钮只管每日新闻视频（目录 `~/Movies/e-acc-daily/`）。「AI 一问」要定时出片，自己加一条定时任务依次跑上面前两条命令。
 
 ### Search Console 周读数
 
