@@ -288,8 +288,8 @@ test("the repair sweep keeps history behind live work", async () => {
 });
 
 test("sweepMissingDigests recovers undigested stories, prioritizing multi-source indexable ones and respecting failure cooldown", async () => {
-  const s1 = `dig-s1-${T}`, s2 = `dig-s2-${T}`, s3 = `dig-s3-${T}`;
-  for (const sid of [s1, s2, s3]) {
+  const s1 = `dig-s1-${T}`, s2 = `dig-s2-${T}`, s3 = `dig-s3-${T}`, s4 = `dig-s4-${T}`;
+  for (const sid of [s1, s2, s3, s4]) {
     await sql`INSERT INTO sources (id,name,kind,tier,participation_mode) VALUES (${sid},${sid},'rss','T1','editorial') ON CONFLICT DO NOTHING`;
   }
   const addPub = async (id: string, sid: string) => {
@@ -305,10 +305,10 @@ test("sweepMissingDigests recovers undigested stories, prioritizing multi-source
     for (const aid of articles) await sql`INSERT INTO fact_articles (fact_id,article_id,role) VALUES (${fact!.id},${aid},'primary')`;
     return Number(st!.id);
   };
-  await addPub(`d-wide-1-${T}`, s1); await addPub(`d-wide-2-${T}`, s2); await addPub(`d-wide-3-${T}`, s3);
+  await addPub(`d-wide-1-${T}`, s1); await addPub(`d-wide-2-${T}`, s2); await addPub(`d-wide-3-${T}`, s3); await addPub(`d-wide-4-${T}`, s4);
   await addPub(`d-small-1-${T}`, s1);
   await addPub(`d-done-1-${T}`, s1);
-  const wide = await makeStory(`wide-${T}`, [`d-wide-1-${T}`, `d-wide-2-${T}`, `d-wide-3-${T}`], null);
+  const wide = await makeStory(`wide-${T}`, [`d-wide-1-${T}`, `d-wide-2-${T}`, `d-wide-3-${T}`, `d-wide-4-${T}`], null);
   const small = await makeStory(`small-${T}`, [`d-small-1-${T}`], null);
   const done = await makeStory(`done-${T}`, [`d-done-1-${T}`], "Already written.");
 
