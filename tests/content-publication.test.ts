@@ -1,9 +1,14 @@
 import { gate, stub, tag } from "./setup.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { after, test } from "node:test";
 import { closeDb, sql } from "@aihot/backend/db";
 import { POLICY } from "@aihot/site";
+import { invalidateModelCache } from "@aihot/backend/editorial/models";
+import { selectChartCandidateImages } from "@aihot/backend/events/chart-extract";
+import { imageCacheFile } from "@aihot/backend/media/cache";
 import { pickRepresentative, representativePriority } from "@aihot/backend/publication/representative";
 import { loadTimeline } from "@aihot/backend/publication/timeline";
 import { loadStoryFollowups } from "@aihot/backend/publication/followups";
@@ -602,4 +607,104 @@ test("structured story brief persists with inputs_hash verification, extracts HT
   const detailAfter = await loadItemDetail(webId, "zh", now);
   assert.equal(detailAfter.kind, "found");
   if (detailAfter.kind === "found") assert.equal(detailAfter.item.factMedia, undefined);
+});
+
+test("selected stories extract benchmark charts via vision once, inject facts into digest, and skip unselected or failing vision cleanly", async () => {
+  assert.deepEqual(
+    selectChartCandidateImages({
+      media: [
+        { kind: "image", url: "https://example.org/logo.png", width: 800, height: 400 },
+        { kind: "image", url: "https://example.org/tiny.png", width: 64, height: 64 },
+        { kind: "image", url: "https://example.org/photo.jpg", width: 1200, height: 800 },
+        { kind: "image", url: "https://example.org/v4_benchmark_table.png", width: 1600, height: 900 },
+        { kind: "video", url: "https://example.org/demo.mp4" },
+      ],
+    }),
+    ["https://example.org/v4_benchmark_table.png", "https://example.org/photo.jpg"],
+    "benchmark-named charts sort first while logos, tiny icons and videos are skipped",
+  );
+
+  const chartUrl = `https://example.org/${key}/v5_benchmark_table.png`;
+  const pngBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+  const cached = imageCacheFile(chartUrl, "full");
+  await mkdir(path.dirname(cached), { recursive: true });
+  await writeFile(cached, pngBytes);
+  await writeFile(`${cached}.type`, "image/png");
+
+  let visionHits = 0;
+  let failVision = false;
+  const visionProvider = await stub((_hit, req) => {
+    visionHits += 1;
+    if (failVision) return { status: 500, body: "vision outage" };
+    const payload = JSON.parse(req.body) as { messages: Array<{ content: unknown }> };
+    const parts = payload.messages[1]?.content;
+    assert.ok(Array.isArray(parts) && parts.some((p: any) => p.type === "image_url" && String(p.image_url?.url).startsWith("data:image/png;base64,")));
+    return {
+      id: `vision-${visionHits}`,
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            figures: [{
+              title: "Flash-3 Benchmark Comparison",
+              kind: "benchmark",
+              unit: "%",
+              lowerIsBetter: false,
+              note: "Official evaluation chart",
+              markdown: "| Benchmark | Flash-3 | Flash-2 |\n| --- | --- | --- |\n| OSWorld | 88.4 | 83.3 |",
+            }],
+          }),
+        },
+      }],
+      usage: { prompt_tokens: 100, completion_tokens: 40, total_tokens: 140 },
+    };
+  });
+
+  const savedEnv = {
+    CHART_EXTRACT_MODEL: process.env.CHART_EXTRACT_MODEL,
+    ZHIPU_BASE_URL: process.env.ZHIPU_BASE_URL,
+    ZHIPU_API_KEY: process.env.ZHIPU_API_KEY,
+  };
+  process.env.CHART_EXTRACT_MODEL = "glm-5.3-flash";
+  process.env.ZHIPU_BASE_URL = `${visionProvider.url}/v1`;
+  process.env.ZHIPU_API_KEY = "vision-test-key";
+  invalidateModelCache();
+
+  try {
+    const src = await source("chart-vision", "T1");
+
+    // 1) Non-selected story never triggers vision extraction.
+    const unselectedStory = await story("Unselected chart story");
+    const unselId = await report(src, unselectedStory, { title: "Unselected post with chart", hours: 2, selected: false });
+    await sql`UPDATE articles SET media = ${sql.json([{ kind: "image", url: chartUrl, width: 1600, height: 900 }])} WHERE id = ${unselId}`;
+    assert.equal((await composeStoryDigest(unselectedStory.storyId)).updated, true);
+    assert.equal(visionHits, 0, "unselected stories do not spend vision calls");
+
+    // 2) Transient vision failure skips gracefully without blocking digest or poisoning chart_notes.
+    const selStory = await story("Selected chart story");
+    const selId = await report(src, selStory, { title: "Lab releases Flash-3 with chart-only scores", hours: 2, selected: true });
+    await sql`UPDATE articles SET body_status = 'none', body_text = NULL, media = ${sql.json([{ kind: "image", url: chartUrl, width: 1600, height: 900 }])} WHERE id = ${selId}`;
+    failVision = true;
+    assert.equal((await composeStoryDigest(selStory.storyId)).updated, true);
+    assert.equal(visionHits, 1);
+    const [afterFail] = await sql<{ chart_notes: unknown }[]>`SELECT chart_notes FROM articles WHERE id = ${selId}`;
+    assert.equal(afterFail!.chart_notes, null, "failed vision call does not poison chart_notes cache");
+
+    // 3) Once vision succeeds, chart facts persist, feed into digest prompt (even when body_text is null), and cache on rewrite.
+    failVision = false;
+    assert.equal((await composeStoryDigest(selStory.storyId, { rewrite: true })).updated, true);
+    assert.equal(visionHits, 2);
+    assert.ok(digestPrompt.includes("图表提取数据：") && digestPrompt.includes("OSWorld | 88.4 | 83.3"));
+    const [cachedRow] = await sql<{ chart_notes: { notes: string } | null }[]>`SELECT chart_notes FROM articles WHERE id = ${selId}`;
+    assert.ok(cachedRow!.chart_notes?.notes.includes("Flash-3 Benchmark Comparison"));
+
+    assert.equal((await composeStoryDigest(selStory.storyId, { rewrite: true })).updated, true);
+    assert.equal(visionHits, 2, "subsequent digest rewrites reuse cached articles.chart_notes with zero extra vision calls");
+  } finally {
+    await visionProvider.close();
+    for (const [k, v] of Object.entries(savedEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    invalidateModelCache();
+  }
 });

@@ -31,6 +31,7 @@ export const CAPABILITIES = {
   group: { label: "事件归组（新报道与候选事实的关系：同一次发生、同一事件的进展、无关；被同一篇报道连起来的两个事件是否同一事件）", env: "GROUP_MODEL", default: DEFAULTS.group ?? "default", purposes: ["group_article", "group_signal", "group_story", "group_card"] },
   groupReview: { label: "归组复核（相似度不高的合并、两个事件的合并，写入前再读一遍；最好换一家模型）", env: "GROUP_REVIEW_MODEL", default: DEFAULTS.groupReview ?? "default", purposes: ["group_review", "group_story_review", "group_card_review"] },
   digest: { label: "事件综述", env: "DIGEST_MODEL", default: DEFAULTS.digest ?? "default", purposes: ["story_digest"] },
+  chartExtract: { label: "图表读数（精选报道含图时，从官方或正文图表提取纯事实指标与跑分表供综述使用，需视觉模型）", env: "CHART_EXTRACT_MODEL", default: DEFAULTS.chartExtract ?? "default", purposes: ["extract_chart_facts"], vision: true },
   // Dailies are computed by rule; report_lead and report_daily remain for their older receipts.
   report: { label: "周报月报的总述与主题（日报由规则算出，不用模型）", env: "REPORT_MODEL", default: DEFAULTS.report ?? "default", purposes: ["report_weekly", "report_monthly", "report_lead", "report_daily"] },
   wechat: { label: "公众号点评与主题（「AI 早报」每条一句点评、主题分组和跟进说明，由 worker 写好，后台导出时附上）", env: "WECHAT_MODEL", default: DEFAULTS.wechat ?? "default", purposes: ["wechat_comment", "wechat_topics"] },

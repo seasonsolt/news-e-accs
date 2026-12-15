@@ -37,7 +37,7 @@ export interface AgyPreset {
   /** A slug `agy models` lists, e.g. claude-opus-5-5-high. */
   model: string;
   jsonMode: boolean;
-  vision?: false;
+  vision?: boolean;
   fallbackFor?: Record<string, string>;
   scoreCall?: { temperature: number; maxTokens: number; timeoutMs: number };
 }

@@ -119,12 +119,21 @@ test('the newest daily and recent seated items queue their English story digests
   assert.ok(!keys.has('brief.table.rows.0.1') && !keys.has('brief.table.rows.1.1'), 'CLI commands and bare URLs stay untouched');
   const properNameBrief = contentSource('story', story!.public_id, {
     editorialLanguage: 'en', title: 'Acme launches Orion',
-    brief: { table: { title: 'Access', columns: ['Channel', 'Tools'], rows: [['Computer Use', 'DeepSeek Harness, Codex (`@computer`), MCP'], ['Cloud', 'Hosted inference']] } },
+    brief: {
+      metrics: [
+        { label: 'Platforms', value: 'iOS 26.4+ / Android 12+', detail: 'Mobile beta' },
+        { label: 'Latency', value: '47m → 21m', detail: 'End-to-end' },
+      ],
+      table: { title: 'Access', columns: ['Channel', 'Tools'], rows: [['Computer Use', 'DeepSeek Harness, Codex (`@computer`), MCP'], ['Cloud', 'Hosted inference']] },
+    },
   }, 'zh');
   assert.doesNotThrow(() => validateTranslation({
     ...properNameBrief,
     translations: {
-      title: 'Acme 发布 Orion', 'brief.table.title': '访问方式', 'brief.table.columns.0': '渠道', 'brief.table.columns.1': '工具',
+      title: 'Acme 发布 Orion',
+      'brief.metrics.0.label': '系统要求', 'brief.metrics.0.value': 'iOS 26.4+ / Android 12+', 'brief.metrics.0.detail': '移动端测试版',
+      'brief.metrics.1.label': '任务耗时', 'brief.metrics.1.detail': '端到端',
+      'brief.table.title': '访问方式', 'brief.table.columns.0': '渠道', 'brief.table.columns.1': '工具',
       'brief.table.rows.0.0': 'Computer Use', 'brief.table.rows.0.1': 'DeepSeek Harness、Codex（`@computer`）、MCP',
       'brief.table.rows.1.0': '云端', 'brief.table.rows.1.1': '托管推理',
     },
@@ -132,7 +141,10 @@ test('the newest daily and recent seated items queue their English story digests
   assert.throws(() => validateTranslation({
     ...properNameBrief,
     translations: {
-      title: 'Acme 发布 Orion', 'brief.table.title': '访问方式', 'brief.table.columns.0': '渠道', 'brief.table.columns.1': '工具',
+      title: 'Acme 发布 Orion',
+      'brief.metrics.0.label': '系统要求', 'brief.metrics.0.value': 'iOS 26.4+ / Android 12+', 'brief.metrics.0.detail': '移动端测试版',
+      'brief.metrics.1.label': '任务耗时', 'brief.metrics.1.detail': '端到端',
+      'brief.table.title': '访问方式', 'brief.table.columns.0': '渠道', 'brief.table.columns.1': '工具',
       'brief.table.rows.0.0': 'Computer Use', 'brief.table.rows.0.1': 'DeepSeek Harness、Codex（`@computer`）、MCP',
       'brief.table.rows.1.0': '云端', 'brief.table.rows.1.1': 'Hosted cloud inference service',
     },

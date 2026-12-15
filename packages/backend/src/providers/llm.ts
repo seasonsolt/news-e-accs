@@ -19,7 +19,7 @@ export type ModelSpec = ModelPreset & { key: string };
 
 export { ModelOutputError } from "./receipts.ts";
 import { codexText } from "./codex.ts";
-import { agyText } from "./agy.ts";
+import { agyText, type AgyImageInput } from "./agy.ts";
 
 function extraFromEnv(value: string | undefined): Record<string, unknown> | undefined {
   if (!value) return undefined;
@@ -195,7 +195,8 @@ async function chatOnce<S extends z.ZodType>(opts: ChatJsonOptions<S>, circuit =
   if (cli) {
     if (spec.transport === "codex" && !config.codexBin) throw new ModelUnavailableError(`Model ${opts.model} is not configured (CODEX_BIN)`);
     if (spec.transport === "agy" && !config.agyBin) throw new ModelUnavailableError(`Model ${opts.model} is not configured (AGY_BIN)`);
-    if (Array.isArray(opts.user) && opts.user.some(part => part.type !== "text")) throw new Error(`Model ${opts.model} reads no images`);
+    const hasImages = Array.isArray(opts.user) && opts.user.some(part => part.type !== "text");
+    if (hasImages && (spec.transport === "codex" || !spec.vision)) throw new Error(`Model ${opts.model} reads no images`);
   }
   let permit: CircuitPermit;
   const call = spec.transport === "codex" ? codexCall(spec, { ...opts, timeoutMs })
@@ -319,11 +320,26 @@ function codexCall<S extends z.ZodType>(spec: CodexPreset & { key: string }, opt
   };
 }
 
+const DATA_IMAGE_URL = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=\s]+)$/;
+
+function extractAgyImages(user: string | ContentPart[]): AgyImageInput[] {
+  if (!Array.isArray(user)) return [];
+  const images: AgyImageInput[] = [];
+  for (const part of user) {
+    if (part.type !== "image_url") continue;
+    const match = DATA_IMAGE_URL.exec(part.image_url.url);
+    if (!match) throw new Error("agy vision only accepts raster base64 data URLs");
+    images.push({ mimeType: match[1] as AgyImageInput["mimeType"], data: Buffer.from(match[2]!, "base64") });
+  }
+  return images;
+}
+
 function agyCall<S extends z.ZodType>(spec: AgyPreset & { key: string }, opts: ChatJsonOptions<S>): () => Promise<CallOutcome> {
   const prompt = cliPrompt(spec, opts);
+  const images = extractAgyImages(opts.user);
   return async () => {
     const started = Date.now();
-    const answer = await agyText({ model: spec.model, prompt, timeoutMs: opts.timeoutMs ?? 180_000 });
+    const answer = await agyText({ model: spec.model, prompt, ...(images.length ? { images } : {}), timeoutMs: opts.timeoutMs ?? 180_000 });
     const raw = answer.usage ?? {};
     const usage = {
       ...raw,

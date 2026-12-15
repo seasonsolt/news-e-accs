@@ -29,6 +29,12 @@ cat > "${dir}/stdin"
 echo '{"event":"init","conversation_id":"conv-${T}","init":{"model":"claude-opus-5-5-high"}}'
 case "$FAKE_AGY" in
   tool) echo '{"event":"step_update","step_update":{"step_index":2,"state":"DONE","step_type":"tool","tool_name":"search_web"}}' ;;
+  vision_ok)
+    IMG=$(ls image-*.png 2>/dev/null | head -n1)
+    printf '{"event":"step_update","step_update":{"step_index":2,"state":"DONE","step_type":"tool","tool_name":"read_file","tool_info":{"name":"read_file","parameters":{"Path":"%s/%s"}}}}\n' "$(pwd)" "$IMG" ;;
+  vision_escape)
+    echo '{"event":"step_update","step_update":{"step_index":2,"state":"DONE","step_type":"tool","tool_name":"read_file","tool_info":{"name":"read_file","parameters":{"Path":"/etc/hosts"}}}}' ;;
+  vision_unread) ;;
   error) echo '{"event":"result","result":{"conversation_id":"conv-${T}","status":"ERROR","response":"","error":"quota exhausted"}}'; exit 1 ;;
   rate) echo '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","message":"rate limit exceeded"}}' >&2; exit 3 ;;
   geo) echo 'FAILED_PRECONDITION (code 400): User location is not supported for the API use.' >&2; exit 3 ;;
@@ -153,5 +159,48 @@ test("transient agy CLI outages (429 / location blip) fail over to an explicit b
     }), (error: unknown) => failureKind(error) === "refused");
   } finally {
     delete process.env.FAKE_AGY;
+  }
+});
+
+test("agy-hydrogen-vision reads only staged temp images and rejects outside reads, other tools, or skipped reads", async () => {
+  assert.equal(MODELS["agy-hydrogen-vision"]?.vision, true);
+  assert.notEqual(MODELS["agy-hydrogen"]?.vision, true);
+  const png1x1 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  const askVision = (subject: string, model = "agy-hydrogen-vision") => chatJson({
+    model, purpose: "extract_chart_facts", subject, promptVersion: "test",
+    system: "Extract chart facts.", user: [{ type: "text", text: `Read the benchmark chart for ${subject}.` }, { type: "image_url", image_url: { url: png1x1 } }],
+    schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
+  });
+
+  await assert.rejects(askVision(`agy:${T}:vis:textonly`, "agy-hydrogen"), /reads no images/);
+
+  process.env.FAKE_AGY = "vision_ok";
+  try {
+    const res = await askVision(`agy:${T}:vis:ok`);
+    assert.deepEqual(res.data, { label: "PASS" });
+    const args = (await readFile(path.join(dir, "args"), "utf8")).trim().split("\n");
+    const settings = JSON.parse(args[args.indexOf("--settings") + 1]!);
+    assert.equal(settings.toolPermission, "request-review");
+    assert.equal(settings.allowNonWorkspaceAccess, false);
+    assert.equal(settings.permissions.allow.length, 1);
+    assert.match(settings.permissions.allow[0], /^read_file\(.+\/image-1\.png\)$/);
+    for (const action of ["write_file", "read_url", "execute_url", "download_url", "command", "mcp"]) {
+      assert.ok(settings.permissions.deny.includes(`${action}(*)`), `${action} stays denied in vision mode`);
+    }
+  } finally {
+    delete process.env.FAKE_AGY;
+  }
+
+  for (const [mode, pattern] of [
+    ["vision_escape", /read_file\(\/etc\/hosts\)/],
+    ["tool", /search_web/],
+    ["vision_unread", /没有读取附图/],
+  ] as const) {
+    process.env.FAKE_AGY = mode;
+    try {
+      await assert.rejects(askVision(`agy:${T}:vis:${mode}`), pattern);
+    } finally {
+      delete process.env.FAKE_AGY;
+    }
   }
 });

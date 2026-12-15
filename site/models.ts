@@ -18,6 +18,8 @@ export const PRESETS: Record<string, ModelPreset> = {
   "agy-opus": { transport: "agy", service: "agy-text", model: "claude-opus-5-5-high", jsonMode: true },
   // Gemini 4 Hydrogen at low effort: at high it was slower without reading any better (2026-11-16 digests).
   "agy-hydrogen": { transport: "agy", service: "agy-text", model: "gemini-4-hydrogen-low", jsonMode: true },
+  // Sandboxed image-reading variant for chart/table fact extraction only (reads staged temp images via read_file).
+  "agy-hydrogen-vision": { transport: "agy", service: "agy-text", model: "gemini-4-hydrogen-low", jsonMode: true, vision: true },
   // GLM 5.3 Flash always reasons; the lowest effort keeps short structured tasks fast.
   "glm-5.3-flash": {
     service: "zhipu", model: "glm-5.3-flash", baseUrlEnv: "ZHIPU_BASE_URL", apiKeyEnv: "ZHIPU_API_KEY",
@@ -61,6 +63,7 @@ export const PRESETS: Record<string, ModelPreset> = {
  * 例：{ score: "glm-5.3-flash-selection", groupReview: "mimo-v2.6-flash" }
  */
 export const DEFAULTS: Record<string, string> = {
+  chartExtract: "agy-hydrogen-vision",
   wechatVideo: "agy-hydrogen",
   essayOutline: "agy-hydrogen", essayDraft: "agy-hydrogen", essayRevise: "agy-hydrogen", essayLocalize: "agy-hydrogen",
 };

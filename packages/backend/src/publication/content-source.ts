@@ -96,15 +96,17 @@ export function targetLanguageProse(text: string, target: "en" | "zh"): boolean 
     && words.every(word => /^(?:[A-Za-z][A-Za-z0-9.+/#_-]*|[0-9][0-9A-Za-z.,%+-]*)$/.test(word));
 }
 
-/** Short proper-name/product lists in structured brief cells (e.g. "DeepSeek Harness、Codex（`@computer`）、MCP") stay valid in Chinese editions. */
+/** Short proper-name/product/version lists in structured brief cells (e.g. "DeepSeek Harness、Codex（`@computer`）、MCP" or "iOS 26.4+ / Android 12+") stay valid in Chinese editions. */
 function isProperNameBriefCell(text: string): boolean {
   const cleaned = text
     .replace(/`[^`]*`|https?:\/\/\S+/g, " ")
-    .replace(/[、，。；：（）()\[\]/·—–,+&]+/g, " ")
+    .replace(/[、，。；：（）()\[\]/·—–→,+&]+/g, " ")
     .trim();
   if (!cleaned || /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}]/u.test(cleaned)) return false;
   const tokens = cleaned.split(/\s+/).filter(Boolean);
-  return tokens.length <= 8 && tokens.every((w) => !/^[a-z]{2,}$/.test(w) && /^(?:[A-Z][A-Za-z0-9.+_-]*|[0-9][0-9A-Za-z.,%+-]*)$/.test(w));
+  return tokens.length <= 8 && tokens.every((w) =>
+    !/^[a-z]{2,}$/.test(w)
+    && /^(?:[A-Z][A-Za-z0-9.+@_-]*|[a-z]+[A-Z][A-Za-z0-9.+@_-]*|[0-9][0-9A-Za-z.,%+@_-]*|[a-z0-9]+\.[a-z0-9.]+|v\d[0-9A-Za-z._-]*)$/.test(w));
 }
 
 export function validateTranslation(entry: TranslationEntry, current: TranslationEntry): Record<string, string> {

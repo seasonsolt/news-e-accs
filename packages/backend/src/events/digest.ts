@@ -10,6 +10,7 @@ import { chatJson } from "../providers/llm.ts";
 import { completeReceipt } from "../providers/receipts.ts";
 import { digestFactEvidence, digestInputsHash, digestReports, type DigestReport } from "../publication/story-evidence.ts";
 import { promptText, promptVersion } from "../editorial/prompts.ts";
+import { ensureStoryChartNotes } from "./chart-extract.ts";
 
 export const DIGEST_PROMPT_VERSION = promptVersion("story-digest");
 
@@ -133,7 +134,8 @@ export const DIGEST_SAMPLING = { temperature: 0.3, maxTokens: 2800 };
 /** Bounds for optional article body-text excerpts passed to the digest model (never part of inputs_hash). */
 const EXCERPT_MAX_REPORTS = 5;
 const EXCERPT_MAX_CHARS = 2400;
-const EXCERPT_TOTAL_CHARS = 9000;
+const EXCERPT_STRUCTURED_MAX_CHARS = 3400;
+const EXCERPT_TOTAL_CHARS = 10000;
 const TABLE_MAX_CHARS = 1200;
 
 /** Extracts up to two compact Markdown tables from article HTML so benchmark/spec tables are not flattened. */
@@ -165,24 +167,40 @@ export function extractHtmlTables(html: string | null | undefined): string {
   return blocks.join("\n\n");
 }
 
-/** Bounded body-text excerpts (plus any extracted HTML tables) for recent reports so digests can synthesize concrete details & benchmarks. */
+/** Bounded body-text excerpts (plus HTML tables and vision-extracted chart facts) for recent reports. */
 export async function digestBodyExcerpts(db: typeof sql, articleIds: string[]): Promise<Map<string, string>> {
   const unique = [...new Set(articleIds)];
   if (unique.length === 0) return new Map();
-  const rows = await db<{ id: string; body_excerpt: string | null; body_html: string | null }[]>`
-    SELECT id, left(btrim(body_text), ${EXCERPT_MAX_CHARS + 200}) AS body_excerpt,
-      CASE WHEN body_html ~* '<table' THEN left(body_html, 80000) END AS body_html
+  const rows = await db<{ id: string; body_excerpt: string | null; body_html: string | null; chart_notes: string | null }[]>`
+    SELECT id,
+      CASE WHEN body_status = 'ok' AND body_text IS NOT NULL AND btrim(body_text) <> ''
+        THEN left(btrim(body_text), ${EXCERPT_MAX_CHARS + 200}) END AS body_excerpt,
+      CASE WHEN body_status = 'ok' AND body_html ~* '<table' THEN left(body_html, 80000) END AS body_html,
+      nullif(btrim(chart_notes->>'notes'), '') AS chart_notes
     FROM articles
-    WHERE id = ANY(${unique}::text[]) AND body_status = 'ok' AND body_text IS NOT NULL AND btrim(body_text) <> ''`;
+    WHERE id = ANY(${unique}::text[])
+      AND (
+        (body_status = 'ok' AND body_text IS NOT NULL AND btrim(body_text) <> '')
+        OR nullif(btrim(chart_notes->>'notes'), '') IS NOT NULL
+      )`;
   const out = new Map<string, string>();
   for (const row of rows) {
     const normalized = row.body_excerpt?.replace(/\s+/g, " ").trim() ?? "";
     const tables = extractHtmlTables(row.body_html);
-    if (!normalized && !tables) continue;
-    const combined = tables
-      ? `${normalized.slice(0, Math.max(400, EXCERPT_MAX_CHARS - tables.length - 12))}\n原文表格：\n${tables}`
-      : normalized.slice(0, EXCERPT_MAX_CHARS);
-    out.set(row.id, combined);
+    const chartNotes = row.chart_notes?.trim() ?? "";
+    if (!normalized && !tables && !chartNotes) continue;
+    const structuredParts = [
+      tables ? `原文表格：\n${tables}` : "",
+      chartNotes ? `图表提取数据：\n${chartNotes}` : "",
+    ].filter(Boolean);
+    if (!structuredParts.length) {
+      out.set(row.id, normalized.slice(0, EXCERPT_MAX_CHARS));
+      continue;
+    }
+    const structured = structuredParts.join("\n");
+    const proseBudget = Math.max(0, EXCERPT_STRUCTURED_MAX_CHARS - structured.length - 1);
+    const prose = normalized && proseBudget >= 120 ? normalized.slice(0, proseBudget) : "";
+    out.set(row.id, (prose ? `${structured}\n${prose}` : structured).slice(0, EXCERPT_STRUCTURED_MAX_CHARS));
   }
   return out;
 }
@@ -204,11 +222,19 @@ export function buildStoryDigestInput(
   const selectedExcerpts = new Map<string, string>();
   if (opts.bodyExcerpts && opts.bodyExcerpts.size > 0) {
     let remaining = EXCERPT_TOTAL_CHARS;
-    for (const r of [...recent.slice(-EXCERPT_MAX_REPORTS)].reverse()) {
+    const excerptCandidates = [...recent.slice(-EXCERPT_MAX_REPORTS)].reverse().sort((a, b) => {
+      const sa = opts.bodyExcerpts!.get(a.id);
+      const sb = opts.bodyExcerpts!.get(b.id);
+      const ha = Number(!!sa && (sa.includes("原文表格：") || sa.includes("图表提取数据：")));
+      const hb = Number(!!sb && (sb.includes("原文表格：") || sb.includes("图表提取数据：")));
+      return hb - ha;
+    });
+    for (const r of excerptCandidates) {
       if (remaining <= 200) break;
       const raw = opts.bodyExcerpts.get(r.id)?.trim();
-      if (!raw || (raw.length <= (r.summary?.length ?? 0) + 80 && !raw.includes("原文表格："))) continue;
-      const chunk = raw.slice(0, Math.min(EXCERPT_MAX_CHARS, remaining));
+      const hasStructured = !!raw && (raw.includes("原文表格：") || raw.includes("图表提取数据："));
+      if (!raw || (!hasStructured && raw.length <= (r.summary?.length ?? 0) + 80)) continue;
+      const chunk = raw.slice(0, Math.min(hasStructured ? EXCERPT_STRUCTURED_MAX_CHARS : EXCERPT_MAX_CHARS, remaining));
       selectedExcerpts.set(r.id, chunk);
       remaining -= chunk.length;
     }
@@ -254,12 +280,15 @@ export async function composeStoryDigest(storyId: number, opts: { rewrite?: bool
   // digest, so a corrected or withdrawn fact does not survive as "earlier reports said".
   const dropped = !!last && last.article_ids.some((id) => !ids.includes(id));
   const corrected = opts.rewrite === true || sameReports || dropped;
-  const bodyExcerpts = await digestBodyExcerpts(sql, reports.slice(-EXCERPT_MAX_REPORTS).map((r) => r.id));
+  const recentReports = reports.slice(-EXCERPT_MAX_REPORTS);
+  const canReuse = !opts.rewrite && last?.inputs_hash === inputsHash;
+  if (!canReuse) await ensureStoryChartNotes(storyId, recentReports);
+  const bodyExcerpts = await digestBodyExcerpts(sql, recentReports.map((r) => r.id));
   const user = buildStoryDigestInput(story, reports, { corrected, knownArticleIds: last?.article_ids, bodyExcerpts });
   const latest = reports[reports.length - 1]!.title;
   // A withdrawal clears the public projection but retains its history. Restoring exactly the same
   // evidence reuses that digest through the normal version/input checks, without another model call.
-  const res = !opts.rewrite && last?.inputs_hash === inputsHash ? { data: { title: "", digest: last.digest, brief: last.brief }, receiptId: last.receipt_id } : await chatJson({
+  const res = canReuse ? { data: { title: "", digest: last.digest, brief: last.brief }, receiptId: last.receipt_id } : await chatJson({
     ...(await modelRoute("digest")), purpose: "story_digest", subject: `story:${storyId}@${ids.length}`, promptVersion: digestVersion,
     system: language === "en" ? DIGEST_SYSTEM : promptText(digestPromptName(language)), user, schema: digestSchemaFor(language, story.origin), ...DIGEST_SAMPLING,
   });

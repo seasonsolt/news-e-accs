@@ -25,6 +25,13 @@ test("every step takes a model that reads images; only a step that needs images 
 
   const overview = await modelsOverview(1);
   assert.equal(overview.capabilities.find((capability) => capability.key === "understand")?.vision, false);
+  assert.equal(overview.capabilities.find((capability) => capability.key === "chartExtract")?.vision, true);
+  assert.equal(capabilityAcceptsModel(CAPABILITIES.chartExtract, MODELS["agy-hydrogen-vision"]!), true);
+  assert.equal(capabilityAcceptsModel(CAPABILITIES.chartExtract, MODELS["deepseek-flash"]!), false);
+  await assert.rejects(() => switchModel("chartExtract", "deepseek-flash", "reject text model", "test"), /vision model/);
+  await switchModel("chartExtract", "glm-5.3-flash", "vision chart test", "test");
+  assert.equal(await modelFor("chartExtract"), "glm-5.3-flash");
+  await switchModel("chartExtract", null, "restore default", "test");
 });
 
 test("a switch or environment variable naming no model is passed over and reported", async () => {
