@@ -1,7 +1,7 @@
 {
   "slug": "autumn-comes-for-openclaw",
   "publishedAt": "2026-12-15T05:30:00.000Z",
-  "modifiedAt": "2026-12-15T07:00:00.000Z",
+  "modifiedAt": "2026-12-15T07:25:00.000Z",
   "cover": {
     "file": "cover.jpg",
     "width": 1344,
@@ -34,12 +34,12 @@
   },
   "en": {
     "title": "Autumn Comes for OpenClaw",
-    "dek": "Nine days before Tencent pulls the plug on QClaw, openclaw/openclaw sits at 396,193 GitHub stars — with 1,688 watchers and 10,474 open issues. The rise and cooling of 2026's viral agent were never about code quality; they exposed what happens when risk, billing, and governance get outsourced to a laptop.",
-    "description": "Why OpenClaw's 396K stars hide a deeper split: liability outsourcing, flat-rate agent economics collapsing, and why 2.0 had to rebuild the cage."
+    "dek": "Nine days before Tencent pulls the plug on QClaw, openclaw/openclaw sits at 396,193 stars with 1,688 watchers and 10,474 open issues. Now Meta Muse, OpenAI Dots, xAI Grok Bot, and Google's Gemini Agent are carrying that same DNA into bounded cloud sandboxes — and hitting the next wall.",
+    "description": "From OpenClaw's 396K-star shakeout to Meta Muse, OpenAI Dots, Grok Bot, and Gemini Agent: why bounded consumer agents still hit cost and judgment walls."
   },
   "zh": {
     "title": "秋风起，龙虾瘦",
-    "dek": "距离腾讯 QClaw 停服还有九天，openclaw/openclaw 挂着 39.6 万颗星、1,688 个关注者和 10,474 条未关闭 Issue。2026 年养虾热的退潮不是开源失败，而是一场风险转嫁与交叉补贴穿底后的必然清算。",
-    "description": "39.6 万星背后只有 1,688 个关注者：拆解 OpenClaw 从全民养虾到 2.0 重建笼子的底层逻辑——风险转嫁、订阅账穿底与概率系统撞墙。"
+    "dek": "距离腾讯 QClaw 停服还有九天，openclaw/openclaw 挂着 39.6 万颗星、1,688 个关注者和 10,474 条未关闭 Issue。养虾热退潮后，Meta Muse 甚至原封不动沿用了它的 soul.md 首句——第一方个人 Agent 靠收束边界接住了普通人，却仍撞在同一堵算力与判断力之墙上。",
+    "description": "从 OpenClaw 退潮到 Muse、Dots、Grok Bot 与 Gemini Agent：收束边界接住了普通人，但算力与判断力仍是天花板。"
   }
 }
