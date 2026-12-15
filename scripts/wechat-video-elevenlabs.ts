@@ -15,6 +15,8 @@ const CACHE_ROOT = path.join(homedir(), ".cache", "e-acc-video");
 
 interface EmotionPreset {
   v3Tag: string;
+  /** eleven_v3 accepts discrete tiers: 0.0 Creative (rich prosody), 0.5 Natural, 1.0 Robust. */
+  v3Stability: 0.0 | 0.5 | 1.0;
   stability: number;
   similarityBoost: number;
   style: number;
@@ -22,14 +24,14 @@ interface EmotionPreset {
 }
 
 const EMOTION_PRESETS: Record<DeliveryEmotion, EmotionPreset> = {
-  hook_punch: { v3Tag: "[excited]", stability: 0.42, similarityBoost: 0.80, style: 0.35, speed: 1.07 },
-  authoritative: { v3Tag: "", stability: 0.55, similarityBoost: 0.82, style: 0.22, speed: 1.03 },
-  analytical: { v3Tag: "[thoughtfully]", stability: 0.58, similarityBoost: 0.82, style: 0.18, speed: 1.00 },
-  urgent_brisk: { v3Tag: "", stability: 0.48, similarityBoost: 0.80, style: 0.28, speed: 1.11 },
-  conversational: { v3Tag: "", stability: 0.46, similarityBoost: 0.80, style: 0.26, speed: 1.04 },
-  deadpan_wry: { v3Tag: "[dryly]", stability: 0.40, similarityBoost: 0.80, style: 0.32, speed: 0.98 },
-  sober_factual: { v3Tag: "", stability: 0.68, similarityBoost: 0.84, style: 0.08, speed: 0.96 },
-  warm_cta: { v3Tag: "[warmly]", stability: 0.50, similarityBoost: 0.80, style: 0.24, speed: 1.01 },
+  hook_punch: { v3Tag: "[excited]", v3Stability: 0.0, stability: 0.34, similarityBoost: 0.78, style: 0.48, speed: 1.08 },
+  authoritative: { v3Tag: "", v3Stability: 0.5, stability: 0.45, similarityBoost: 0.80, style: 0.32, speed: 1.05 },
+  analytical: { v3Tag: "[curious]", v3Stability: 0.0, stability: 0.42, similarityBoost: 0.80, style: 0.34, speed: 1.04 },
+  urgent_brisk: { v3Tag: "[excited]", v3Stability: 0.0, stability: 0.36, similarityBoost: 0.78, style: 0.44, speed: 1.12 },
+  conversational: { v3Tag: "", v3Stability: 0.0, stability: 0.36, similarityBoost: 0.78, style: 0.42, speed: 1.06 },
+  deadpan_wry: { v3Tag: "[dryly]", v3Stability: 0.0, stability: 0.34, similarityBoost: 0.78, style: 0.46, speed: 1.02 },
+  sober_factual: { v3Tag: "", v3Stability: 0.5, stability: 0.56, similarityBoost: 0.82, style: 0.16, speed: 1.00 },
+  warm_cta: { v3Tag: "[warmly]", v3Stability: 0.0, stability: 0.40, similarityBoost: 0.78, style: 0.38, speed: 1.04 },
 };
 
 const PACE_MULTIPLIER: Record<DeliveryPace, number> = {
@@ -90,7 +92,7 @@ interface ElevenVoiceItem {
   labels?: Record<string, string | undefined>;
 }
 
-/** Scores available library voices so Mandarin news-narrator voices win over cartoon/unrelated clones. */
+/** Scores available library voices so lively Mainland Mandarin conversational hosts win over sleepy audiobook voices. */
 function scoreBroadcastVoice(v: ElevenVoiceItem, allowCloned: boolean): number {
   const cat = (v.category ?? "").toLowerCase();
   if (cat === "cloned" && !allowCloned) return -1000;
@@ -98,6 +100,8 @@ function scoreBroadcastVoice(v: ElevenVoiceItem, allowCloned: boolean): number {
   const desc = (v.labels?.descriptive ?? "").toLowerCase();
   const useCase = (v.labels?.use_case ?? "").toLowerCase();
   const lang = (v.labels?.language ?? "").toLowerCase();
+  const accent = (v.labels?.accent ?? "").toLowerCase();
+  const age = (v.labels?.age ?? "").toLowerCase();
   const gender = (v.labels?.gender ?? "").toLowerCase();
 
   let score = 0;
@@ -105,14 +109,18 @@ function scoreBroadcastVoice(v: ElevenVoiceItem, allowCloned: boolean): number {
   if (cat === "professional") score += 40;
   if (cat === "premade") score += 20;
 
-  // Prefer Mandarin / Chinese voices for ZH+EN tech news delivery
-  if (lang === "zh" || /chinese|mandarin|中文|普通话/.test(name)) score += 60;
-  // Prefer authoritative, calm, trustworthy broadcaster/narrator voices
-  if (/narrator|authoritative|trustworthy|broadcaster|calm|deep|steady/.test(`${name} ${desc}`)) score += 25;
-  if (/narrative|informative|conversational|news/.test(useCase)) score += 15;
-  if (gender === "male") score += 10;
+  // Prefer lively Mainland / Standard Mandarin conversational voices for short-video tech news
+  if (lang === "zh" || /chinese|mandarin|中文|普通话|侯小猴/.test(name)) score += 60;
+  if (/beijing|standard/.test(accent)) score += 25;
+  if (/taiwan/.test(accent)) score -= 22;
+  if (/upbeat|confident|energetic|warm|热情|真诚|活力/.test(`${name} ${desc}`)) score += 28;
+  if (/social_media|conversational|news|informative/.test(useCase)) score += 22;
+  if (age === "young") score += 12;
+  if (gender === "male") score += 6;
 
-  // Penalize character/cartoon/anime voices unsuitable for morning tech news
+  // Penalize overly sleepy/monotone audiobook voices and cartoon/anime characters
+  if (/low-tones|sleepy|meditation|formal/.test(`${name} ${desc}`)) score -= 30;
+  if (desc === "calm" && /narrative_story/.test(useCase)) score -= 18;
   if (/cartoon|anime|witch|girl|cute|bubbly|sweet|trickster|warrior|sheriff|labrador/.test(name)) score -= 120;
   if (/characters_animation/.test(useCase)) score -= 35;
 
@@ -321,10 +329,23 @@ export async function synthesizeWithElevenLabs(options: {
   const results: Record<string, ElevenLabsBeatOutput> = {};
   let activeModel = preferredModel;
 
-  for (const beat of options.beats) {
-    const preset = EMOTION_PRESETS[beat.emotion] ?? EMOTION_PRESETS.analytical;
+  for (let beatIdx = 0; beatIdx < options.beats.length; beatIdx++) {
+    const beat = options.beats[beatIdx]!;
+    const prevText = beatIdx > 0 ? options.beats[beatIdx - 1]!.narrationSpoken.slice(-140) : "";
+    const nextText = beatIdx + 1 < options.beats.length ? options.beats[beatIdx + 1]!.narrationSpoken.slice(0, 140) : "";
+    const preset = EMOTION_PRESETS[beat.emotion] ?? EMOTION_PRESETS.conversational;
     const speed = Math.max(0.75, Math.min(1.2, Number((preset.speed * PACE_MULTIPLIER[beat.pace] * tempo).toFixed(2))));
-    const keyHash = sha256(JSON.stringify({ voiceId, activeModel, text: beat.narrationSpoken, emotion: beat.emotion, speed, dict: dictLocator?.version_id }));
+    const keyHash = sha256(JSON.stringify({
+      v: "prosody-v2",
+      voiceId,
+      activeModel,
+      text: beat.narrationSpoken,
+      prevText,
+      nextText,
+      emotion: beat.emotion,
+      speed,
+      dict: dictLocator?.version_id,
+    }));
     const cachedWav = path.join(cacheDir, `${keyHash}.wav`);
     const cachedMeta = path.join(cacheDir, `${keyHash}.json`);
     const destWav = path.join(voiceDir, `${beat.id}.wav`);
@@ -342,33 +363,33 @@ export async function synthesizeWithElevenLabs(options: {
       // synthesize fresh
     }
 
-    const tryPlans: Array<{ model: string; withDict: boolean; withTag: boolean; withSpeed: boolean; minimalSettings: boolean }> =
+    const tryPlans: Array<{ model: string; withDict: boolean; withTag: boolean; withSpeed: boolean; withCtx: boolean; minimalSettings: boolean }> =
       activeModel === "eleven_v3"
         ? [
-            { model: "eleven_v3", withDict: Boolean(dictLocator), withTag: Boolean(preset.v3Tag), withSpeed: true, minimalSettings: false },
-            { model: "eleven_v3", withDict: false, withTag: Boolean(preset.v3Tag), withSpeed: true, minimalSettings: true },
-            { model: "eleven_v3", withDict: false, withTag: false, withSpeed: false, minimalSettings: true },
-            { model: "eleven_multilingual_v2", withDict: Boolean(dictLocator), withTag: false, withSpeed: true, minimalSettings: false },
-            { model: "eleven_multilingual_v2", withDict: false, withTag: false, withSpeed: false, minimalSettings: false },
+            // eleven_v3 rejects previous_text/next_text with HTTP 400; keep withCtx for multilingual_v2 only.
+            { model: "eleven_v3", withDict: Boolean(dictLocator), withTag: Boolean(preset.v3Tag), withSpeed: true, withCtx: false, minimalSettings: true },
+            { model: "eleven_v3", withDict: false, withTag: Boolean(preset.v3Tag), withSpeed: true, withCtx: false, minimalSettings: true },
+            { model: "eleven_v3", withDict: false, withTag: false, withSpeed: false, withCtx: false, minimalSettings: true },
+            { model: "eleven_multilingual_v2", withDict: Boolean(dictLocator), withTag: false, withSpeed: true, withCtx: true, minimalSettings: false },
+            { model: "eleven_multilingual_v2", withDict: false, withTag: false, withSpeed: false, withCtx: false, minimalSettings: false },
           ]
         : [
-            { model: activeModel, withDict: Boolean(dictLocator), withTag: false, withSpeed: true, minimalSettings: false },
-            { model: activeModel, withDict: false, withTag: false, withSpeed: false, minimalSettings: false },
+            { model: activeModel, withDict: Boolean(dictLocator), withTag: false, withSpeed: true, withCtx: true, minimalSettings: false },
+            { model: activeModel, withDict: false, withTag: false, withSpeed: false, withCtx: false, minimalSettings: false },
           ];
     let respData: { audio_base64: string; alignment?: ElevenAlignment; normalized_alignment?: ElevenAlignment } | null = null;
     let usedModel = activeModel;
 
     for (const plan of tryPlans) {
       const textPayload = plan.withTag && preset.v3Tag ? `${preset.v3Tag} ${beat.narrationSpoken}` : beat.narrationSpoken;
-      // eleven_v3 only accepts discrete stability tiers (0.0 Creative / 0.5 Natural / 1.0 Robust);
-      // minimalSettings snaps stability to 0.5 and drops v2-only keys so eleven_v3 stays active cleanly.
+      // eleven_v3 uses discrete stability tiers (0.0 Creative / 0.5 Natural / 1.0 Robust) and does not use v2-only style/speaker_boost.
       const voiceSettings: Record<string, unknown> = plan.minimalSettings
         ? {
-            stability: 0.5,
+            stability: plan.model === "eleven_v3" ? preset.v3Stability : preset.stability,
             similarity_boost: preset.similarityBoost,
           }
         : {
-            stability: plan.model === "eleven_v3" ? 0.5 : preset.stability,
+            stability: plan.model === "eleven_v3" ? preset.v3Stability : preset.stability,
             similarity_boost: preset.similarityBoost,
             style: preset.style,
             use_speaker_boost: true,
@@ -380,6 +401,8 @@ export async function synthesizeWithElevenLabs(options: {
         model_id: plan.model,
         voice_settings: voiceSettings,
       };
+      if (plan.withCtx && prevText) body.previous_text = prevText;
+      if (plan.withCtx && nextText) body.next_text = nextText;
       if (plan.withDict && dictLocator) body.pronunciation_dictionary_locators = [dictLocator];
 
       // mp3_44100_128 is supported across all ElevenLabs tiers (Free/Starter/Creator/Pro) and transparent for mono speech.

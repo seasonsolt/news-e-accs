@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import sharp from "sharp";
-import { evaluatePublishGate } from "../scripts/wechat-video-publish.ts";
+import { detectAuthTextBlock, evaluatePublishGate, resolveOriginalDeclarationConfig } from "../scripts/wechat-video-publish.ts";
+import { buildProportionalWordTimings, resolveHybridTtsProvider } from "../scripts/wechat-video-tts-cn.ts";
 import { pickKeyMoments, reviewPacing } from "../scripts/wechat-video-qa.ts";
 import { buildBeatSubtitles, estimateStoryboardTiming, formatSubtitlesSrt } from "../packages/backend/src/newsletter/wechat-video-subtitles.ts";
 import { renderVideoCompositionHtml } from "../packages/backend/src/newsletter/wechat-video-composition.ts";
@@ -20,7 +21,13 @@ import { closeDb, sql } from "@aihot/backend/db";
 import { stopBoss } from "@aihot/backend/jobs/queue";
 import { previewWechatVideoCoverHtml, previewWechatVideoHtml, requestWechatVideoScript, saveWechatEdits, saveWechatVideoScript, wechatExport } from "@aihot/backend/admin/wechat";
 import type { HotEntry } from "@aihot/backend/events/hot";
-import { contrastRatio, DEFAULT_EDITORIAL_PALETTE, extractDailyPlatePalette } from "@aihot/backend/newsletter/daily-palette";
+import {
+  contrastRatio,
+  DEFAULT_EDITORIAL_PALETTE,
+  extractDailyPlatePalette,
+  MONOCHROME_EDITORIAL_PALETTE,
+  paletteFromOfficialDailyArt,
+} from "@aihot/backend/newsletter/daily-palette";
 import { autoWriteWechatVideoScript, writeWechatVideoScript } from "@aihot/backend/newsletter/wechat-video";
 import {
   applyFinalSafetyGuards,
@@ -37,6 +44,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  extractOfficialDailyArtFromHtml,
   extractOgImageFromHtml,
   isPrivateOrReservedIp,
   isSafePublicUrl,
@@ -1351,4 +1359,99 @@ test("sanitizeWechatShortTitle enforces WeChat Channels whitelist, natural decim
     assert.ok(len >= 6 && len <= 16, `expected 6..16 chars, got ${len}: "${out}"`);
     assert.match(out, allowedRe, `disallowed char remained in "${out}"`);
   }
+});
+
+test("detectAuthTextBlock recognizes WeChat multi-device kick-out login modal and ignores normal form text", () => {
+  assert.match(
+    detectAuthTextBlock("账号已在其他设备登录\n使用手机微信扫码或 PC 微信重新登录") ?? "",
+    /其他设备登录/,
+  );
+  assert.match(detectAuthTextBlock("使用手机微信扫码或 PC 微信重新登录") ?? "", /微信扫码登录/);
+  assert.match(detectAuthTextBlock("安全验证 请拖动下方滑块") ?? "", /安全验证/);
+  assert.equal(detectAuthTextBlock("视频描述 短标题 位置 声明原创 保存草稿 发表"), null);
+});
+
+test("resolveOriginalDeclarationConfig enables creator original declaration by default with 科技 category fallback", () => {
+  const def = resolveOriginalDeclarationConfig({});
+  assert.equal(def.enabled, true);
+  assert.equal(def.originalType, "科技");
+  assert.equal(def.fallbackTypes[0], "科技");
+  assert.ok(def.fallbackTypes.includes("知识"));
+
+  const custom = resolveOriginalDeclarationConfig({
+    WECHAT_VIDEO_DECLARE_ORIGINAL: "true",
+    WECHAT_VIDEO_ORIGINAL_TYPE: "知识科普",
+  });
+  assert.equal(custom.enabled, true);
+  assert.equal(custom.originalType, "知识科普");
+  assert.equal(custom.fallbackTypes[0], "知识科普");
+
+  assert.equal(resolveOriginalDeclarationConfig({ WECHAT_VIDEO_DECLARE_ORIGINAL: "false" }).enabled, false);
+  assert.equal(resolveOriginalDeclarationConfig({ WECHAT_VIDEO_DECLARE_ORIGINAL: "0" }).enabled, false);
+});
+
+test("resolveHybridTtsProvider prioritizes native Chinese engines and builds proportional word timings", () => {
+  assert.equal(resolveHybridTtsProvider({ ELEVENLABS_API_KEY: "k1" }), "elevenlabs");
+  assert.equal(resolveHybridTtsProvider({ ELEVENLABS_API_KEY: "k1", MINIMAX_API_KEY: "k2" }), "minimax");
+  assert.equal(
+    resolveHybridTtsProvider({ ELEVENLABS_API_KEY: "k1", MINIMAX_API_KEY: "k2", VOLCENGINE_TTS_API_KEY: "k3" }),
+    "volcengine",
+  );
+  assert.equal(
+    resolveHybridTtsProvider({ ELEVENLABS_API_KEY: "k1", VOLCENGINE_TTS_API_KEY: "k3", VOLCENGINE_ARK_API_KEY: "ark-1" }),
+    "ark-seed-audio",
+  );
+  assert.equal(
+    resolveHybridTtsProvider({ WECHAT_VIDEO_TTS_PROVIDER: "minimax", VOLCENGINE_ARK_API_KEY: "ark-1", MINIMAX_API_KEY: "k2" }),
+    "minimax",
+  );
+
+  const words = buildProportionalWordTimings("视频生成一秒一分钱，Nano Banana 3 来了！", 4.0);
+  assert.ok(words.length >= 10);
+  assert.ok(words.some(([w]) => w === "Nano"));
+  assert.ok(words.every(([, s, e]) => s >= 0 && e >= s && e <= 4.001));
+});
+
+test("official e-acc.ai daily-art CSS theme linkage & monochrome plate palette avoid sakura fallback", async () => {
+  const sampleHtml = `<section class="deck is-daily-art" data-daily-art="cloud-chamber" style="--daily-art-accent:#535962;--daily-art-ink:#25292d;--daily-art-paper:#f3f4f5;--daily-art-focus:79%">`;
+  const art = extractOfficialDailyArtFromHtml(sampleHtml);
+  assert.equal(art.slug, "cloud-chamber");
+  assert.equal(art.paper, "#f3f4f5");
+  assert.equal(art.ink, "#25292d");
+  assert.equal(art.accent, "#535962");
+  assert.equal(art.focusPct, 79);
+
+  const cloud = paletteFromOfficialDailyArt({ paper: art.paper!, ink: art.ink!, accent: art.accent! });
+  assert.equal(cloud.paperBg, "#F3F4F5");
+  assert.equal(cloud.ink, "#25292D");
+  assert.equal(cloud.accent, "#535962");
+  assert.equal(cloud.mood, "cool");
+  assert.ok(contrastRatio(cloud.ink, cloud.paperBg) >= 10);
+  assert.ok(contrastRatio(cloud.accent, cloud.paperBg) >= 4.8);
+  assert.ok(contrastRatio(cloud.skyInk, cloud.skyDark) >= 10);
+
+  const dunes = paletteFromOfficialDailyArt({ paper: "#fff1d7", ink: "#3c2d1f", accent: "#8b4d20" });
+  assert.equal(dunes.paperBg, "#FFF1D7");
+  assert.equal(dunes.mood, "warm");
+  assert.ok(contrastRatio(dunes.accent, dunes.paperBg) >= 4.8);
+
+  // Pure B&W grayscale photo with contrast -> monochrome silver-slate, NEVER pink DEFAULT_EDITORIAL_PALETTE
+  const monoBuf = Buffer.alloc(64 * 64 * 3);
+  for (let y = 0; y < 64; y++) {
+    const v = y < 32 ? 22 : 210;
+    for (let x = 0; x < 64; x++) {
+      const idx = (y * 64 + x) * 3;
+      monoBuf[idx] = v;
+      monoBuf[idx + 1] = v;
+      monoBuf[idx + 2] = v;
+    }
+  }
+  const monoPng = await sharp(monoBuf, { raw: { width: 64, height: 64, channels: 3 } }).png().toBuffer();
+  const monoPal = await extractDailyPlatePalette(monoPng);
+  assert.equal(monoPal.paperBg, MONOCHROME_EDITORIAL_PALETTE.paperBg);
+  assert.equal(monoPal.mood, "cool");
+
+  // Reject site icon URLs like qbitai_icon.png during og:image harvesting
+  const iconHtml = `<meta property="og:image" content="https://www.qbitai.com/wp-content/uploads/imgs/qbitai_icon.png" />`;
+  assert.equal(extractOgImageFromHtml(iconHtml, "https://www.qbitai.com/2026/12/1.html"), null);
 });

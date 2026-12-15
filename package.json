@@ -26,6 +26,7 @@
     "wechat-video:bot": "node --env-file-if-exists=.env scripts/wechat-video-telegram-bot.ts --daemon",
     "wechat-video:review": "node --env-file-if-exists=.env scripts/wechat-video-telegram-bot.ts --send-review",
     "wechat-video:analytics": "node --env-file-if-exists=.env scripts/wechat-video-analytics.ts",
+    "wechat-video:audition": "node --env-file-if-exists=.env scripts/wechat-video-voice-audition.ts",
     "wechat-video:qa": "node --env-file-if-exists=.env scripts/wechat-video-qa.ts",
     "wechat-video:notify-test": "node --env-file-if-exists=.env scripts/wechat-video-notify.ts --test",
     "wechat-video:install-mini": "node --env-file-if-exists=.env scripts/install-mini-schedule.ts",

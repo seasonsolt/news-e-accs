@@ -181,22 +181,54 @@ export async function loadPublishArtifacts(dirPath: string): Promise<PublishArti
   };
 }
 
-/** Detects login redirect, QR code prompt, or CAPTCHA / verification challenge without ever trying to bypass it. */
-export async function detectAuthOrCaptchaBlock(page: Page): Promise<string | null> {
-  const url = page.url();
-  if (/\/login\b|passport|oauth/i.test(url)) {
-    return `已重定向至登录页 (${url})`;
+/** Pure text detector for WeChat Channels login, multi-device kick-out, or CAPTCHA prompts. */
+export function detectAuthTextBlock(bodyText: string): string | null {
+  if (/账号已在其他设备登录/.test(bodyText)) {
+    return "账号已在其他设备登录（需要重新扫码）";
   }
-  const outerText = await page.locator("body").innerText().catch(() => "");
-  const shadowText = await page.locator("wujie-app").innerText().catch(() => "");
-  const bodyText = `${outerText}\n${shadowText}`;
-  if (/微信扫码登录|扫码登录视频号|请使用微信扫一扫|登录已过期/.test(bodyText)) {
+  if (/微信扫码登录|扫码登录视频号|请使用微信扫一扫|登录已过期|使用手机微信扫码.{0,24}重新登录/.test(bodyText)) {
     return "页面要求微信扫码登录";
   }
   if (/安全验证|拖动下方滑块|点击图中|人机验证|captcha|verify you are human/i.test(bodyText)) {
     return "页面触发安全验证/人机校验";
   }
   return null;
+}
+
+/** Detects login redirect, in-page login modal overlay (`.login-modal-wrap`), QR prompt, or CAPTCHA without bypassing it. */
+export async function detectAuthOrCaptchaBlock(page: Page): Promise<string | null> {
+  const url = page.url();
+  if (/\/login\b|passport|oauth/i.test(url)) {
+    return `已重定向至登录页 (${url})`;
+  }
+  const modalLocators = [
+    page.locator(".login-modal-wrap").first(),
+    page.locator("wujie-app").locator(".login-modal-wrap").first(),
+  ];
+  for (const modal of modalLocators) {
+    if (await modal.isVisible().catch(() => false)) {
+      const modalText = (await modal.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+      return detectAuthTextBlock(modalText) ?? "页面弹出微信扫码登录弹窗";
+    }
+  }
+  const outerText = await page.locator("body").innerText().catch(() => "");
+  const shadowText = await page.locator("wujie-app").innerText().catch(() => "");
+  return detectAuthTextBlock(`${outerText}\n${shadowText}`);
+}
+
+/** Resolves creator original-declaration settings (enabled by default for ad-revenue eligibility). */
+export function resolveOriginalDeclarationConfig(env: NodeJS.ProcessEnv = process.env): {
+  enabled: boolean;
+  originalType: string;
+  fallbackTypes: string[];
+} {
+  const raw = (env.WECHAT_VIDEO_DECLARE_ORIGINAL ?? "true").trim().toLowerCase();
+  const enabled = raw !== "false" && raw !== "0" && raw !== "off" && raw !== "no";
+  const originalType = (env.WECHAT_VIDEO_ORIGINAL_TYPE ?? "科技").trim() || "科技";
+  const fallbackTypes = [
+    ...new Set([originalType, "科技", "科技数码", "科技科普", "知识", "知识科普", "资讯", "财经", "其他"]),
+  ];
+  return { enabled, originalType, fallbackTypes };
 }
 
 export interface PublishStatusRecord {
@@ -210,6 +242,8 @@ export interface PublishStatusRecord {
   safetyValveEnabled: boolean;
   gateReasons: string[];
   shortTitle: string;
+  declaredOriginal?: boolean;
+  originalType?: string | null;
   videoPath: string;
   cover3x4Path: string | null;
   screenshotPath: string | null;
@@ -272,17 +306,35 @@ async function captureLiveQrScreenshot(page: Page, qrPath: string): Promise<void
   await mkdir(path.dirname(qrPath), { recursive: true });
   await page.waitForLoadState("networkidle", { timeout: 6_000 }).catch(() => {});
 
-  // Wait up to 8s for a visible QR image, canvas, or login iframe with real dimensions.
+  // Wait up to 8s for a visible QR image, canvas, modal dialog, or login iframe with crisp card dimensions.
   const deadline = Date.now() + 8_000;
   let qrClip: { x: number; y: number; width: number; height: number } | null = null;
+  const qrSelectors = [
+    ".login-modal-wrap .weui-desktop-dialog",
+    '.login-modal-wrap [class*="modal-content"]',
+    '.login-modal-wrap [class*="dialog"]',
+    ".login-modal-wrap img",
+    ".login-modal-wrap canvas",
+    ".login-modal-wrap iframe",
+    'iframe[src*="login"]',
+    'iframe[src*="qr"]',
+    "iframe",
+    "img.qrcode",
+    'img[src*="qr"]',
+    "canvas",
+  ];
   while (Date.now() < deadline) {
-    for (const sel of ['iframe[src*="login"]', 'iframe[src*="qr"]', "iframe", "img.qrcode", 'img[src*="qr"]', "canvas"]) {
-      const loc = page.locator(sel).first();
-      const box = await loc.boundingBox().catch(() => null);
-      if (box && box.width >= 160 && box.height >= 160) {
-        qrClip = box;
-        break;
+    for (const sel of qrSelectors) {
+      const candidates = [page.locator(sel).first(), page.locator("wujie-app").locator(sel).first()];
+      for (const loc of candidates) {
+        if (!(await loc.isVisible().catch(() => false))) continue;
+        const box = await loc.boundingBox().catch(() => null);
+        if (box && box.width >= 160 && box.width <= 760 && box.height >= 160 && box.height <= 760) {
+          qrClip = box;
+          break;
+        }
       }
+      if (qrClip) break;
     }
     if (qrClip) break;
     await page.waitForTimeout(500);
@@ -349,20 +401,26 @@ export async function performTelegramLiveQrLogin(options: {
         await sendTelegramDirect({ text: successMessage }).catch(() => {});
         return { ok: true, state: hasFile > 0 ? "create" : "dashboard" };
       }
-    } else {
-      // Detect if the live QR code itself expired on the login page or inside its login iframe.
-      let qrExpired = false;
-      for (const f of page.frames()) {
-        const txt = await f.locator("body").innerText().catch(() => "");
-        if (/二维码已失效|二维码过期|点击刷新/.test(txt)) {
-          qrExpired = true;
-          break;
-        }
+    }
+    // Detect if the live QR code itself expired on the login page, login iframe, or in-page `.login-modal-wrap`.
+    let qrExpired = false;
+    for (const f of page.frames()) {
+      const txt = await f.locator("body").innerText().catch(() => "");
+      if (/二维码已失效|二维码过期|点击刷新/.test(txt)) {
+        qrExpired = true;
+        break;
       }
-      if (qrExpired) {
-        await sendTelegramDirect({ text: "⏱️ 实时二维码已失效，随时再点一次按钮（或发 /login）即可获取新码。" }).catch(() => {});
-        return { ok: false, reason: "实时二维码已失效" };
-      }
+    }
+    if (!qrExpired) {
+      const modalTxt = (
+        await page.locator(".login-modal-wrap").first().innerText().catch(() => "")
+        || await root.locator(".login-modal-wrap").first().innerText().catch(() => "")
+      );
+      if (/二维码已失效|二维码过期|点击刷新/.test(modalTxt)) qrExpired = true;
+    }
+    if (qrExpired) {
+      await sendTelegramDirect({ text: "⏱️ 实时二维码已失效，随时再点一次按钮（或发 /login）即可获取新码。" }).catch(() => {});
+      return { ok: false, reason: "实时二维码已失效" };
     }
   }
 
@@ -458,6 +516,7 @@ async function runUploadFlow(options: {
   const artifacts = await loadPublishArtifacts(options.dirPath);
   const gate = evaluatePublishGate(options.mode, artifacts, { humanApproved: options.humanApproved });
   const schedule = evaluateScheduleTime(options.scheduleTime);
+  const origConfig = resolveOriginalDeclarationConfig();
 
   const summary = {
     date: artifacts.date,
@@ -468,6 +527,8 @@ async function runUploadFlow(options: {
     pinnedCommentChars: artifacts.pinnedComment.length,
     requestedMode: options.mode,
     effectiveAction: gate.effectiveAction,
+    declareOriginal: origConfig.enabled,
+    originalType: origConfig.enabled ? origConfig.originalType : null,
     qualityGatePassed: gate.passed,
     hardChecksPassed: gate.hardPassed,
     humanApproved: gate.humanApproved,
@@ -626,15 +687,66 @@ async function runUploadFlow(options: {
     await videoInput.setInputFiles(artifacts.videoPath);
     console.log(`  已提交 MP4 上传：${path.basename(artifacts.videoPath)}`);
 
+    // Mid-flow auth recovery: handles in-page `.login-modal-wrap` ("账号已在其他设备登录") without losing form state!
+    const recoverMidFlowAuth = async (stageLabel: string): Promise<"ok" | "reloaded" | "aborted"> => {
+      const midBlock = await detectAuthOrCaptchaBlock(page);
+      if (!midBlock) return "ok";
+      if (options.telegramLiveLogin && !/安全验证|人机校验/.test(midBlock)) {
+        const liveQrPath = path.join(artifacts.dir, "live-login-qr.png");
+        const actionVerb = gate.effectiveAction === "publish" ? "发表" : "保存草稿";
+        const liveRes = await performTelegramLiveQrLogin({
+          page,
+          qrPath: liveQrPath,
+          promptCaption:
+            `📱 视频号在「${stageLabel}」时弹出登录验证（${midBlock}）！请在 2 分钟内扫描此【实时二维码】确认，当前已填好的内容会保留，扫完后自动继续${actionVerb}…`,
+          successMessage: `✅ 扫码重新登录成功！正在继续完成 ${artifacts.date} ${actionVerb}…`,
+          timeoutMs: 150_000,
+        });
+        if (liveRes.ok) {
+          if (liveRes.state === "create") return "ok";
+          await sendTelegramDirect({
+            text: `✅ 登录态已刷新，但视频号重新加载了首页（原表单已重置）。现在再点一次「✅ 立即发表」即可免扫码直接发出 ${artifacts.date}。`,
+          }).catch(() => {});
+          await recordAuthBlock("重新登录后表单页已重置，请再次点击发表（已保存最新登录态）", "视频号登录态已刷新", true);
+          return "reloaded";
+        }
+        await recordAuthBlock(liveRes.reason, `视频号在${stageLabel}时登录中断`, true);
+        return "aborted";
+      }
+      await recordAuthBlock(midBlock, `视频号在${stageLabel}时触发验证`);
+      return "aborted";
+    };
+
+    /** Clicks a locator while detecting & recovering from a mid-flow `.login-modal-wrap` overlay intercepting pointer events. */
+    const clickWithAuthRecovery = async (
+      locator: Locator,
+      stageLabel: string,
+      clickOpts: { force?: boolean; timeout?: number } = {},
+    ): Promise<boolean> => {
+      const pre = await recoverMidFlowAuth(stageLabel);
+      if (pre !== "ok") return false;
+      try {
+        await locator.click({ timeout: clickOpts.timeout ?? 15_000, ...(clickOpts.force ? { force: true } : {}) });
+        return true;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        const midBlock = await detectAuthOrCaptchaBlock(page);
+        if (midBlock || /login-modal-wrap|intercepts pointer events/i.test(msg)) {
+          const post = await recoverMidFlowAuth(stageLabel);
+          if (post !== "ok") return false;
+          await locator.click({ timeout: clickOpts.timeout ?? 15_000, ...(clickOpts.force ? { force: true } : {}) });
+          return true;
+        }
+        throw err;
+      }
+    };
+
     // Wait for upload/transcode completion: 保存草稿 enabled AND cover .edit-btn visible (up to 4 minutes).
     const uploadDeadline = Date.now() + 4 * 60_000;
     while (Date.now() < uploadDeadline) {
       await page.waitForTimeout(2500);
-      const midBlock = await detectAuthOrCaptchaBlock(page);
-      if (midBlock) {
-        await recordAuthBlock(midBlock, "视频号上传中触发验证");
-        return;
-      }
+      const midAuth = await recoverMidFlowAuth("上传视频");
+      if (midAuth !== "ok") return;
       const draftBtn = root.locator("button", { hasText: /^保存草稿$/ }).first();
       const draftCls = await draftBtn.getAttribute("class").catch(() => null);
       const draftDisabled = await draftBtn.isDisabled().catch(() => true);
@@ -651,11 +763,11 @@ async function runUploadFlow(options: {
       const editCoverBtn = root.locator(".edit-btn").first();
       if (await waitVisible(editCoverBtn, 8_000)) {
         // The cover preview <img> overlays .edit-btn; force-clicking opens the 编辑封面 dialog cleanly.
-        await editCoverBtn.click({ force: true });
+        if (!(await clickWithAuthRecovery(editCoverBtn, "编辑封面", { force: true }))) return;
         await page.waitForTimeout(1500);
         const uploadTab = root.locator(".text-wrap", { hasText: "上传封面" }).first();
         if (await waitVisible(uploadTab, 4_000)) {
-          await uploadTab.click({ force: true });
+          if (!(await clickWithAuthRecovery(uploadTab, "切换上传封面", { force: true }))) return;
           await page.waitForTimeout(800);
         }
         const imgInput = root.locator('input[type="file"][accept*="image"]').first();
@@ -664,7 +776,7 @@ async function runUploadFlow(options: {
           await page.waitForTimeout(2500);
           const confirmBtn = root.locator("button.weui-desktop-btn_primary", { hasText: /^确认$/ }).first();
           await confirmBtn.waitFor({ state: "visible", timeout: 15_000 });
-          await confirmBtn.click();
+          if (!(await clickWithAuthRecovery(confirmBtn, "确认 3:4 封面"))) return;
           await page.waitForTimeout(2500);
           console.log(`  已上传并确认 3:4 封面：${path.basename(artifacts.cover3x4Path)}`);
         }
@@ -675,7 +787,7 @@ async function runUploadFlow(options: {
     if (artifacts.caption) {
       const editor = root.locator('.input-editor[data-placeholder="添加描述"], .input-editor').first();
       if (await waitVisible(editor, 8_000)) {
-        await editor.click();
+        if (!(await clickWithAuthRecovery(editor, "填写视频描述"))) return;
         await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A").catch(() => {});
         await page.keyboard.press("Backspace").catch(() => {});
         await page.keyboard.insertText(artifacts.caption);
@@ -731,11 +843,30 @@ async function runUploadFlow(options: {
       return /\b(weui-desktop-btn_disabled|disabled|is-disabled)\b/.test(cls) || ariaDisabled === "true";
     };
 
+    const fillWithAuthRecovery = async (locator: Locator, value: string, stageLabel: string): Promise<boolean> => {
+      const pre = await recoverMidFlowAuth(stageLabel);
+      if (pre !== "ok") return false;
+      try {
+        await locator.fill(value, { timeout: 15_000 });
+        return true;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        const midBlock = await detectAuthOrCaptchaBlock(page);
+        if (midBlock || /login-modal-wrap|intercepts pointer events/i.test(msg)) {
+          const post = await recoverMidFlowAuth(stageLabel);
+          if (post !== "ok") return false;
+          await locator.fill(value, { timeout: 15_000 });
+          return true;
+        }
+        throw err;
+      }
+    };
+
     let appliedShortTitle = artifacts.shortTitle;
     if (appliedShortTitle) {
       const shortInput = root.locator('input[placeholder*="填写短标题"], input[placeholder*="短标题"]').first();
       if (await waitVisible(shortInput, 6_000)) {
-        await shortInput.fill(appliedShortTitle);
+        if (!(await fillWithAuthRecovery(shortInput, appliedShortTitle, "填写短标题"))) return;
         await page.waitForTimeout(400);
         console.log(`  已填入短标题：${appliedShortTitle}`);
 
@@ -749,34 +880,239 @@ async function runUploadFlow(options: {
           console.warn(`  检测到短标题校验告警（${shortErrors[0]}），自动降级为纯文本短标题：${ultraSafe}`);
           appliedShortTitle = ultraSafe;
           artifacts.shortTitle = ultraSafe;
-          await shortInput.fill(ultraSafe);
+          if (!(await fillWithAuthRecovery(shortInput, ultraSafe, "重填短标题"))) return;
           await page.waitForTimeout(400);
         }
       }
     }
 
-    // Helper: handles post-submit confirmation modals (e.g. 声明原创的视频有机会获得广告分成 -> 直接发表)
+    // 4b. Creator monetization: declare original (声明原创) by default for ad-revenue eligibility.
+    //     Handles BOTH the inline checkbox AND WeChat Channels' secondary Original Declaration modal
+    //     (原创类型 dropdown + 《视频号原创声明使用条款》 checkbox + 声明原创 confirm button).
+    let declaredOriginal = false;
+    let selectedOriginalType: string | null = null;
+    let originalDeclarationAttempted = false;
+    let originalNote = origConfig.enabled ? "未检测到原创开关" : "已关闭（WECHAT_VIDEO_DECLARE_ORIGINAL=false）";
+
+    const findVisibleOriginalModal = async (): Promise<Locator | null> => {
+      const modalSelectors = [
+        "div.declare-original-dialog",
+        '.weui-desktop-dialog:has-text("原创声明使用条款")',
+        '.weui-desktop-dialog:has-text("原创类型")',
+        '.weui-desktop-dialog:has-text("声明原创")',
+        '[class*="declare-original"][class*="dialog"]',
+        '[class*="original-proto"]',
+      ];
+      for (const sel of modalSelectors) {
+        const loc = root.locator(sel).first();
+        if (await loc.isVisible().catch(() => false)) {
+          // Exclude the post-submit upsell modal ("直接发表" | "声明原创") which is handled separately.
+          const hasDirectPub = await loc.locator("button", { hasText: /^直接发表$/ }).first().isVisible().catch(() => false);
+          if (!hasDirectPub) return loc;
+        }
+      }
+      return null;
+    };
+
+    const completeOriginalDeclarationModal = async (): Promise<{ ok: boolean; selectedType: string | null; note: string }> => {
+      let modal = await findVisibleOriginalModal();
+      if (!modal) {
+        await page.waitForTimeout(700);
+        modal = await findVisibleOriginalModal();
+      }
+      if (!modal) {
+        return { ok: false, selectedType: null, note: "未弹出二级原创确认窗" };
+      }
+
+      let pickedType: string | null = null;
+      // 1) Optional 原创类型 dropdown inside the modal
+      const typeForm = modal.locator('div.original-type-form, [class*="original-type"], .weui-desktop-form__input-row:has-text("原创类型")').first();
+      if (await typeForm.isVisible().catch(() => false)) {
+        const trigger = typeForm.locator('.form-content, .weui-desktop-dropdown, input, [class*="select"], text=请选择').first();
+        if (await trigger.isVisible().catch(() => false)) {
+          await trigger.click({ force: true }).catch(() => {});
+          await page.waitForTimeout(600);
+          const listSelectors = [
+            "ul.weui-desktop-dropdown__list li.weui-desktop-dropdown__list-ele",
+            '[role="option"]',
+            ".option-list-wrap > div",
+            ".weui-desktop-dropdown__list-ele",
+          ];
+          outer: for (const desired of origConfig.fallbackTypes) {
+            for (const listSel of listSelectors) {
+              const exactOpt = root.locator(listSel).filter({ hasText: new RegExp(`^\\s*${desired}\\s*$`) }).first();
+              if (await exactOpt.isVisible().catch(() => false)) {
+                await exactOpt.click({ force: true }).catch(() => {});
+                pickedType = desired;
+                break outer;
+              }
+              const fuzzyOpt = root.locator(listSel, { hasText: desired }).first();
+              if (await fuzzyOpt.isVisible().catch(() => false)) {
+                pickedType = ((await fuzzyOpt.innerText().catch(() => desired)) || desired).trim().slice(0, 20);
+                await fuzzyOpt.click({ force: true }).catch(() => {});
+                break outer;
+              }
+            }
+          }
+          if (!pickedType) {
+            // Fall back to the first visible dropdown option so the required dropdown doesn't block submit
+            for (const listSel of listSelectors) {
+              const firstOpt = root.locator(listSel).first();
+              if (await firstOpt.isVisible().catch(() => false)) {
+                pickedType = ((await firstOpt.innerText().catch(() => "")) || origConfig.originalType).trim().slice(0, 20);
+                await firstOpt.click({ force: true }).catch(() => {});
+                break;
+              }
+            }
+          }
+          await page.waitForTimeout(500);
+        }
+      }
+
+      // 2) Terms checkbox ("我已阅读并同意《视频号原创声明使用条款》")
+      const termsCheckbox = modal.locator('input[type="checkbox"]').first();
+      const termsLabel = modal.locator('label:has-text("我已阅读并同意"), label:has-text("原创声明"), .original-proto-wrapper label').first();
+      const alreadyAgreed = (await termsCheckbox.isChecked().catch(() => false))
+        || (await modal.locator("label.ant-checkbox-wrapper-checked, .weui-desktop-icon-checkbox_checked").count().catch(() => 0)) > 0;
+      if (!alreadyAgreed) {
+        if (await termsLabel.isVisible().catch(() => false)) {
+          await termsLabel.click({ force: true }).catch(() => {});
+        } else if (await termsCheckbox.count().catch(() => 0)) {
+          await termsCheckbox.check({ force: true }).catch(async () => {
+            await termsCheckbox.click({ force: true }).catch(() => {});
+          });
+        }
+        await page.waitForTimeout(400);
+      }
+
+      // 3) Confirm button ("声明原创" / "确定")
+      const confirmBtn = modal.locator('button:has-text("声明原创"), button.weui-desktop-btn_primary:has-text("确定"), button.weui-desktop-btn_primary:has-text("确认")').first();
+      if (await waitVisible(confirmBtn, 3_000)) {
+        const disabled = await isButtonEffectivelyDisabled(confirmBtn);
+        if (!disabled) {
+          if (!(await clickWithAuthRecovery(confirmBtn, "确认声明原创"))) {
+            return { ok: false, selectedType: pickedType, note: "确认声明原创时触发登录中断" };
+          }
+          await page.waitForTimeout(1000);
+        }
+      }
+
+      // 4) Verify modal closed; if still stuck open, dismiss cleanly so publish is never deadlocked!
+      const stillOpen = await findVisibleOriginalModal();
+      if (stillOpen) {
+        const closeBtn = stillOpen.locator('button:has-text("取消"), .weui-desktop-dialog__close-btn, [aria-label="Close"]').first();
+        if (await closeBtn.isVisible().catch(() => false)) {
+          await closeBtn.click({ force: true }).catch(() => {});
+        } else {
+          await page.keyboard.press("Escape").catch(() => {});
+        }
+        await page.waitForTimeout(500);
+        return { ok: false, selectedType: pickedType, note: "原创确认弹窗未能自动提交，已安全关闭并继续发布" };
+      }
+
+      return { ok: true, selectedType: pickedType ?? origConfig.originalType, note: "二级弹窗确认成功" };
+    };
+
+    const isOriginalCheckedOnForm = async (): Promise<boolean> => {
+      const checkedSelectors = [
+        'div.declare-original-checkbox input[type="checkbox"]:checked',
+        'div.declare-original-checkbox label.ant-checkbox-wrapper-checked',
+        'label:has-text("声明后，作品将展示原创标记") input[type="checkbox"]:checked',
+        'label:has-text("视频为原创") input[type="checkbox"]:checked',
+      ];
+      for (const sel of checkedSelectors) {
+        if ((await root.locator(sel).count().catch(() => 0)) > 0) return true;
+      }
+      const shadowTxt = await root.innerText().catch(() => "");
+      return /已声明原创|原创权益已开启/.test(shadowTxt);
+    };
+
+    if (origConfig.enabled) {
+      originalDeclarationAttempted = true;
+      if (await isOriginalCheckedOnForm()) {
+        declaredOriginal = true;
+        selectedOriginalType = origConfig.originalType;
+        originalNote = "表单已处于原创声明状态";
+        console.log("  检测到表单已勾选「声明原创」。");
+      } else {
+        const checkboxCandidates = [
+          root.locator('div.declare-original-checkbox input[type="checkbox"]').first(),
+          root.locator('label:has-text("声明后，作品将展示原创标记") input[type="checkbox"]').first(),
+          root.locator('label:has-text("声明后，作品将展示原创标记")').first(),
+          root.locator('label:has-text("视频为原创") input[type="checkbox"]').first(),
+          root.locator("div.declare-original-checkbox").first(),
+          root.getByText(/声明后，作品将展示原创标记/).first(),
+        ];
+        let targetCheckbox: Locator | null = null;
+        for (const cand of checkboxCandidates) {
+          if (await cand.isVisible().catch(() => false)) {
+            const disabled = await cand.isDisabled().catch(() => false);
+            if (!disabled) {
+              targetCheckbox = cand;
+              break;
+            }
+            originalNote = "声明原创复选框当前不可用（可能未满足时长或账号原创资格）";
+          }
+        }
+        if (targetCheckbox) {
+          if (!(await clickWithAuthRecovery(targetCheckbox, "勾选声明原创", { force: true }))) return;
+          await page.waitForTimeout(900);
+          const modalRes = await completeOriginalDeclarationModal();
+          if (modalRes.ok) {
+            declaredOriginal = true;
+            selectedOriginalType = modalRes.selectedType;
+            originalNote = `已声明原创（${modalRes.selectedType ?? origConfig.originalType}）`;
+            console.log(`  已勾选并确认「声明原创」（类型：${selectedOriginalType}）。`);
+          } else if (await isOriginalCheckedOnForm()) {
+            declaredOriginal = true;
+            selectedOriginalType = origConfig.originalType;
+            originalNote = "已直接勾选声明原创";
+            console.log("  已勾选「声明原创」（无二级弹窗）。");
+          } else {
+            originalNote = modalRes.note;
+            console.warn(`  未能完成「声明原创」勾选（${modalRes.note}），继续后续流程。`);
+          }
+        } else {
+          console.log(`  跳过「声明原创」：${originalNote}。`);
+        }
+      }
+    }
+
+    // Helper: handles post-submit confirmation modals (e.g. 声明原创的视频有机会获得广告分成 -> 声明原创 / 直接发表)
     // and strictly verifies that submission actually left /platform/post/create (zero false-positive "published").
     const handlePostSubmitAndVerify = async (
       action: "publish" | "draft",
-    ): Promise<{ ok: true; reason: string } | { ok: false; authBlock?: string; reason: string }> => {
-      const declareOriginal = process.env.WECHAT_VIDEO_DECLARE_ORIGINAL === "true";
-
-      const tryConfirmModal = async (): Promise<string | null> => {
+    ): Promise<{ ok: true; reason: string } | { ok: false; authBlock?: string; retrySubmit?: boolean; reason: string }> => {
+      const tryConfirmModal = async (): Promise<{ clicked: string; retrySubmit?: boolean } | null> => {
         if (action === "publish") {
           // 1) Specific WeChat Channels post-publish prompt: "声明原创的视频有机会获得广告分成"
           //    Buttons: 不再提醒 | 直接发表 | 声明原创
           const directPub = root.locator("button", { hasText: /^直接发表$/ }).first();
           const declareBtn = root.locator("button", { hasText: /^声明原创$/ }).first();
           if (await directPub.isVisible().catch(() => false)) {
-            if (declareOriginal && (await declareBtn.isVisible().catch(() => false)) && !(await declareBtn.isDisabled().catch(() => true))) {
+            if (
+              origConfig.enabled
+              && !declaredOriginal
+              && !originalDeclarationAttempted
+              && (await declareBtn.isVisible().catch(() => false))
+              && !(await declareBtn.isDisabled().catch(() => true))
+            ) {
+              originalDeclarationAttempted = true;
               await declareBtn.click();
               console.log("  已点击弹窗按钮「声明原创」（WECHAT_VIDEO_DECLARE_ORIGINAL=true）。");
-              return "声明原创";
+              await page.waitForTimeout(900);
+              const modalRes = await completeOriginalDeclarationModal();
+              if (modalRes.ok) {
+                declaredOriginal = true;
+                selectedOriginalType = modalRes.selectedType;
+                originalNote = `已通过发表前提示声明原创（${modalRes.selectedType ?? origConfig.originalType}）`;
+                return { clicked: "声明原创", retrySubmit: true };
+              }
+              return { clicked: "声明原创" };
             }
             await directPub.click();
             console.log("  已点击弹窗按钮「直接发表」。");
-            return "直接发表";
+            return { clicked: "直接发表" };
           }
           // 2) Other publish confirmation dialogs
           for (const pattern of [/^确认发表$/, /^继续发表$/, /^仍然发表$/]) {
@@ -785,7 +1121,7 @@ async function runUploadFlow(options: {
               const label = (await btn.innerText().catch(() => "")).trim();
               await btn.click();
               console.log(`  已点击确认弹窗按钮「${label}」。`);
-              return label;
+              return { clicked: label };
             }
           }
           // 3) Primary confirm button inside an open .weui-desktop-dialog
@@ -794,7 +1130,7 @@ async function runUploadFlow(options: {
             const label = (await dialogConfirm.innerText().catch(() => "")).trim();
             await dialogConfirm.click();
             console.log(`  已点击弹窗主按钮「${label}」。`);
-            return label;
+            return { clicked: label };
           }
         } else {
           // Draft save confirmation modal if one ever appears
@@ -803,7 +1139,7 @@ async function runUploadFlow(options: {
             const label = (await dialogConfirm.innerText().catch(() => "")).trim();
             await dialogConfirm.click();
             console.log(`  已点击草稿弹窗按钮「${label}」。`);
-            return label;
+            return { clicked: label };
           }
         }
         return null;
@@ -819,10 +1155,13 @@ async function runUploadFlow(options: {
         if (!page.url().includes("/platform/post/create")) {
           return { ok: true, reason: `页面已跳转至 ${page.url()}` };
         }
-        const clicked = await tryConfirmModal();
-        if (clicked) {
+        const modalAct = await tryConfirmModal();
+        if (modalAct) {
           modalsClicked += 1;
           await page.waitForTimeout(1500);
+          if (modalAct.retrySubmit && page.url().includes("/platform/post/create")) {
+            return { ok: false, retrySubmit: true, reason: "已完成原创声明弹窗，需重新点击发表" };
+          }
         }
       }
 
@@ -839,10 +1178,13 @@ async function runUploadFlow(options: {
 
         // Catch any delayed confirmation modal that appeared after Phase A
         if (modalsClicked < 3) {
-          const clicked = await tryConfirmModal();
-          if (clicked) {
+          const modalAct = await tryConfirmModal();
+          if (modalAct) {
             modalsClicked += 1;
             await page.waitForTimeout(1500);
+            if (modalAct.retrySubmit && page.url().includes("/platform/post/create")) {
+              return { ok: false, retrySubmit: true, reason: "已完成原创声明弹窗，需重新点击发表" };
+            }
             continue;
           }
         }
@@ -901,6 +1243,7 @@ async function runUploadFlow(options: {
       const pubBtn = root.locator("button.weui-desktop-btn_primary", { hasText: /^发表$/ }).first();
       const enabledCheck = await waitForEnabledButton(pubBtn, "发表");
       if (!enabledCheck.ok) {
+        if ((await recoverMidFlowAuth("发表前校验")) !== "ok") return;
         const failShot = path.join(artifacts.dir, "publish-result.png");
         await page.screenshot({ path: failShot, fullPage: true }).catch(() => {});
         await writePublishStatus(artifacts.dir, {
@@ -921,9 +1264,19 @@ async function runUploadFlow(options: {
         });
         throw new Error(enabledCheck.reason);
       }
-      await pubBtn.click();
+      if (!(await clickWithAuthRecovery(pubBtn, "点击发表"))) return;
       console.log("  已点击「发表」，等待弹窗确认与跳转校验…");
-      const verify = await handlePostSubmitAndVerify("publish");
+      let verify = await handlePostSubmitAndVerify("publish");
+      if (!verify.ok && verify.retrySubmit) {
+        if (!(await clickWithAuthRecovery(pubBtn, "原创确认后重新发表"))) return;
+        verify = await handlePostSubmitAndVerify("publish");
+      }
+      if (!verify.ok && verify.authBlock) {
+        const postAuth = await recoverMidFlowAuth("发表提交");
+        if (postAuth !== "ok") return;
+        if (!(await clickWithAuthRecovery(pubBtn, "重新点击发表"))) return;
+        verify = await handlePostSubmitAndVerify("publish");
+      }
       if (!verify.ok) {
         if (verify.authBlock) {
           await recordAuthBlock(verify.authBlock, "视频号发表时触发验证");
@@ -956,9 +1309,15 @@ async function runUploadFlow(options: {
       await page.screenshot({ path: path.join(artifacts.dir, "publish-form.png"), fullPage: true }).catch(() => {});
       const draftBtn = root.locator("button", { hasText: /^保存草稿$/ }).first();
       await draftBtn.waitFor({ state: "visible", timeout: 15_000 });
-      await draftBtn.click();
+      if (!(await clickWithAuthRecovery(draftBtn, "保存草稿"))) return;
       console.log("  已点击「保存草稿」，等待保存校验…");
-      const verify = await handlePostSubmitAndVerify("draft");
+      let verify = await handlePostSubmitAndVerify("draft");
+      if (!verify.ok && verify.authBlock) {
+        const postAuth = await recoverMidFlowAuth("保存草稿提交");
+        if (postAuth !== "ok") return;
+        if (!(await clickWithAuthRecovery(draftBtn, "重新点击保存草稿"))) return;
+        verify = await handlePostSubmitAndVerify("draft");
+      }
       if (!verify.ok) {
         if (verify.authBlock) {
           await recordAuthBlock(verify.authBlock, "视频号保存草稿时触发验证");
@@ -1004,6 +1363,8 @@ async function runUploadFlow(options: {
       safetyValveEnabled: gate.safetyValveEnabled,
       gateReasons: gate.reasons,
       shortTitle: artifacts.shortTitle,
+      declaredOriginal,
+      originalType: selectedOriginalType,
       videoPath: artifacts.videoPath,
       cover3x4Path: artifacts.cover3x4Path,
       screenshotPath: resultShot,
@@ -1014,6 +1375,7 @@ async function runUploadFlow(options: {
     const noteLines = [
       `状态：${isReviewDraft ? "已存入视频号草稿箱（等待你最终审核发表）" : finalOutcome}`,
       `短标题：${artifacts.shortTitle}`,
+      `原创声明：${declaredOriginal ? `已勾选（类型：${selectedOriginalType ?? origConfig.originalType}）` : `未勾选（${originalNote}）`}`,
       `时长：${artifacts.metrics.durationSec ?? "?"}s | 质量分：${artifacts.metrics.qualityScore ?? "N/A"}/100 | 风格：${artifacts.metrics.visualStyle ?? "editorial_plate"}`,
       ...(gate.reasons.length ? [`门禁/安全阀提示：${gate.reasons.join("；")}`] : ["质量门禁：全部通过"]),
       `审核清单：${path.join(artifacts.dir, "REVIEW.md")}`,
