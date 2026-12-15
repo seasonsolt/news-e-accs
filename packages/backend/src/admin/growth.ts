@@ -55,19 +55,27 @@ const AUTOMATIC_EVENTS = ["subscribe_view", "distribution_visit"];
 /**
  * Finished visits (past the 30-minute session gap, with no action beyond page-sent events) that
  * look like automated headless runs rather than readers:
+ * - any visit from an unrecognized OS and browser (`Other`/`Other`) with 0ms visible time
+ *   (catching custom scrapers even when spoofing a search referrer),
  * - any direct desktop or tablet visit with 0ms visible time (regardless of page views, catching
- *   single-page tablet scrapers and multi-page 0ms direct scripts), or
- * - a single-page desktop visit that was direct with <1s visible time or Linux with 0ms visible time
- *   (including spoofed search referrers).
- * Mobile visits that close before reporting visible time, as well as non-direct macOS/Windows/iOS
- * visits and genuine engaged Linux visits, remain counted.
+ *   single-page tablet scrapers and multi-page 0ms direct scripts),
+ * - any first-time direct mobile visit (`first_seen = day`) with 0ms visible time (catching
+ *   headless mobile scrapers and link previewers while preserving returning and referred phones), or
+ * - a single-page desktop visit that was direct with <1s visible time, Linux with 0ms visible time
+ *   (including spoofed search referrers), or first-time direct Linux with <5s visible time
+ *   (catching headless Linux hydration-wait scripts).
+ * Returning and non-direct mobile visits, non-direct macOS/Windows/iOS visits, and genuine engaged
+ * Linux or unrecognized-agent visits remain counted.
  * A session is judged only once the gap has passed, so a page still open is not left out before it reports.
  */
 function unseen() {
   return sql`(s.last_at < ${new Date(Date.now() - SESSION_GAP_MS)}
-    AND ((s.device IN ('desktop', 'tablet') AND s.channel = 'direct' AND s.engaged_ms = 0)
+    AND ((s.os = 'Other' AND s.browser = 'Other' AND s.engaged_ms = 0)
+      OR (s.device IN ('desktop', 'tablet') AND s.channel = 'direct' AND s.engaged_ms = 0)
+      OR (s.device = 'mobile' AND s.channel = 'direct' AND s.first_seen = s.day AND s.engaged_ms = 0)
       OR (s.device = 'desktop' AND s.views = 1
-        AND ((s.channel = 'direct' AND s.engaged_ms < 1000) OR (s.os = 'Linux' AND s.engaged_ms = 0))))
+        AND ((s.channel = 'direct' AND s.engaged_ms < 1000)
+          OR (s.os = 'Linux' AND (s.engaged_ms = 0 OR (s.channel = 'direct' AND s.first_seen = s.day AND s.engaged_ms < 5000))))))
     AND NOT EXISTS (SELECT 1 FROM site_hits e WHERE e.session_id = s.id AND e.kind <> 'view' AND e.kind <> ALL(${AUTOMATIC_EVENTS}::text[])))`;
 }
 

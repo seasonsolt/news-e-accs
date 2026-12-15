@@ -181,7 +181,7 @@ const LATEST_INPUT = z.object({
 });
 const SEARCH_INPUT = z.object({
   lang,
-  q: z.string().optional().describe("Search query, 2 to 200 characters."),
+  q: z.string().describe("Search query, 2 to 200 characters."),
   query: z.string().optional().describe("Alias for q."),
   window: windowField(z.enum(["24h", "7d", "30d"]).default("7d"), "Search window: 24h (1d/today), 7d (1w/week, default) or 30d (1m/month)."),
   category,
@@ -193,7 +193,7 @@ const HOT_INPUT = z.object({
 });
 const STORY_INPUT = z.object({
   lang,
-  public_id: storyArg(`Story public ID or story link from ${T.hot}, or an item link from ${T.latest} or ${T.search} (its event is returned); never guess it.`),
+  public_id: z.preprocess(storyId, z.string().max(128)).describe(`Story public ID or story link from ${T.hot}, or an item link from ${T.latest} or ${T.search} (its event is returned); never guess it.`),
   id: storyArg("Alias for public_id."),
   story_id: storyArg("Alias for public_id."),
   url: z.preprocess(storyId, z.string().max(512).optional()).describe("Alias for public_id when passing a story or item URL."),
@@ -274,7 +274,7 @@ function registerTools(server: McpServer, say: typeof ok) {
       annotations: ANNOTATIONS,
     },
     safe(T.search, async (args) => {
-      const raw = args.q !== undefined && args.q.trim().length > 0 ? args.q : (args.query ?? args.q ?? "");
+      const raw = args.q.trim().length > 0 ? args.q : (args.query ?? args.q);
       const q = raw.trim();
       if (q.includes("\0")) return fail("invalid_request", "Search queries cannot contain NUL characters.");
       if ([...q].length < 2) return fail("invalid_request", `Search query must be 2 to 200 characters after trimming. Pass q (e.g. { "q": "${SITE.subject}" }).`);
@@ -470,6 +470,35 @@ function corsHeaders(reply: FastifyReply, origin: string | undefined) {
   reply.header("Access-Control-Expose-Headers", CORS_EXPOSE);
 }
 
+/**
+ * Copies common agent alias arguments onto the canonical required key before the SDK validates
+ * the call, so `tools/list` can advertise `q` and `public_id` as required (stopping zero-arg
+ * directory probes) without breaking agents that send `query`, `id`, `story_id`, or `url`.
+ */
+function normalizeToolCallBody(body: unknown): unknown {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  const rpc = body as { method?: unknown; params?: unknown };
+  if (rpc.method !== "tools/call" || !rpc.params || typeof rpc.params !== "object" || Array.isArray(rpc.params)) return body;
+  const params = rpc.params as { name?: unknown; arguments?: unknown };
+  if (!params.arguments || typeof params.arguments !== "object" || Array.isArray(params.arguments)) return body;
+  const args = params.arguments as Record<string, unknown>;
+  if (params.name === T.search) {
+    if ((typeof args.q !== "string" || args.q.trim() === "") && typeof args.query === "string") {
+      return { ...rpc, params: { ...params, arguments: { ...args, q: args.query } } };
+    }
+  } else if (params.name === T.story) {
+    if (typeof args.public_id !== "string" || args.public_id.trim() === "") {
+      const aliases = [args.story_id, args.id, args.url];
+      const alias = aliases.find((v): v is string => typeof v === "string" && v.trim().length > 0)
+        ?? aliases.find((v): v is string => typeof v === "string");
+      if (alias !== undefined) {
+        return { ...rpc, params: { ...params, arguments: { ...args, public_id: alias } } };
+      }
+    }
+  }
+  return body;
+}
+
 /** The SDK's answer on the reply: its status and headers, and the body as it comes. */
 function respond(reply: FastifyReply, res: Response) {
   reply.code(res.status);
@@ -547,12 +576,13 @@ export function registerMcp(app: FastifyInstance, recordUsage?: (event: McpUsage
       if (v === undefined || k === "content-length" || k === "host") continue;
       headers.set(k, Array.isArray(v) ? v.join(", ") : String(v));
     }
-    const body = req.method === "POST" ? (typeof req.body === "string" ? req.body : JSON.stringify(req.body ?? null)) : undefined;
+    const normalized = req.method === "POST" ? normalizeToolCallBody(req.body) : req.body;
+    const body = req.method === "POST" ? (typeof normalized === "string" ? normalized : JSON.stringify(normalized ?? null)) : undefined;
     // A client that goes away ends the exchange in the SDK too.
     const gone = new AbortController();
     reply.raw.once("close", () => gone.abort());
     const request = new Request(`${config.siteUrl}${(req.raw.url ?? "/api/mcp")}`, { method: req.method, headers, body, signal: gone.signal });
-    const parsed = req.method === "POST" && typeof req.body === "object" ? { parsedBody: req.body } : undefined;
+    const parsed = req.method === "POST" && typeof normalized === "object" ? { parsedBody: normalized } : undefined;
     try {
       return respond(reply, await requestLog.run(observations.get(req) ?? { log: req.log }, () => handlerFor(requestNotice("mcp", req)).fetch(request, parsed)));
     } catch (error) {

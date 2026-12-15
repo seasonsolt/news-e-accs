@@ -222,7 +222,10 @@ test("tools/list serializes every tool schema and normalizes common agent aliase
   for (const tool of listed.tools) {
     assert.equal(tool.inputSchema?.type, "object", `${tool.name} schema serializes as object`);
   }
+  const searchSchema = listed.tools.find((t: { name: string }) => t.name === T.search).inputSchema;
+  assert.deepEqual(searchSchema.required, ["q"], `${T.search} advertises q as required so zero-arg probes skip it`);
   const storySchema = listed.tools.find((t: { name: string }) => t.name === T.story).inputSchema;
+  assert.deepEqual(storySchema.required, ["public_id"], `${T.story} advertises public_id as required so zero-arg probes skip it`);
   for (const key of ["public_id", "id", "story_id", "url"]) assert.equal(storySchema.properties[key].type, "string");
 
   // Seed two Chinese-ready items so numeric string limits ("1") can be verified on both search and latest.
@@ -255,7 +258,10 @@ test("tools/list serializes every tool schema and normalizes common agent aliase
     assert.equal(searchLimit.structuredContent.query.category, null);
     assert.equal(searchLimit.structuredContent.items.length, 1);
 
-    for (const badArgs of [{}, { q: " a " }, { q: "x".repeat(201) }]) {
+    const emptySearch = await call("tools/call", { name: T.search, arguments: {} });
+    assert.equal(emptySearch.isError, true, "omitting required q fails schema validation");
+
+    for (const badArgs of [{ q: " a " }, { query: " a " }, { q: "x".repeat(201) }]) {
       const bad = await call("tools/call", { name: T.search, arguments: badArgs });
       assert.equal(bad.isError, true);
       assert.equal(bad.structuredContent.error.code, "invalid_request");
@@ -296,10 +302,15 @@ test("tools/list serializes every tool schema and normalizes common agent aliase
     }
   }
 
-  // Story: missing identifier gives invalid_request; unknown ID guides to eacc_get_hot_topics / eacc_search.
-  const emptyStory = await call("tools/call", { name: T.story, arguments: { public_id: "   " } });
-  assert.equal(emptyStory.structuredContent.error.code, "invalid_request");
-  assert.match(emptyStory.structuredContent.error.message, new RegExp(T.hot));
+  // Story: missing identifier fails schema validation; whitespace gives invalid_request; unknown ID guides to eacc_get_hot_topics / eacc_search.
+  const omittedStory = await call("tools/call", { name: T.story, arguments: {} });
+  assert.equal(omittedStory.isError, true, "omitting required public_id fails schema validation");
+
+  for (const blankArgs of [{ public_id: "   " }, { id: "   " }]) {
+    const emptyStory = await call("tools/call", { name: T.story, arguments: blankArgs });
+    assert.equal(emptyStory.structuredContent.error.code, "invalid_request");
+    assert.match(emptyStory.structuredContent.error.message, new RegExp(T.hot));
+  }
 
   const missingStory = await call("tools/call", { name: T.story, arguments: { id: "nonexistent-story-id" } });
   assert.equal(missingStory.structuredContent.error.code, "not_found");

@@ -68,8 +68,10 @@ export function trackVisibleTime(path: string): () => void {
     else flush();
   };
   document.addEventListener("visibilitychange", change);
+  window.addEventListener("pagehide", flush);
   return () => {
     document.removeEventListener("visibilitychange", change);
+    window.removeEventListener("pagehide", flush);
     flush();
   };
 }

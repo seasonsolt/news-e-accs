@@ -235,19 +235,24 @@ test("a finished direct desktop visit of one page, never visible and without act
   const then = new Date(Date.now() - 45 * 60_000);
   const day = beijingDate(then);
   const ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
-  const open = (ip: string, at = then, more: { userAgent?: string; referrer?: string } = {}) => recordSessionView({ ip, userAgent: more.userAgent ?? ua,
+  const open = (ip: string, at = then, more: { userAgent?: string; referrer?: string; firstSeen?: string } = {}) => recordSessionView({ ip, userAgent: more.userAgent ?? ua,
     path: "/items/abc", route: "/items/:id", load: true, referrer: more.referrer ?? "", utm: null,
-    via: null, touch: false, country: "CN", language: "zh", firstSeen: day, prevSeen: null, now: at });
+    via: null, touch: false, country: "CN", language: "zh", firstSeen: more.firstSeen ?? day, prevSeen: null, now: at });
   // A scripted browser opens a page, the subscribe box reports itself, and nothing else ever happens.
   await open("192.0.2.1");
   await recordSessionEvent({ ip: "192.0.2.1", userAgent: ua, event: "subscribe_view", target: "item_inline:zh", now: then });
-  // A direct desktop scrape visible for under a second, and a headless Linux browser spoofing a Google referrer.
+  // A direct desktop scrape visible for under a second, a headless Linux browser spoofing a Google referrer,
+  // a first-time direct Linux hydration-wait scrape (<5s), and an unrecognized-agent 0ms Baidu-referrer scrape.
   await open("192.0.2.7");
   await recordSessionEngagement({ ip: "192.0.2.7", userAgent: ua, path: "/items/abc", ms: 500, now: then });
   const linuxUa = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
   await open("192.0.2.8", then, { userAgent: linuxUa, referrer: "https://www.google.com/" });
+  await open("192.0.2.16", then, { userAgent: linuxUa });
+  await recordSessionEngagement({ ip: "192.0.2.16", userAgent: linuxUa, path: "/items/abc", ms: 2_500, now: then });
+  const otherUa = "CustomAgent/1.0";
+  await open("192.0.2.17", then, { userAgent: otherUa, referrer: "https://m.baidu.com/" });
   // Readers: one saw the page for five seconds, one opened the original, one is reading right now,
-  // and a real Linux search reader who actually stayed on the page.
+  // a real Linux search reader and a returning direct Linux reader who stayed, plus an engaged unrecognized agent.
   await open("192.0.2.2");
   await recordSessionEngagement({ ip: "192.0.2.2", userAgent: ua, path: "/items/abc", ms: 5_000, now: then });
   await open("192.0.2.3");
@@ -255,41 +260,48 @@ test("a finished direct desktop visit of one page, never visible and without act
   await open("192.0.2.4", new Date());
   await open("192.0.2.9", then, { userAgent: linuxUa, referrer: "https://www.google.com/" });
   await recordSessionEngagement({ ip: "192.0.2.9", userAgent: linuxUa, path: "/items/abc", ms: 5_000, now: then });
-  // No visible time reported, but sent by a search on macOS, or on a phone that may close before it reports: still readers.
+  await open("192.0.2.18", then, { userAgent: linuxUa, firstSeen: "2026-09-01" });
+  await recordSessionEngagement({ ip: "192.0.2.18", userAgent: linuxUa, path: "/items/abc", ms: 2_500, now: then });
+  await open("192.0.2.19", then, { userAgent: otherUa, referrer: "https://m.baidu.com/" });
+  await recordSessionEngagement({ ip: "192.0.2.19", userAgent: otherUa, path: "/items/abc", ms: 5_000, now: then });
+  // No visible time reported, but sent by a search on macOS, or a returning / search phone that may close before it reports: still readers.
   await open("192.0.2.5", then, { referrer: "https://www.google.com/" });
-  await open("192.0.2.6", then, { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" });
+  await open("192.0.2.6", then, { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", firstSeen: "2026-09-01" });
 
   const today = beijingDate(new Date());
   const overview = await growthOverview({ range: "custom", from: day, to: today });
-  assert.equal(overview.totals.sessions, 6, "a page still open is not judged before it reports");
-  assert.deepEqual(overview.filtered.filter((f) => f.count), [{ reason: "unseen", count: 3 }]);
-  assert.equal((await growthJourneys({ range: "custom", from: day, to: today })).journeys.reduce((n, j) => n + j.sessions, 0), 6);
+  assert.equal(overview.totals.sessions, 8, "a page still open is not judged before it reports");
+  assert.deepEqual(overview.filtered.filter((f) => f.count), [{ reason: "unseen", count: 5 }]);
+  assert.equal((await growthJourneys({ range: "custom", from: day, to: today })).journeys.reduce((n, j) => n + j.sessions, 0), 8);
 });
 
-test("zero-ms direct desktop multi-page and tablet visits are unseen, while genuine mobile and engaged sessions stay counted", async () => {
+test("zero-ms direct desktop multi-page, tablet, and new-visitor mobile visits are unseen, while returning/referred mobile and engaged sessions stay counted", async () => {
   await sql`TRUNCATE site_sessions CASCADE`;
   await sql`DELETE FROM site_events_daily WHERE event = 'view_filtered'`;
   const then = new Date(Date.now() - 45 * 60_000);
   const day = beijingDate(then);
   const desktopUa = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
-  const open = (ip: string, path: string, more: { userAgent?: string; referrer?: string; touch?: boolean; load?: boolean } = {}) =>
+  const open = (ip: string, path: string, more: { userAgent?: string; referrer?: string; touch?: boolean; load?: boolean; firstSeen?: string } = {}) =>
     recordSessionView({
       ip, userAgent: more.userAgent ?? desktopUa, path, route: path, load: more.load ?? true,
       referrer: more.referrer ?? "", utm: null, via: null, touch: more.touch ?? false,
-      country: "SG", language: "zh", firstSeen: day, prevSeen: null, now: then,
+      country: "SG", language: "zh", firstSeen: more.firstSeen ?? day, prevSeen: null, now: then,
     });
 
-  // Excluded as unseen: 0ms 2-page direct desktop (/zh/all) and 0ms 1-page direct tablet (Chrome iOS bot).
+  // Excluded as unseen: 0ms 2-page direct desktop (/zh/all), 0ms 1-page direct tablet, and 0ms first-time direct mobile (link previewer / scraper).
   await open("192.0.2.10", "/zh/all");
   await open("192.0.2.10", "/zh/all", { load: false });
   await open("192.0.2.11", "/zh/all", { touch: true });
+  await open("192.0.2.20", "/zh/all", { userAgent: READER, touch: true });
 
   // Counted, NOT engaged: 0ms 2-page search desktop visit (does not inflate engagedSessions).
   await open("192.0.2.12", "/zh/all", { referrer: "https://www.google.com/" });
   await open("192.0.2.12", "/zh/hot", { load: false });
 
-  // Counted: genuine mobile 0ms single-page visit (may close before page_leave).
-  await open("192.0.2.13", "/zh/all", { userAgent: READER, touch: true });
+  // Counted: genuine non-direct mobile 0ms visit (from search) and first-time direct mobile that actually reported visible time.
+  await open("192.0.2.13", "/zh/all", { userAgent: READER, touch: true, referrer: "https://www.google.com/" });
+  await open("192.0.2.21", "/zh/all", { userAgent: READER, touch: true });
+  await recordSessionEngagement({ ip: "192.0.2.21", userAgent: READER, path: "/zh/all", ms: 4_000, now: then });
 
   // Counted & engaged: genuine engaged desktop (2-page + visible time) and tablet (2-page + visible time) sessions.
   await open("192.0.2.14", "/zh/all");
@@ -302,12 +314,12 @@ test("zero-ms direct desktop multi-page and tablet visits are unseen, while genu
 
   const today = beijingDate(new Date());
   const overview = await growthOverview({ range: "custom", from: day, to: today });
-  assert.equal(overview.totals.sessions, 4);
+  assert.equal(overview.totals.sessions, 5);
   assert.equal(overview.totals.engagedSessions, 2, "only the desktop and tablet sessions with visible time count as engaged");
-  assert.deepEqual(overview.filtered.filter((f) => f.count), [{ reason: "unseen", count: 2 }]);
+  assert.deepEqual(overview.filtered.filter((f) => f.count), [{ reason: "unseen", count: 3 }]);
   assert.deepEqual(
     overview.breakdowns.device.map((r) => [r.key, r.sessions]).sort(),
-    [["desktop", 2], ["mobile", 1], ["tablet", 1]],
+    [["desktop", 2], ["mobile", 2], ["tablet", 1]],
   );
 });
 
