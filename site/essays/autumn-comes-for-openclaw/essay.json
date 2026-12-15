@@ -1,6 +1,7 @@
 {
   "slug": "autumn-comes-for-openclaw",
   "publishedAt": "2026-12-15T05:30:00.000Z",
+  "modifiedAt": "2026-12-15T07:00:00.000Z",
   "cover": {
     "file": "cover.jpg",
     "width": 1344,
@@ -26,19 +27,19 @@
       "height": 1350,
       "credit": "https://github.com/openclaw/openclaw",
       "alt": {
-        "en": "Empirical timeline of OpenClaw in 2026 from CVE-2026-25253 and 135,000+ exposed instances through the April traffic plunge, OpenClaw 2.0 on August 31, Tencent QClaw's December 24 shutdown, and 396,189 live GitHub stars.",
-        "zh": "OpenClaw 2026 实证时间线：从 CVE-2026-25253 与 13.5 万公网暴露实例、4 月流量断崖、8 月 31 日 2.0 重构，到腾讯 QClaw 12 月 24 日停运与主仓库 39.6 万星的分化。"
+        "en": "Empirical anatomy of OpenClaw in 2026: Peter Steinberger's February move to OpenAI, 135,000+ exposed gateways, Tencent QClaw's 99.19% drop and December 24 shutdown, and 396,193 monotonic GitHub stars versus 1,688 watchers and 10,474 open issues.",
+        "zh": "OpenClaw 2026 实证解剖：从创始人 2 月加入 OpenAI、13.5 万公网暴露实例、腾讯 QClaw 暴跌 99.19% 并将于 12 月 24 日停运，到主仓库 396,193 颗单调增长的星标与 1,688 名关注者、10,474 条未关闭 Issue 的反差。"
       }
     }
   },
   "en": {
     "title": "Autumn Comes for OpenClaw",
-    "dek": "A viral spring of self-hosted AI agents ended in exposed gateways, revoked accounts, and a December shutdown for consumer wrappers. OpenClaw 2.0 rebuilt the engine — now we can finally see what survives after the tide goes out.",
-    "description": "What survived the 2026 OpenClaw boom and bust: 135K exposed gateways, QClaw's December shutdown, OpenClaw 2.0's rewrite, and the economics of local agents."
+    "dek": "Nine days before Tencent pulls the plug on QClaw, openclaw/openclaw sits at 396,193 GitHub stars — with 1,688 watchers and 10,474 open issues. The rise and cooling of 2026's viral agent were never about code quality; they exposed what happens when risk, billing, and governance get outsourced to a laptop.",
+    "description": "Why OpenClaw's 396K stars hide a deeper split: liability outsourcing, flat-rate agent economics collapsing, and why 2.0 had to rebuild the cage."
   },
   "zh": {
-    "title": "秋风起，龙虾瘦：热潮退去后，OpenClaw 留下了什么",
-    "dek": "春天全民养虾，夏天密钥泄露、账号封禁与付费卸载潮接踵而至，大厂套壳即将关停。8 月底 OpenClaw 2.0 带着史上最大更新重新上岸，入冬之前，终于能看清沙滩上到底留下了谁。",
-    "description": "从 13.5 万公网暴露实例与腾讯 QClaw 停运，到 OpenClaw 2.0 重构与 39.6 万星：复盘 2026 养虾热退潮后真正活下来的本地 Agent。"
+    "title": "秋风起，龙虾瘦",
+    "dek": "距离腾讯 QClaw 停服还有九天，openclaw/openclaw 挂着 39.6 万颗星、1,688 个关注者和 10,474 条未关闭 Issue。2026 年养虾热的退潮不是开源失败，而是一场风险转嫁与交叉补贴穿底后的必然清算。",
+    "description": "39.6 万星背后只有 1,688 个关注者：拆解 OpenClaw 从全民养虾到 2.0 重建笼子的底层逻辑——风险转嫁、订阅账穿底与概率系统撞墙。"
   }
 }
