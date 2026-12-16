@@ -181,6 +181,19 @@ test("a temporary provider failure resumes the manual evaluation instead of rein
   assert.equal(calls.filter((s) => s === "structure").length, 1, "the paid structure response survives the score failure");
 });
 
+// Failure mode: a provider down for longer than every retry together (a spent plan resets after days)
+// ends each waiting article in "failed", which nothing picks up once the provider is back.
+test("an outage longer than the retry schedule leaves the article waiting, and it finishes once the provider is back", async () => {
+  const id = await article("long-outage");
+  original = false;
+  await sql`UPDATE articles SET processing_attempts=8 WHERE id=${id}`;
+  refuseScore = true;
+  assert.equal((await processArticle(id)).state, "retrying");
+  const [waiting] = await sql`SELECT processing_state, processing_retry_at > now() + interval '5 hours' AS later FROM articles WHERE id=${id}`;
+  assert.deepEqual({ ...waiting }, { processing_state: "new", later: true }, "it keeps the longest wait between attempts");
+  assert.equal((await processArticle(id)).state, "pass");
+});
+
 // Failure modes: an old paid call can fail after a new material revision has already finished;
 // its refusal must neither replace that verdict nor restore retries or clear the new queue state.
 test("a late refusal for an old revision preserves the new revision's completed processing", async () => {

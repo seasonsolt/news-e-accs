@@ -2,8 +2,8 @@
 // Every article reaches the queues through queueProcessing, which records when it was queued. A failed
 // step records when to try again, and the sweep (content.sweep) is the timer that queues it then; it
 // also queues articles whose job was never created or has waited half an hour. A provider outage makes
-// an article wait and retry with backoff; only a permanent refusal or exhausted retries end in
-// "failed", which the admin re-queues in bulk.
+// an article wait and retry with backoff for as long as it lasts; only a permanent refusal or the
+// exhausted retries of any other failure end in "failed", which the admin re-queues in bulk.
 import type { PgBoss } from "pg-boss";
 import { sql, type Db } from "../db.ts";
 import { extractArticleBody, pageFetchable } from "../content/extract.ts";
@@ -14,7 +14,11 @@ import { BudgetExceededError, failedReceiptId, failureKind } from "../providers/
 import { readsWhole } from "../sources/uses.ts";
 import { enqueue, QUEUES, shutdownSignal, work } from "./queue.ts";
 
-/** Minutes to wait after the n-th failed attempt; one more failure after the last ends in "failed". */
+/**
+ * Minutes to wait after the n-th failed attempt; one more failure after the last ends in "failed", except
+ * in an outage, which keeps the last wait: a spent Codex plan stopped 393 articles for good on 2026-11-03
+ * and kept refusing for over two days from 2026-12-03, longer than all these waits together.
+ */
 const RETRY_MINUTES = [5, 10, 20, 40, 60, 120, 240, 360];
 /** Unusable model output is retried less: each retry is a paid call. */
 const MAX_OUTPUT_FAILURES = 3;
@@ -188,13 +192,13 @@ async function afterFailure(articleId: string, revision: number, error: unknown)
   if (!a) return { state: "stale" };
   const attempts = a.processing_attempts + 1;
   const refused = kind === "refused";
-  const exhausted = attempts > RETRY_MINUTES.length || (kind === "unusable" && attempts >= MAX_OUTPUT_FAILURES);
+  const exhausted = (kind !== "outage" && attempts > RETRY_MINUTES.length) || (kind === "unusable" && attempts >= MAX_OUTPUT_FAILURES);
   if (refused || exhausted) {
     await sql`UPDATE articles SET processing_state = 'failed', processing_error = ${message}, processing_attempts = ${attempts},
                 processing_retry_at = NULL, processing_queued_at = NULL WHERE id = ${articleId} AND revision = ${revision}`;
     return { state: "failed" };
   }
-  const retryAt = new Date(Date.now() + RETRY_MINUTES[attempts - 1]! * 60_000);
+  const retryAt = new Date(Date.now() + RETRY_MINUTES[Math.min(attempts, RETRY_MINUTES.length) - 1]! * 60_000);
   await sql`UPDATE articles SET processing_state = 'new', processing_error = ${message}, processing_attempts = ${attempts},
               processing_retry_at = ${retryAt}, processing_queued_at = NULL WHERE id = ${articleId} AND revision = ${revision}`;
   return { state: "retrying", retryAt };

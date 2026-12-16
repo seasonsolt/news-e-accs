@@ -12,6 +12,7 @@ import { config } from "@aihot/backend/config";
 import { closeDb, sql } from "@aihot/backend/db";
 import { stopBoss } from "@aihot/backend/jobs/queue";
 import { chatJson, MODELS } from "@aihot/backend/providers/llm";
+import { failureKind } from "@aihot/backend/providers/receipts";
 
 const T = tag();
 let dir = "";
@@ -23,7 +24,7 @@ before(async () => {
   await writeFile(bin, `#!/bin/sh
 printf '%s\\n' "$@" > "${dir}/args"
 cat > "${dir}/stdin"
-if [ -n "$FAKE_CODEX_QUOTA" ]; then echo '{"type":"turn.failed","error":{"message":"usage limit reached"}}'; exit 1; fi
+if [ -n "$FAKE_CODEX_QUOTA" ]; then echo '{"type":"turn.failed","error":{"message":"You’ve hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again at Nov 4th, 2026 2:35 PM."}}'; exit 1; fi
 echo '{"type":"thread.started","thread_id":"thread-${T}"}'
 echo '{"type":"turn.started"}'
 echo '{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"{\\"label\\":\\"PASS\\"}"}}'
@@ -81,11 +82,13 @@ test("a Codex model answers from the CLI's events, with the prompt on standard i
   assert.equal(again.reused, true, "the same request reuses its received answer instead of spending quota again");
 });
 
-test("a spent quota fails the receipt, so a later run can ask again", async () => {
+// Failure mode: the plan's usage limit, which resets on its own, reads as a refusal of this one request,
+// so the first article that meets it ends in "failed" and is never asked again.
+test("a spent quota fails the receipt as an outage, so a later run can ask again", async () => {
   const subject = `codex:${T}:quota`;
   process.env.FAKE_CODEX_QUOTA = "1";
   try {
-    await assert.rejects(ask(subject), /usage limit reached/);
+    await assert.rejects(ask(subject), (error: unknown) => /hit your usage limit/.test(String(error)) && failureKind(error) === "outage");
   } finally {
     delete process.env.FAKE_CODEX_QUOTA;
   }

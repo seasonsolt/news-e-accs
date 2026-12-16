@@ -8,12 +8,13 @@ import { ProviderRejectedError } from "./receipts.ts";
 const tail = (text: string) => text.trim().split("\n").slice(-6).join("\n").slice(-600);
 
 /**
- * Transient CLI failures (rate limits, quota reset windows, proxy geo blips, upstream 5xx, network drops)
- * are outages: unbilled, eligible for failover to another provider, and counted by the circuit breaker.
+ * Transient CLI failures (rate limits, quota reset windows such as Codex's "You've hit your usage limit",
+ * proxy geo blips, upstream 5xx, network drops) are outages: unbilled, eligible for failover to another
+ * provider, and counted by the circuit breaker.
  * Auth, missing-binary, invalid-request and untrusted tool-use errors stay non-retryable refusals.
  */
 export function cliFailureRetryable(output: string): boolean {
-  return /\b(?:429|500|502|503|504)\b|RESOURCE_EXHAUSTED|FAILED_PRECONDITION|UNAVAILABLE|DEADLINE_EXCEEDED|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|rate.?limit|quota.?exhausted|too many requests|temporarily unavailable|overloaded|service unavailable|bad gateway|gateway timeout|socket hang up/i.test(output);
+  return /\b(?:429|500|502|503|504)\b|RESOURCE_EXHAUSTED|FAILED_PRECONDITION|UNAVAILABLE|DEADLINE_EXCEEDED|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|rate.?limit|usage.?limit|quota.?exhausted|too many requests|temporarily unavailable|overloaded|service unavailable|bad gateway|gateway timeout|socket hang up/i.test(output);
 }
 
 /** An answer's events are kept whole up to this size (a long translation is well under it). */

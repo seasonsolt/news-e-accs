@@ -259,7 +259,8 @@ test("a Baidu push failing for a day is a follow-up; one success clears it", asy
 // wait creates noise; withdrawn/rejected/completed items stay counted; unknown paid work is called
 // harmless or automatically recoverable after its one automatic release has already been used;
 // a successful repair leaves an alert open; the runs page cannot identify the affected news;
-// a new material revision inherits the original candidate's old timestamp and immediately alerts.
+// a new material revision inherits the original candidate's old timestamp and immediately alerts;
+// a revision whose analysis failed for good, which grouping cannot start on, is called recovering on its own.
 test("selected identity delays show reader impact, recovery state and the affected articles", async () => {
   const now = Date.now();
   const source = "grouping-alert-source";
@@ -308,6 +309,17 @@ test("selected identity delays show reader impact, recovery state and the affect
     assert.match(warning!.heals!, /人工|处理后/);
     assert.match(warning!.detail!, new RegExp(`#${receipt!.id}`));
 
+    await make("group-alert-unanalysed", 15, "pending");
+    await sql`UPDATE articles SET processing_state='failed',processing_error='codex 退出码 1：usage limit' WHERE id='group-alert-unanalysed'`;
+    const unanalysed = async () => (await runsOverview()).grouping.items.find((item) => item.articleId === "group-alert-unanalysed")!;
+    assert.deepEqual([(await unanalysed()).recovery, (await unanalysed()).error], ["manual", "codex 退出码 1：usage limit"]);
+    assert.match((await finding())!.heals!, /^2 条需要人工处理/);
+    const [unknown] = await sql<{ id: number }[]>`INSERT INTO receipts(logical_key,service,purpose,subject,status)
+      VALUES('group-alert-analysis','deepseek','score_article','article:group-alert-unanalysed@1','unknown') RETURNING id`;
+    await sql`UPDATE articles SET processing_error=${`receipt ${unknown!.id} outcome unknown`} WHERE id='group-alert-unanalysed'`;
+    assert.equal((await unanalysed()).recovery, "receipt", "ops.recover releases it once and queues the article again");
+    await sql`UPDATE articles SET processing_state='analyzed',processing_error=NULL,grouping_status='complete' WHERE id='group-alert-unanalysed'`;
+
     await checkAlerts(now);
     await sql`UPDATE articles SET grouping_status='complete' WHERE id IN ('group-alert-brief','group-alert-revision')`;
     await sql`UPDATE publications SET selected_ready_at=${new Date(now)} WHERE article_id='group-alert-failed'`;
@@ -324,7 +336,7 @@ test("selected identity delays show reader impact, recovery state and the affect
     await sql`DELETE FROM articles WHERE source_id=${source}`;
     await sql`DELETE FROM sources WHERE id=${source}`;
     await sql`DELETE FROM receipt_attempts WHERE receipt_id IN (SELECT id FROM receipts WHERE logical_key='group-alert-receipt')`;
-    await sql`DELETE FROM receipts WHERE logical_key='group-alert-receipt'`;
+    await sql`DELETE FROM receipts WHERE logical_key IN ('group-alert-receipt','group-alert-analysis')`;
     await sql`UPDATE settings SET value=value-'content.grouping' WHERE key='alerts.state'`;
   }
 });
