@@ -10,11 +10,16 @@ import { promisify } from "node:util";
 import { beijingDate, beijingWeekday } from "@aihot/contracts/time";
 import { config } from "../config.ts";
 import { sql } from "../db.ts";
-import { signV4 } from "../lib/s3.ts";
+import { uploadFile } from "../lib/s3-upload.ts";
 import { screenshotsForwarded } from "./feedback.ts";
 
 const run = promisify(execFile);
 const KEEP_LOCAL = 3;
+/**
+ * A run's uploads stop this long after it starts. A scheduled job expires after an hour (registerSchedules) and
+ * pg-boss then starts the next attempt while this one still runs; failing cleanly before that leaves the retry alone.
+ */
+const UPLOAD_LIMIT_MS = 50 * 60_000;
 
 interface Store {
   secretId: string;
@@ -46,14 +51,8 @@ async function fileSha256(file: string): Promise<string> {
   return h.digest("hex");
 }
 
-async function upload(s: Store, key: string, file: string, sha: string, size: number) {
-  const url = new URL(`${s.endpoint}/${key}`);
-  const headers = signV4({ method: "PUT", url, region: s.region, accessKey: s.secretId, secretKey: s.secretKey, payloadHash: sha, headers: { "content-length": String(size), "content-type": "application/octet-stream" } });
-  const res = await fetch(url, { method: "PUT", headers, body: createReadStream(file) as never, duplex: "half", signal: AbortSignal.timeout(60 * 60_000) } as RequestInit);
-  if (!res.ok) throw new Error(`backup upload ${key}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
-}
-
 export async function runBackup(now = new Date()) {
+  const limit = AbortSignal.timeout(UPLOAD_LIMIT_MS);
   const s = store();
   const dir = path.join(config.dataDir, "backups");
   await mkdir(dir, { recursive: true });
@@ -114,7 +113,7 @@ export async function runBackup(now = new Date()) {
     const sha = await fileSha256(file);
     // One upload per file; the chosen prefix carries its retention class.
     const key = `${prefix}/${path.basename(file)}`;
-    if (s) await upload(s, key, file, sha, size);
+    if (s) await uploadFile({ endpoint: s.endpoint, region: s.region, accessKey: s.secretId, secretKey: s.secretKey }, key, file, sha, size, { signal: limit });
     out.push({ key: s ? key : `local-only:${path.basename(file)}`, bytes: size, sha256: sha });
   }
   // Local copies: keep the newest few of each kind.

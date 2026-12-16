@@ -78,13 +78,20 @@ deploy/update.sh --stats [7|30|90]  # 首方页面访问和互动次数（与后
 deploy/update.sh --rollback   # 切回上一个版本；--rollback <提交> 切到指定版本
 ```
 
-当前源站由 launchd 承载时，给上述发布、状态和回滚命令加上 `DEPLOY_TARGET=launchd HOST=<当前源站的 SSH 别名>`。先用 `--status` 核对服务和版本。此模式沿用相同的本地验证步骤，远端由已安装的 `~/eacc-site/bin/update` 切换版本，不切换流量。
+当前源站是哪台、由什么承载，记在本机的 git 配置里（不进仓库，同一个仓库的各个 worktree 共用），上述命令都按它连：
+
+```bash
+git config eacc.deployTarget launchd    # 或 systemd
+git config eacc.deployHost <当前源站的 SSH 别名>
+```
+
+只要设了环境变量 `HOST` 或 `DEPLOY_TARGET` 中的一个，就不读 git 配置，没设的那项用默认值；两处都没有时是原来的 `systemd` 和 `dmit`。换源站后先用 `--status` 核对服务和版本。launchd 模式沿用相同的本地验证步骤，远端由已安装的 `~/eacc-site/bin/update` 切换版本，不切换流量；`--stats` 在远端的 `~/eacc-site/current` 里用服务自己的 Node 和 `~/.config/eacc-site/env` 只读汇总。`--stats` 的天数只接受 7、30、90，在本机检查过才连服务器。systemd 主机上 `eacc-api` 没在运行时，`--stats` 不输出：那台不是当前源站，库里的数据停在迁走那天，脚本会说明怎么指定当前源站。
 
 模型活拆到另一台机器上跑时（`docs/deploy.md` 的 `WORKER_ROLE`），两台必须跑同一个版本。服务器 `.env` 里是 `WORKER_ROLE=core` 的话，`--status` 会显示 `worker role: core`，发布和回滚都要求设 `MODELS_UPDATE`，没设就在验证前停下。服务器检查通过、切到新版本以后，脚本用新版本的 sha 调这个命令；回滚也一样，用回滚到的 sha。这个命令失败时，服务器已经是新版本，脚本以非零状态退出，并打印重跑的命令。
 
 `update.sh` 在本机运行：确认提交在 origin/main 上，读取当前生产版本作为迁移检查基线，
 调用 `deploy/verify.sh <目标提交> <当前生产提交>` 验证。全部通过后，才通过 ssh
-（主机别名 `dmit`，可用 `HOST=` 覆盖）把 `deploy/remote.sh` 交给服务器执行。检查不能跳过。
+（主机按上面的 git 配置或 `HOST`，都没有时是 `dmit`）把 `deploy/remote.sh` 交给服务器执行。检查不能跳过。
 
 ### 不消耗 GitHub Actions 分钟的本地验证
 
@@ -205,6 +212,8 @@ Glama 从 Registry 收录后以 `ai.e-acc/eacc` 列出，已由 Cloudflare DNS �
 4. 在 `/srv/eacc/.env` 里填 `RESEND_API_KEY`、`RESEND_SEGMENT_ID`（中文）、`RESEND_SEGMENT_ID_EN`（英文），把 `NEWSLETTER_ENABLED` 改成 `true`，
    然后重启 api 和 worker。英文分组缺失时不把英文读者并进中文分组。
 5. 需要有读者完成订阅确认（或退订后重新确认）时给自己发提醒邮件，在 `/srv/eacc/.env` 中加 `SUBSCRIBE_NOTIFY_ENABLED=true`；后端会带 `EDGE_SECRET` 调用入口 Worker 的 `/_internal/notify-email`，经 Cloudflare `send_email` 绑定发送到已验证的站长邮箱，不消耗 Resend 额度。
+
+告警也可以走这个入口：源站不用飞书（`FEISHU_INTERNAL_ENABLED` 关着）时，在源站的环境文件（systemd 是 `/srv/eacc/.env`，launchd 是 `~/.config/eacc-site/env`）里加 `ALERT_EMAIL_ENABLED=true`，重启 api 和 worker，告警、恢复通知和 09:00 的系统日报就发到站长邮箱。同一条告警在邮件里一天最多提醒一次。行为见 `docs/deploy.md` 更新说明里的 2026 年 12 月 16 日一节。
 
 发送记录在表 `newsletter_sends`（每天一行）；状态是 `unknown` 的那天可能发出了也可能没有，去 Resend 后台核对，
 不会自动重发。订阅者在表 `newsletter_subscribers`。

@@ -164,10 +164,12 @@ status() {
   tail -n 5 "$LOG" 2>/dev/null | sed 's/^/    /' || true
 }
 
-# Read-only: the admin statistics summary, from the live build and its database.
+# Read-only: the admin statistics summary, from the live build and its database. A host whose api is stopped is
+# not the current origin: its database stopped with it, and its numbers would only look like a quiet site.
 stats() {
   local days=$1
   [[ $days =~ ^(7|30|90)$ ]] || die "stats takes 7, 30 or 90 days, got '$days'"
+  systemctl is-active --quiet eacc-api || die "eacc-api is not running here, so this is not the current origin and its database is out of date; name the origin with DEPLOY_TARGET and HOST, or git config eacc.deployTarget and eacc.deployHost (deploy/README.md)"
   as_eacc "cd '$APP' && node --env-file=.env scripts/site-stats.ts $days"
 }
 

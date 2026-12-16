@@ -20,6 +20,7 @@ process.env.FEISHU_CONTENT_PUSH_ENABLED = "false";
 process.env.INDEXNOW_SUBMIT_ENABLED = "false";
 process.env.NEWSLETTER_ENABLED = "false";
 process.env.SUBSCRIBE_NOTIFY_ENABLED = "false";
+process.env.ALERT_EMAIL_ENABLED = "false";
 process.env.WECHAT_DRAFT_ENABLED = "false";
 process.env.BAIDU_PUSH_ENABLED = "false";
 process.env.LOG_LEVEL ??= "error";

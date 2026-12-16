@@ -1,7 +1,8 @@
 // Backups restore: a real database dump and file archive (uploads and feedback screenshots) are
-// unpacked and read back; the object store is a stand-in inside this process. A missing uploads directory
-// needs no file archive, an unreadable one is not; a file archive that fails still ships the database and
-// reports tar's own words, not the command line in front of them.
+// unpacked and read back; the object store is a stand-in inside this process that takes single PUTs and
+// multipart uploads (lib/s3-upload.ts, whose failures tests/s3.standalone.test.ts covers). A missing uploads
+// directory needs no file archive, an unreadable one is not; a file archive that fails still ships the database
+// and reports tar's own words, not the command line in front of them.
 import { tag } from "./setup.ts";
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
@@ -32,6 +33,8 @@ Object.assign(process.env, env);
 const roots: string[] = [];
 const databases = new Set<string>();
 const objects = new Map<string, Buffer>();
+const uploads = new Map<string, { key: string; parts: Map<number, Buffer> }>();
+let partRequests = 0;
 const PNG = await sharp({ create: { width: 4, height: 4, channels: 3, background: "#808080" } }).png().toBuffer();
 const NOW = new Date("2026-11-01T04:00:00Z");
 // Backups are named after the database ("news_db" → news-db-…).
@@ -40,9 +43,29 @@ const stem = sql.options.database.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
   assert.equal(url.origin, "https://backup.invalid", "the backup fixture must not contact any real service");
-  const chunks: Buffer[] = [];
-  for await (const chunk of init!.body as unknown as AsyncIterable<Uint8Array>) chunks.push(Buffer.from(chunk));
-  objects.set(url.pathname.slice(1), Buffer.concat(chunks));
+  const key = url.pathname.slice(1);
+  const body = Buffer.from((init?.body ?? new Uint8Array()) as Uint8Array);
+  const upload = uploads.get(url.searchParams.get("uploadId") ?? "");
+  if (init?.method === "POST" && url.searchParams.has("uploads")) {
+    const id = `upload-${uploads.size + 1}`;
+    uploads.set(id, { key, parts: new Map() });
+    return new Response(`<InitiateMultipartUploadResult><UploadId>${id}</UploadId></InitiateMultipartUploadResult>`);
+  }
+  if (init?.method === "PUT" && upload) {
+    partRequests++;
+    const n = Number(url.searchParams.get("partNumber"));
+    upload.parts.set(n, body);
+    return new Response(null, { headers: { etag: `"part-${n}"` } });
+  }
+  if (init?.method === "POST" && upload) {
+    // The object is what the completion lists, in its order.
+    const listed = [...body.toString().matchAll(/<PartNumber>(\d+)<\/PartNumber><ETag>"part-(\d+)"<\/ETag>/g)].map(([, n, tagged]) => (assert.equal(n, tagged), Number(n)));
+    assert.deepEqual(listed, [...upload.parts.keys()].sort((a, b) => a - b));
+    objects.set(upload.key, Buffer.concat(listed.map((n) => upload.parts.get(n)!)));
+    return new Response("<CompleteMultipartUploadResult/>");
+  }
+  assert.equal(init?.method, "PUT");
+  objects.set(key, body);
   return new Response(null, { status: 200 });
 }) as typeof fetch;
 
@@ -50,6 +73,8 @@ beforeEach(async () => {
   config.dataDir = await mkdtemp(path.join(tmpdir(), "aihot-backup-files-"));
   roots.push(config.dataDir);
   objects.clear();
+  uploads.clear();
+  partRequests = 0;
 });
 after(async () => {
   globalThis.fetch = originalFetch;
@@ -141,6 +166,17 @@ test("both attachment roots restore nested paths and bytes, without caches or pr
   for (const object of summary.objects) assert.equal(object.sha256, createHash("sha256").update(objects.get(object.key)!).digest("hex"));
 });
 
+
+test("an archive larger than one part goes up in parts and restores byte for byte", async () => {
+  const large = randomBytes(20 * 1024 * 1024 + 4321);
+  await save("uploads/large.bin", large);
+  const summary = await runBackup(NOW);
+  assert.equal(summary.uploaded, true);
+  assert.ok(partRequests >= 3, "the archive went up in parts");
+  const { data } = await extractSavedFiles();
+  assert.deepEqual(await readFile(path.join(data, "uploads/large.bin")), large);
+  for (const object of summary.objects) assert.equal(object.sha256, createHash("sha256").update(objects.get(object.key)!).digest("hex"));
+});
 
 // One root present and the other absent is the first test (screenshots kept, uploads absent).
 for (const dirs of [[], ["uploads", "feedback-screenshots"], ["uploads/empty/nested"]]) {
@@ -304,9 +340,11 @@ for (const phase of ["pg_dump", "tar"] as const) {
       const { getBoss, stopBoss } = await import("@aihot/backend/jobs/queue");
       const { closeDb } = await import("@aihot/backend/db");
       globalThis.fetch = async (input, init) => {
-        assert.equal(new URL(input).origin, "https://backup.invalid");
-        for await (const chunk of init.body) {} // consume the real dump/archive, never send it outside
-        return new Response(null, { status: 200 });
+        const url = new URL(input);
+        assert.equal(url.origin, "https://backup.invalid"); // the real dump/archive is never sent outside
+        // The 16 MiB archive goes up in parts: started, each part given an ETag, completed.
+        if (url.searchParams.has("uploads")) return new Response("<InitiateMultipartUploadResult><UploadId>shutdown</UploadId></InitiateMultipartUploadResult>");
+        return new Response(null, { status: 200, headers: url.searchParams.has("partNumber") ? { etag: '"part"' } : {} });
       };
       const boss = await getBoss();
       const name = "test.backup.shutdown";

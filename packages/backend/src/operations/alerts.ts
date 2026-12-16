@@ -13,13 +13,14 @@
 // an incident the agent judged not a fault (holdAlert) is not told before its hold ends. The agent is not
 // woken for what is the owner's alone (owner "only"). While the channel to the agent fails, the owner hears everything again.
 // The shared hub owns serial execution and retry; accepted events are never dispatched again here.
-// Delivery goes through sendAlert (alert webhook or ops chat, internal-chat fallback; off unless FEISHU_INTERNAL_ENABLED).
+// Delivery goes through sendAlert (alert webhook or ops chat, internal-chat fallback; off unless FEISHU_INTERNAL_ENABLED,
+// or by the owner's mail with ALERT_EMAIL_ENABLED, where reminders of both levels come at most daily).
 import { addDays, beijingAt, beijingDate, beijingDay, beijingStamp, isValidDate } from "@aihot/contracts/time";
 import { ALERTS, EDITION_TIMES } from "@aihot/site";
 import { audit } from "../audit.ts";
 import { sql } from "../db.ts";
 import { agentConfigured, agentTransportFindings, flushAgentEvents, handoffs, wakeAgent, wakeDigest } from "../notify/agent.ts";
-import { duration, formatAlert, formatRecovery, formatReturn, sendAlert, type Finding, type Level } from "../notify/feishu.ts";
+import { alertsByMail, duration, formatAlert, formatRecovery, formatReturn, sendAlert, type Finding, type Level } from "../notify/feishu.ts";
 import { stepsOnService } from "../editorial/models.ts";
 import { backupConfigured } from "./backup.ts";
 import { GROUPING_WARN_AFTER_MS, waitingSelectedNews } from "./grouping.ts";
@@ -29,6 +30,8 @@ import { awaitingRelease, providerAccessRefused } from "../providers/receipts.ts
 import { SOURCE_PROBLEMS, sourceHealth } from "../sources/health.ts";
 
 const REPEAT_MS: Record<Exclude<Level, "later">, number> = { now: 3600_000, today: 24 * 3600_000 };
+/** By mail a reminder comes at most daily: an alert left open for weeks (one had been, 62 days, in 2026-12) would be 24 letters a day. */
+const repeatMs = (level: Exclude<Level, "later">) => (alertsByMail() ? 24 * 3600_000 : REPEAT_MS[level]);
 /**
  * How long the agent has a problem before the owner hears of it too: readers affected now, the first hourly
  * reminder; otherwise time to ship a fix and retry it once (10-19..10-21 the agent closed its alerts within 25 minutes).
@@ -253,6 +256,16 @@ async function backupAge(now: number): Promise<Finding[]> {
       detail: `${lastOk ? "最近一次成功" : "首次备份尝试"} ${beijingStamp(since)}${state ? `；${state}` : ""}；看 ops.backup 的运行记录`,
       since: new Date(since),
     }];
+  }
+  // One night's failure: the latest run that has ended failed. The age below misses it when the night before
+  // succeeded (12-16's digest said nothing). A run still going is not a failure; a retry that succeeds clears it.
+  const [ended] = await sql<{ status: string; error: string | null; finished_at: Date }[]>`
+    SELECT status, error, finished_at FROM job_runs
+    WHERE job = 'ops.backup' AND status IN ('ok', 'failed') AND finished_at <= ${new Date(now)}
+    ORDER BY started_at DESC LIMIT 1`;
+  if (ended?.status === "failed") {
+    return [{ key: "backup.stale", level: "later", title: "最近一次数据库备份失败",
+      detail: `${beijingStamp(ended.finished_at)} 失败：${(ended.error ?? "没有记下原因").replace(/^Error: /, "").slice(0, 200)}；最近一次成功 ${lastOk ? beijingStamp(new Date(lastOk)) : "还没有"}；看 ops.backup` }];
   }
   if (!b || !b.value.uploaded || age > 30 * 3600_000) {
     return [{ key: "backup.stale", level: "later", title: "数据库备份超过一天没成功", detail: b ? `最近一次 ${beijingStamp(b.value.at)}${state ? `（${state}）` : ""}；看 ops.backup` : "还没有成功的备份记录" }];
@@ -567,7 +580,7 @@ export async function checkAlerts(now = Date.now()) {
         continue;
       }
     }
-    if (open?.sentAt && now - Date.parse(open.sentAt) <= REPEAT_MS[f.level]) continue;
+    if (open?.sentAt && now - Date.parse(open.sentAt) <= repeatMs(f.level)) continue;
     const since = open ? new Date(open.since) : (f.since ?? new Date(now));
     // Claim AI was notified only after the hub actually accepts this incident's wake; persist the occurrence
     // timestamp first so a failed owner send or crash after waking cannot mint a second incident ID on retry.

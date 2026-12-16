@@ -1,8 +1,10 @@
 // Ops alerts reach the site's operators: a problem is announced once, repeated no more than its level
-// allows (hourly for reader impact), closed with one recovery message.
+// allows (hourly for reader impact; by mail at most daily), closed with one recovery message.
 import { tag } from "./setup.ts";
 import assert from "node:assert/strict";
+import http from "node:http";
 import { after, before, test } from "node:test";
+import { config } from "@aihot/backend/config";
 import { closeDb, sql } from "@aihot/backend/db";
 import { upsertMaterial } from "@aihot/backend/content/materials";
 import { getBoss, stopBoss } from "@aihot/backend/jobs/queue";
@@ -13,6 +15,7 @@ import { MODELS } from "@aihot/backend/providers/llm";
 import { assertAccepted, paidRequest } from "@aihot/backend/providers/receipts";
 import { READER_WORDING } from "@aihot/industry/wording";
 import { resolveDelivery } from "@aihot/backend/notify/deliver";
+import { sendAlert } from "@aihot/backend/notify/feishu";
 import { runsOverview } from "@aihot/backend/admin/runs";
 
 process.env.COLLECT_ENABLED = "false";
@@ -494,5 +497,215 @@ test("a refusal first seen after switching models survives the first-hour window
     if (beforeFeedback===undefined) delete process.env.FEEDBACK_MODEL; else process.env.FEEDBACK_MODEL=beforeFeedback;
     invalidateModelCache();
     await sql`DELETE FROM receipts WHERE id=${r!.id}`;
+  }
+});
+
+// The owner's mail when the Feishu chats are off (ALERT_EMAIL_ENABLED). Each request goes through the edge Worker's
+// own handler (deploy/edge/src/notify.mjs), so a mail it would refuse fails here too; /tell stands in for the hub,
+// the first leg of the Feishu route. The alert state is put back afterwards.
+const EDGE = "test-edge-secret-alerts";
+const ROUTES = ["WEBHOOK_HUB_URL", "WEBHOOK_HUB_KEY", "FEISHU_ALERT_WEBHOOK_URL", "FEISHU_ALERT_CHAT_ID", "FEISHU_INTERNAL_CHAT_ID"];
+async function mailbox() {
+  const { handleNotifyEmail } = await import(new URL("../deploy/edge/src/notify.mjs", import.meta.url).href);
+  const states = await sql<{ key: string; value: unknown }[]>`SELECT key, value FROM settings WHERE key IN ('alerts.state', 'alerts.returns')`;
+  const saved = { config: { ...config }, env: Object.fromEntries(["FEISHU_INTERNAL_ENABLED", "COLLECT_ENABLED", "MODEL_CALLS_ENABLED", ...ROUTES].map((name) => [name, process.env[name]])) };
+  const server = http.createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    if (req.url === "/tell") {
+      box.told++;
+      return void res.writeHead(200).end();
+    }
+    const request = new Request(new URL(req.url!, "https://edge.invalid"), { method: req.method, body: Buffer.concat(chunks),
+      headers: { "content-type": String(req.headers["content-type"]), "x-eacc-edge": String(req.headers["x-eacc-edge"] ?? "") } });
+    const answer: Response = box.failWith ? new Response("Bad Gateway", { status: box.failWith })
+      : await handleNotifyEmail(request, { EDGE_SECRET: EDGE, NOTIFY_EMAIL: { send: async ({ subject, text }: { subject: string; text: string }) => void box.mails.push({ subject, text }) } });
+    box.answers.push(answer.status);
+    res.writeHead(answer.status).end(await answer.text());
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  Object.assign(config, { alertEmailEnabled: true, edgeSecret: EDGE, subscribeNotifyUrl: `${url}/_internal/notify-email`, allowPrivateNetworkFetch: true });
+  process.env.FEISHU_INTERNAL_ENABLED = "false";
+  for (const name of ROUTES) delete process.env[name];
+  const box = {
+    url, mails: [] as { subject: string; text: string }[], answers: [] as number[], told: 0, failWith: 0,
+    about: (title: string) => box.mails.filter((mail) => mail.subject.includes(title)).length,
+    async close() {
+      Object.assign(config, saved.config);
+      for (const [name, value] of Object.entries(saved.env)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+      await sql`DELETE FROM settings WHERE key IN ('alerts.state', 'alerts.returns')`;
+      for (const { key, value } of states) await sql`INSERT INTO settings (key, value) VALUES (${key}, ${sql.json(value as never)})`;
+      await new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => resolve()); });
+    },
+  };
+  return box;
+}
+
+/** The ten articles from `before` stuck again, as a new incident: content.process, a `now` alert. */
+async function stuckAgain() {
+  process.env.COLLECT_ENABLED = "true";
+  process.env.MODEL_CALLS_ENABLED = "true";
+  await sql`UPDATE articles SET processing_state = 'new', discovered_at = now() - interval '3 hours' WHERE id IN ${sql(stuckIds)}`;
+  await sql`UPDATE settings SET value = value - 'content.process' WHERE key = 'alerts.state'`;
+}
+const STUCK = "新内容卡住了";
+
+test("with the Feishu chats off an alert goes to the owner's mail; with them on, or with mail off, it does not", async () => {
+  const box = await mailbox();
+  try {
+    assert.equal(await sendAlert("数据库备份失败", ["影响：昨晚的备份没有上传", "你需要：转给 AI 处理"]), "sent");
+    assert.deepEqual(box.answers, [202], "the Worker took it, with the secret");
+    const label = `【${config.environmentName}】`;
+    assert.deepEqual(box.mails, [{ subject: `${label}数据库备份失败`, text: `${label}数据库备份失败\n影响：昨晚的备份没有上传\n你需要：转给 AI 处理` }]);
+
+    process.env.FEISHU_INTERNAL_ENABLED = "true";
+    Object.assign(process.env, { WEBHOOK_HUB_URL: box.url, WEBHOOK_HUB_KEY: "test-hub-key" });
+    assert.equal(await sendAlert("飞书开着", ["影响：无"]), "sent");
+    assert.equal(box.told, 1, "Feishu's route took it");
+    assert.equal(box.mails.length, 1, "and no mail went");
+
+    process.env.FEISHU_INTERNAL_ENABLED = "false";
+    config.alertEmailEnabled = false;
+    assert.equal(await sendAlert("都关着", ["影响：无"]), "disabled");
+    assert.deepEqual([box.told, box.answers.length], [1, 1], "nothing is sent");
+  } finally {
+    await box.close();
+  }
+});
+
+test("an alert mail that is not taken throws, so the alert is not counted as told and goes again next round", async () => {
+  const box = await mailbox();
+  try {
+    box.failWith = 502;
+    await assert.rejects(sendAlert("数据库备份失败", ["x"]), /alert mail HTTP 502/);
+    config.edgeSecret = null;
+    await assert.rejects(sendAlert("数据库备份失败", ["x"]), /EDGE_SECRET/);
+    config.edgeSecret = EDGE;
+    config.subscribeNotifyUrl = "http://127.0.0.1:9/_internal/notify-email";
+    await assert.rejects(sendAlert("数据库备份失败", ["x"]));
+    config.subscribeNotifyUrl = `${box.url}/_internal/notify-email`;
+
+    await stuckAgain();
+    const t0 = Date.now();
+    await assert.rejects(checkAlerts(t0), /alert mail HTTP 502/);
+    const [state] = await sql<{ value: Record<string, { sentAt?: string }> }[]>`SELECT value FROM settings WHERE key = 'alerts.state'`;
+    assert.equal(state?.value["content.process"]?.sentAt, undefined, "not recorded as sent");
+    box.failWith = 0;
+    assert.ok((await checkAlerts(t0 + 10 * 60_000)).sent.includes("content.process"));
+    assert.equal(box.about(STUCK), 1, "sent on the next round");
+    assert.ok(!(await checkAlerts(t0 + 20 * 60_000)).sent.includes("content.process"));
+  } finally {
+    await sql`UPDATE articles SET processing_state = 'analyzed' WHERE id IN ${sql(stuckIds)}`;
+    await box.close();
+  }
+});
+
+test("an alert that lasts a day is mailed once a day, while Feishu is reminded hourly", async () => {
+  const box = await mailbox();
+  const sent: Record<string, number> = {};
+  try {
+    for (const channel of ["mail", "feishu"]) {
+      await stuckAgain();
+      process.env.FEISHU_INTERNAL_ENABLED = String(channel === "feishu");
+      config.alertEmailEnabled = channel === "mail";
+      const t0 = Date.now();
+      sent[channel] = 0;
+      // Every ten minutes for 25 hours, as the worker checks.
+      for (let minutes = 0; minutes <= 25 * 60; minutes += 10) {
+        if ((await checkAlerts(t0 + minutes * 60_000)).sent.includes("content.process")) sent[channel]++;
+      }
+    }
+    assert.equal(sent.mail, 2, "the first notice and one reminder a day later");
+    assert.equal(box.about(STUCK), 2);
+    assert.ok(sent.feishu! >= 20 && sent.feishu! <= 26, `about hourly in Feishu (${sent.feishu})`);
+  } finally {
+    await sql`UPDATE articles SET processing_state = 'analyzed' WHERE id IN ${sql(stuckIds)}`;
+    await box.close();
+  }
+});
+
+test("an alert of any size or shape becomes a mail the Worker takes, cut between whole characters and saying so", async () => {
+  const box = await mailbox();
+  const family = "👨‍👩‍👧‍👦";
+  const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+  const cases: [string, string, string[]][] = [
+    ["20,000 Chinese characters, past the body's bytes", "数据库备份失败", ["备".repeat(20_000), "最后一行"]],
+    ["emoji a cut could split", "数据库备份失败", [family.repeat(2_000)]],
+    ["control characters JSON writes as six bytes each", "数据库备份失败", ["\u0001".repeat(7_000)]],
+    ["over 8,000 characters", "数据库备份失败", ["a".repeat(9_000)]],
+    ["a title too long, over lines", `${"标题过长".repeat(60)}\n第二行\r\n${family.repeat(30)}`, ["正文"]],
+    ["no lines", "数据库备份失败", []],
+    ["empty lines", "数据库备份失败", ["", " ", ""]],
+  ];
+  try {
+    for (const [name, title, lines] of cases) {
+      assert.equal(await sendAlert(title, lines), "sent", name);
+      assert.equal(box.answers.at(-1), 202, name);
+      const { subject, text } = box.mails.at(-1)!;
+      assert.ok(subject.length <= 200 && !/[\r\n]/.test(subject) && !lone.test(subject), `${name}: ${subject}`);
+      assert.ok(!lone.test(text), name);
+      const whole = `【${config.environmentName}】${title}\n${lines.join("\n")}`.trim();
+      if (whole.length <= 8_000 && Buffer.byteLength(JSON.stringify(whole)) < 15_000) assert.equal(text, whole, `${name}: sent whole`);
+      else {
+        assert.match(text, /截/, `${name}: says it was cut`);
+        assert.ok(whole.startsWith(text.slice(0, text.lastIndexOf("\n"))), `${name}: keeps the start`);
+      }
+    }
+    assert.ok(box.mails[0]!.text.length > 5_000, "the cut keeps as much as fits");
+    assert.match(box.mails[1]!.text.split("\n")[1]!, new RegExp(`^(?:${family})+$`, "u"), "whole emoji only");
+    assert.match(box.mails[4]!.subject, /^【[^】]+】(标题过长)+.*…$/u);
+    // In production there is no label, and an empty alert still has a subject and a text.
+    config.environmentName = "production";
+    assert.equal(await sendAlert(" \n ", ["", ""]), "sent");
+    assert.equal(box.answers.at(-1), 202);
+  } finally {
+    await box.close();
+  }
+});
+
+// 12-16: the backup failed at 04:10 and 04:44, and the 09:00 digest said nothing, the last success being 28 hours old.
+test("a night's failed backup is in the next digest with its reason, until a retry succeeds; a run under way is not", async () => {
+  Object.assign(process.env, {
+    DB_BACKUP_STORE_SECRET_ID: "test-backup-key", DB_BACKUP_STORE_SECRET_KEY: "test-backup-secret",
+    DB_BACKUP_STORE_BUCKET: "test-bucket", DB_BACKUP_STORE_REGION: "test-region",
+  });
+  const now = Date.now();
+  const hoursAgo = (h: number) => new Date(now - h * 3600_000);
+  const uploaded = (at: Date) => sql`INSERT INTO settings (key, value) VALUES ('backup.last', ${sql.json({ at: at.toISOString(), uploaded: true })})
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
+  const backup = async () => (await collectFindings(now)).filter((f) => f.key.startsWith("backup."));
+  const digest = async () => {
+    const lines: string[] = [];
+    const log = console.log;
+    console.log = (value: unknown) => { lines.push(String(value)); };
+    try { await sendDigest(now); } finally { console.log = log; }
+    return lines.join("\n");
+  };
+  try {
+    await sql`DELETE FROM job_runs WHERE job = 'ops.backup'`;
+    await sql`INSERT INTO job_runs (job, started_at, finished_at, status) VALUES ('ops.backup', ${hoursAgo(29)}, ${hoursAgo(28.4)}, 'ok')`;
+    await uploaded(hoursAgo(28.4));
+    const [run] = await sql<{ id: number }[]>`INSERT INTO job_runs (job, started_at, status) VALUES ('ops.backup', ${hoursAgo(4.8)}, 'running') RETURNING id`;
+    assert.deepEqual(await backup(), [], "a run under way is not a failure");
+
+    await sql`UPDATE job_runs SET status = 'failed', finished_at = ${hoursAgo(4.3)},
+      error = 'Error: upload daily/news-db-202612160410.dump part 3/25 failed after 5 attempts: HTTP 500 InternalError: We encountered an internal error.'
+      WHERE id = ${run!.id}`;
+    const [finding] = await backup();
+    assert.equal(finding?.level, "later");
+    const told = await digest();
+    assert.match(told, /最近一次数据库备份失败/);
+    assert.match(told, /part 3\/25 failed after 5 attempts: HTTP 500 InternalError/);
+    assert.match(finding!.detail!, /最近一次成功 \d/);
+
+    await sql`INSERT INTO job_runs (job, started_at, finished_at, status) VALUES ('ops.backup', ${hoursAgo(4.2)}, ${hoursAgo(3.6)}, 'ok')`;
+    await uploaded(hoursAgo(3.6));
+    assert.deepEqual(await backup(), [], "the retry succeeded");
+    assert.doesNotMatch(await digest(), /数据库备份/);
+  } finally {
+    for (const key of Object.keys(process.env)) if (key.startsWith("DB_BACKUP_STORE_")) delete process.env[key];
+    await sql`DELETE FROM job_runs WHERE job = 'ops.backup'`;
+    await sql`DELETE FROM settings WHERE key = 'backup.last'`;
   }
 });

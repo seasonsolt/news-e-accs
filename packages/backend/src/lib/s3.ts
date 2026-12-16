@@ -3,7 +3,8 @@ import { createHash, createHmac } from "node:crypto";
 
 const hex = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
 const hmac = (key: Buffer | string, data: string) => createHmac("sha256", key).update(data).digest();
-const rfc3986 = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+/** Percent-encoding as Signature V4 canonicalizes: everything but A–Z, a–z, 0–9 and -._~. */
+export const rfc3986 = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 const amzNow = (now: Date) => now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
 function signature(secretKey: string, day: string, region: string, toSign: string): string {

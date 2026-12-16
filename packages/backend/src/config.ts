@@ -64,7 +64,9 @@ export const config = {
   newsletterEnabled: bool("NEWSLETTER_ENABLED", false),
   /** Owner alert mail when a reader confirms subscription, via the edge Worker's send_email binding; off in development and tests. */
   subscribeNotifyEnabled: bool("SUBSCRIBE_NOTIFY_ENABLED", false),
-  /** Optional override endpoint for owner subscription alerts (defaults to ${SITE_URL}/_internal/notify-email). */
+  /** Operations alerts by the same owner mail while FEISHU_INTERNAL_ENABLED is off (notify/feishu.ts sendAlert); off in development and tests. */
+  alertEmailEnabled: bool("ALERT_EMAIL_ENABLED", false),
+  /** Optional override endpoint for owner mail, subscription notices and alerts alike (defaults to ${SITE_URL}/_internal/notify-email). */
   subscribeNotifyUrl: (env.SUBSCRIBE_NOTIFY_URL || "").trim() || null,
   /** Shared secret between origin and the edge Worker; also authenticates internal Worker endpoints. */
   edgeSecret: env.EDGE_SECRET || null,

@@ -2,7 +2,8 @@
 // feedback chat, operations alert chat, image upload). Content groups use custom bot webhooks, and so do
 // alerts when FEISHU_ALERT_WEBHOOK_URL is set (they are plain text; feedback screenshots need the app).
 // Alerts and feedback never go to content groups, and content never goes to internal chats. What the owner is
-// told (sendAlert) goes first to Agent 自动化中台, which passes it on.
+// told (sendAlert) goes first to Agent 自动化中台, which passes it on; with the Feishu chats off, alerts can go to the
+// owner's mail instead (ALERT_EMAIL_ENABLED, notify/owner-mail.ts).
 // Everything outward is off unless explicitly enabled (development and tests stay silent).
 import { createHash } from "node:crypto";
 import { readFile, unlink } from "node:fs/promises";
@@ -10,10 +11,13 @@ import path from "node:path";
 import { beijingStamp } from "@aihot/contracts/time";
 import { config, credential } from "../config.ts";
 import { sql } from "../db.ts";
+import { postOwnerMail, type OwnerMail } from "./owner-mail.ts";
 
 const API = "https://open.feishu.cn/open-apis";
 
 export const feishuInternalEnabled = () => process.env.FEISHU_INTERNAL_ENABLED === "true";
+/** Alerts go to the owner's mail: the Feishu chats are off and ALERT_EMAIL_ENABLED is on. */
+export const alertsByMail = () => !feishuInternalEnabled() && config.alertEmailEnabled;
 
 let tokenCache: { token: string; expires: number } | null = null;
 
@@ -148,11 +152,18 @@ export function formatRecovery(title: string, since: Date, now: number): { title
 /**
  * What the owner is told: through Agent 自动化中台 when the hub is set up; when it isn't, or doesn't take
  * it (it restarts on every release), the alert group's bot webhook, else the alert chat, falling back to the
- * internal feedback chat — never a content group.
+ * internal feedback chat — never a content group. With the Feishu chats off, by mail when that is on.
+ * A send that fails throws, so the caller does not count it as told.
  */
 export async function sendAlert(title: string, lines: string[]): Promise<"sent" | "disabled"> {
   // Production needs no label; any other environment that has sending on says which one it is.
-  const text = `${config.environmentName === "production" ? "" : `【${config.environmentName}】`}${title}\n${lines.join("\n")}`;
+  const label = config.environmentName === "production" ? "" : `【${config.environmentName}】`;
+  const text = `${label}${title}\n${lines.join("\n")}`;
+  if (alertsByMail()) {
+    const res = await postOwnerMail(alertMail(`${label}${title}`, text), 15_000);
+    if (res.status < 200 || res.status >= 300) throw new Error(`alert mail HTTP ${res.status}: ${res.text().slice(0, 300)}`);
+    return "sent";
+  }
   if (!feishuInternalEnabled()) {
     console.log(JSON.stringify({ level: "warn", msg: "alert (not sent: FEISHU_INTERNAL_ENABLED is off)", title, lines }));
     return "disabled";
@@ -225,6 +236,34 @@ function webhookTurn<T>(send: () => Promise<T>): Promise<T> {
 
 /** Bytes the text takes in the request body, where quotes, backslashes and line breaks are escaped. */
 const jsonBytes = (text: string) => Buffer.byteLength(JSON.stringify(text)) - 2;
+
+// What the mail endpoint takes (deploy/edge/src/notify.mjs): a body of 16 KiB, a subject on one line of at most 200
+// characters and a text of at most 8,000, as JavaScript counts them, neither empty once trimmed.
+const MAIL_BODY_BYTES = 16 * 1024;
+const MAIL_SUBJECT_CHARS = 200;
+const MAIL_TEXT_CHARS = 8_000;
+const MAIL_CUT = "\n……（后面太长，已截去）";
+
+/** An alert as a mail the endpoint accepts, whatever its title and lines: cut between whole characters, and saying so. */
+export function alertMail(title: string, text: string): OwnerMail {
+  const subject = fitted(title.replace(/[\s\u0000-\u001f\u007f]+/g, " ").trim() || "告警", MAIL_SUBJECT_CHARS, Infinity, "…");
+  // Chinese takes three bytes a character, so the body's limit is reached long before 8,000 characters.
+  const room = MAIL_BODY_BYTES - Buffer.byteLength(JSON.stringify({ subject, text: "" }));
+  return { subject, text: fitted(text.trim() || subject, MAIL_TEXT_CHARS, room, MAIL_CUT) };
+}
+
+/** The text when it fits `chars` and `bytes` (escaped in JSON), else its longest start of whole graphemes that fits with `cut`. */
+function fitted(text: string, chars: number, bytes: number, cut: string): string {
+  if (text.length <= chars && jsonBytes(text) <= bytes) return text;
+  let end = 0;
+  let used = jsonBytes(cut);
+  for (const { segment } of new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)) {
+    used += jsonBytes(segment);
+    if (end + segment.length + cut.length > chars || used > bytes) break;
+    end += segment.length;
+  }
+  return text.slice(0, end).trimEnd() + cut;
+}
 
 /** The text in pieces that fit a request, cut after a line where one fits; joined they are the text. */
 function webhookPieces(text: string): string[] {

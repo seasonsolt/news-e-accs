@@ -1,12 +1,12 @@
 // Owner notification email sent when a reader confirms (or re-confirms) newsletter subscription.
-// Dispatches through the edge Worker's internal send_email endpoint authenticated with EDGE_SECRET.
+// Dispatches through the edge Worker's internal send_email endpoint (notify/owner-mail.ts).
 // Never throws: alerting the owner must never fail or delay the reader's confirmation flow.
 import type { DistributionChannel } from "@aihot/contracts/distribution";
 import type { SubscribeSource } from "@aihot/contracts/subscribe";
 import { beijingDate, beijingTime } from "@aihot/contracts/time";
 import { SITE } from "@aihot/site";
 import { config } from "../config.ts";
-import { guardedFetch } from "../lib/http-fetch.ts";
+import { postOwnerMail } from "../notify/owner-mail.ts";
 import type { DistributionLanguage } from "../publication/distribution.ts";
 import { siteUrl } from "../publication/links.ts";
 
@@ -56,21 +56,8 @@ export async function notifySubscriptionConfirmed(info: SubscriptionConfirmation
     console.error(JSON.stringify({ level: "error", msg: "subscribe notify skipped: EDGE_SECRET not configured" }));
     return false;
   }
-  const url = config.subscribeNotifyUrl ?? `${config.siteUrl}/_internal/notify-email`;
-  const payload = formatSubscribeNotification(info);
   try {
-    const res = await guardedFetch(url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json; charset=utf-8",
-        "x-eacc-edge": config.edgeSecret,
-      },
-      body: JSON.stringify(payload),
-      timeoutMs: 5_000,
-      maxBytes: 16 * 1024,
-      maxRedirects: 0,
-      route: "direct",
-    });
+    const res = await postOwnerMail(formatSubscribeNotification(info), 5_000);
     if (res.status >= 200 && res.status < 300) return true;
     console.error(JSON.stringify({
       level: "error",
