@@ -26,7 +26,8 @@ before(async () => {
   await writeFile(bin, `#!/bin/sh
 printf '%s\\n' "$@" > "${dir}/args"
 cat > "${dir}/stdin"
-echo '{"event":"init","conversation_id":"conv-${T}","init":{"model":"claude-opus-5-5-high"}}'
+cp .agents/agents/plain.md "${dir}/agent.md"
+echo '{"event":"init","conversation_id":"conv-${T}","init":{"model":"claude-opus-5-5-high","agent":"plain"}}'
 case "$FAKE_AGY" in
   tool) echo '{"event":"step_update","step_update":{"step_index":2,"state":"DONE","step_type":"tool","tool_name":"search_web"}}' ;;
   vision_ok)
@@ -44,7 +45,7 @@ case "$FAKE_AGY" in
   verify) echo 'error: Verification Required: PERMISSION_DENIED (code 403): Verify your account to continue.' >&2; exit 3 ;;
 esac
 echo '{"event":"step_update","step_update":{"step_index":3,"state":"DONE","step_type":"agent_response"}}'
-echo '{"event":"result","result":{"conversation_id":"conv-${T}","status":"SUCCESS","response":"{\\"label\\":\\"PASS\\"}","usage":{"input_tokens":9612,"output_tokens":9,"thinking_tokens":40,"cache_read_tokens":0}}}'
+echo '{"event":"result","result":{"conversation_id":"conv-${T}","status":"SUCCESS","response":"{\\"label\\":\\"PASS\\"}","usage":{"input_tokens":285,"output_tokens":9,"thinking_tokens":40,"cache_read_tokens":2963}}}'
 `);
   await chmod(bin, 0o755);
   const codex = path.join(dir, "codex");
@@ -89,20 +90,36 @@ test("the site's agy presets are text-only models on their own service", () => {
   assert.notEqual(spec.vision, true);
 });
 
-test("an agy model answers from the CLI's events, with the prompt on standard input and every tool denied", async () => {
+test("an agy model answers through a tool-free custom agent, with the user input on stdin and normalized cached usage", async () => {
   const subject = `agy:${T}:ok`;
   const result = await ask(subject);
   assert.deepEqual(result.data, { label: "PASS" });
-  assert.deepEqual(result.usage && [result.usage.prompt_tokens, result.usage.completion_tokens], [9612, 9], "usage under the chat API's names");
+  assert.deepEqual(
+    result.usage && [
+      result.usage.prompt_tokens,
+      result.usage.completion_tokens,
+      (result.usage.prompt_tokens_details as { cached_tokens?: number } | undefined)?.cached_tokens,
+    ],
+    [3248, 9, 2963],
+    "usage normalizes prompt_tokens to input_tokens + cache_read_tokens under the chat API's names",
+  );
+
+  const agent = await readFile(path.join(dir, "agent.md"), "utf8");
+  assert.match(agent, /^---\n[\s\S]*name: plain\n[\s\S]*tools: \[\]\n[\s\S]*excludeDefaultComponents: true\n[\s\S]*---\n/);
+  assert.match(agent, /Decide whether the article belongs on the site\./);
+  assert.match(agent, /JSON object only/);
+  assert.ok(!agent.includes("A launch"), "untrusted user content stays out of the agent system prompt");
 
   const message = JSON.parse(await readFile(path.join(dir, "stdin"), "utf8"));
   assert.equal(message.event, "user");
-  assert.match(message.message.content, /^Decide whether the article belongs on the site\./);
-  assert.match(message.message.content, /JSON object only/);
+  assert.match(message.message.content, /A launch/);
+  assert.ok(!message.message.content.includes("Decide whether the article belongs on the site."), "system prompt goes in the agent file, not the user message");
+
   const args = (await readFile(path.join(dir, "args"), "utf8")).trim().split("\n");
-  assert.ok(!args.some((a) => a.includes("A launch")), "the prompt never goes on the command line");
+  assert.ok(!args.some((a) => a.includes("A launch") || a.includes("Decide whether")), "neither prompt goes on the command line");
   assert.equal(args.at(-1), "-p=");
   assert.equal(args[args.indexOf("--model") + 1], "claude-opus-5-5-high");
+  assert.equal(args[args.indexOf("--agent") + 1], "plain");
   assert.equal(args[args.indexOf("--input-format") + 1], "stream-json");
   assert.ok(args.includes("--sandbox") && args.includes("--disable-slash-commands"));
   const settings = JSON.parse(args[args.indexOf("--settings") + 1]!);
@@ -114,6 +131,23 @@ test("an agy model answers from the CLI's events, with the prompt on standard in
     SELECT service, model, status, request_id FROM receipts WHERE subject = ${subject}`;
   assert.deepEqual(receipt, { service: "agy-text", model: "claude-opus-5-5-high", status: "received", request_id: `conv-${T}` });
   assert.equal((await ask(subject)).reused, true, "the same request reuses its received answer instead of spending quota again");
+});
+
+test("an agy call with no system prompt still excludes default components", async () => {
+  const subject = `agy:${T}:empty-system`;
+  const result = await chatJson({
+    model: "agy-opus", purpose: "summarize_article", subject, promptVersion: "test",
+    system: "", user: "Summarize this post.", json: false,
+    parse: (content) => JSON.parse(content),
+    schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
+  });
+  assert.deepEqual(result.data, { label: "PASS" });
+  const agent = await readFile(path.join(dir, "agent.md"), "utf8");
+  assert.match(agent, /excludeDefaultComponents: true/);
+  assert.match(agent, /Follow the user's instructions directly\./);
+  assert.ok(!agent.includes("JSON object only"));
+  const message = JSON.parse(await readFile(path.join(dir, "stdin"), "utf8"));
+  assert.equal(message.message.content, "Summarize this post.");
 });
 
 test("an answer that used a tool is refused, as is a run that failed", async () => {
@@ -189,7 +223,11 @@ test("agy-hydrogen-vision reads only staged temp images and rejects outside read
   try {
     const res = await askVision(`agy:${T}:vis:ok`);
     assert.deepEqual(res.data, { label: "PASS" });
+    const agent = await readFile(path.join(dir, "agent.md"), "utf8");
+    assert.match(agent, /^---\n[\s\S]*name: plain\n[\s\S]*tools:\n  - read_file\n[\s\S]*excludeDefaultComponents: true\n[\s\S]*---\n/);
+    assert.match(agent, /Extract chart facts\./);
     const args = (await readFile(path.join(dir, "args"), "utf8")).trim().split("\n");
+    assert.equal(args[args.indexOf("--agent") + 1], "plain");
     const settings = JSON.parse(args[args.indexOf("--settings") + 1]!);
     assert.equal(settings.toolPermission, "request-review");
     assert.equal(settings.allowNonWorkspaceAccess, false);

@@ -285,18 +285,21 @@ function httpCall<S extends z.ZodType>(spec: Exclude<ModelPreset, CodexPreset | 
   };
 }
 
+function cliUserText<S extends z.ZodType>(opts: ChatJsonOptions<S>): string {
+  return typeof opts.user === "string" ? opts.user : opts.user.map((part) => (part.type === "text" ? part.text : "")).join("\n\n");
+}
+
+function jsonReminder<S extends z.ZodType>(spec: CodexPreset | AgyPreset, opts: ChatJsonOptions<S>): string {
+  return spec.jsonMode && opts.json !== false ? "Reply with the JSON object only, nothing before or after it." : "";
+}
+
 /**
- * The Codex CLI answers one prompt: the system text first, then the input. Its answer is kept in the
- * chat API's shape, and its usage under the same names, so parsing and the admin statistics are shared.
+ * The Codex CLI answers one prompt: the system text first, then the input, then the JSON reminder. Its
+ * answer is kept in the chat API's shape, and its usage under the same names, so parsing and the admin
+ * statistics are shared.
  */
-/** A CLI takes one prompt: the system text, the user's, and the JSON reminder. */
-function cliPrompt<S extends z.ZodType>(spec: CodexPreset | AgyPreset, opts: ChatJsonOptions<S>): string {
-  const input = typeof opts.user === "string" ? opts.user : opts.user.map((part) => (part.type === "text" ? part.text : "")).join("\n\n");
-  return [
-    opts.system,
-    input,
-    spec.jsonMode && opts.json !== false ? "Reply with the JSON object only, nothing before or after it." : "",
-  ].filter(Boolean).join("\n\n");
+function cliPrompt<S extends z.ZodType>(spec: CodexPreset, opts: ChatJsonOptions<S>): string {
+  return [opts.system, cliUserText(opts), jsonReminder(spec, opts)].filter(Boolean).join("\n\n");
 }
 
 function codexCall<S extends z.ZodType>(spec: CodexPreset & { key: string }, opts: ChatJsonOptions<S>): () => Promise<CallOutcome> {
@@ -335,17 +338,22 @@ function extractAgyImages(user: string | ContentPart[]): AgyImageInput[] {
 }
 
 function agyCall<S extends z.ZodType>(spec: AgyPreset & { key: string }, opts: ChatJsonOptions<S>): () => Promise<CallOutcome> {
-  const prompt = cliPrompt(spec, opts);
+  const system = [opts.system, jsonReminder(spec, opts)].filter(Boolean).join("\n\n");
+  const prompt = cliUserText(opts);
   const images = extractAgyImages(opts.user);
   return async () => {
     const started = Date.now();
-    const answer = await agyText({ model: spec.model, prompt, ...(images.length ? { images } : {}), timeoutMs: opts.timeoutMs ?? 180_000 });
+    const answer = await agyText({ model: spec.model, system, prompt, ...(images.length ? { images } : {}), timeoutMs: opts.timeoutMs ?? 180_000 });
     const raw = answer.usage ?? {};
+    // agy reports input_tokens excluding cache_read_tokens; normalize prompt_tokens to the total
+    // (OpenAI/admin convention, where fresh = prompt_tokens - cached_tokens).
+    const input = typeof raw.input_tokens === "number" ? raw.input_tokens : null;
+    const cached = typeof raw.cache_read_tokens === "number" ? raw.cache_read_tokens : null;
     const usage = {
       ...raw,
-      prompt_tokens: raw.input_tokens ?? null,
+      prompt_tokens: input === null ? null : input + (cached ?? 0),
       completion_tokens: raw.output_tokens ?? null,
-      prompt_tokens_details: { cached_tokens: raw.cache_read_tokens ?? null },
+      prompt_tokens_details: { cached_tokens: cached },
     };
     return {
       response: { choices: [{ message: { content: answer.text }, finish_reason: "stop" }], usage, conversationId: answer.conversationId, _latencyMs: Date.now() - started },

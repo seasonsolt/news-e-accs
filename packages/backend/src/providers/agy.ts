@@ -2,7 +2,7 @@
 // the official client run once per request, never a subscription turned into an API. It answers the text
 // steps a site gives an agy model (site/models.ts, through providers/llm.ts); each run spends the account's
 // quota and goes through receipts and the preset's service budget.
-import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { config } from "../config.ts";
@@ -24,13 +24,39 @@ const MIME_EXT: Record<AgyImageInput["mimeType"], string> = {
  * Settings for text-only runs (never saved): every file, web, command and MCP action is denied, which takes
  * those tools away from the model. The articles it reads are untrusted, and with a file or shell tool the
  * agent could read this machine's files (its .env). Its web search is not governed by any permission, so an
- * answer that used any tool at all is refused (agyAnswer). Checked against agy 1.5.9+.
+ * answer that used any tool at all is refused (agyAnswer). Checked against agy 1.5.32.
  */
 const LOCKDOWN = JSON.stringify({
   toolPermission: "strict",
   allowNonWorkspaceAccess: false,
   permissions: { deny: ["read_file(*)", "write_file(*)", "read_url(*)", "execute_url(*)", "command(*)", "mcp(*)"] },
 });
+
+/**
+ * Minimal per-run workspace agent (agy 1.2.1+): `excludeDefaultComponents: true` drops agy's default
+ * coding-agent prompt, built-in tools (including web search), skills, rules, and per-run workspace/
+ * conversation metadata, keeping only `read_file` in vision mode or no built-in tools for text-only runs.
+ * Putting the caller's system prompt here keeps the system prefix small, separated from untrusted user
+ * content, and identical across calls so provider prefix caches (e.g. Claude) hit across processes.
+ */
+const AGENT_NAME = "plain";
+const FALLBACK_SYSTEM = "Follow the user's instructions directly.";
+
+function agentMarkdown(system: string, hasImages: boolean): string {
+  return [
+    "---",
+    `name: ${AGENT_NAME}`,
+    hasImages ? "description: Vision completion restricted to reading staged images." : "description: Text-only completion without tools.",
+    ...(hasImages ? ["tools:", "  - read_file"] : ["tools: []"]),
+    "excludeDefaultComponents: true",
+    "mainAgent: true",
+    "subagent: false",
+    "---",
+    "",
+    system.trim() || FALLBACK_SYSTEM,
+    "",
+  ].join("\n");
+}
 
 /**
  * Settings for sandboxed vision runs: allow read_file ONLY on our staged temp image paths inside the
@@ -106,14 +132,17 @@ export function agyAnswer(
   return { text: result.response, usage: result.usage ?? null, conversationId: result.conversation_id ?? null };
 }
 
-/** One answer to `prompt` from `model`, in an empty scratch directory, with every non-staged tool denied. */
-export async function agyText(opts: { model: string; prompt: string; images?: AgyImageInput[]; timeoutMs: number }) {
+/** One answer to `prompt` under `system` from `model`, in a scratch directory, with default components and non-staged tools excluded. */
+export async function agyText(opts: { model: string; system?: string; prompt: string; images?: AgyImageInput[]; timeoutMs: number }) {
   const bin = config.agyBin;
   if (!bin) throw new Error("AGY_BIN is not configured");
   const hasImages = !!opts.images?.length;
   const work = await mkdtemp(path.join(tmpdir(), hasImages ? "agy-vision-" : "agy-text-"));
   try {
     const realWork = hasImages ? await realpath(work) : work;
+    const agentsDir = path.join(realWork, ".agents", "agents");
+    await mkdir(agentsDir, { recursive: true });
+    await writeFile(path.join(agentsDir, `${AGENT_NAME}.md`), agentMarkdown(opts.system ?? "", hasImages));
     const stagedPaths: string[] = [];
     if (hasImages) {
       for (const [i, img] of opts.images!.entries()) {
@@ -127,10 +156,10 @@ export async function agyText(opts: { model: string; prompt: string; images?: Ag
       ? `Use read_file to inspect ONLY these staged local image file(s) before answering (do not call any other tool or read any other file):\n${stagedPaths.map((p) => `- ${p}`).join("\n")}\n\n${opts.prompt}`
       : opts.prompt;
     const args = [
-      "--input-format", "stream-json", "--output-format", "stream-json", "--model", opts.model,
+      "--input-format", "stream-json", "--output-format", "stream-json", "--model", opts.model, "--agent", AGENT_NAME,
       "--disable-slash-commands", "--sandbox", "--settings", settings, `--print-timeout=${Math.ceil(opts.timeoutMs / 1000)}s`, "-p=",
     ];
-    // The prompt goes in on standard input, never on the command line.
+    // The user prompt goes in on standard input, never on the command line; the system prompt lives in the agent file.
     const input = `${JSON.stringify({ event: "user", message: { role: "user", content } })}\n`;
     return agyAnswer(
       await runCli("agy", bin, args, realWork, { timeoutMs: opts.timeoutMs + 30_000, input }),
