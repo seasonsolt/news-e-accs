@@ -2,8 +2,9 @@
 // their failed step, through the admin's own audited command (内容诊断 → 重新评估 / 重新归组). Models are called by
 // the worker's jobs afterwards, with receipts and budgets as usual; this script calls none and releases no receipt.
 // Read-only without --apply; with it, at most --limit articles are queued and the rest wait for the next run.
+// An article that fails again is only listed; once its cause is fixed, --round 2 queues it as a new request.
 // Run from the release root after the release is live:
-//   node --env-file=<后端环境文件> deploy/releases/2026-12-16-grouping-stall.ts [--limit 14] [--apply]
+//   node --env-file=<后端环境文件> deploy/releases/2026-12-16-grouping-stall.ts [--limit 14] [--round 1] [--apply]
 import { parseArgs } from "node:util";
 import { rerun } from "../../packages/backend/src/admin/content.ts";
 import { closeDb, sql } from "../../packages/backend/src/db.ts";
@@ -13,10 +14,11 @@ import { waitingSelectedNews } from "../../packages/backend/src/operations/group
 import { beijingMidnight } from "../../packages/contracts/src/time.ts";
 import { SERVER_MODULES } from "../../site/modules/server.ts";
 
-const REQUEST = "grouping-stall-2026-12-16";
-const { values } = parseArgs({ options: { apply: { type: "boolean", default: false }, limit: { type: "string", default: "14" } } });
+const { values } = parseArgs({ options: { apply: { type: "boolean", default: false }, limit: { type: "string", default: "14" }, round: { type: "string", default: "1" } } });
 const limit = Number(values.limit);
-if (!Number.isInteger(limit) || limit < 1) throw new Error("--limit must be a positive whole number");
+const round = Number(values.round);
+if (![limit, round].every((n) => Number.isInteger(n) && n >= 1)) throw new Error("--limit and --round must be positive whole numbers");
+const REQUEST = `grouping-stall-2026-12-16${round > 1 ? `-${round}` : ""}`;
 
 installModules(SERVER_MODULES);
 try {

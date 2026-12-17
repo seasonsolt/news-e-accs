@@ -38,6 +38,10 @@ case "$FAKE_AGY" in
   error) echo '{"event":"result","result":{"conversation_id":"conv-${T}","status":"ERROR","response":"","error":"quota exhausted"}}'; exit 1 ;;
   rate) echo '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","message":"rate limit exceeded"}}' >&2; exit 3 ;;
   geo) echo 'FAILED_PRECONDITION (code 400): User location is not supported for the API use.' >&2; exit 3 ;;
+  signed_out) echo "Error: authentication required. Run 'agy' to log in, then retry." >&2; echo 'error: authentication failed or timed out' >&2; exit 1 ;;
+  no_models) echo 'error: invalid model selection (--model "claude-opus-5-5-high" --effort ""): model claude-opus-5-5-high is not recognized as a known model or custom model in settings' >&2; exit 1 ;;
+  eof) echo 'error: Eligibility check failed: Post "https://example.test/v1internal:loadCodeAssist": EOF' >&2; exit 1 ;;
+  verify) echo 'error: Verification Required: PERMISSION_DENIED (code 403): Verify your account to continue.' >&2; exit 3 ;;
 esac
 echo '{"event":"step_update","step_update":{"step_index":3,"state":"DONE","step_type":"agent_response"}}'
 echo '{"event":"result","result":{"conversation_id":"conv-${T}","status":"SUCCESS","response":"{\\"label\\":\\"PASS\\"}","usage":{"input_tokens":9612,"output_tokens":9,"thinking_tokens":40,"cache_read_tokens":0}}}'
@@ -67,7 +71,7 @@ const ask = (subject: string) => chatJson({
   schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
 });
 
-async function failing(mode: string, subject: string, message: RegExp) {
+async function failing(mode: string, subject: string, message: RegExp | ((error: unknown) => boolean)) {
   process.env.FAKE_AGY = mode;
   try {
     await assert.rejects(ask(subject), message);
@@ -115,6 +119,13 @@ test("an agy model answers from the CLI's events, with the prompt on standard in
 test("an answer that used a tool is refused, as is a run that failed", async () => {
   await failing("tool", `agy:${T}:tool`, /agy 用了工具（search_web）/);
   await failing("error", `agy:${T}:error`, /agy 退出码 1/);
+});
+
+// Failure mode: a minute without network, or a sign-in lost for a few, stops every article it meets for good.
+test("a lost sign-in, an unreachable model list and a dropped connection are outages; an account to verify is a refusal", async () => {
+  for (const [mode, kind] of [["signed_out", "outage"], ["no_models", "outage"], ["eof", "outage"], ["verify", "refused"]] as const) {
+    await failing(mode, `agy:${T}:${mode}`, (error) => failureKind(error) === kind);
+  }
 });
 
 test("without AGY_BIN an agy model is unavailable and nothing is spent", async () => {
