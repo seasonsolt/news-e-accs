@@ -149,7 +149,7 @@ test("agents read the index as Markdown at its own address and as an MCP tool, a
   const staleAlerts = await indices.alerts!(Date.parse("2027-02-01T00:00:00Z"));
   assert.equal(staleAlerts.length, 1);
   assert.equal(staleAlerts[0]!.key, "indices.prices");
-  assert.match(staleAlerts[0]!.detail!, /2026-12-15/);
+  assert.match(staleAlerts[0]!.detail!, /2026-12-18/);
 });
 
 test("the index is routed to the api, listed in the sitemap and llms.txt, and rendered in both editions", async () => {

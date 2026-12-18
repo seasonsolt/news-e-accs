@@ -92,7 +92,7 @@ test("the price history names known models, in date order, with official https s
   const later = [
     "gemini-4-argon", "claude-haiku-5-5", "claude-sonnet-5-5", "gpt-6-1-sol", "mistral-large-4-0", "deepseek-v-4-1-flash-1017",
     "gpt-6-1-terra", "claude-fable-5-2", "gemini-4-carbon", "gemini-4-hydrogen", "qwen-4-max", "gpt-6-2-sol",
-    "gpt-6-2-astra", "gemini-4-neon", "inkling-2-mini", "glm-5-4", "qwen-4-35-b-a-3-b", "gpt-6-3-astra",
+    "gpt-6-2-astra", "gemini-4-neon", "inkling-2-mini", "glm-5-4", "qwen-4-35-b-a-3-b", "gpt-6-3-astra", "muse-ember-1-1",
   ];
   const meta = readPriceHistoryMeta();
   assert.match(meta.verifiedOn ?? "", /^\d{4}-\d{2}-\d{2}$/, "price-history carries a top-level verifiedOn date");
