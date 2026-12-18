@@ -150,6 +150,27 @@ test("agents read the index as Markdown at its own address and as an MCP tool, a
   assert.equal(staleAlerts.length, 1);
   assert.equal(staleAlerts[0]!.key, "indices.prices");
   assert.match(staleAlerts[0]!.detail!, /2026-12-18/);
+
+  // A priced GPQA >= 75% model without an official price is a gap; one marked as having no first-party price is not.
+  const [gpqa] = await sql<{ id: string }[]>`SELECT id FROM lb_snapshots WHERE source_key = 'epoch-gpqa'`;
+  const openWeights = createId();
+  const unpriced = createId();
+  await sql`INSERT INTO lb_models (id, slug, name, provider) VALUES
+    (${openWeights}, 'gpt-oss-120-b', 'gpt-oss 120 B', 'OpenAI'), (${unpriced}, 'test-unpriced', 'Test unpriced', 'Test')`;
+  for (const model of [openWeights, unpriced]) {
+    await sql`INSERT INTO lb_scores (id, snapshot_id, model_id, configuration_key, metric_key, raw_score) VALUES (${createId()}, ${gpqa!.id}, ${model}, 'default', 'epoch-gpqa', 0.8)`;
+    await sql`INSERT INTO lb_prices (model_id, kind, currency, input, output, source_url, verified_on) VALUES (${model}, 'official', 'USD', 0.1, 0.4, 'https://openrouter.ai/test', '2026-12-18')`;
+  }
+  try {
+    const gapAlerts = await indices.alerts!(Date.parse("2026-12-20T00:00:00Z"));
+    assert.equal(gapAlerts.length, 1);
+    assert.match(gapAlerts[0]!.detail!, /1 个 GPQA ≥ 75% 的在售模型尚未录入官方价：Test unpriced \(80%\)/);
+    assert.doesNotMatch(gapAlerts[0]!.detail!, /gpt-oss/);
+  } finally {
+    await sql`DELETE FROM lb_prices WHERE model_id IN (${openWeights}, ${unpriced})`;
+    await sql`DELETE FROM lb_scores WHERE model_id IN (${openWeights}, ${unpriced})`;
+    await sql`DELETE FROM lb_models WHERE id IN (${openWeights}, ${unpriced})`;
+  }
 });
 
 test("the index is routed to the api, listed in the sitemap and llms.txt, and rendered in both editions", async () => {

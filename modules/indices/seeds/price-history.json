@@ -1,5 +1,5 @@
 {
-  "_note": "Official first-party API list prices per million tokens (standard tier, cache-miss, shortest context tier; promotions and batch discounts excluded), with the date each price took effect. kind: launch = first standard price, cut = later change. Slugs are lb_models slugs. verified=true only when the number was seen on a vendor page, live or in a Wayback Machine snapshot (checked 2026-10-12/13, 2026-10-28, 2026-12-15 and 2026-12-18); web.archive.org sources are the snapshot the number was read from.",
+  "_note": "Official first-party API list prices per million tokens (standard tier, cache-miss, shortest context tier; promotions and batch discounts excluded), with the date each price took effect. kind: launch = first standard price, cut = later change. Slugs are lb_models slugs. verified=true only when the number was seen on a vendor page, live or in a Wayback Machine snapshot (checked 2026-10-12/13, 2026-10-28, 2026-12-15 and 2026-12-18); web.archive.org sources are the snapshot the number was read from. noFirstPartyPrice lists models checked and found to have no first-party API price: they are not reported as missing prices and the index never prices them.",
   "verifiedOn": "2026-12-18",
   "prices": [
     { "slug": "gpt-4-0314", "from": "2023-03-14", "currency": "USD", "input": 30, "output": 60, "kind": "launch", "source": "https://openai.com/index/gpt-4-research/", "verified": true },
@@ -150,5 +150,9 @@
     { "slug": "qwen-4-35-b-a-3-b", "from": "2026-12-04", "currency": "CNY", "input": 0.4, "output": 2.4, "kind": "launch", "source": "https://help.aliyun.com/zh/model-studio/model-pricing", "verified": true, "note": "Alibaba Cloud Model Studio (Mainland China Beijing region) standard pay-as-you-go rate; checked 2026-12-15." },
     { "slug": "muse-ember-1-1", "from": "2026-12-08", "currency": "USD", "input": 0.07, "output": 0.35, "kind": "launch", "source": "https://research.meta.ai/blog/muse-ember-1-1", "verified": true, "note": "Launch post 2026-12-08: free through 2026-12-15 (promotion, excluded), then 0.07/0.35 per MTok at every prompt length, cached input 0.002. Same on https://dev.meta.ai/docs/pricing-rate-limits/ (checked 2026-12-18)." },
     { "slug": "gpt-6-3-astra", "from": "2026-12-11", "currency": "USD", "input": 8, "output": 40, "kind": "launch", "source": "https://developers.openai.com/api/docs/pricing", "verified": true, "note": "OpenAI standard tier (<=272K context), cache-miss input; checked 2026-12-15." }
+  ],
+  "noFirstPartyPrice": [
+    { "slug": "gpt-oss-120-b", "checkedOn": "2026-12-18", "reason": "Open-weight model. OpenAI's API pricing page lists no gpt-oss model; the launch post says it runs locally or through third-party inference providers and that OpenAI may consider API support later. Prices seen elsewhere (Google Cloud, BytePlus, OpenRouter) are third-party hosts.", "sources": ["https://developers.openai.com/api/docs/pricing", "https://openai.com/index/introducing-gpt-oss/"] },
+    { "slug": "gemma-4-31-b-it", "checkedOn": "2026-12-18", "reason": "Open-weight model. The Gemini API pricing page lists Gemma 4 as free of charge on the Free Tier and 'Not available' on the Paid Tier; Vertex AI prices only Gemma 4 26B, not 31B.", "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://cloud.google.com/vertex-ai/generative-ai/pricing"] }
   ]
 }

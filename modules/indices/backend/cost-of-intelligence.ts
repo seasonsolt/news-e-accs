@@ -44,6 +44,14 @@ export interface PriceEntry {
   verified: boolean;
 }
 
+/** A model checked and found to have no first-party API price: not a price gap, and never priced in the index. */
+export interface NoFirstPartyPrice {
+  slug: string;
+  checkedOn: string;
+  reason: string;
+  sources: string[];
+}
+
 export interface ScoredModel {
   slug: string;
   name: string;
@@ -75,9 +83,9 @@ export function readOfficialPrices(file = OFFICIAL_PRICE_FILE): CurrentPrice[] {
     input === null || output === null ? [] : [{ slug, currency, input, output, source, verifiedOn: raw.verifiedOn }]);
 }
 
-export function readPriceHistoryMeta(file = PRICE_HISTORY_FILE): { verifiedOn: string | null; prices: PriceEntry[] } {
-  const raw = JSON.parse(readFileSync(file, "utf8")) as { verifiedOn?: string; prices: PriceEntry[] };
-  return { verifiedOn: typeof raw.verifiedOn === "string" ? raw.verifiedOn : null, prices: raw.prices };
+export function readPriceHistoryMeta(file = PRICE_HISTORY_FILE): { verifiedOn: string | null; prices: PriceEntry[]; noFirstPartyPrice: NoFirstPartyPrice[] } {
+  const raw = JSON.parse(readFileSync(file, "utf8")) as { verifiedOn?: string; prices: PriceEntry[]; noFirstPartyPrice?: NoFirstPartyPrice[] };
+  return { verifiedOn: typeof raw.verifiedOn === "string" ? raw.verifiedOn : null, prices: raw.prices, noFirstPartyPrice: raw.noFirstPartyPrice ?? [] };
 }
 
 export function readPriceHistory(file = PRICE_HISTORY_FILE): PriceEntry[] {
@@ -245,11 +253,14 @@ async function load(): Promise<CostOfIntelligence> {
   };
 }
 
-/** Commercially priced GPQA ≥ 75% models missing from the first-party seed files, plus the last verified date. */
+/**
+ * Commercially priced GPQA ≥ 75% models missing from the first-party seed files, plus the last verified date.
+ * Models listed under `noFirstPartyPrice` (open weights sold only by third-party hosts) are not gaps.
+ */
 export async function findPriceGaps(): Promise<{ verifiedOn: string | null; missing: Array<{ slug: string; name: string; score: number }> }> {
   const historyMeta = readPriceHistoryMeta();
   const current = readOfficialPrices();
-  const covered = new Set([...historyMeta.prices.map((p) => p.slug), ...current.map((p) => p.slug)]);
+  const covered = new Set([...historyMeta.prices.map((p) => p.slug), ...current.map((p) => p.slug), ...historyMeta.noFirstPartyPrice.map((p) => p.slug)]);
   const verifiedDates = [historyMeta.verifiedOn, current[0]?.verifiedOn ?? null].filter((d): d is string => Boolean(d)).sort();
   const [snapshot] = await sql<{ id: string }[]>`
     SELECT id FROM lb_snapshots WHERE source_key = 'epoch-gpqa' ORDER BY fetched_at DESC LIMIT 1`.catch(() => []);

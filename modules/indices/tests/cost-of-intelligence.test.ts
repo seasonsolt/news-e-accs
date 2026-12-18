@@ -118,6 +118,14 @@ test("the price history names known models, in date order, with official https s
     assert.equal(entries[0]!.kind, "launch", `${slug}: the first entry is its launch price`);
   }
   assert.equal(history.length, raw.prices.length);
+  assert.ok(meta.noFirstPartyPrice.length > 0);
+  for (const entry of meta.noFirstPartyPrice) {
+    assert.ok(known.has(entry.slug), `${entry.slug}: not in the model directory`);
+    assert.ok(!bySlug.has(entry.slug), `${entry.slug}: marked as having no first-party price but has one`);
+    assert.match(entry.checkedOn, /^\d{4}-\d{2}-\d{2}$/, entry.slug);
+    assert.ok(entry.reason.trim().length > 0, `${entry.slug}: reason`);
+    assert.ok(entry.sources.length > 0 && entry.sources.every((u) => /^https:\/\//.test(u)), `${entry.slug}: sources`);
+  }
 });
 
 test("current prices are the official ones in the leaderboard's seed file, not its live prices", () => {
