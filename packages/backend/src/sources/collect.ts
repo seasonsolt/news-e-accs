@@ -595,7 +595,7 @@ async function collectXShardViaUserTimelines(
     }
     try {
       const handle = shardHandle(m)!;
-      const res = await readXUserTimeline(m, { lastId: String(m.cursor!.lastTweetId) });
+      const res = await readXUserTimeline(m, { lastId: String(coveredTo(m)) });
       const stored = await store(m.id, runs.get(m.id)!, m.kind, admitListing(res.tweets.map(tweetToCandidate), m), null);
       const newest = res.lastId && BigInt(res.lastId) > BigInt(String(m.cursor!.lastTweetId)) ? res.lastId : String(m.cursor!.lastTweetId);
       const stamp = new Date().toISOString();

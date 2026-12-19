@@ -317,7 +317,9 @@ test("when /twitter/search returns 500, editorial shards fall back to /twitter/u
   const uidToHandle = Object.fromEntries(Object.entries(fbUids).map(([h, u]) => [u, h]));
   const hotId = `test-fb-hot-${T}`;
   const hotHandle = `fh${T}`;
-  const fbWatermark = BASE + 500n;
+  const xSnowflake = (ms: number) => (BigInt(Math.max(0, ms - 1288834974657)) << 22n);
+  const fbWatermark = xSnowflake(Date.now() - 4 * 3600_000);
+  const recentPost = xSnowflake(Date.now() - 30 * 60_000);
   let searchDown = true;
   let profileHits = 0;
   let timelineHits: string[] = [];
@@ -350,10 +352,10 @@ test("when /twitter/search returns 500, editorial shards fall back to /twitter/u
         return {
           tweets: [
             baseTweet(fbWatermark - 50n), // pinned old tweet (must be ignored)
-            baseTweet(fbWatermark + 10n), // new original post
-            baseTweet(fbWatermark + 11n, { in_reply_to_status_id_str: String(fbWatermark + 10n), in_reply_to_screen_name: h }), // self-thread (kept for organization)
-            baseTweet(fbWatermark + 12n, { in_reply_to_status_id_str: "1", in_reply_to_screen_name: "someone_else" }), // reply to other (dropped)
-            baseTweet(fbWatermark + 13n, { retweeted_status: baseTweet(fbWatermark + 1n) }), // retweet (dropped)
+            baseTweet(recentPost + 10n), // new original post
+            baseTweet(recentPost + 11n, { in_reply_to_status_id_str: String(recentPost + 10n), in_reply_to_screen_name: h }), // self-thread (kept for organization)
+            baseTweet(recentPost + 12n, { in_reply_to_status_id_str: "1", in_reply_to_screen_name: "someone_else" }), // reply to other (dropped)
+            baseTweet(recentPost + 13n, { retweeted_status: baseTweet(recentPost + 1n) }), // retweet (dropped)
           ],
           next_cursor: null,
         };
@@ -361,13 +363,13 @@ test("when /twitter/search returns 500, editorial shards fall back to /twitter/u
       if (h === fbHandles[1]!.toLowerCase()) {
         return {
           tweets: [
-            baseTweet(fbWatermark + 20n), // new original post
-            baseTweet(fbWatermark + 21n, { in_reply_to_status_id_str: String(fbWatermark + 20n), in_reply_to_screen_name: h }), // non-verified self-reply (dropped)
+            baseTweet(recentPost + 20n), // new original post
+            baseTweet(recentPost + 21n, { in_reply_to_status_id_str: String(recentPost + 20n), in_reply_to_screen_name: h }), // non-verified self-reply (dropped)
           ],
           next_cursor: null,
         };
       }
-      return { tweets: [baseTweet(fbWatermark + 30n)], next_cursor: null };
+      return { tweets: [baseTweet(recentPost + 30n)], next_cursor: null };
     }
     return new Reply(404, { error: "unexpected" });
   });
@@ -406,7 +408,7 @@ test("when /twitter/search returns 500, editorial shards fall back to /twitter/u
     assert.deepEqual(timelineHits, [fbHandles[0]!.toLowerCase(), fbHandles[1]!.toLowerCase()]);
 
     const c0 = (await sql<{ cursor: { lastTweetId: string; xUser?: { id: string; handle: string }; lastFallbackAt?: string } }[]>`SELECT cursor FROM sources WHERE id = ${fbIds[0]!}`)[0]!.cursor;
-    assert.equal(c0.lastTweetId, String(fbWatermark + 11n));
+    assert.equal(c0.lastTweetId, String(recentPost + 11n));
     assert.deepEqual(c0.xUser, { id: fbUids[fbHandles[0]!.toLowerCase()], handle: fbHandles[0]! });
     assert.ok(c0.lastFallbackAt);
     const [next0] = await sql<{ mins: number }[]>`SELECT round(extract(epoch FROM next_fetch_at - now()) / 60)::int AS mins FROM sources WHERE id = ${fbIds[0]!}`;
