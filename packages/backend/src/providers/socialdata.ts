@@ -4,6 +4,7 @@ import { guardedFetch } from "../lib/http-fetch.ts";
 import { assertAccepted, paidRequest, ProviderRejectedError, type CallOutcome, type ReceiptRequest, type ReceiptResult } from "./receipts.ts";
 
 export interface SdUser {
+  id_str?: string;
   name: string;
   screen_name: string;
   profile_image_url_https?: string;
@@ -185,6 +186,53 @@ export async function getArticle(tweetId: string, opts: { purpose: string; subje
 export function privateAccountRefusal(error: unknown): boolean {
   return error instanceof ProviderRejectedError && error.status === 403
     && error.message.includes("Forbidden: Requested resource cannot be viewed due to user's privacy settings");
+}
+
+/**
+ * Look up a user's immutable numeric id by screen name (used once when /twitter/search is down and the
+ * source has not cached its xUser id yet). Paid per lookup; the receipt and source cursor keep it cached.
+ */
+export async function getUserProfile(screenName: string, opts: { purpose: string; subject: string }): Promise<{ id_str: string; screen_name: string; receiptId: number } | null> {
+  const handle = screenName.replace(/^@/, "");
+  const receipt = await get<{ id_str?: string; screen_name?: string }>(`/twitter/user/${encodeURIComponent(handle)}`,
+    { purpose: opts.purpose, subject: opts.subject, identity: { userProfile: handle.toLowerCase() }, requestSummary: { screenName: handle } },
+    {
+      ...LOOKUP,
+      missing: { users: 0 },
+      settle: (json) => {
+        if (typeof json?.id_str !== "string" || !/^\d+$/.test(json.id_str)) {
+          throw new ProviderRejectedError("socialdata invalid user profile response", 502, true);
+        }
+        return { response: { id_str: json.id_str, screen_name: json.screen_name ?? handle }, usage: { users: 1 }, cost: objectsCost(1) };
+      },
+    });
+  const profile = receipt.response as { id_str: string; screen_name: string } | null;
+  return profile ? { ...profile, receiptId: receipt.receiptId } : null;
+}
+
+/**
+ * One page of a single account's recent timeline posts (fallback when /twitter/search returns 5xx).
+ * Uses the same SdTweet payload and per-object pricing as searchTweets.
+ */
+export async function getUserTweets(userId: string, opts: { purpose: string; subject: string; window: string; cursor?: string | null }): Promise<SearchResult> {
+  const sp = new URLSearchParams();
+  if (opts.cursor) sp.set("cursor", opts.cursor);
+  const query = sp.toString();
+  const receipt = await get<{ tweets?: SdTweet[]; next_cursor?: string | null }>(
+    `/twitter/user/${encodeURIComponent(userId)}/tweets${query ? `?${query}` : ""}`,
+    { purpose: opts.purpose, subject: opts.subject, identity: { userTweets: userId, cursor: opts.cursor ?? null, window: opts.window }, requestSummary: { userId } },
+    {
+      timeoutMs: 30_000,
+      maxBytes: 8 * 1024 * 1024,
+      settle: (json) => {
+        if (!Array.isArray(json?.tweets)) {
+          throw new ProviderRejectedError("socialdata invalid user tweets response", 502, true);
+        }
+        return { response: json, usage: { tweets: json.tweets.length }, cost: objectsCost(json.tweets.length) };
+      },
+    });
+  const json = receipt.response as { tweets: SdTweet[]; next_cursor?: string | null };
+  return { tweets: json.tweets, nextCursor: json.next_cursor ?? null, receiptId: receipt.receiptId, reused: receipt.reused };
 }
 
 /**

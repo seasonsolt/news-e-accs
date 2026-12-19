@@ -309,3 +309,136 @@ test("an account takes the avatar on its own latest post, whatever its name show
   const [source] = await sql<{ icon_url: string | null }[]>`SELECT icon_url FROM sources WHERE id = ${id}`;
   assert.equal(source!.icon_url, "https://pbs.twimg.com/profile_images/1/own.jpg", "its own post's avatar, not a later post by someone else");
 });
+
+test("when /twitter/search returns 500, editorial shards fall back to /twitter/user/{id}/tweets with user caching, minute-cap resume, and automatic search recovery", async () => {
+  const fbHandles = [`f1${T}`, `f2${T}`, `f3${T}`];
+  const fbIds = fbHandles.map((h) => `test-fb-${h}`);
+  const fbUids = Object.fromEntries(fbHandles.map((h, i) => [h.toLowerCase(), String(900001 + i)]));
+  const uidToHandle = Object.fromEntries(Object.entries(fbUids).map(([h, u]) => [u, h]));
+  const hotId = `test-fb-hot-${T}`;
+  const hotHandle = `fh${T}`;
+  const fbWatermark = BASE + 500n;
+  let searchDown = true;
+  let profileHits = 0;
+  let timelineHits: string[] = [];
+  let searchHits = 0;
+
+  const fbStub = await stub((_hit, req) => {
+    const url = new URL(req.url, "http://stub");
+    if (url.pathname === "/twitter/search") {
+      searchHits += 1;
+      if (searchDown) return new Reply(500, { status: "error", message: "Failed to fetch data from Twitter" });
+      return { tweets: [], next_cursor: null };
+    }
+    const profileMatch = /^\/twitter\/user\/([^/]+)$/.exec(url.pathname);
+    if (profileMatch) {
+      profileHits += 1;
+      const h = decodeURIComponent(profileMatch[1]!).toLowerCase();
+      const uid = fbUids[h];
+      return uid ? { id_str: uid, screen_name: h } : new Reply(404, { status: "error" });
+    }
+    const tlMatch = /^\/twitter\/user\/(\d+)\/tweets$/.exec(url.pathname);
+    if (tlMatch) {
+      const uid = tlMatch[1]!;
+      const h = uidToHandle[uid]!;
+      timelineHits.push(h);
+      const baseTweet = (id: bigint, extra: Record<string, unknown> = {}) => ({
+        id_str: String(id), tweet_created_at: new Date().toISOString(), full_text: `TL ${h} ${id} ${T}`, lang: "en",
+        user: { id_str: uid, name: h, screen_name: h }, ...extra,
+      });
+      if (h === fbHandles[0]!.toLowerCase()) {
+        return {
+          tweets: [
+            baseTweet(fbWatermark - 50n), // pinned old tweet (must be ignored)
+            baseTweet(fbWatermark + 10n), // new original post
+            baseTweet(fbWatermark + 11n, { in_reply_to_status_id_str: String(fbWatermark + 10n), in_reply_to_screen_name: h }), // self-thread (kept for organization)
+            baseTweet(fbWatermark + 12n, { in_reply_to_status_id_str: "1", in_reply_to_screen_name: "someone_else" }), // reply to other (dropped)
+            baseTweet(fbWatermark + 13n, { retweeted_status: baseTweet(fbWatermark + 1n) }), // retweet (dropped)
+          ],
+          next_cursor: null,
+        };
+      }
+      if (h === fbHandles[1]!.toLowerCase()) {
+        return {
+          tweets: [
+            baseTweet(fbWatermark + 20n), // new original post
+            baseTweet(fbWatermark + 21n, { in_reply_to_status_id_str: String(fbWatermark + 20n), in_reply_to_screen_name: h }), // non-verified self-reply (dropped)
+          ],
+          next_cursor: null,
+        };
+      }
+      return { tweets: [baseTweet(fbWatermark + 30n)], next_cursor: null };
+    }
+    return new Reply(404, { error: "unexpected" });
+  });
+
+  const prevBase = process.env.SOCIALDATA_BASE_URL;
+  process.env.SOCIALDATA_BASE_URL = fbStub.url;
+  try {
+    for (const [i, id] of fbIds.entries()) {
+      await sql`INSERT INTO sources (id, name, kind, config, tier, participation_mode, cursor, next_fetch_at)
+                VALUES (${id}, ${fbHandles[i]!}, 'x_search',
+                  ${sql.json({ query: `from:${fbHandles[i]!} -filter:replies`, searchType: "Latest", ...(i === 0 ? { publisherRole: "organization" } : {}) })},
+                  'T1_5', 'editorial',
+                  ${sql.json({ initializedAt: new Date().toISOString(), lastTweetId: String(fbWatermark), lastOkAt: new Date(Date.now() - (3 - i) * 3600_000).toISOString() })},
+                  '2100-01-01')`;
+    }
+    await sql`INSERT INTO sources (id, name, kind, config, tier, participation_mode, cursor, next_fetch_at)
+              VALUES (${hotId}, ${hotHandle}, 'x_search', ${sql.json({ query: `from:${hotHandle} -filter:replies`, searchType: "Latest" })},
+                'T2', 'hot_signal', ${sql.json({ initializedAt: new Date().toISOString(), lastTweetId: String(fbWatermark) })}, '2100-01-01')`;
+
+    // 1. hot_signal shard must NOT burn per-account user timeline calls during /twitter/search 500.
+    const hotRes = await collectXShard(`hot_signal:fb-${T}`, [hotId]);
+    assert.equal(hotRes.status, "failed");
+    assert.equal(profileHits, 0);
+    assert.equal(timelineHits.length, 0);
+
+    // 2. Cap socialdata per_minute tightly so editorial shard completes first 2 accounts and throttles 3rd:
+    //    1 failed search + 2*(profile+timeline) = 5 attempts; set per_minute = current + 5.
+    const [recentSd] = await sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM receipt_attempts WHERE service = 'socialdata' AND origin = 'live' AND started_at > now() - interval '1 minute'`;
+    await sql`UPDATE budgets SET per_minute = ${(recentSd?.n ?? 0) + 5} WHERE service = 'socialdata'`;
+
+    const first = await collectXShard(`editorial:fb-${T}`, fbIds);
+    assert.equal(first.status, "ok");
+    assert.equal(first.found, 3, "account 0 keeps original + self-thread (2), account 1 keeps original (1)");
+    assert.equal(profileHits, 2);
+    assert.deepEqual(timelineHits, [fbHandles[0]!.toLowerCase(), fbHandles[1]!.toLowerCase()]);
+
+    const c0 = (await sql<{ cursor: { lastTweetId: string; xUser?: { id: string; handle: string }; lastFallbackAt?: string } }[]>`SELECT cursor FROM sources WHERE id = ${fbIds[0]!}`)[0]!.cursor;
+    assert.equal(c0.lastTweetId, String(fbWatermark + 11n));
+    assert.deepEqual(c0.xUser, { id: fbUids[fbHandles[0]!.toLowerCase()], handle: fbHandles[0]! });
+    assert.ok(c0.lastFallbackAt);
+    const [next0] = await sql<{ mins: number }[]>`SELECT round(extract(epoch FROM next_fetch_at - now()) / 60)::int AS mins FROM sources WHERE id = ${fbIds[0]!}`;
+    assert.ok(next0!.mins >= 175 && next0!.mins <= 185, `expected ~180m fallback cooldown, got ${next0!.mins}`);
+
+    const [s2] = await sql<{ fail_count: number; cursor: { lastTweetId: string } }[]>`SELECT fail_count, cursor FROM sources WHERE id = ${fbIds[2]!}`;
+    assert.equal(s2!.fail_count, 0, "minute-throttled leftover account is not marked degraded");
+    assert.equal(s2!.cursor.lastTweetId, String(fbWatermark));
+
+    // 3. Follow-up pass after minute budget frees: fresh accounts 0 & 1 are skipped (0 calls), only account 2 runs!
+    await sql`UPDATE budgets SET per_minute = 1000 WHERE service = 'socialdata'`;
+    timelineHits = [];
+    const second = await collectXShard(`editorial:fb-${T}`, fbIds);
+    assert.equal(second.status, "ok");
+    assert.equal(second.found, 1);
+    assert.equal(profileHits, 3, "only the 3rd account looked up its profile");
+    assert.deepEqual(timelineHits, [fbHandles[2]!.toLowerCase()], "fresh accounts 0 & 1 were not re-fetched");
+
+    // 4. Once /twitter/search heals, shard automatically switches back to cheap sharded search and clears lastFallbackAt.
+    searchDown = false;
+    timelineHits = [];
+    const beforeSearch = searchHits;
+    const recovered = await collectXShard(`editorial:fb-${T}`, fbIds);
+    assert.equal(recovered.status, "ok");
+    assert.ok(searchHits > beforeSearch);
+    assert.equal(timelineHits.length, 0, "no timeline calls once search recovers");
+    const c0After = (await sql<{ cursor: { lastFallbackAt?: string; xUser?: { id: string } } }[]>`SELECT cursor FROM sources WHERE id = ${fbIds[0]!}`)[0]!.cursor;
+    assert.equal(c0After.lastFallbackAt, undefined);
+    assert.equal(c0After.xUser?.id, fbUids[fbHandles[0]!.toLowerCase()], "cached xUser id stays persisted");
+  } finally {
+    process.env.SOCIALDATA_BASE_URL = prevBase;
+    await sql`UPDATE budgets SET per_minute = 1000 WHERE service = 'socialdata'`;
+    await fbStub.close();
+  }
+});

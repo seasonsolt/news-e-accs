@@ -1,7 +1,7 @@
 // X accounts via SocialData search, newest first. Verified publishers include their own thread
 // continuations; other replies stay excluded. Plain accounts share length-bounded search shards.
 import { marked } from "marked";
-import { searchTweets, tweetMedia, tweetText, type SdArticle, type SdArticleImage, type SdTweet } from "../providers/socialdata.ts";
+import { getUserProfile, getUserTweets, searchTweets, tweetMedia, tweetText, type SdArticle, type SdArticleImage, type SdTweet } from "../providers/socialdata.ts";
 import { shownAddress } from "@aihot/contracts/addresses";
 import { escHtml, sanitizeBody } from "../content/sanitize.ts";
 import { X_ARTICLE_LINK } from "../content/posts.ts";
@@ -317,6 +317,73 @@ export interface XRead {
 
 export interface XFetch extends Omit<XRead, "tweets"> {
   candidates: Candidate[];
+  via?: "search" | "user_timeline";
+  userId?: string | null;
+}
+
+/** Server-side 5xx outage on SocialData /twitter/search where /twitter/user/{id}/tweets can still serve posts. */
+export function isXSearchOutage(error: unknown): boolean {
+  return error instanceof ProviderRejectedError && error.retryable && error.status !== null && error.status >= 500;
+}
+
+/** Cached numeric user id for the source's current handle, avoiding repeated profile lookups during fallback. */
+export function cachedXUserId(cursor: Record<string, unknown> | null | undefined, handle: string): string | null {
+  const user = cursor?.xUser as { id?: unknown; handle?: unknown } | undefined;
+  if (typeof user?.id === "string" && /^\d+$/.test(user.id) && typeof user.handle === "string" && user.handle.toLowerCase() === handle.toLowerCase()) {
+    return user.id;
+  }
+  return null;
+}
+
+/** Extract a valid numeric user id for `handle` from already-fetched tweets (free cache for future fallbacks). */
+export function xUserIdFromTweets(tweets: readonly SdTweet[], handle: string): string | null {
+  const lower = handle.toLowerCase();
+  for (const t of tweets) {
+    if (t.user.screen_name.toLowerCase() === lower && typeof t.user.id_str === "string" && /^\d+$/.test(t.user.id_str)) {
+      return t.user.id_str;
+    }
+  }
+  return null;
+}
+
+/**
+ * Fallback read for a plain handle account via /twitter/user/{id}/tweets when /twitter/search returns 5xx.
+ * Reads one recent timeline page (~15–20 posts), filters retweets, replies (keeping self-threads for verified
+ * publishers), and posts at or below `lastId` (handling pinned/unsorted tweets).
+ */
+export async function readXUserTimeline(
+  source: Pick<SourceRow, "id" | "config" | "cursor">,
+  opts: { lastId: string | null; window?: string },
+): Promise<{ tweets: SdTweet[]; receiptIds: number[]; lastId: string | null; userId: string | null; pages: number }> {
+  const handle = SHARDABLE.test(String(source.config.query ?? "")) ? xHandle(source.config) : null;
+  if (!handle) throw new FetchError("timeline fallback requires a plain handle query");
+  const receiptIds: number[] = [];
+  let userId = cachedXUserId(source.cursor, handle);
+  if (!userId) {
+    const profile = await getUserProfile(handle, { purpose: "source_user", subject: `source:${source.id}` });
+    if (!profile) return { tweets: [], receiptIds, lastId: opts.lastId, userId: null, pages: 0 };
+    receiptIds.push(profile.receiptId);
+    userId = profile.id_str;
+  }
+  const page = await getUserTweets(userId, { purpose: "source_fetch", subject: `source:${source.id}`, window: opts.window ?? windowKey() });
+  receiptIds.push(page.receiptId);
+  const lower = handle.toLowerCase();
+  const allowSelfThreads = selfThreadHandle(source) !== null;
+  const floor = opts.lastId ? BigInt(opts.lastId) : null;
+  const seen = new Set<string>();
+  const tweets = page.tweets.filter((t) => {
+    if (t.retweeted_status) return false;
+    if (t.user.screen_name.toLowerCase() !== lower) return false;
+    if (floor !== null && BigInt(t.id_str) <= floor) return false;
+    if (t.in_reply_to_status_id_str) {
+      if (!allowSelfThreads || t.in_reply_to_screen_name?.toLowerCase() !== lower) return false;
+    }
+    if (seen.has(t.id_str)) return false;
+    seen.add(t.id_str);
+    return true;
+  });
+  const maxId = tweets.reduce<string | null>((m, t) => (m === null || BigInt(t.id_str) > BigInt(m) ? t.id_str : m), opts.lastId);
+  return { tweets, receiptIds, lastId: maxId, userId, pages: 1 };
 }
 
 /**
@@ -424,17 +491,46 @@ export async function readXSearch(base: string | readonly string[], opts: { last
  */
 export async function fetchXSearch(source: SourceRow, since?: string): Promise<XFetch> {
   const handle = selfThreadHandle(source);
+  const plainHandle = SHARDABLE.test(String(source.config.query ?? "")) ? xHandle(source.config) : null;
   const bases = handle
     ? [`from:${handle} -filter:replies`, `from:${handle} filter:self_threads`]
     : [String(source.config.query ?? "")];
   if (!bases[0]) throw new FetchError("query missing");
-  const { tweets, ...read } = await readXSearch(bases, {
-    lastId: since ?? source.cursor?.lastTweetId ?? null,
-    backlog: Array.isArray(source.cursor?.xBacklog) ? source.cursor.xBacklog : [],
-    subject: `source:${source.id}`,
-    type: source.config.searchType ?? "Latest",
-  });
-  return { candidates: tweets.map(tweetToCandidate), ...read };
+  const lastId = since ?? source.cursor?.lastTweetId ?? null;
+  try {
+    const { tweets, ...read } = await readXSearch(bases, {
+      lastId,
+      backlog: Array.isArray(source.cursor?.xBacklog) ? source.cursor.xBacklog : [],
+      subject: `source:${source.id}`,
+      type: source.config.searchType ?? "Latest",
+    });
+    return {
+      candidates: tweets.map(tweetToCandidate),
+      ...read,
+      via: "search",
+      userId: plainHandle ? xUserIdFromTweets(tweets, plainHandle) : null,
+    };
+  } catch (error) {
+    if (!isXSearchOutage(error) || !plainHandle) throw error;
+    try {
+      const tl = await readXUserTimeline(source, { lastId });
+      return {
+        candidates: tl.tweets.map(tweetToCandidate),
+        receiptIds: tl.receiptIds,
+        lastId: tl.lastId,
+        backlog: Array.isArray(source.cursor?.xBacklog) ? source.cursor.xBacklog : [],
+        pages: tl.pages,
+        truncated: false,
+        backlogPages: 0,
+        dropped: 0,
+        via: "user_timeline",
+        userId: tl.userId,
+      };
+    } catch (fallbackError) {
+      if (fallbackError instanceof ProviderRejectedError && fallbackError.retryable) throw error;
+      throw fallbackError;
+    }
+  }
 }
 
 // Shards: plain account queries read together. One search per account overran the SocialData budget on

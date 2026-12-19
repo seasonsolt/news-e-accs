@@ -48,6 +48,11 @@ const budgets = await sql`
     ('xjjk-deepseek', 30, 600, 5000, 10.0000, 'agy 额度不足或异常时的 DeepSeek 备用通道（每日上限 $10）')
   ON CONFLICT (service) DO NOTHING RETURNING service`;
 if (budgets.length) console.log(`budgets: ${budgets.map((b) => b.service).join(", ")} added`);
+const sdCap = await sql`
+  UPDATE budgets SET daily_usd_limit = 1.5000
+  WHERE service = 'socialdata' AND daily_usd_limit IS NULL
+  RETURNING service`;
+if (sdCap.length) console.log("budgets: socialdata daily_usd_limit set to $1.50");
 const prices = await sql`
   INSERT INTO service_prices (service, model, currency, input_per_mtok, cached_per_mtok, output_per_mtok, per_request, source_url, verified_on, note) VALUES
     ('xjjk-deepseek', 'deepseek-v4.1-flash', 'CNY', 2.0, 0.2, 8.0, NULL, 'https://api-docs.deepseek.com/zh-cn/quick_start/pricing', '2026-12-19', 'DeepSeek V4.1 Flash 高峰标价（¥2/¥0.2/¥8 每百万 token），用于 daily_usd_limit 保守计费')

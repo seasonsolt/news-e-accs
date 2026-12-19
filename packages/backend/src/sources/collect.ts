@@ -14,7 +14,8 @@ import { fetchDetail, fetchWebList, isCallToActionTitle, needsTitle, type Detail
 import { unsupportedConfig } from "./config-keys.ts";
 import { admitListing, filterPublicationWindow } from "./filters.ts";
 import { fetchJsonList } from "./json-list.ts";
-import { fetchXSearch, planXShards, readXSearch, shardHandle, shardQueries, selfThreadHandle, SHARDABLE_SQL, tweetToCandidate, xPushOnly, type XBacklog } from "./x.ts";
+import { fetchXSearch, isXSearchOutage, planXShards, readXSearch, readXUserTimeline, shardHandle, shardQueries, selfThreadHandle, SHARDABLE_SQL, tweetToCandidate, xPushOnly, xUserIdFromTweets, type XBacklog } from "./x.ts";
+import { xHandle } from "./account.ts";
 import { FetchError, type Candidate, type SourceRow } from "./types.ts";
 import { readsWhole, usePace } from "./uses.ts";
 import { pageFetchable } from "../content/extract.ts";
@@ -304,13 +305,18 @@ async function store(sourceId: string, runId: number | null, kind: string, candi
  * one interval later. A failure counts toward "failing" (5 in a row) and waits longer after each one,
  * up to six hours; a full budget is not the source's failure: it waits 15 minutes and counts nothing.
  */
-async function recordFetch(db: Db, sourceId: string, runId: number, run: { found: number; created: number; detail: object | null } & ({ cursor: Record<string, unknown> } | { error: string; budget: boolean })): Promise<void> {
+/** Reduced fallback sweep pace when /twitter/search returns 5xx (1 call per editorial account instead of 1 per 24). */
+const X_TIMELINE_FALLBACK_MINUTES = 180;
+/** Skip re-fetching an account already served via user_timeline within this window when another member retries after minute throttling. */
+const X_TIMELINE_FRESH_MS = (X_TIMELINE_FALLBACK_MINUTES - 15) * 60_000;
+
+async function recordFetch(db: Db, sourceId: string, runId: number, run: { found: number; created: number; detail: object | null } & ({ cursor: Record<string, unknown>; nextMinutes?: number } | { error: string; budget: boolean })): Promise<void> {
   const detail = run.detail ? db.json(run.detail as never) : null;
   if ("cursor" in run) {
     await db`
       UPDATE sources SET last_fetch_at = now(), last_ok_at = now(), fail_count = 0, last_error = NULL,
         health = 'ok', cursor = ${db.json(run.cursor as never)}, updated_at = now(),
-        next_fetch_at = now() + make_interval(mins => interval_minutes)
+        next_fetch_at = now() + make_interval(mins => coalesce(${run.nextMinutes ?? null}::int, interval_minutes))
       WHERE id = ${sourceId}`;
     await db`UPDATE fetch_runs SET status = 'ok', finished_at = now(), found_count = ${run.found}, new_count = ${run.created},
       detail = nullif(coalesce(detail,'{}'::jsonb) || coalesce(${detail}::jsonb,'{}'::jsonb),'{}'::jsonb) WHERE id = ${runId}`;
@@ -355,6 +361,7 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
     let paidReceiptIds: number[] = [];
     let nextCursor: Record<string, unknown> = { ...(source.cursor ?? {}) };
     let detail: Record<string, unknown> | null = null;
+    let nextMinutes: number | undefined;
     const d = source.config.detail;
     const rules = detailRulesOf(source);
     if (source.kind === "rss") {
@@ -378,7 +385,18 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
       // A search longer than one run keeps its position for the next runs (shown in the admin).
       if (x.backlog.length) nextCursor.xBacklog = x.backlog;
       else delete nextCursor.xBacklog;
-      detail = { pages: x.pages, truncated: x.truncated, backlog: x.backlog.length, backlogPages: x.backlogPages, dropped: x.dropped };
+      const handle = xHandle(source.config);
+      if (x.userId && handle) nextCursor.xUser = { id: x.userId, handle };
+      if (x.via === "user_timeline") {
+        nextCursor.lastFallbackAt = new Date().toISOString();
+        nextMinutes = X_TIMELINE_FALLBACK_MINUTES;
+      } else {
+        delete nextCursor.lastFallbackAt;
+      }
+      detail = {
+        pages: x.pages, truncated: x.truncated, backlog: x.backlog.length, backlogPages: x.backlogPages, dropped: x.dropped,
+        ...(x.via === "user_timeline" ? { via: x.via } : {}),
+      };
     }
     found = candidates.length;
     candidates = await listingEntries(source, candidates);
@@ -426,7 +444,7 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
     if (firstImport) nextCursor.initializedAt = new Date().toISOString();
     nextCursor.lastOkAt = new Date().toISOString();
     await sql.begin(async (tx) => {
-      await recordFetch(tx, sourceId, run!.id, { found, created, detail, cursor: nextCursor });
+      await recordFetch(tx, sourceId, run!.id, { found, created, detail, cursor: nextCursor, nextMinutes });
       for (const receiptId of paidReceiptIds) await completeReceipt(tx, receiptId);
     });
     return { sourceId, status: "ok", found, created, revised };
@@ -482,15 +500,15 @@ export async function collectXShard(key: string, sourceIds: string[]): Promise<{
     const backlog: XBacklog[] = members.flatMap((m) => (Array.isArray(m.cursor?.xBacklog) ? m.cursor.xBacklog as XBacklog[] : []));
     const read = await readXSearch(shardQueries(members.map((m) => shardHandle(m)!), members.map(selfThreadHandle).filter((h): h is string => h !== null)), { lastId: String(since), backlog, subject: `x-shard:${key}` });
     const detail = { shard: key, accounts: members.length, pages: read.pages, truncated: read.truncated, backlog: read.backlog.length, backlogPages: read.backlogPages, dropped: read.dropped };
-    const counts = new Map<string, { found: number; created: number; newest: string }>();
+    const counts = new Map<string, { found: number; created: number; newest: string; userId: string | null }>();
     for (const m of members) {
-      const handle = shardHandle(m)!.toLowerCase();
-      const mine = read.tweets.filter((t) => t.user.screen_name.toLowerCase() === handle);
+      const handle = shardHandle(m)!;
+      const mine = read.tweets.filter((t) => t.user.screen_name.toLowerCase() === handle.toLowerCase());
       const stored = await store(m.id, runs.get(m.id)!, m.kind, admitListing(mine.map(tweetToCandidate), m), null);
       found += mine.length;
       created += stored.created;
       const newest = mine.reduce((a, t) => (BigInt(t.id_str) > BigInt(a) ? t.id_str : a), String(m.cursor!.lastTweetId));
-      counts.set(m.id, { found: mine.length, created: stored.created, newest });
+      counts.set(m.id, { found: mine.length, created: stored.created, newest, userId: xUserIdFromTweets(mine, handle) });
     }
     // A stretch left over before a regrouping still names accounts now in other shards, which hold no copy
     // of it and whose coverage has moved on: their posts go to them from here.
@@ -513,8 +531,10 @@ export async function collectXShard(key: string, sourceIds: string[]): Promise<{
     const keeper = members[0]!.id;
     await sql.begin(async tx => {
       for (const m of members) {
-        const { newest, ...count } = counts.get(m.id)!;
+        const { newest, userId, ...count } = counts.get(m.id)!;
         const cursor: Record<string, unknown> = { ...m.cursor, lastTweetId: newest, lastOkAt: new Date().toISOString() };
+        delete cursor.lastFallbackAt;
+        if (userId) cursor.xUser = { id: userId, handle: shardHandle(m)! };
         if (read.backlog.length && m.id === keeper) cursor.xBacklog = read.backlog;
         else delete cursor.xBacklog;
         await recordFetch(tx, m.id, runs.get(m.id)!, { ...count, detail, cursor });
@@ -524,6 +544,12 @@ export async function collectXShard(key: string, sourceIds: string[]): Promise<{
     return { key, status: "ok", accounts: members.length, found, created };
   } catch (error) {
     if (shutdownSignal.signal.aborted) throw error;
+    // When SocialData /twitter/search returns 5xx, fall back to per-account /twitter/user/{id}/tweets
+    // for editorial shards at a slower pace so news keeps flowing without draining hot_signal budget.
+    if (isXSearchOutage(error) && members.some((m) => m.participation_mode === "editorial")) {
+      const fallback = await collectXShardViaUserTimelines(key, members, runs);
+      if (fallback) return fallback;
+    }
     const message = String(error instanceof Error ? error.message : error).slice(0, 1000);
     const budget = error instanceof BudgetExceededError;
     for (const m of members) {
@@ -531,6 +557,96 @@ export async function collectXShard(key: string, sourceIds: string[]): Promise<{
     }
     return { key, status: "failed", accounts: members.length, found, created, error: message };
   }
+}
+
+/**
+ * Per-account timeline fallback when /twitter/search returns 5xx. Commits each account independently so a
+ * per-minute SocialData burst cap (e.g. 20/min on a 24-account shard) commits the first accounts and leaves
+ * only the remaining ones due in 15 minutes; on the follow-up pass fresh accounts are skipped without extra calls.
+ * Returns null if the user-timeline endpoint is also unavailable (caller then fails the shard with the search error).
+ */
+async function collectXShardViaUserTimelines(
+  key: string,
+  members: SourceRow[],
+  runs: Map<string, number>,
+): Promise<{ key: string; status: "ok" | "failed"; accounts: number; found: number; created: number; error?: string } | null> {
+  const now = Date.now();
+  const fresh: Array<{ member: SourceRow; lastFallbackMs: number }> = [];
+  const stale: SourceRow[] = [];
+  for (const m of members) {
+    const lastFallbackMs = Date.parse(String(m.cursor?.lastFallbackAt ?? ""));
+    if (Number.isFinite(lastFallbackMs) && now - lastFallbackMs < X_TIMELINE_FRESH_MS) fresh.push({ member: m, lastFallbackMs });
+    else stale.push(m);
+  }
+  // Oldest-unchecked accounts go first so minute-throttled leftovers are picked up first on the next pass.
+  stale.sort((a, b) => (Date.parse(String(a.cursor?.lastOkAt ?? "")) || 0) - (Date.parse(String(b.cursor?.lastOkAt ?? "")) || 0));
+
+  let succeeded = 0;
+  let totalFound = 0;
+  let totalCreated = 0;
+  let budgetError: BudgetExceededError | null = null;
+  const settled = new Set<string>();
+
+  for (const m of stale) {
+    if (budgetError) {
+      await recordFetch(sql, m.id, runs.get(m.id)!, { found: 0, created: 0, detail: { shard: key, accounts: members.length, via: "user_timeline" }, error: budgetError.message, budget: true });
+      settled.add(m.id);
+      continue;
+    }
+    try {
+      const handle = shardHandle(m)!;
+      const res = await readXUserTimeline(m, { lastId: String(m.cursor!.lastTweetId) });
+      const stored = await store(m.id, runs.get(m.id)!, m.kind, admitListing(res.tweets.map(tweetToCandidate), m), null);
+      const newest = res.lastId && BigInt(res.lastId) > BigInt(String(m.cursor!.lastTweetId)) ? res.lastId : String(m.cursor!.lastTweetId);
+      const stamp = new Date().toISOString();
+      const cursor: Record<string, unknown> = { ...m.cursor, lastTweetId: newest, lastOkAt: stamp, lastFallbackAt: stamp };
+      if (res.userId) cursor.xUser = { id: res.userId, handle };
+      await sql.begin(async (tx) => {
+        await recordFetch(tx, m.id, runs.get(m.id)!, {
+          found: res.tweets.length, created: stored.created,
+          detail: { shard: key, accounts: members.length, pages: res.pages, via: "user_timeline" },
+          cursor, nextMinutes: X_TIMELINE_FALLBACK_MINUTES,
+        });
+        for (const receiptId of res.receiptIds) await completeReceipt(tx, receiptId);
+      });
+      settled.add(m.id);
+      succeeded += 1;
+      totalFound += res.tweets.length;
+      totalCreated += stored.created;
+    } catch (err) {
+      if (shutdownSignal.signal.aborted) throw err;
+      if (err instanceof BudgetExceededError) {
+        budgetError = err;
+        await recordFetch(sql, m.id, runs.get(m.id)!, { found: 0, created: 0, detail: { shard: key, accounts: members.length, via: "user_timeline" }, error: err.message, budget: true });
+        settled.add(m.id);
+        continue;
+      }
+      // If the very first account fails with a provider outage / incompatible response, abort and report the primary search outage.
+      if (succeeded === 0 && isXSearchOutage(err)) return null;
+      const msg = String(err instanceof Error ? err.message : err).slice(0, 1000);
+      await recordFetch(sql, m.id, runs.get(m.id)!, { found: 0, created: 0, detail: { shard: key, accounts: members.length, via: "user_timeline" }, error: msg, budget: false });
+      settled.add(m.id);
+    }
+  }
+
+  // Restore remaining cooldown for already-fresh accounts and remove their unused placeholder fetch_runs.
+  for (const { member: m, lastFallbackMs } of fresh) {
+    const remainingMins = Math.max(15, Math.ceil((lastFallbackMs + X_TIMELINE_FALLBACK_MINUTES * 60_000 - Date.now()) / 60_000));
+    await sql.begin(async (tx) => {
+      await tx`DELETE FROM fetch_runs WHERE id = ${runs.get(m.id)!}`;
+      await tx`UPDATE sources SET next_fetch_at = now() + make_interval(mins => ${remainingMins}), updated_at = now() WHERE id = ${m.id}`;
+    });
+    settled.add(m.id);
+  }
+
+  if (succeeded > 0 || (stale.length === 0 && fresh.length > 0)) {
+    return { key, status: "ok", accounts: members.length, found: totalFound, created: totalCreated };
+  }
+  if (budgetError) {
+    return { key, status: "failed", accounts: members.length, found: 0, created: 0, error: budgetError.message };
+  }
+  // If every stale account failed individually with non-retryable errors, runs are already recorded above.
+  return settled.size === members.length ? { key, status: "failed", accounts: members.length, found: 0, created: 0, error: "user timeline fallback failed" } : null;
 }
 
 /** X accounts read by shard: a plain query and a watermark (the first fetch of an account is its own). */
