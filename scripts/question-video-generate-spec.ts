@@ -63,7 +63,7 @@ import {
 } from "./wechat-video-generate-spec.ts";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const DEFAULT_AGY_MODEL = "gemini-4-hydrogen-medium";
+const DEFAULT_AGY_MODEL = "gemini-helium-medium";
 const DEFAULT_HTTP_MODEL = "deepseek-flash";
 const MAX_REPAIR_ATTEMPTS = 2;
 

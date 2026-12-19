@@ -7,7 +7,7 @@ export type { ModelPreset, HttpPreset, CodexPreset, AgyPreset } from "@aihot/con
 
 /** 具名的模型示例（每个要配自己的密钥）。用不上可以删掉。 */
 export const PRESETS: Record<string, ModelPreset> = {
-  // 订阅额度里的 Codex 模型保留为手动可选预设，不作为 agy-hydrogen 的自动回退目标。
+  // 订阅额度里的 Codex 模型保留为手动可选预设，不作为 agy-helium 的自动回退目标。
   "codex-luna": { transport: "codex", service: "codex-text", model: "gpt-6-luna", reasoningEffort: "low", jsonMode: true },
   "codex-sol": { transport: "codex", service: "codex-text", model: "gpt-6.1-sol", reasoningEffort: "low", jsonMode: true },
   "codex-terra": { transport: "codex", service: "codex-text", model: "gpt-6.1-terra", reasoningEffort: "low", jsonMode: true },
@@ -16,10 +16,10 @@ export const PRESETS: Record<string, ModelPreset> = {
   // Through the Antigravity CLI (agy) signed in on the worker's machine with the owner's Google account; the
   // slug names the effort. Being compared for the writing steps (docs/plans/worker-split.md).
   "agy-opus": { transport: "agy", service: "agy-text", model: "claude-opus-5-5-high", jsonMode: true },
-  // Gemini 4 Hydrogen at low effort: at high it was slower without reading any better (2026-11-16 digests).
-  "agy-hydrogen": { transport: "agy", service: "agy-text", model: "gemini-4-hydrogen-low", jsonMode: true },
+  // Gemini Helium at medium effort: primary agy preset across site steps.
+  "agy-helium": { transport: "agy", service: "agy-text", model: "gemini-helium-medium", jsonMode: true },
   // Sandboxed image-reading variant for chart/table fact extraction only (reads staged temp images via read_file).
-  "agy-hydrogen-vision": { transport: "agy", service: "agy-text", model: "gemini-4-hydrogen-low", jsonMode: true, vision: true },
+  "agy-helium-vision": { transport: "agy", service: "agy-text", model: "gemini-helium-medium", jsonMode: true, vision: true },
   // GLM 5.3 Flash always reasons; the lowest effort keeps short structured tasks fast.
   "glm-5.3-flash": {
     service: "zhipu", model: "glm-5.3-flash", baseUrlEnv: "ZHIPU_BASE_URL", apiKeyEnv: "ZHIPU_API_KEY",
@@ -63,7 +63,7 @@ export const PRESETS: Record<string, ModelPreset> = {
  * 例：{ score: "glm-5.3-flash-selection", groupReview: "mimo-v2.6-flash" }
  */
 export const DEFAULTS: Record<string, string> = {
-  chartExtract: "agy-hydrogen-vision",
-  wechatVideo: "agy-hydrogen",
-  essayOutline: "agy-hydrogen", essayDraft: "agy-hydrogen", essayRevise: "agy-hydrogen", essayLocalize: "agy-hydrogen",
+  chartExtract: "agy-helium-vision",
+  wechatVideo: "agy-helium",
+  essayOutline: "agy-helium", essayDraft: "agy-helium", essayRevise: "agy-helium", essayLocalize: "agy-helium",
 };

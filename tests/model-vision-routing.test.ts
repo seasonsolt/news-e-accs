@@ -26,7 +26,7 @@ test("every step takes a model that reads images; only a step that needs images 
   const overview = await modelsOverview(1);
   assert.equal(overview.capabilities.find((capability) => capability.key === "understand")?.vision, false);
   assert.equal(overview.capabilities.find((capability) => capability.key === "chartExtract")?.vision, true);
-  assert.equal(capabilityAcceptsModel(CAPABILITIES.chartExtract, MODELS["agy-hydrogen-vision"]!), true);
+  assert.equal(capabilityAcceptsModel(CAPABILITIES.chartExtract, MODELS["agy-helium-vision"]!), true);
   assert.equal(capabilityAcceptsModel(CAPABILITIES.chartExtract, MODELS["deepseek-flash"]!), false);
   await assert.rejects(() => switchModel("chartExtract", "deepseek-flash", "reject text model", "test"), /vision model/);
   await switchModel("chartExtract", "glm-5.3-flash", "vision chart test", "test");

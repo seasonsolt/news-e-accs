@@ -174,17 +174,17 @@ test("without AGY_BIN an agy model is unavailable and nothing is spent", async (
 });
 
 test("transient agy CLI outages (429 / location blip) fail over to an explicit backup while tool refusal stops at primary", async () => {
-  assert.equal(fallbackModelFor("digest", "agy-hydrogen"), undefined);
-  assert.equal(fallbackModelFor("report", "agy-hydrogen"), undefined);
-  assert.equal(fallbackModelFor("wechat", "agy-hydrogen"), undefined);
-  assert.equal(fallbackModelFor("translate", "agy-hydrogen"), undefined);
+  assert.equal(fallbackModelFor("digest", "agy-helium"), undefined);
+  assert.equal(fallbackModelFor("report", "agy-helium"), undefined);
+  assert.equal(fallbackModelFor("wechat", "agy-helium"), undefined);
+  assert.equal(fallbackModelFor("translate", "agy-helium"), undefined);
   await sql`DELETE FROM settings WHERE key LIKE 'model.circuit.%'`;
 
   for (const mode of ["rate", "geo"] as const) {
     process.env.FAKE_AGY = mode;
     try {
       const res = await chatJson({
-        model: "agy-hydrogen", fallbackModel: "codex-sol", purpose: "story_digest",
+        model: "agy-helium", fallbackModel: "codex-sol", purpose: "story_digest",
         subject: `agy:${T}:failover:${mode}`, promptVersion: "test",
         system: "Return PASS.", user: `story ${mode}`, schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
       });
@@ -198,7 +198,7 @@ test("transient agy CLI outages (429 / location blip) fail over to an explicit b
   process.env.FAKE_AGY = "tool";
   try {
     await assert.rejects(chatJson({
-      model: "agy-hydrogen", fallbackModel: "codex-sol", purpose: "story_digest",
+      model: "agy-helium", fallbackModel: "codex-sol", purpose: "story_digest",
       subject: `agy:${T}:failover:tool`, promptVersion: "test",
       system: "Return PASS.", user: "story tool", schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
     }), (error: unknown) => failureKind(error) === "refused");
@@ -207,17 +207,17 @@ test("transient agy CLI outages (429 / location blip) fail over to an explicit b
   }
 });
 
-test("agy-hydrogen-vision reads only staged temp images and rejects outside reads, other tools, or skipped reads", async () => {
-  assert.equal(MODELS["agy-hydrogen-vision"]?.vision, true);
-  assert.notEqual(MODELS["agy-hydrogen"]?.vision, true);
+test("agy-helium-vision reads only staged temp images and rejects outside reads, other tools, or skipped reads", async () => {
+  assert.equal(MODELS["agy-helium-vision"]?.vision, true);
+  assert.notEqual(MODELS["agy-helium"]?.vision, true);
   const png1x1 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-  const askVision = (subject: string, model = "agy-hydrogen-vision") => chatJson({
+  const askVision = (subject: string, model = "agy-helium-vision") => chatJson({
     model, purpose: "extract_chart_facts", subject, promptVersion: "test",
     system: "Extract chart facts.", user: [{ type: "text", text: `Read the benchmark chart for ${subject}.` }, { type: "image_url", image_url: { url: png1x1 } }],
     schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
   });
 
-  await assert.rejects(askVision(`agy:${T}:vis:textonly`, "agy-hydrogen"), /reads no images/);
+  await assert.rejects(askVision(`agy:${T}:vis:textonly`, "agy-helium"), /reads no images/);
 
   process.env.FAKE_AGY = "vision_ok";
   try {
