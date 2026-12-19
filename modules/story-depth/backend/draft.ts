@@ -2,7 +2,7 @@ import { sql } from "@aihot/backend/db";
 import { config } from "@aihot/backend/config";
 import { recordRun } from "@aihot/backend/jobs/queue";
 import { defineQueue } from "@aihot/backend/modules";
-import { modelFor } from "@aihot/backend/editorial/models";
+import { modelRoute } from "@aihot/backend/editorial/models";
 import { promptText, promptVersion } from "@aihot/backend/editorial/prompts";
 import { chatJson } from "@aihot/backend/providers/llm";
 import { completeReceipt } from "@aihot/backend/providers/receipts";
@@ -30,7 +30,7 @@ export async function draftDepth(reviewId: number) {
     const evidence = snapshot(reports);
     if (!evidence.length) throw new Error("No current public evidence.");
     const curves = indexPaths();
-    const response = await chatJson({ model: await modelFor("storyDepth"), purpose: "story_depth", subject: `review:${reviewId}`,
+    const response = await chatJson({ ...(await modelRoute("storyDepth")), purpose: "story_depth", subject: `review:${reviewId}`,
       attemptTag: `review:${reviewId}`, promptVersion: promptVersion("story-depth"), system: promptText("story-depth"),
       user: JSON.stringify({ title: story.title, reports: evidence.map(({ hash: _hash, ...r }) => r), indexLinks: curves }),
       schema: DepthSchema.superRefine((content, ctx) => {

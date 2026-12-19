@@ -752,6 +752,11 @@ interface HttpLlmConfig {
 }
 
 function resolveHttpConfig(): HttpLlmConfig | null {
+  const xjjkKey = process.env.XJJK_DEEPSEEK_KEY?.trim();
+  const xjjkUrl = process.env.XJJK_DEEPSEEK_URL?.trim();
+  if (xjjkKey && xjjkUrl) {
+    return { baseUrl: xjjkUrl.replace(/\/+$/, ""), apiKey: xjjkKey, model: "deepseek-v4.1-flash", extra: { thinking: { type: "disabled" } } };
+  }
   const llmKey = process.env.LLM_API_KEY?.trim();
   const dsKey = process.env.DEEPSEEK_API_KEY?.trim();
   if (!llmKey && !dsKey) return null;

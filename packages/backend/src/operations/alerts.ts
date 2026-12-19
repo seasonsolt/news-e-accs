@@ -26,7 +26,7 @@ import { backupConfigured } from "./backup.ts";
 import { GROUPING_WARN_AFTER_MS, waitingSelectedNews } from "./grouping.ts";
 import { upstreamFindings } from "../media/upstream.ts";
 import { serverModules } from "../modules.ts";
-import { awaitingRelease, providerAccessRefused } from "../providers/receipts.ts";
+import { awaitingRelease, dailySpendUsd, providerAccessRefused } from "../providers/receipts.ts";
 import { SOURCE_PROBLEMS, sourceHealth } from "../sources/health.ts";
 
 const REPEAT_MS: Record<Exclude<Level, "later">, number> = { now: 3600_000, today: 24 * 3600_000 };
@@ -356,6 +356,7 @@ const PROVIDERS: Record<string, { name: string; where: string; stops?: string }>
   zhipu: { name: "智谱", where: "智谱开放平台" },
   dashscope: { name: "阿里云百炼", where: "阿里云百炼控制台" },
   deepseek: { name: "DeepSeek", where: "DeepSeek 开放平台" },
+  "xjjk-deepseek": { name: "DeepSeek（备用网关）", where: "DeepSeek 备用网关控制台" },
   mimo: { name: "小米 MiMo", where: "小米 MiMo 开放平台" },
   socialdata: { name: "SocialData", stops: "X（推特）上的新内容收不到", where: "SocialData 后台" },
   jina: { name: "Jina", stops: "部分文章取不到正文", where: "Jina 后台" },
@@ -433,6 +434,22 @@ async function providerFindings(now: number, open: AlertState): Promise<Finding[
       heals: "会，额度按 24 小时滚动恢复",
       action: "这次不用处理；如果经常出现，再决定要不要调高额度",
       detail: `24 小时内 ${c.used} 次，上限 ${c.per_day}（budgets 表）`,
+    });
+  }
+  const usdBudgets = await sql<{ service: string; daily_usd_limit: string }[]>`
+    SELECT service, daily_usd_limit FROM budgets WHERE daily_usd_limit IS NOT NULL AND daily_usd_limit > 0`;
+  for (const b of usdBudgets) {
+    const limit = Number(b.daily_usd_limit);
+    const spent = await dailySpendUsd(sql, b.service);
+    if (spent < limit) continue;
+    out.push({
+      key: `budget.usd.${b.service}`,
+      level: "later",
+      title: `${providerName(b.service)} 过去 24 小时的费用上限（$${limit.toFixed(2)}）已用完`,
+      impact: `${await providerStops(b.service)}，直到费用窗口随时间腾出来`,
+      heals: "会，费用上限按 24 小时滚动恢复",
+      action: "已自动熔断止损；确认主模型是否正常，或按需调整 budgets.daily_usd_limit",
+      detail: `24 小时内估算花费 $${spent.toFixed(4)}，上限 $${limit.toFixed(2)}（budgets.daily_usd_limit）`,
     });
   }
   return out;

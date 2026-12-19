@@ -125,7 +125,7 @@ const words = (text: string) => new Set(text.match(/[A-Za-z_][A-Za-z0-9_]*/g));
 const RETAINED = new Set([
   ...["monitor_posts", "monitor_events", "monitor_event_posts", "monitor_state", "stored_files", "regroup_pending"].map((t) => `table ${t}`),
   "topics.grp", "topics.entity_id", "admin_users.role", "sources.imported_from", "translations.receipt_id",
-  "service_prices.note", "service_prices.verified_on", "service_prices.per_request", "service_prices.source_url",
+  "service_prices.note", "service_prices.verified_on", "service_prices.source_url",
   // Pre-v16 fields are unused by dfa187f too; preserve their rows for the pre-merge rollback.
   "lb_models.input_price_usd", "lb_models.output_price_usd", "lb_models.metadata_updated_at",
   "lb_rankings.uncertainty", "lb_rankings.component_scores",

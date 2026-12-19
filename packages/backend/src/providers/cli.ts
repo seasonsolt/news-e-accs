@@ -18,7 +18,7 @@ const tail = (text: string) => text.trim().split("\n").slice(-6).join("\n").slic
  * Account verification, missing-binary, invalid-request and untrusted tool-use errors stay non-retryable refusals.
  */
 export function cliFailureRetryable(output: string): boolean {
-  return /\b(?:429|500|502|503|504)\b|RESOURCE_EXHAUSTED|FAILED_PRECONDITION|UNAVAILABLE|DEADLINE_EXCEEDED|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|rate.?limit|usage.?limit|quota.?exhausted|too many requests|temporarily unavailable|overloaded|service unavailable|bad gateway|gateway timeout|socket hang up|authentication (?:required|failed)|not recognized as a known model|\bEOF\b/i.test(output);
+  return /\b(?:429|500|502|503|504)\b|RESOURCE_EXHAUSTED|FAILED_PRECONDITION|UNAVAILABLE|DEADLINE_EXCEEDED|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|rate.?limit|usage.?limit|quota.?(?:exhausted|reached|exceeded|limit)|too many requests|temporarily unavailable|overloaded|service unavailable|bad gateway|gateway timeout|socket hang up|authentication (?:required|failed)|not recognized as a known model|\bEOF\b/i.test(output);
 }
 
 /** An answer's events are kept whole up to this size (a long translation is well under it). */

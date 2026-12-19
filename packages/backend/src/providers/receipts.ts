@@ -16,10 +16,12 @@ export const budgetMessage = (service: string, window: string) => `Budget for ${
 
 export class BudgetExceededError extends Error {
   readonly service: string;
+  readonly window: string;
   readonly retryAfterSeconds: number;
   constructor(service: string, window: string, retryAfterSeconds: number) {
     super(budgetMessage(service, window));
     this.service = service;
+    this.window = window;
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
@@ -223,13 +225,71 @@ async function clearStop(tx: Db, key: string, attemptId: number): Promise<void> 
            AND coalesce((value->>'refusedAt')::timestamptz, 'epoch') < (SELECT started_at FROM receipt_attempts WHERE id = ${attemptId})`;
 }
 
+/** Conservative fallback USD reserve per in-flight, unknown, or unpriced live attempt when daily_usd_limit is enforced. */
+const UNMEASURED_CALL_RESERVE_USD = 0.02;
+/** Conservative fallback USD/CNY divisor when fx_rates has no row yet (lower rate yields higher USD estimate). */
+const FALLBACK_USD_CNY = 6.7;
+
+/** Rolling 24-hour live USD spend (actual cost + priced token usage + conservative reserve for in-flight/unknown attempts). */
+export async function dailySpendUsd(db: Db, service: string): Promise<number> {
+  const [[fx], prices, rows] = await Promise.all([
+    db<{ rate: string }[]>`SELECT rate FROM fx_rates WHERE pair = 'USD/CNY' ORDER BY as_of DESC LIMIT 1`,
+    db<{ model: string; currency: string; input_per_mtok: string | null; cached_per_mtok: string | null; output_per_mtok: string | null; per_request: string | null }[]>`
+      SELECT model, currency, input_per_mtok, cached_per_mtok, output_per_mtok, per_request
+      FROM service_prices WHERE service = ${service}`,
+    db<{
+      model: string | null;
+      unmeasured: number;
+      usage_calls: number;
+      actual_usd: number;
+      actual_cny: number;
+      prompt_tokens: string;
+      cached_tokens: string;
+      completion_tokens: string;
+    }[]>`
+      SELECT model,
+             count(*) FILTER (WHERE cost IS NULL AND usage IS NULL)::int AS unmeasured,
+             count(*) FILTER (WHERE cost IS NULL AND usage IS NOT NULL)::int AS usage_calls,
+             coalesce(sum(CASE WHEN cost IS NOT NULL AND upper(coalesce(currency, 'USD')) <> 'CNY' THEN cost ELSE 0 END), 0)::double precision AS actual_usd,
+             coalesce(sum(CASE WHEN cost IS NOT NULL AND upper(coalesce(currency, 'USD')) = 'CNY' THEN cost ELSE 0 END), 0)::double precision AS actual_cny,
+             coalesce(sum((usage->>'prompt_tokens')::bigint) FILTER (WHERE cost IS NULL AND usage IS NOT NULL), 0)::bigint AS prompt_tokens,
+             coalesce(sum(coalesce((usage->'prompt_tokens_details'->>'cached_tokens')::bigint, (usage->>'prompt_cache_hit_tokens')::bigint, 0)) FILTER (WHERE cost IS NULL AND usage IS NOT NULL), 0)::bigint AS cached_tokens,
+             coalesce(sum((usage->>'completion_tokens')::bigint) FILTER (WHERE cost IS NULL AND usage IS NOT NULL), 0)::bigint AS completion_tokens
+      FROM receipt_attempts
+      WHERE service = ${service} AND origin = 'live' AND status <> 'failed' AND started_at > now() - interval '1 day'
+      GROUP BY model`,
+  ]);
+  const usdCny = fx && Number(fx.rate) > 0 ? Number(fx.rate) : FALLBACK_USD_CNY;
+  let totalUsd = rows.reduce((sum, r) => sum + Number(r.actual_usd ?? 0) + Number(r.actual_cny ?? 0) / usdCny, 0);
+  for (const r of rows) {
+    const p = prices.find((x) => x.model === (r.model ?? "")) ?? prices.find((x) => x.model === "");
+    const divisor = p && p.currency.toUpperCase() === "CNY" ? usdCny : 1;
+    const reservePerCall = p?.per_request != null ? Math.max(Number(p.per_request) / divisor, 0) : UNMEASURED_CALL_RESERVE_USD;
+    if (r.usage_calls > 0) {
+      if (p && (p.input_per_mtok != null || p.output_per_mtok != null)) {
+        const cached = Math.max(Number(r.cached_tokens ?? 0), 0);
+        const fresh = Math.max(Number(r.prompt_tokens ?? 0) - cached, 0);
+        const out = Math.max(Number(r.completion_tokens ?? 0), 0);
+        const inputRate = Number(p.input_per_mtok ?? 0);
+        const cachedRate = p.cached_per_mtok != null ? Number(p.cached_per_mtok) : inputRate;
+        const outputRate = Number(p.output_per_mtok ?? 0);
+        totalUsd += ((fresh / 1e6) * inputRate + (cached / 1e6) * cachedRate + (out / 1e6) * outputRate) / divisor;
+      } else {
+        totalUsd += r.usage_calls * reservePerCall;
+      }
+    }
+    if (r.unmeasured > 0) totalUsd += r.unmeasured * reservePerCall;
+  }
+  return totalUsd;
+}
+
 async function checkBudget(tx: Db, service: string, model?: string | null): Promise<void> {
   // A model that refused on access or billing is not called again until its stop runs out: one refused
   // request per cooldown, not one per article. Requests already in flight cannot be stopped.
   const stopped = await stopUntil(tx, providerStopKey(service, model));
   if (stopped !== null) throw new BudgetExceededError(service, "provider", Math.ceil((stopped - Date.now()) / 1000));
-  const [budget] = await tx<{ per_minute: number; per_hour: number; per_day: number }[]>`
-    SELECT per_minute, per_hour, per_day FROM budgets WHERE service = ${service}`;
+  const [budget] = await tx<{ per_minute: number; per_hour: number; per_day: number; daily_usd_limit: string | null }[]>`
+    SELECT per_minute, per_hour, per_day, daily_usd_limit FROM budgets WHERE service = ${service}`;
   if (!budget) return; // default rows come with the migrations; a service an operator removed is unlimited
   // Short windows bound request traffic, including rejections. The daily allowance counts reserved,
   // received and unknown attempts; a provider's definite unbilled refusal releases it.
@@ -247,6 +307,12 @@ async function checkBudget(tx: Db, service: string, model?: string | null): Prom
   if (c.minute >= budget.per_minute) throw new BudgetExceededError(service, "minute", 60);
   if (c.hour >= budget.per_hour) throw new BudgetExceededError(service, "hour", 600);
   if (c.day >= budget.per_day) throw new BudgetExceededError(service, "day", 3600);
+  if (budget.daily_usd_limit !== null) {
+    const limitUsd = Number(budget.daily_usd_limit);
+    if (!Number.isFinite(limitUsd) || limitUsd <= 0) throw new BudgetExceededError(service, "daily_usd", 3600);
+    const spentUsd = await dailySpendUsd(tx, service);
+    if (spentUsd >= limitUsd) throw new BudgetExceededError(service, "daily_usd", 3600);
+  }
 }
 
 /**

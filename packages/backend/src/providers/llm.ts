@@ -10,7 +10,7 @@ import { PRESETS } from "@aihot/site/models";
 import { config, credential } from "../config.ts";
 import { sha256 } from "../lib/ids.ts";
 import {
-  assertAccepted, failureKind, logicalKeyFor, ModelOutputError, ModelUnavailableError, paidRequest, ProviderRejectedError, receiptState, rejectReceivedResponse,
+  assertAccepted, BudgetExceededError, failureKind, logicalKeyFor, ModelOutputError, ModelUnavailableError, paidRequest, ProviderRejectedError, receiptState, rejectReceivedResponse,
   type ReceiptRequest, type CallOutcome,
 } from "./receipts.ts";
 import { enterModelCircuit, recordModelHealth, type CircuitPermit } from "./circuit.ts";
@@ -180,8 +180,14 @@ export async function chatJson<S extends z.ZodType>(opts: ChatJsonOptions<S>): P
     return await chatOnce(opts, true);
   } catch (error) {
     const kind = failureKind(error);
-    if (kind !== "unknown" && kind !== "outage") throw error;
-    return chatOnce(backupOpts, true, fallbackFor);
+    const budgetQuotaExhausted = error instanceof BudgetExceededError && (error.window === "hour" || error.window === "day");
+    if (kind !== "unknown" && kind !== "outage" && !budgetQuotaExhausted) throw error;
+    try {
+      return await chatOnce(backupOpts, true, fallbackFor);
+    } catch (backupError) {
+      if (backupError instanceof ModelUnavailableError) throw error;
+      throw backupError;
+    }
   }
 }
 

@@ -5,6 +5,7 @@
 import { tag } from "./setup.ts";
 import assert from "node:assert/strict";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
@@ -14,7 +15,7 @@ import { closeDb, sql } from "@aihot/backend/db";
 import { stopBoss } from "@aihot/backend/jobs/queue";
 import { fallbackModelFor } from "@aihot/backend/editorial/models";
 import { chatJson, MODELS } from "@aihot/backend/providers/llm";
-import { failureKind } from "@aihot/backend/providers/receipts";
+import { BudgetExceededError, dailySpendUsd, failureKind } from "@aihot/backend/providers/receipts";
 
 const T = tag();
 let dir = "";
@@ -174,10 +175,11 @@ test("without AGY_BIN an agy model is unavailable and nothing is spent", async (
 });
 
 test("transient agy CLI outages (429 / location blip) fail over to an explicit backup while tool refusal stops at primary", async () => {
-  assert.equal(fallbackModelFor("digest", "agy-helium"), undefined);
-  assert.equal(fallbackModelFor("report", "agy-helium"), undefined);
-  assert.equal(fallbackModelFor("wechat", "agy-helium"), undefined);
-  assert.equal(fallbackModelFor("translate", "agy-helium"), undefined);
+  assert.equal(fallbackModelFor("digest", "agy-helium"), "xjjk-deepseek");
+  assert.equal(fallbackModelFor("report", "agy-helium"), "xjjk-deepseek");
+  assert.equal(fallbackModelFor("wechat", "agy-helium"), "xjjk-deepseek");
+  assert.equal(fallbackModelFor("translate", "agy-helium"), "xjjk-deepseek");
+  assert.equal(fallbackModelFor("chartExtract", "agy-helium-vision"), "xjjk-deepseek");
   await sql`DELETE FROM settings WHERE key LIKE 'model.circuit.%'`;
 
   for (const mode of ["rate", "geo"] as const) {
@@ -251,5 +253,143 @@ test("agy-helium-vision reads only staged temp images and rejects outside reads,
     } finally {
       delete process.env.FAKE_AGY;
     }
+  }
+});
+
+test("agy-helium fails over to xjjk-deepseek on outage or daily budget exhaustion, skips minute bursts, and enforces daily_usd_limit", async () => {
+  let httpCalls = 0;
+  const bodies: Record<string, unknown>[] = [];
+  const server = createServer((req, res) => {
+    let raw = "";
+    req.on("data", (chunk) => { raw += chunk; });
+    req.on("end", () => {
+      httpCalls += 1;
+      bodies.push(JSON.parse(raw) as Record<string, unknown>);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({
+        id: `ds-${T}-${httpCalls}`,
+        choices: [{ message: { content: '{"label":"PASS"}' }, finish_reason: "stop" }],
+        usage: {
+          prompt_tokens: 100_000,
+          completion_tokens: 50_000,
+          prompt_tokens_details: { cached_tokens: 90_000 },
+        },
+      }));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  const prevUrl = process.env.XJJK_DEEPSEEK_URL;
+  const prevKey = process.env.XJJK_DEEPSEEK_KEY;
+  try {
+    await sql`DELETE FROM settings WHERE key LIKE 'model.circuit.%'`;
+    await sql`DELETE FROM receipt_attempts WHERE service = 'xjjk-deepseek'`;
+    await sql`DELETE FROM receipts WHERE service = 'xjjk-deepseek'`;
+    await sql`INSERT INTO service_prices (service, model, currency, input_per_mtok, cached_per_mtok, output_per_mtok)
+              VALUES ('xjjk-deepseek', 'deepseek-v4.1-flash', 'CNY', 2.0, 0.2, 8.0)
+              ON CONFLICT (service, model) DO UPDATE SET input_per_mtok = 2.0, cached_per_mtok = 0.2, output_per_mtok = 8.0`;
+    await sql`INSERT INTO budgets (service, per_minute, per_hour, per_day, daily_usd_limit, note)
+              VALUES ('xjjk-deepseek', 30, 600, 5000, 0.0500, 'test usd cap')
+              ON CONFLICT (service) DO UPDATE SET per_minute = 30, per_hour = 600, per_day = 5000, daily_usd_limit = 0.0500`;
+
+    // Missing backup credentials preserve the primary outage error instead of reporting backup unconfigured.
+    delete process.env.XJJK_DEEPSEEK_URL;
+    delete process.env.XJJK_DEEPSEEK_KEY;
+    process.env.FAKE_AGY = "rate";
+    await assert.rejects(chatJson({
+      model: "agy-helium", fallbackModel: "xjjk-deepseek", purpose: "story_digest",
+      subject: `agy:${T}:ds:unconfigured`, promptVersion: "test",
+      system: "Return PASS.", user: "unconfigured backup", schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
+    }), (error: unknown) => failureKind(error) === "outage");
+
+    // Configured backup takes over on agy outage and sends thinking: disabled for cache/token efficiency.
+    process.env.XJJK_DEEPSEEK_URL = `http://127.0.0.1:${port}/v1`;
+    process.env.XJJK_DEEPSEEK_KEY = "test-key";
+    const res1 = await chatJson({
+      model: "agy-helium", fallbackModel: "xjjk-deepseek", purpose: "story_digest",
+      subject: `agy:${T}:ds:outage1`, promptVersion: "test",
+      system: "Return PASS.", user: "outage 1", schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
+    });
+    assert.equal(res1.model, "xjjk-deepseek");
+    assert.deepEqual(res1.data, { label: "PASS" });
+    assert.deepEqual(bodies[0]?.thinking, { type: "disabled" });
+    assert.equal(httpCalls, 1);
+
+    // Cached input (90k @ ¥0.2) + fresh input (10k @ ¥2) + output (50k @ ¥8) = ¥0.438 (~$0.065 > $0.05 cap).
+    const spent = await dailySpendUsd(sql, "xjjk-deepseek");
+    assert.ok(spent > 0.05 && spent < 0.09, `expected ~$0.065 USD, got ${spent}`);
+
+    // Next failover call must be blocked by daily_usd_limit without calling the HTTP endpoint again.
+    await assert.rejects(chatJson({
+      model: "agy-helium", fallbackModel: "xjjk-deepseek", purpose: "story_digest",
+      subject: `agy:${T}:ds:capped`, promptVersion: "test",
+      system: "Return PASS.", user: "capped 2", schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
+    }), (error: unknown) => error instanceof BudgetExceededError && error.service === "xjjk-deepseek" && error.window === "daily_usd");
+    assert.equal(httpCalls, 1);
+
+    // Raise cap above spent and verify: stopped (0) stays stopped, exhausted hourly quota fails over, minute burst waits on agy.
+    delete process.env.FAKE_AGY;
+    await sql`UPDATE budgets SET daily_usd_limit = 10.0000 WHERE service = 'xjjk-deepseek'`;
+    const [savedAgyBudget] = await sql<{ per_minute: number; per_hour: number; per_day: number }[]>`
+      SELECT per_minute, per_hour, per_day FROM budgets WHERE service = 'agy-text'`;
+    try {
+      // Explicit operator stop (per_day = 0) must not silently switch providers.
+      await sql`INSERT INTO budgets (service, per_minute, per_hour, per_day, note)
+                VALUES ('agy-text', 10, 100, 0, 'test stopped')
+                ON CONFLICT (service) DO UPDATE SET per_minute = 10, per_hour = 100, per_day = 0`;
+      await assert.rejects(chatJson({
+        model: "agy-helium", fallbackModel: "xjjk-deepseek", purpose: "story_digest",
+        subject: `agy:${T}:ds:stopped`, promptVersion: "test",
+        system: "Return PASS.", user: "stopped agy", schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
+      }), (error: unknown) => error instanceof BudgetExceededError && error.service === "agy-text" && error.window === "stopped");
+      assert.equal(httpCalls, 1);
+
+      // Exhausted hourly/daily allowance (positive cap reached) fails over to xjjk-deepseek.
+      const [recent] = await sql<{ min_n: number; hour_n: number }[]>`
+        SELECT
+          count(*) FILTER (WHERE started_at > now() - interval '1 minute')::int AS min_n,
+          count(*) FILTER (WHERE started_at > now() - interval '1 hour')::int AS hour_n
+        FROM receipt_attempts
+        WHERE service = 'agy-text' AND origin = 'live' AND started_at > now() - interval '1 hour'`;
+      const hourUsed = Math.max(recent?.hour_n ?? 0, 1);
+      await sql`UPDATE budgets SET per_minute = ${hourUsed + 10}, per_hour = ${hourUsed}, per_day = ${hourUsed + 500} WHERE service = 'agy-text'`;
+      const res2 = await chatJson({
+        model: "agy-helium", fallbackModel: "xjjk-deepseek", purpose: "story_digest",
+        subject: `agy:${T}:ds:hour-exhausted`, promptVersion: "test",
+        system: "Return PASS.", user: "hourly cap reached", schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
+      });
+      assert.equal(res2.model, "xjjk-deepseek");
+      assert.equal(httpCalls, 2);
+
+      // A 1-minute burst cap on free agy-text must wait rather than burning paid xjjk-deepseek.
+      await sql`UPDATE budgets SET per_minute = ${(recent?.min_n ?? 0) + 1}, per_hour = ${hourUsed + 100}, per_day = ${hourUsed + 500} WHERE service = 'agy-text'`;
+      const res3 = await chatJson({
+        model: "agy-helium", fallbackModel: "xjjk-deepseek", purpose: "story_digest",
+        subject: `agy:${T}:ds:minute1`, promptVersion: "test",
+        system: "Return PASS.", user: "minute 1", schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
+      });
+      assert.equal(res3.model, "agy-helium");
+      assert.equal(httpCalls, 2);
+      await assert.rejects(chatJson({
+        model: "agy-helium", fallbackModel: "xjjk-deepseek", purpose: "story_digest",
+        subject: `agy:${T}:ds:minute2`, promptVersion: "test",
+        system: "Return PASS.", user: "minute 2", schema: z.object({ label: z.enum(["PASS", "DROP"]) }),
+      }), (error: unknown) => error instanceof BudgetExceededError && error.service === "agy-text" && error.window === "minute");
+      assert.equal(httpCalls, 2);
+    } finally {
+      if (savedAgyBudget) {
+        await sql`UPDATE budgets SET per_minute = ${savedAgyBudget.per_minute}, per_hour = ${savedAgyBudget.per_hour}, per_day = ${savedAgyBudget.per_day} WHERE service = 'agy-text'`;
+      } else {
+        await sql`DELETE FROM budgets WHERE service = 'agy-text'`;
+      }
+    }
+  } finally {
+    delete process.env.FAKE_AGY;
+    if (prevUrl === undefined) delete process.env.XJJK_DEEPSEEK_URL; else process.env.XJJK_DEEPSEEK_URL = prevUrl;
+    if (prevKey === undefined) delete process.env.XJJK_DEEPSEEK_KEY; else process.env.XJJK_DEEPSEEK_KEY = prevKey;
+    await sql`DELETE FROM receipt_attempts WHERE service = 'xjjk-deepseek'`;
+    await sql`DELETE FROM receipts WHERE service = 'xjjk-deepseek'`;
+    await sql`DELETE FROM budgets WHERE service = 'xjjk-deepseek'`;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });

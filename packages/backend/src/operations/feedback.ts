@@ -14,7 +14,7 @@ import { MODULES } from "@aihot/site/modules";
 import { config, credential } from "../config.ts";
 import { sql, type Db } from "../db.ts";
 import { audit } from "../audit.ts";
-import { modelFor } from "../editorial/models.ts";
+import { modelRoute } from "../editorial/models.ts";
 import { serverModules } from "../modules.ts";
 import { feishuInternalEnabled, forwardFeedbackToFeishu } from "../notify/feishu.ts";
 import { chatJson } from "../providers/llm.ts";
@@ -237,7 +237,7 @@ async function readsAsNoise(fb: { id: number; content: string; screenshot_key: s
   const pathname = sitePath(fb.page_url);
   const sourcePage = MODULES.some((m) => m.pages?.some((p) => "path" in p && `/${p.path}` === pathname)) ? pathname : null;
   const res = await chatJson({
-    model: await modelFor("feedback"),
+    ...(await modelRoute("feedback")),
     purpose: "judge_feedback",
     subject: `feedback:${fb.id}`,
     promptVersion: "feedback-noise-2026-11-09.1",

@@ -423,6 +423,16 @@ export interface HttpLlmConfig {
 }
 
 export function resolveHttpConfig(modelOverride?: string): HttpLlmConfig | null {
+  const xjjkKey = process.env.XJJK_DEEPSEEK_KEY?.trim() || "";
+  const xjjkUrl = process.env.XJJK_DEEPSEEK_URL?.trim() || "";
+  if (xjjkKey && xjjkUrl) {
+    return {
+      baseUrl: xjjkUrl.replace(/\/+$/, ""),
+      apiKey: xjjkKey,
+      model: modelOverride || "deepseek-v4.1-flash",
+      extra: { thinking: { type: "disabled" } },
+    };
+  }
   const apiKey = process.env.LLM_API_KEY?.trim() || process.env.DEEPSEEK_API_KEY?.trim() || "";
   if (!apiKey) return null;
   const baseUrl = (

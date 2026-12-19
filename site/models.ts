@@ -20,6 +20,35 @@ export const PRESETS: Record<string, ModelPreset> = {
   "agy-helium": { transport: "agy", service: "agy-text", model: "gemini-helium-medium", jsonMode: true },
   // Sandboxed image-reading variant for chart/table fact extraction only (reads staged temp images via read_file).
   "agy-helium-vision": { transport: "agy", service: "agy-text", model: "gemini-helium-medium", jsonMode: true, vision: true },
+  // DeepSeek V4.1 Flash via XJJK gateway: verified 92–96% prefix cache hit rate and ~6–70x lower output
+  // tokens with thinking disabled; automatic fallback when agy-helium hits quota or transient outages.
+  // Hard daily spend cap is enforced via budgets.daily_usd_limit ($10/day) on service "xjjk-deepseek".
+  "xjjk-deepseek": {
+    service: "xjjk-deepseek", model: "deepseek-v4.1-flash", baseUrlEnv: "XJJK_DEEPSEEK_URL", apiKeyEnv: "XJJK_DEEPSEEK_KEY",
+    extra: { thinking: { type: "disabled" } }, jsonMode: true, vision: true,
+    fallbackFor: {
+      prefilter: "agy-helium",
+      score: "agy-helium",
+      understand: "agy-helium",
+      summarize: "agy-helium",
+      wording: "agy-helium",
+      structure: "agy-helium",
+      group: "agy-helium",
+      groupReview: "agy-helium",
+      digest: "agy-helium",
+      chartExtract: "agy-helium-vision",
+      report: "agy-helium",
+      wechat: "agy-helium",
+      wechatVideo: "agy-helium",
+      translate: "agy-helium",
+      feedback: "agy-helium",
+      essayOutline: "agy-helium",
+      essayDraft: "agy-helium",
+      essayRevise: "agy-helium",
+      essayLocalize: "agy-helium",
+      storyDepth: "agy-helium",
+    },
+  },
   // GLM 5.3 Flash always reasons; the lowest effort keeps short structured tasks fast.
   "glm-5.3-flash": {
     service: "zhipu", model: "glm-5.3-flash", baseUrlEnv: "ZHIPU_BASE_URL", apiKeyEnv: "ZHIPU_API_KEY",

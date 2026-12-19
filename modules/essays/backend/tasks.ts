@@ -7,7 +7,7 @@ import { z } from "zod";
 import { sql, type Db } from "@aihot/backend/db";
 import { enqueueOn, recordRun } from "@aihot/backend/jobs/queue";
 import { defineQueue } from "@aihot/backend/modules";
-import { modelFor } from "@aihot/backend/editorial/models";
+import { modelRoute } from "@aihot/backend/editorial/models";
 import { promptText, promptVersion } from "@aihot/backend/editorial/prompts";
 import { logError } from "@aihot/backend/lib/log-error";
 import { chatJson } from "@aihot/backend/providers/llm";
@@ -166,7 +166,7 @@ async function writeText(task: TaskRow, essayId: number) {
   const style = await styleOf(row.style);
   const editions = editionsOf(row);
   const kind = task.kind as keyof typeof ESSAY_STEPS;
-  const common = { model: await modelFor(ESSAY_STEPS[kind]), purpose: `essay_${kind}`, subject: `essay:${essayId}`, attemptTag: `task:${task.id}`,
+  const common = { ...(await modelRoute(ESSAY_STEPS[kind])), purpose: `essay_${kind}`, subject: `essay:${essayId}`, attemptTag: `task:${task.id}`,
     system: promptText(`essay-${kind}`, { style: style.text }), promptVersion: `${promptVersion(`essay-${kind}`, "essay-rules")}:${style.name}:${style.hash}`,
     temperature: 0.7, timeoutMs: kind === "outline" || kind === "revise" ? undefined : WRITE_TIMEOUT_MS };
   const fragments = numberedFragments(row.fragments);
