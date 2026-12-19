@@ -147,14 +147,21 @@ export async function fetchJsonList(source: SourceRow): Promise<Candidate[]> {
     if (token) headers.authorization = `Bearer ${token}`;
   }
   const embedded = c.mode === "html_json_key" || c.mode === "html_window_var";
+  const formEncoded = Object.entries(headers).some(([k, v]) => k.toLowerCase() === "content-type" && v.toLowerCase().includes("application/x-www-form-urlencoded"));
+  const requestHeaders = c.bodyJson && !formEncoded ? { ...headers, "content-type": "application/json" } : headers;
+  const requestBody = c.bodyJson
+    ? (formEncoded && typeof c.bodyJson === "object" && !Array.isArray(c.bodyJson)
+      ? new URLSearchParams(Object.entries(c.bodyJson as Record<string, unknown>).map(([k, v]) => [k, String(v)])).toString()
+      : JSON.stringify(c.bodyJson))
+    : undefined;
   // A page that blocks our addresses can be read through Jina's rendered HTML, which keeps its scripts.
   const text = embedded && url.startsWith(JINA_PREFIX)
     ? (await jinaRead(url.slice(JINA_PREFIX.length), { purpose: "source_listing", subject: `source:${source.id}`, format: "html", perRead: true })).markdown
     : requireOk(await fetchListing(url, {
       redirectPolicy: "same-origin",
       method: c.method ?? "GET",
-      headers: c.bodyJson ? { ...headers, "content-type": "application/json" } : headers,
-      body: c.bodyJson ? JSON.stringify(c.bodyJson) : undefined,
+      headers: requestHeaders,
+      body: requestBody,
       timeoutMs: 25_000,
     })).text();
   let data: unknown;

@@ -368,6 +368,148 @@
       "syndicate_fulltext": false
     },
     {
+      "id": "json-geekpark-ai",
+      "name": "极客公园 · AI 新浪潮观察",
+      "kind": "json_list",
+      "config": {
+        "url": "https://mainssl.geekpark.net/api/v1/columns/304",
+        "mode": "json_api",
+        "itemsPath": "column.posts",
+        "titlePaths": [
+          "title"
+        ],
+        "summaryPaths": [
+          "abstract"
+        ],
+        "publishedAtPath": "published_timestamp",
+        "publishedAtUnit": "epoch_s",
+        "externalIdPath": "id",
+        "urlTemplate": "https://www.geekpark.net/news/{raw:id}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "json-latepost",
+      "name": "晚点 LatePost",
+      "kind": "json_list",
+      "config": {
+        "url": "https://www.latepost.com/site/index",
+        "mode": "json_api",
+        "method": "POST",
+        "headers": {
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "bodyJson": {
+          "page": 1,
+          "limit": 15
+        },
+        "itemsPath": "data",
+        "titlePaths": [
+          "title"
+        ],
+        "summaryPaths": [
+          "abstract"
+        ],
+        "externalIdPath": "id",
+        "urlTemplate": "https://www.latepost.com{raw:detail_url}",
+        "detail": {
+          "maxFetches": 8,
+          "publishedAtRegex": "var\\s+release_time\\s*=\\s*'(\\d{4}/\\d{2}/\\d{2})'",
+          "publishedAtUtcOffset": "+08:00",
+          "publishedAtAuthoritative": true
+        },
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "json-infoq-ai",
+      "name": "InfoQ 中文 · AI&大模型",
+      "kind": "json_list",
+      "config": {
+        "url": "https://www.infoq.cn/public/v1/article/getList",
+        "mode": "json_api",
+        "method": "POST",
+        "headers": {
+          "origin": "https://www.infoq.cn",
+          "referer": "https://www.infoq.cn/topic/AI"
+        },
+        "bodyJson": {
+          "type": 1,
+          "size": 15,
+          "id": 31
+        },
+        "itemsPath": "data",
+        "titlePaths": [
+          "article_title"
+        ],
+        "summaryPaths": [
+          "article_summary"
+        ],
+        "publishedAtPath": "publish_time",
+        "publishedAtUnit": "epoch_ms",
+        "externalIdPath": "uuid",
+        "urlTemplate": "https://www.infoq.cn/article/{raw:uuid}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "媒体"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-baoyu",
+      "name": "宝玉博客",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://s.baoyu.io/feed.xml",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "个人"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
       "id": "rss-leiphone",
       "name": "雷锋网",
       "kind": "rss",

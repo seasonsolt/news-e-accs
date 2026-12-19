@@ -297,3 +297,37 @@ test("a source's language is an Accept-Language value, refused by kinds that rea
   }
   for (const kind of ["x_search", "mp_account", "external"] as const) assert.deepEqual(unsupportedConfig(kind, { acceptLanguage: "en" }), ["acceptLanguage"], kind);
 });
+
+test("json_list sends form-urlencoded bodies when content-type asks for it", async () => {
+  let receivedType = "";
+  let receivedBody = "";
+  const formServer = http.createServer((req, res) => {
+    receivedType = String(req.headers["content-type"] ?? "");
+    const chunks: Buffer[] = [];
+    req.on("data", (d: Buffer) => chunks.push(d));
+    req.on("end", () => {
+      receivedBody = Buffer.concat(chunks).toString("utf8");
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ data: [{ id: "3870", title: "Form POST item", detail_url: "/news/dj_detail?id=3870" }] }));
+    });
+  });
+  await new Promise<void>((resolve) => formServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const { port } = formServer.address() as { port: number };
+    const items = await fetchJsonList(source({
+      url: `http://127.0.0.1:${port}/site/index`,
+      mode: "json_api",
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      bodyJson: { page: 1, limit: 15 },
+      itemsPath: "data",
+      titlePaths: ["title"],
+      urlTemplate: "https://www.latepost.com{raw:detail_url}",
+    }));
+    assert.equal(receivedType, "application/x-www-form-urlencoded");
+    assert.equal(receivedBody, "page=1&limit=15");
+    assert.deepEqual(items.map((c) => [c.title, c.url]), [["Form POST item", "https://www.latepost.com/news/dj_detail?id=3870"]]);
+  } finally {
+    await new Promise<void>((resolve) => formServer.close(() => resolve()));
+  }
+});
