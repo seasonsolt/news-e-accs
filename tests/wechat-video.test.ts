@@ -19,6 +19,7 @@ import {
 import {
   buildHermesChatArgs,
   classifyTelegramMessage,
+  formatHermesPromptWithImage,
   isStaleHermesSessionError,
   parseHermesStreamOutput,
   redactSecrets,
@@ -1558,12 +1559,18 @@ test("Telegram bot routes natural text/photos to Hermes while preserving built-i
     HERMES_RUN_BUDGET_SEC: "240",
     HERMES_PRELOAD_SKILLS: "eacc-ops",
   });
-  const args = buildHermesChatArgs(cfg, { sessionId: "local-abc", imagePath: "/tmp/a.jpg" });
+  const args = buildHermesChatArgs(cfg, { sessionId: "local-abc" });
   assert.ok(args.includes("--query-file") && args.includes("-"));
   assert.ok(args.includes("--format") && args.includes("stream-json"));
   assert.ok(args.includes("--resume") && args.includes("local-abc"));
-  assert.ok(args.includes("--image") && args.includes("/tmp/a.jpg"));
   assert.ok(args.includes("--skills") && args.includes("eacc-ops"));
+  assert.ok(!args.includes("--run-budget"), "Hermes Gateway rejects --run-budget");
+  assert.ok(!args.includes("--source"), "Hermes Gateway rejects --source telegram");
+  assert.ok(!args.includes("--image"), "Hermes Gateway rejects --image");
+
+  const imgPrompt = formatHermesPromptWithImage("这是什么", "/tmp/a.jpg");
+  assert.ok(imgPrompt.includes("/tmp/a.jpg") && imgPrompt.includes("这是什么"));
+  assert.equal(formatHermesPromptWithImage("纯文本", null), "纯文本");
 
   const sampleOut = [
     JSON.stringify({ type: "system", subtype: "init", model: "", session_id: "" }),

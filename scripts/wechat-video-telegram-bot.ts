@@ -441,25 +441,30 @@ export function resolveHermesBridgeConfig(env: NodeJS.ProcessEnv = process.env):
 
 export function buildHermesChatArgs(
   cfg: HermesBridgeConfig,
-  opts: { sessionId?: string | null; imagePath?: string | null } = {},
+  opts: { sessionId?: string | null } = {},
 ): string[] {
+  // Keep strictly to flags accepted by both standalone Hermes CLI and Hermes Gateway RPC
+  // (Gateway rejects --run-budget, --source telegram, and --image; timeout is enforced by Node
+  // killTimer and photos are passed via local file path for Hermes's native vision_analyze tool).
   const args = [
     "chat",
     "--query-file", "-",
     "--oneshot",
     "--format", "stream-json",
     "--in", cfg.workdir,
-    "--source", "telegram",
-    "--run-budget", String(cfg.runBudgetSec),
     "--yolo",
     "--accept-hooks",
   ];
   if (opts.sessionId) args.push("--resume", opts.sessionId);
-  if (opts.imagePath) args.push("--image", opts.imagePath);
   if (cfg.model) args.push("--model", cfg.model);
   if (cfg.maxTurns) args.push("--max-turns", String(cfg.maxTurns));
   for (const skill of cfg.preloadSkills) args.push("--skills", skill);
   return args;
+}
+
+export function formatHermesPromptWithImage(prompt: string, imagePath: string | null): string {
+  if (!imagePath) return prompt;
+  return `[用户发送了一张图片，已保存到本地路径：${imagePath}，请使用视觉工具查看图片内容后再回答]\n\n${prompt}`;
 }
 
 export function parseHermesStreamOutput(rawStdout: string): HermesStreamResult {
@@ -925,7 +930,6 @@ async function runDaemon(outRoot: string): Promise<void> {
     new Promise((resolve, reject) => {
       const args = buildHermesChatArgs(hermesCfg, {
         sessionId: opts.sessionId,
-        imagePath: opts.imagePath,
       });
       const child = spawn(hermesCfg.bin, args, {
         cwd: hermesCfg.workdir,
@@ -983,7 +987,7 @@ async function runDaemon(outRoot: string): Promise<void> {
       });
 
       child.stdin.on("error", () => {});
-      child.stdin.end(prompt);
+      child.stdin.end(formatHermesPromptWithImage(prompt, opts.imagePath));
 
       child.on("error", (err) => {
         clearTimeout(killTimer);
