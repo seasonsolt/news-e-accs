@@ -97,6 +97,9 @@ export function publishProblems(row: EssayRow, images: ImageRow[]): string[] {
   const bySlot = new Map(images.map((i) => [i.slot, i]));
   for (const slot of ["cover", ...figureSlots(editions.en.body)]) {
     const image = bySlot.get(slot);
+    if (slot === "cover" && row.status === "draft" && image?.file && (image.width !== 3840 || image.height !== 2160)) {
+      out.push("首次发布需要 3840 × 2160 封面，请将原图做 4K 增强后上传。");
+    }
     if (!image?.file) out.push(slot === "cover" ? "还没有封面图。" : `图位 ${slot} 还没有图。`);
     else for (const language of ESSAY_LANGUAGES) if (!image.alt[language]?.trim()) out.push(`${slot} 缺少${language === "en" ? "英文" : "中文"}替代文字。`);
   }
@@ -309,7 +312,7 @@ export async function uploadImage(id: number, slot: string, image: Buffer, actor
   await essayRow(sql, id);
   let saved;
   try {
-    saved = await saveJpeg(image, PICTURES);
+    saved = await saveJpeg(image, PICTURES, slot === "cover" ? 3840 : undefined);
   } catch (error) {
     if (error instanceof ObjectStoreError) throw error;
     throw bad("读不出这张图，换 PNG、JPEG 或 WebP。");

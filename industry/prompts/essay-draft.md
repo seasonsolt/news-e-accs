@@ -10,6 +10,8 @@ The author's writing style. Follow it closely; it decides tone, sentence shape a
 
 Write the whole essay, following the outline's order and headings (you may sharpen the headings). Aim for 1,500 to 3,000 words unless the outline clearly needs fewer. Place one or two inline figures where a picture helps the reader, as `[[figure-1]]` and `[[figure-2]]` lines.
 
+Plan a text-free 16:9 cover with a quiet dark left side for the headline and a clear subject on the right. For inline artwork distinguish an illustration from a process or a quantitative chart. Describe process steps in order and identify the moving connection. For charts specify sources, values, units, dates and denominators. Charts remain static, even next to a moving process. Keep labels and alt text easy to localize. The editor will produce separate English and Chinese SVGs for diagrams.
+
 Also give:
 - `title`: the title, taken from or improving on the outline's options.
 - `dek`: one or two sentences under the title that make a reader want the essay.

@@ -308,6 +308,10 @@ test("publishing needs both editions checked and pictured; the live version is w
   assert.match(essay.problems.join(" "), /cover 缺少中文替代文字/);
   essay = await call<EssayDetail>("POST", `/api/admin/essays/${id}/images/cover`, { alt: { zh: "麦田" } });
   essay = await call<EssayDetail>("POST", `/api/admin/essays/${id}/images/figure-1`, { alt: { zh: "粮仓" } });
+  assert.match(essay.problems.join(" "), /3840 × 2160/);
+  await call("POST", `/api/admin/essays/${id}/publish`, { version: essay.version }, 409);
+  const enhanced = await png(3840, 2160, "#c0a040");
+  essay = await call<EssayDetail>("POST", `/api/admin/essays/${id}/images/cover`, { image: `data:image/png;base64,${enhanced.toString("base64")}` });
   assert.deepEqual(essay.problems, []);
   assert.equal((await app.inject("/api/site/essays/wheat-bargain")).statusCode, 404, "nothing is public before publishing");
 
@@ -317,6 +321,7 @@ test("publishing needs both editions checked and pictured; the live version is w
   await call("POST", `/api/admin/essays/${id}`, { version: essay.version, slug: "other" }, 409);
 
   const en = await call<PublicEssay>("GET", "/api/site/essays/wheat-bargain");
+  assert.deepEqual([en.cover.width, en.cover.height], [3840, 2160]);
   assert.equal(en.title, "The Wheat Bargain");
   assert.equal(en.alternate, "/zh/essays/wheat-bargain");
   assert.match(en.html, /<figure class="essay-figure"><img src="\/essays\/media\/[0-9a-f]{32}\.jpg"/);

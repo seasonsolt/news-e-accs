@@ -29,6 +29,7 @@
   },
   "figures": {
     "figure-1": {
+      "kind": "illustration",
       "file": "spring-4k.webp",
       "width": 3840,
       "height": 2160,
@@ -38,6 +39,7 @@
       }
     },
     "figure-2": {
+      "kind": "chart",
       "file": {"en": "figure-2.en.svg", "zh": "figure-2.zh.svg"},
       "width": 2400,
       "height": 1350,

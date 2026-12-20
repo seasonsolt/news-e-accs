@@ -493,6 +493,10 @@ function DeskView({ initial }: { initial: EssayDetail }) {
         <section id="pictures" className="scroll-mt-20">
           <Card title="5 · 配图" right="正文里单独一行写 [[figure-N]] 放插图；封面不用写">
             <div className="space-y-4">
+              <p className="text-sm text-ink-3">
+                封面用 16:9 无字插画，左侧留给标题。搜图和画图可作初稿，首次发布前请上传增强后的 3840 × 2160 封面。
+                这里的插图由两版共用。带文字的流程图和统计图通过 Git 稿件分别配置中英文 SVG，流程图提供动效与静态版，统计图保持静态。
+              </p>
               <div className="grid gap-4 xl:grid-cols-2">
                 {slotList.map((slot) => (
                   <ImageCard

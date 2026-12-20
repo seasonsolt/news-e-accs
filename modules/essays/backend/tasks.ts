@@ -281,7 +281,7 @@ async function searchPictures(task: TaskRow, essayId: number) {
 
 async function drawPicture(task: TaskRow, essayId: number) {
   const slot = task.input.slot!;
-  const drawn = await codexImage({ instruction: promptText("essay-art", { subject: await slotPrompt(essayId, slot) }), folder: PICTURES,
+  const drawn = await codexImage({ instruction: promptText("essay-art", { subject: `${slot === "cover" ? "Cover" : "Inline illustration"}: ${await slotPrompt(essayId, slot)}` }), folder: PICTURES,
     purpose: "essay_image", subject: `essay:${essayId}:${slot}`, attemptTag: `task:${task.id}` });
   const { default: sharp } = await import("sharp");
   const meta = await sharp(await pictureBytes(drawn.file)).metadata();

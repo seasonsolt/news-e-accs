@@ -29,6 +29,7 @@
   },
   "figures": {
     "figure-1": {
+      "kind": "flow",
       "file": {"en": "figure-1.en.svg", "zh": "figure-1.zh.svg"},
       "motion": {"en": "figure-1.motion.en.svg", "zh": "figure-1.motion.zh.svg"},
       "width": 2400,
@@ -44,6 +45,7 @@
       }
     },
     "figure-2": {
+      "kind": "chart",
       "file": {"en": "figure-2.en.svg", "zh": "figure-2.zh.svg"},
       "width": 2400,
       "height": 1350,
@@ -58,6 +60,7 @@
       }
     },
     "figure-3": {
+      "kind": "flow",
       "file": {"en": "figure-3.en.svg", "zh": "figure-3.zh.svg"},
       "motion": {"en": "figure-3.motion.en.svg", "zh": "figure-3.motion.zh.svg"},
       "width": 2400,

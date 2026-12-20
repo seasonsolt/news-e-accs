@@ -32,11 +32,11 @@ async function newestImage(dir: string): Promise<string | null> {
   return best?.file ?? null;
 }
 
-/** A picture as the article prints it: at most WIDTH wide, JPEG, stored as `<folder>/<name>` (lib/objects.ts) named by its content. */
-export async function saveJpeg(image: Buffer, folder: string): Promise<{ file: string; width: number; height: number; bytes: number }> {
+/** A picture as the article prints it: at most maxWidth wide, JPEG, stored as `<folder>/<name>` (lib/objects.ts) named by its content. */
+export async function saveJpeg(image: Buffer, folder: string, maxWidth = WIDTH): Promise<{ file: string; width: number; height: number; bytes: number }> {
   const { default: sharp } = await import("sharp");
   const { data, info } = await sharp(image, { limitInputPixels: 64_000_000 })
-    .rotate().resize({ width: WIDTH, withoutEnlargement: true }).flatten({ background: "#ffffff" })
+    .rotate().resize({ width: maxWidth, withoutEnlargement: true }).flatten({ background: "#ffffff" })
     .jpeg({ quality: 82, mozjpeg: true }).toBuffer({ resolveWithObject: true });
   const file = `${createHash("sha256").update(data).digest("hex").slice(0, 32)}.jpg`;
   await putObject(`${folder}/${file}`, data, "image/jpeg");
