@@ -11,9 +11,10 @@
 // Usage:
 //   node --env-file-if-exists=.env scripts/wechat-video-telegram-bot.ts --send-review ~/Movies/e-acc-daily/2026-12-09
 //   node --env-file-if-exists=.env scripts/wechat-video-telegram-bot.ts [--daemon] [--out-root ~/Movies/e-acc-daily]
-import { execFileSync, spawn } from "node:child_process";
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beijingDate, beijingTime } from "@aihot/contracts/time";
@@ -47,6 +48,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..");
 const DEFAULT_OUT_ROOT = path.join(homedir(), "Movies", "e-acc-daily");
 const OFFSET_FILE = path.join(homedir(), ".local", "share", "e-acc-video", "tg-bot-offset.json");
+const HERMES_SESSION_FILE = path.join(homedir(), ".local", "share", "e-acc-video", "tg-hermes-session.json");
 const EXIT_AUTH_REQUIRED = 20;
 const TELEGRAM_MAX_DIRECT_VIDEO_BYTES = 10 * 1024 * 1024; // Auto-transcode >10 MB masters to fast ~3-4 MB 720p mobile previews for reliable upload
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -68,12 +70,24 @@ interface TgChat {
   id: number | string;
 }
 
+interface TgPhotoSize {
+  file_id: string;
+  file_size?: number;
+  width?: number;
+  height?: number;
+}
+
 interface TgMessage {
   message_id: number;
   chat: TgChat;
   text?: string;
   caption?: string;
-  photo?: unknown[];
+  photo?: TgPhotoSize[];
+  reply_to_message?: {
+    message_id?: number;
+    text?: string;
+    caption?: string;
+  };
 }
 
 interface TgCallbackQuery {
@@ -127,6 +141,16 @@ export function redactSecrets(text: string): string {
     process.env.LLM_API_KEY,
     process.env.WECHAT_VIDEO_TOKEN,
     process.env.WECHAT_NOTIFY_WEBHOOK,
+    process.env.VOLCENGINE_ARK_API_KEY,
+    process.env.VOLCENGINE_TTS_API_KEY,
+    process.env.MINIMAX_API_KEY,
+    process.env.SOCIALDATA_API_KEY,
+    process.env.XJJK_DEEPSEEK_KEY,
+    process.env.DATABASE_URL,
+    process.env.OPENAI_API_KEY,
+    process.env.ANTHROPIC_API_KEY,
+    process.env.GOOGLE_API_KEY,
+    process.env.GEMINI_API_KEY,
   ]
     .map((v) => v?.trim() ?? "")
     .filter((v) => v.length >= 8);
@@ -292,6 +316,265 @@ async function tgUpdateCard(
     ...(replyMarkup ? { reply_markup: replyMarkup } : { reply_markup: { inline_keyboard: [] } }),
   };
   await tgJson(cfg, method, body).catch(() => {});
+}
+
+async function tgSendChatAction(cfg: TelegramConfig, action: "typing" | "upload_photo" | "upload_video" = "typing"): Promise<void> {
+  await tgJson(cfg, "sendChatAction", { chat_id: cfg.chatId, action }, { timeoutMs: 8_000 }).catch(() => {});
+}
+
+async function tgDeleteMessage(cfg: TelegramConfig, messageId: number): Promise<void> {
+  await tgJson(cfg, "deleteMessage", { chat_id: cfg.chatId, message_id: messageId }, { timeoutMs: 8_000 }).catch(() => {});
+}
+
+async function tgEditMessageText(cfg: TelegramConfig, messageId: number, text: string): Promise<void> {
+  await tgJson(
+    cfg,
+    "editMessageText",
+    {
+      chat_id: cfg.chatId,
+      message_id: messageId,
+      text: redactSecrets(text).slice(0, 3900),
+      disable_web_page_preview: true,
+    },
+    { timeoutMs: 10_000 },
+  ).catch(() => {});
+}
+
+async function tgDownloadPhoto(cfg: TelegramConfig, photos: TgPhotoSize[]): Promise<string | null> {
+  if (!photos.length) return null;
+  const best = photos[photos.length - 1]!;
+  if (!best.file_id) return null;
+  const fileInfo = await tgJson<{ file_path?: string }>(cfg, "getFile", { file_id: best.file_id }, { timeoutMs: 15_000 });
+  const filePath = (fileInfo.file_path ?? "").trim();
+  if (!filePath) return null;
+  const res = await fetch(`https://api.telegram.org/file/bot${cfg.token}/${filePath}`, {
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) {
+    throw new Error(`Telegram photo download HTTP ${res.status}`);
+  }
+  const rawExt = path.extname(filePath).toLowerCase();
+  const ext = [".jpg", ".jpeg", ".png", ".webp"].includes(rawExt) ? rawExt : ".jpg";
+  const dst = path.join(tmpdir(), `eacc-tg-img-${Date.now()}-${randomBytes(4).toString("hex")}${ext}`);
+  await writeFile(dst, Buffer.from(await res.arrayBuffer()));
+  return dst;
+}
+
+async function tgSetMyCommands(cfg: TelegramConfig): Promise<void> {
+  await tgJson(
+    cfg,
+    "setMyCommands",
+    {
+      commands: [
+        { command: "status", description: "查看今日成片、状态与 Hermes 会话" },
+        { command: "latest", description: "推送最新一期成片与一键发表面板" },
+        { command: "pack", description: "发送多平台文案包" },
+        { command: "analytics", description: "视频号数据采集与 AI 复盘" },
+        { command: "login", description: "获取视频号实时扫码二维码" },
+        { command: "run", description: "远程触发今日 AI 早报生成" },
+        { command: "new", description: "开启新的 Hermes Agent 对话" },
+        { command: "stop", description: "中止正在运行的 Hermes 任务" },
+        { command: "help", description: "查看全部功能说明" },
+      ],
+    },
+    { timeoutMs: 10_000 },
+  ).catch(() => {});
+}
+
+// ── Hermes Agent Bridge (Full Native Agent Capabilities via `hermes chat`) ───
+
+export interface HermesBridgeConfig {
+  enabled: boolean;
+  bin: string;
+  workdir: string;
+  runBudgetSec: number;
+  maxTurns: number | null;
+  model: string | null;
+  preloadSkills: string[];
+}
+
+export interface HermesStreamResult {
+  sessionId: string | null;
+  text: string;
+  exitCode: number | null;
+  toolsUsed: string[];
+  durationMs: number | null;
+  error: string | null;
+}
+
+export type TelegramRoute =
+  | { kind: "builtin"; cmd: string; argDate?: string }
+  | { kind: "hermes"; prompt: string; hasPhoto: boolean }
+  | { kind: "unknown_command"; cmd: string }
+  | { kind: "ignore" };
+
+const BUILTIN_COMMANDS = new Set([
+  "/help",
+  "/start",
+  "/status",
+  "/latest",
+  "/pack",
+  "/analytics",
+  "/login",
+  "/run",
+  "/new",
+  "/reset",
+  "/stop",
+]);
+
+export function resolveHermesBridgeConfig(env: NodeJS.ProcessEnv = process.env): HermesBridgeConfig {
+  const rawEnabled = (env.HERMES_BRIDGE_ENABLED ?? "true").trim().toLowerCase();
+  const enabled = rawEnabled !== "false" && rawEnabled !== "0" && rawEnabled !== "off";
+  const bin = (env.HERMES_BIN ?? "hermes").trim() || "hermes";
+  const workdir = expand((env.HERMES_WORKDIR ?? REPO_ROOT).trim() || REPO_ROOT);
+  const budgetRaw = Number(env.HERMES_RUN_BUDGET_SEC ?? 300);
+  const runBudgetSec = Math.min(1800, Math.max(30, Number.isFinite(budgetRaw) ? Math.round(budgetRaw) : 300));
+  const maxTurnsRaw = env.HERMES_MAX_TURNS ? Number(env.HERMES_MAX_TURNS) : NaN;
+  const maxTurns = Number.isFinite(maxTurnsRaw) && maxTurnsRaw > 0 ? Math.round(maxTurnsRaw) : null;
+  const model = (env.HERMES_MODEL ?? "").trim() || null;
+  const preloadSkills = (env.HERMES_PRELOAD_SKILLS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return { enabled, bin, workdir, runBudgetSec, maxTurns, model, preloadSkills };
+}
+
+export function buildHermesChatArgs(
+  cfg: HermesBridgeConfig,
+  opts: { sessionId?: string | null; imagePath?: string | null } = {},
+): string[] {
+  const args = [
+    "chat",
+    "--query-file", "-",
+    "--oneshot",
+    "--format", "stream-json",
+    "--in", cfg.workdir,
+    "--source", "telegram",
+    "--run-budget", String(cfg.runBudgetSec),
+    "--yolo",
+    "--accept-hooks",
+  ];
+  if (opts.sessionId) args.push("--resume", opts.sessionId);
+  if (opts.imagePath) args.push("--image", opts.imagePath);
+  if (cfg.model) args.push("--model", cfg.model);
+  if (cfg.maxTurns) args.push("--max-turns", String(cfg.maxTurns));
+  for (const skill of cfg.preloadSkills) args.push("--skills", skill);
+  return args;
+}
+
+export function parseHermesStreamOutput(rawStdout: string): HermesStreamResult {
+  let sessionId: string | null = null;
+  let resultText = "";
+  const textChunks: string[] = [];
+  let exitCode: number | null = null;
+  const toolsUsed: string[] = [];
+  let durationMs: number | null = null;
+  let error: string | null = null;
+
+  for (const rawLine of rawStdout.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    if (!line.startsWith("{")) {
+      const m = /^(?:Session|session_id):\s*(\S+)$/.exec(line);
+      if (m?.[1]) sessionId = m[1];
+      continue;
+    }
+
+    let ev: Record<string, unknown>;
+    try {
+      ev = JSON.parse(line) as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+
+    const evSession = typeof ev.session_id === "string" && ev.session_id.trim() ? ev.session_id.trim() : null;
+    if (evSession) sessionId = evSession;
+
+    if (ev.type === "tool_use" && typeof ev.name === "string" && ev.name.trim()) {
+      toolsUsed.push(ev.name.trim());
+    } else if (ev.type === "text" && typeof ev.text === "string") {
+      textChunks.push(ev.text);
+    } else if (ev.type === "result") {
+      if (typeof ev.text === "string" && ev.text.trim()) resultText = ev.text.trim();
+      if (typeof ev.exit_code === "number" && Number.isFinite(ev.exit_code)) exitCode = ev.exit_code;
+      if (typeof ev.duration_ms === "number" && Number.isFinite(ev.duration_ms)) durationMs = ev.duration_ms;
+      if (typeof ev.error === "string" && ev.error.trim()) error = ev.error.trim();
+    } else if (ev.type === "error") {
+      const msg = typeof ev.message === "string" ? ev.message : typeof ev.error === "string" ? ev.error : "";
+      if (msg.trim()) error = msg.trim();
+    }
+  }
+
+  const text = resultText || textChunks.join("").trim();
+  return { sessionId, text, exitCode, toolsUsed, durationMs, error };
+}
+
+export function isStaleHermesSessionError(stderr: string, parsed: HermesStreamResult): boolean {
+  const combined = `${stderr}\n${parsed.error ?? ""}`;
+  return /session.*not\s+found|no\s+such\s+session|cannot\s+resume|invalid\s+session|unknown\s+session/i.test(combined);
+}
+
+export function classifyTelegramMessage(
+  msg: Pick<TgMessage, "text" | "caption" | "photo" | "reply_to_message">,
+): TelegramRoute {
+  const hasPhoto = Boolean(msg.photo?.length);
+  const rawBody = (msg.text ?? msg.caption ?? "").trim();
+
+  const attachReplyContext = (prompt: string): string => {
+    const quoted = (msg.reply_to_message?.text ?? msg.reply_to_message?.caption ?? "").trim();
+    if (!quoted) return prompt;
+    const snippet = quoted.length > 600 ? `${quoted.slice(0, 600)}…` : quoted;
+    return `[引用上一条消息]\n${snippet}\n\n[用户指令]\n${prompt}`;
+  };
+
+  if (rawBody.startsWith("/")) {
+    const parts = rawBody.split(/\s+/);
+    const cmd = parts[0]!.split("@")[0]!.toLowerCase();
+    if (BUILTIN_COMMANDS.has(cmd)) {
+      const argDate = parts[1] && DATE_RE.test(parts[1]) ? parts[1] : undefined;
+      return { kind: "builtin", cmd, argDate };
+    }
+    if (cmd === "/agent" || cmd === "/hermes") {
+      const rest = rawBody.slice(parts[0]!.length).trim();
+      const prompt = rest || (hasPhoto ? "请分析这张图片并说明重点。" : "");
+      if (!prompt) return { kind: "unknown_command", cmd };
+      return { kind: "hermes", prompt: attachReplyContext(prompt), hasPhoto };
+    }
+    return { kind: "unknown_command", cmd };
+  }
+
+  if (!rawBody && !hasPhoto) return { kind: "ignore" };
+  const prompt = rawBody || "请分析这张图片并说明重点。";
+  return { kind: "hermes", prompt: attachReplyContext(prompt), hasPhoto };
+}
+
+function buildHermesChildEnv(): NodeJS.ProcessEnv {
+  const currentPath = process.env.PATH ?? "/usr/bin:/bin";
+  const extraDirs = [path.join(homedir(), ".local", "bin"), "/opt/homebrew/bin", "/opt/homebrew/opt/node@24/bin"];
+  const parts = currentPath.split(":").filter(Boolean);
+  for (const dir of [...extraDirs].reverse()) {
+    if (!parts.includes(dir)) parts.unshift(dir);
+  }
+  return {
+    ...process.env,
+    HOME: process.env.HOME || homedir(),
+    PATH: parts.join(":"),
+  };
+}
+
+async function loadHermesSessionId(): Promise<string | null> {
+  const data = await readOptJson<{ sessionId?: string | null }>(HERMES_SESSION_FILE);
+  return typeof data?.sessionId === "string" && data.sessionId.trim() ? data.sessionId.trim() : null;
+}
+
+async function saveHermesSessionId(sessionId: string | null): Promise<void> {
+  await mkdir(path.dirname(HERMES_SESSION_FILE), { recursive: true });
+  await writeFile(
+    HERMES_SESSION_FILE,
+    JSON.stringify({ sessionId, updatedAt: `${beijingDate(Date.now())} ${beijingTime(Date.now())}` }) + "\n",
+    "utf8",
+  );
 }
 
 // ── Media / Subprocess Helpers ────────────────────────────────────────────────
@@ -624,6 +907,241 @@ async function runDaemon(outRoot: string): Promise<void> {
   let activeAnalytics = false;
   let offset = await loadOffset();
 
+  const hermesCfg = resolveHermesBridgeConfig();
+  let hermesSessionId = hermesCfg.enabled ? await loadHermesSessionId() : null;
+  const hermesQueue: Array<{ prompt: string; imagePath: string | null }> = [];
+  let hermesBusy = false;
+  let hermesActiveChild: ChildProcess | null = null;
+  let hermesAbortedByUser = false;
+
+  const runHermesOnce = (
+    prompt: string,
+    opts: {
+      sessionId: string | null;
+      imagePath: string | null;
+      onToolUse?: (toolName: string, count: number) => void;
+    },
+  ): Promise<{ exitCode: number; stdout: string; stderr: string }> =>
+    new Promise((resolve, reject) => {
+      const args = buildHermesChatArgs(hermesCfg, {
+        sessionId: opts.sessionId,
+        imagePath: opts.imagePath,
+      });
+      const child = spawn(hermesCfg.bin, args, {
+        cwd: hermesCfg.workdir,
+        env: buildHermesChildEnv(),
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+      hermesActiveChild = child;
+
+      let stdout = "";
+      let stderr = "";
+      let lineBuf = "";
+      let toolCount = 0;
+
+      const killTimer = setTimeout(() => {
+        try {
+          child.kill("SIGTERM");
+          setTimeout(() => {
+            try {
+              child.kill("SIGKILL");
+            } catch {
+              // ignore
+            }
+          }, 5_000).unref();
+        } catch {
+          // ignore
+        }
+      }, (hermesCfg.runBudgetSec + 45) * 1000);
+
+      child.stdout.on("data", (chunk: Buffer) => {
+        const s = chunk.toString("utf8");
+        stdout += s;
+        lineBuf += s;
+        let idx = lineBuf.indexOf("\n");
+        while (idx !== -1) {
+          const line = lineBuf.slice(0, idx).trim();
+          lineBuf = lineBuf.slice(idx + 1);
+          if (line.startsWith("{")) {
+            try {
+              const ev = JSON.parse(line) as { type?: unknown; name?: unknown };
+              if (ev.type === "tool_use" && typeof ev.name === "string" && ev.name.trim()) {
+                toolCount += 1;
+                opts.onToolUse?.(ev.name.trim(), toolCount);
+              }
+            } catch {
+              // ignore non-json lines
+            }
+          }
+          idx = lineBuf.indexOf("\n");
+        }
+      });
+
+      child.stderr.on("data", (chunk: Buffer) => {
+        stderr += chunk.toString("utf8");
+        if (stderr.length > 16_000) stderr = stderr.slice(-8_000);
+      });
+
+      child.stdin.on("error", () => {});
+      child.stdin.end(prompt);
+
+      child.on("error", (err) => {
+        clearTimeout(killTimer);
+        if (hermesActiveChild === child) hermesActiveChild = null;
+        reject(err);
+      });
+
+      child.on("close", (code) => {
+        clearTimeout(killTimer);
+        if (hermesActiveChild === child) hermesActiveChild = null;
+        resolve({ exitCode: code ?? 1, stdout, stderr: stderr.trim() });
+      });
+    });
+
+  const executeHermesItem = async (item: { prompt: string; imagePath: string | null }): Promise<void> => {
+    hermesAbortedByUser = false;
+    await tgSendChatAction(cfg, "typing");
+    const typingTimer = setInterval(() => {
+      void tgSendChatAction(cfg, "typing");
+    }, 4_500);
+
+    let statusMsgId: number | null = null;
+    let statusCreatingPromise: Promise<void> | null = null;
+    let finished = false;
+    let lastStatusUpdateMs = 0;
+    const seenTools: string[] = [];
+
+    const updateProgressStatus = (statusText: string) => {
+      if (finished) return;
+      const now = Date.now();
+      if (statusMsgId === null) {
+        if (statusCreatingPromise) return;
+        lastStatusUpdateMs = now;
+        statusCreatingPromise = tgSendMessage(cfg, statusText)
+          .then((m) => {
+            statusMsgId = m.message_id;
+          })
+          .catch(() => {})
+          .finally(() => {
+            statusCreatingPromise = null;
+          });
+      } else if (now - lastStatusUpdateMs >= 6_000) {
+        lastStatusUpdateMs = now;
+        void tgEditMessageText(cfg, statusMsgId, statusText);
+      }
+    };
+
+    const clearProgressStatus = async () => {
+      finished = true;
+      clearTimeout(slowTimer);
+      clearInterval(typingTimer);
+      if (statusCreatingPromise) await statusCreatingPromise;
+      if (statusMsgId !== null) {
+        await tgDeleteMessage(cfg, statusMsgId);
+        statusMsgId = null;
+      }
+    };
+
+    const slowTimer = setTimeout(() => {
+      const toolsLabel = seenTools.length ? `（已调用：${seenTools.slice(-3).join(" → ")}）` : "";
+      updateProgressStatus(`🤖 Hermes 正在处理${toolsLabel}…\n发送 /stop 可随时中止。`);
+    }, 10_000);
+
+    try {
+      const onToolUse = (toolName: string, count: number) => {
+        seenTools.push(toolName);
+        if (statusMsgId !== null || count >= 2) {
+          const uniq = seenTools.slice(-4).join(" → ");
+          updateProgressStatus(`🤖 Hermes 正在执行工具（第 ${count} 步：${uniq}）…\n发送 /stop 可随时中止。`);
+        }
+      };
+
+      const usedSessionId = hermesSessionId;
+      let run = await runHermesOnce(item.prompt, {
+        sessionId: usedSessionId,
+        imagePath: item.imagePath,
+        onToolUse,
+      });
+      let parsed = parseHermesStreamOutput(run.stdout);
+
+      if (
+        !hermesAbortedByUser &&
+        usedSessionId &&
+        (run.exitCode !== 0 || (parsed.exitCode !== null && parsed.exitCode !== 0)) &&
+        (!parsed.text || isStaleHermesSessionError(run.stderr, parsed))
+      ) {
+        console.error(`[tg-bot] Hermes resume failed for ${usedSessionId}; starting fresh session...`);
+        hermesSessionId = null;
+        await saveHermesSessionId(null).catch(() => {});
+        run = await runHermesOnce(item.prompt, {
+          sessionId: null,
+          imagePath: item.imagePath,
+          onToolUse,
+        });
+        parsed = parseHermesStreamOutput(run.stdout);
+      }
+
+      if (parsed.sessionId) {
+        hermesSessionId = parsed.sessionId;
+        await saveHermesSessionId(parsed.sessionId).catch(() => {});
+      }
+
+      await clearProgressStatus();
+
+      if (hermesAbortedByUser) {
+        await tgSendMessage(cfg, "⏹️ 已中止当前 Hermes 任务。");
+        return;
+      }
+
+      const effectiveExit = parsed.exitCode ?? run.exitCode;
+      if (parsed.text) {
+        await tgSendMessage(cfg, parsed.text);
+      } else if (effectiveExit !== 0) {
+        const detail = redactSecrets(parsed.error || run.stderr || `exit code ${effectiveExit}`).slice(-1200);
+        await tgSendMessage(cfg, `❌ Hermes 执行失败（exit ${effectiveExit}）：\n\n${detail}\n\n可发送 /new 重置会话后重试。`);
+      } else {
+        await tgSendMessage(cfg, "（Hermes 已完成，无文本输出）");
+      }
+    } catch (err) {
+      await clearProgressStatus();
+      if (hermesAbortedByUser) {
+        await tgSendMessage(cfg, "⏹️ 已中止当前 Hermes 任务。");
+      } else {
+        const detail = redactSecrets(err instanceof Error ? err.message : String(err));
+        await tgSendMessage(cfg, `❌ Hermes 调用异常：${detail}`);
+      }
+    } finally {
+      await clearProgressStatus();
+      if (item.imagePath) {
+        await rm(item.imagePath, { force: true }).catch(() => {});
+      }
+    }
+  };
+
+  const drainHermesQueue = (): void => {
+    if (hermesBusy) return;
+    const next = hermesQueue.shift();
+    if (!next) return;
+    hermesBusy = true;
+    void executeHermesItem(next).finally(() => {
+      hermesBusy = false;
+      drainHermesQueue();
+    });
+  };
+
+  const enqueueHermesPrompt = async (prompt: string, imagePath: string | null): Promise<void> => {
+    if (!hermesCfg.enabled) {
+      if (imagePath) await rm(imagePath, { force: true }).catch(() => {});
+      await tgSendMessage(cfg, "Hermes Agent 桥接当前已关闭（HERMES_BRIDGE_ENABLED=false）。");
+      return;
+    }
+    if (hermesBusy || hermesQueue.length > 0) {
+      await tgSendMessage(cfg, `📥 已加入队列（前方 ${hermesQueue.length + (hermesBusy ? 1 : 0)} 条），完成后会自动继续处理；发送 /stop 可中止当前任务。`);
+    }
+    hermesQueue.push({ prompt, imagePath });
+    drainHermesQueue();
+  };
+
   const sendFactCheck = async (date: string): Promise<void> => {
     const report = await readOptJson<{
       totalClaims?: number;
@@ -742,12 +1260,22 @@ async function runDaemon(outRoot: string): Promise<void> {
   const stopCtrl = new AbortController();
   const shutdown = (sig: string) => {
     console.error(`[tg-bot] Received ${sig}, shutting down cleanly...`);
+    if (hermesActiveChild) {
+      try {
+        hermesActiveChild.kill("SIGTERM");
+      } catch {
+        // ignore
+      }
+    }
     stopCtrl.abort();
   };
   process.on("SIGINT", () => shutdown("SIGINT"));
   process.on("SIGTERM", () => shutdown("SIGTERM"));
 
-  console.error(`[tg-bot] Long-polling started (outRoot=${root}, offset=${offset}, ownerChatId=configured)`);
+  await tgSetMyCommands(cfg);
+  console.error(
+    `[tg-bot] Long-polling started (outRoot=${root}, offset=${offset}, ownerChatId=configured, hermes=${hermesCfg.enabled ? `enabled(bin=${hermesCfg.bin}, cwd=${hermesCfg.workdir}, session=${hermesSessionId ?? "new"})` : "disabled"})`,
+  );
 
   const handlePublishCallback = async (
     cb: TgCallbackQuery,
@@ -941,19 +1469,44 @@ async function runDaemon(outRoot: string): Promise<void> {
   const handleMessage = async (msg: TgMessage): Promise<void> => {
     if (String(msg.chat.id) !== cfg.chatId) return; // Strict single-owner guard
 
-    const rawText = (msg.text ?? "").trim();
-    if (!rawText.startsWith("/")) return;
-    const parts = rawText.split(/\s+/);
-    const cmd = parts[0]!.split("@")[0]!.toLowerCase();
-    const argDate = parts[1] && DATE_RE.test(parts[1]) ? parts[1] : undefined;
+    const route = classifyTelegramMessage(msg);
+    if (route.kind === "ignore") return;
+
+    if (route.kind === "hermes") {
+      let imagePath: string | null = null;
+      if (route.hasPhoto && msg.photo?.length) {
+        try {
+          imagePath = await tgDownloadPhoto(cfg, msg.photo);
+        } catch (err) {
+          await tgSendMessage(cfg, `❌ 下载图片失败：${redactSecrets(err instanceof Error ? err.message : String(err))}`);
+          return;
+        }
+      }
+      await enqueueHermesPrompt(route.prompt, imagePath);
+      return;
+    }
+
+    if (route.kind === "unknown_command") {
+      await tgSendMessage(cfg, `未识别命令 ${route.cmd}，发送 /help 查看可用指令，或直接发自然语言交给 Hermes Agent 处理。`);
+      return;
+    }
+
+    const { cmd, argDate } = route;
 
     if (cmd === "/help" || cmd === "/start") {
       await tgSendMessage(
         cfg,
         [
-          "🤖 e/acc 视频号 AI 早报 · Mac mini 远程审片助手",
+          "🤖 e/acc Mac mini 助手（视频号审片 + 完整 Hermes Agent）",
           "",
-          "/status — 查看今日成片、质检、草稿状态与 mini 磁盘空间",
+          "💬 Hermes Agent（直接发文字或图片即可）：",
+          "• 直接发送任何问题、指令或截图，自动路由到 mini 上的 Hermes Agent",
+          "• 具备完整能力：终端执行、文件读写、联网检索、看图分析、长期记忆与全部 Skills",
+          "/new — 清空上下文，开启新的 Hermes 对话",
+          "/stop — 中止当前正在运行的 Hermes 任务",
+          "",
+          "🎬 视频号 AI 早报快捷指令：",
+          "/status — 查看今日成片、质检、草稿状态、磁盘空间与 Hermes 会话",
           "/latest [YYYY-MM-DD] — 推送最新一期（或指定日期）成片预览 + 一键发表面板",
           "/pack [YYYY-MM-DD] — 发送多平台文案包（视频号 / X / 小红书 / B站 / YouTube / 抖音）",
           "/analytics — 采集视频号数据并生成 AI 复盘",
@@ -962,6 +1515,41 @@ async function runDaemon(outRoot: string): Promise<void> {
           "/help — 显示本帮助",
         ].join("\n"),
       );
+      return;
+    }
+
+    if (cmd === "/new" || cmd === "/reset") {
+      hermesSessionId = null;
+      await saveHermesSessionId(null).catch(() => {});
+      await tgSendMessage(cfg, "🆕 已重置 Hermes 会话，下一条消息将开启全新上下文。");
+      return;
+    }
+
+    if (cmd === "/stop") {
+      const queuedCount = hermesQueue.length;
+      while (hermesQueue.length > 0) {
+        const dropped = hermesQueue.shift();
+        if (dropped?.imagePath) await rm(dropped.imagePath, { force: true }).catch(() => {});
+      }
+      if (hermesActiveChild) {
+        hermesAbortedByUser = true;
+        try {
+          hermesActiveChild.kill("SIGTERM");
+          const childRef = hermesActiveChild;
+          setTimeout(() => {
+            try {
+              childRef.kill("SIGKILL");
+            } catch {
+              // ignore
+            }
+          }, 3_000).unref();
+        } catch {
+          // ignore
+        }
+        await tgSendMessage(cfg, `🛑 正在中止当前 Hermes 任务${queuedCount > 0 ? `（并清空 ${queuedCount} 条排队消息）` : ""}…`);
+      } else {
+        await tgSendMessage(cfg, "当前没有运行中的 Hermes 任务。");
+      }
       return;
     }
 
@@ -990,10 +1578,13 @@ async function runDaemon(outRoot: string): Promise<void> {
       const nowTime = beijingTime(Date.now());
       const latestDir = await findLatestRenderDir(root, argDate);
       const disk = diskSummary(root);
+      const hermesStatusLine = !hermesCfg.enabled
+        ? "🤖 Hermes Agent：已关闭"
+        : `🤖 Hermes Agent：${hermesBusy ? `处理中（排队 ${hermesQueue.length}）` : "空闲"} ｜ 会话：${hermesSessionId ? hermesSessionId.slice(0, 18) : "新会话"}`;
       if (!latestDir) {
         await tgSendMessage(
           cfg,
-          `📊 mini 状态（${today} ${nowTime}）\n目录 ${root} 暂无已渲染成片。\n💾 磁盘：${disk}\n运行中任务：${activeDailyRun ?? "无"}`,
+          `📊 mini 状态（${today} ${nowTime}）\n目录 ${root} 暂无已渲染成片。\n💾 磁盘：${disk}\n运行中任务：${activeDailyRun ?? "无"}\n${hermesStatusLine}`,
         );
         return;
       }
@@ -1013,6 +1604,7 @@ async function runDaemon(outRoot: string): Promise<void> {
           `📮 发布状态：${formatStatusLabel(info.publishStatus)}${info.publishStatus?.updatedAt ? ` (${info.publishStatus.updatedAt})` : ""}`,
           `💾 磁盘：${disk}`,
           `⚙️ 进行中：发表=${activePublishes.size ? [...activePublishes].join(",") : "无"} ｜ 生成=${activeDailyRun ?? "无"}`,
+          hermesStatusLine,
         ].join("\n"),
       );
       return;

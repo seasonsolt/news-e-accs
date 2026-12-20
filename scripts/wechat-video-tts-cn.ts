@@ -528,34 +528,68 @@ export async function synthesizeWithMiniMax(options: {
 
 // ── 3. Volcengine Ark Seed Audio 1.5 (`doubao-seed-audio-1-5-261128`) ─────────
 
+export const ARK_SEED_AUDIO_DEFAULT_REF_TEMPO = 1.0;
+
 export const ARK_SEED_AUDIO_PRESETS: Record<string, string> = {
-  clone: "参考音频中的真实音色与明快语速，1.25倍快节奏自媒体科技博主口播，字字干脆利落不拖音，清晰重音与紧凑自然呼吸停顿，绝不播音腔",
-  tech_male: "一位30岁左右、声音有磁性和松弛感的中文科技博主男声，像和懂行朋友面对面拆解 AI 热点一样自然口播，1.25倍明快语速，干脆利落不拖音，有抑扬顿挫，绝不播音腔",
-  tech_female: "一位声音干脆利落、明快有锐度但不甜腻的年轻中文科技女主播，像顶级科技播客主持人一样自然口播，1.25倍明快语速，重音清晰不拖音，绝不播音腔",
+  clone: "严格保持参考音频中说话人原本的真实音色、平稳语调和自然语速，像熟悉行业的工程师面对面平实聊近况，语气克制、松弛、真诚，不要夸张起伏、不要短视频营销号腔、不要播音腔",
+  tech_male: "一位30岁左右、声音沉稳松弛的中文科技专栏作者男声，像和懂行朋友面对面平实聊行业动态，语速自然适中、克制不浮夸，不要短视频营销号腔、不要播音腔",
+  tech_female: "一位声音清晰自然、克制沉稳的中文科技播客女声，像面对面平实拆解技术动态，语速自然适中、不刻意拔高不甜腻，不要短视频营销号腔、不要播音腔",
 };
 
 const ARK_EMOTION_CUE: Record<DeliveryEmotion, string> = {
-  hook_punch: "开场直接抛悬念与反差，语气上扬干脆、重音落在数字和冲突词上，节奏利落不拖尾",
-  authoritative: "笃定明快地讲清核心进展，有轻重缓急不拖音",
-  analytical: "像朋友聊天讲透背后逻辑，语速流畅紧凑、在转折处自然加重",
-  urgent_brisk: "节奏明快干脆、信息密度高，像刚刷到重磅消息立刻分享",
-  conversational: "自然随和明快、有抑扬顿挫和紧凑呼吸停顿",
-  deadpan_wry: "带着不动声色的冷幽默和反差感，前面干脆铺垫、反转处轻挑语调",
-  sober_factual: "语气平实克制、真诚清晰、语速稳健不拖沓",
-  warm_cta: "轻松明快地向观众抛出互动问题，尾音自然带笑意不拉长",
+  hook_punch: "平实自然地抛出开场问题，略带思考感，不要刻意拔高音调或夸张重读",
+  authoritative: "语气平稳笃定、客观陈述核心事实，克制不渲染",
+  analytical: "像面对面平实拆解背后逻辑，语气平和舒展，转折自然不刻意加重",
+  urgent_brisk: "简洁清晰地交代一条行业新动态，语速自然利落但不赶不躁、不夸张惊叹",
+  conversational: "自然随和、平实克制，像日常和懂行同事聊天",
+  deadpan_wry: "克制平淡地说出事实里的反差，保持冷静克制，不要刻意挑音或夸张抖包袱",
+  sober_factual: "语气平实冷静、客观克制、清晰稳健",
+  warm_cta: "平和自然地抛出一个开放式问题，收尾轻松克制，不要刻意拉高或表演式笑意",
 };
 
-async function encodeRefAudioDataUrl(audioPath: string, workDir: string, refTempo = 1.0): Promise<{ dataUrl: string; hash: string }> {
+export function buildArkSeedAudioPrompt(opts: {
+  narrationSpoken: string;
+  emotion?: DeliveryEmotion;
+  pace?: "fast" | "medium" | "measured";
+  personaDesc: string;
+  hasRefAudio: boolean;
+}): string {
+  const emotionCue = (opts.emotion ? ARK_EMOTION_CUE[opts.emotion] : undefined) ?? ARK_EMOTION_CUE.conversational;
+  const paceCue =
+    opts.pace === "fast"
+      ? "语速自然偏紧凑，吐字清楚不赶拍"
+      : opts.pace === "measured"
+        ? "语速平稳舒展，留出自然气口"
+        : "语速自然适中，保持日常聊天节奏";
+  return [
+    "纯人声干声，不要任何背景音乐、环境底噪或音效，人声自然清晰。",
+    opts.hasRefAudio
+      ? `忠实克隆参考音频中的说话人音色与日常说话方式，${opts.personaDesc}；本句语气：${emotionCue}，${paceCue}。`
+      : `${opts.personaDesc}；本句语气：${emotionCue}，${paceCue}。`,
+    `平实自然地逐字朗读引号内全部台词，不增字、不漏字、不加前缀、不要夸张腔调或刻意重音：「${opts.narrationSpoken}」`,
+  ].join("\n");
+}
+
+async function encodeRefAudioDataUrl(
+  audioPath: string,
+  workDir: string,
+  refTempo = ARK_SEED_AUDIO_DEFAULT_REF_TEMPO,
+): Promise<{ dataUrl: string; hash: string }> {
   const bytes = await readFile(audioPath);
-  const clampedTempo = Math.min(1.35, Math.max(1.0, Number.isFinite(refTempo) ? refTempo : 1.0));
+  const clampedTempo = Math.min(1.25, Math.max(0.9, Number.isFinite(refTempo) ? refTempo : ARK_SEED_AUDIO_DEFAULT_REF_TEMPO));
   const hash = createHash("sha256").update(bytes).update(`@${clampedTempo.toFixed(2)}`).digest("hex").slice(0, 16);
   const tmpMp3 = path.join(workDir, `ark-ref-${hash}.mp3`);
   try {
-    // Pre-tightening & accelerating the reference clip teaches Seed Audio 1.5 a brisk native cadence
-    // inside its neural decoder (zero WSOLA/atempo artifacts on the synthesized output!).
-    const af = clampedTempo > 1.01
-      ? `silenceremove=stop_periods=-1:stop_duration=0.22:stop_threshold=-38dB,atempo=${clampedTempo.toFixed(3)}`
-      : "anull";
+    // Keep the reference clip untouched at default 1.0x so Seed Audio 1.5 preserves the speaker's
+    // authentic calm cadence without over-accelerated or hype delivery.
+    const filters: string[] = [];
+    if (clampedTempo > 1.08) {
+      filters.push("silenceremove=stop_periods=-1:stop_duration=0.22:stop_threshold=-38dB");
+    }
+    if (Math.abs(clampedTempo - 1.0) > 0.01) {
+      filters.push(`atempo=${clampedTempo.toFixed(3)}`);
+    }
+    const af = filters.length > 0 ? filters.join(",") : "anull";
     await runFfmpeg([
       "-y", "-loglevel", "error", "-i", audioPath,
       "-t", "12", "-af", af, "-ac", "1", "-ar", "24000", "-b:a", "128k",
@@ -586,8 +620,8 @@ export async function synthesizeWithArkSeedAudio(options: {
   const baseUrl = (process.env.VOLCENGINE_ARK_BASE_URL ?? "https://ark.cn-beijing.volces.com/api/v3").trim().replace(/\/+$/, "");
   const model = (options.model ?? process.env.VOLCENGINE_ARK_AUDIO_MODEL ?? "doubao-seed-audio-1-5-261128").trim();
   const presetKey = (options.preset ?? process.env.VOLCENGINE_ARK_AUDIO_PRESET ?? "clone").trim() || "clone";
-  const refTempoRaw = Number(options.refTempo ?? process.env.VOLCENGINE_ARK_REF_TEMPO ?? 1.20);
-  const refTempo = Math.min(1.35, Math.max(1.0, Number.isFinite(refTempoRaw) ? refTempoRaw : 1.20));
+  const refTempoRaw = Number(options.refTempo ?? process.env.VOLCENGINE_ARK_REF_TEMPO ?? ARK_SEED_AUDIO_DEFAULT_REF_TEMPO);
+  const refTempo = Math.min(1.25, Math.max(0.9, Number.isFinite(refTempoRaw) ? refTempoRaw : ARK_SEED_AUDIO_DEFAULT_REF_TEMPO));
 
   const voiceDir = path.join(options.outDir, "voice");
   const cacheDir = path.join(CACHE_ROOT, "ark-seed-audio-beats");
@@ -624,18 +658,16 @@ export async function synthesizeWithArkSeedAudio(options: {
 
   for (let i = 0; i < options.beats.length; i++) {
     const beat = options.beats[i]!;
-    const emotionCue = ARK_EMOTION_CUE[beat.emotion] ?? ARK_EMOTION_CUE.conversational;
-    const paceCue = beat.pace === "fast" ? "语速偏快干脆、零拖沓" : beat.pace === "measured" ? "语速稳健明快、转折利落" : "语速明快流畅、绝不拖音";
-    const textPrompt = [
-      "纯人声干声，绝对不要任何背景音乐、不要任何环境底噪、不要任何音效，高人声清晰度。",
-      anchorRefDataUrl
-        ? `严格克隆参考音频中的说话人音色与明快语速，${personaDesc}；本段情绪要求：${emotionCue}，${paceCue}。`
-        : `${personaDesc}；本段情绪要求：${emotionCue}，${paceCue}。`,
-      `严格逐字干脆自然朗读引号内全部台词，不增字、不漏字、不加前缀开场白、结尾不要拖长音：「${beat.narrationSpoken}」`,
-    ].join("\n");
+    const textPrompt = buildArkSeedAudioPrompt({
+      narrationSpoken: beat.narrationSpoken,
+      emotion: beat.emotion,
+      pace: beat.pace,
+      personaDesc,
+      hasRefAudio: Boolean(anchorRefDataUrl),
+    });
 
     const keyHash = sha256(JSON.stringify({
-      v: "ark-seed-audio-v2",
+      v: "ark-seed-audio-v3",
       model,
       presetKey,
       refTempo,

@@ -9,7 +9,21 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import sharp from "sharp";
 import { detectAuthTextBlock, evaluatePublishGate, resolveOriginalDeclarationConfig } from "../scripts/wechat-video-publish.ts";
-import { buildProportionalWordTimings, resolveHybridTtsProvider } from "../scripts/wechat-video-tts-cn.ts";
+import {
+  ARK_SEED_AUDIO_DEFAULT_REF_TEMPO,
+  ARK_SEED_AUDIO_PRESETS,
+  buildArkSeedAudioPrompt,
+  buildProportionalWordTimings,
+  resolveHybridTtsProvider,
+} from "../scripts/wechat-video-tts-cn.ts";
+import {
+  buildHermesChatArgs,
+  classifyTelegramMessage,
+  isStaleHermesSessionError,
+  parseHermesStreamOutput,
+  redactSecrets,
+  resolveHermesBridgeConfig,
+} from "../scripts/wechat-video-telegram-bot.ts";
 import { pickKeyMoments, reviewPacing } from "../scripts/wechat-video-qa.ts";
 import { buildBeatSubtitles, estimateStoryboardTiming, formatSubtitlesSrt } from "../packages/backend/src/newsletter/wechat-video-subtitles.ts";
 import { renderVideoCompositionHtml } from "../packages/backend/src/newsletter/wechat-video-composition.ts";
@@ -1454,4 +1468,130 @@ test("official e-acc.ai daily-art CSS theme linkage & monochrome plate palette a
   // Reject site icon URLs like qbitai_icon.png during og:image harvesting
   const iconHtml = `<meta property="og:image" content="https://www.qbitai.com/wp-content/uploads/imgs/qbitai_icon.png" />`;
   assert.equal(extractOgImageFromHtml(iconHtml, "https://www.qbitai.com/2026/12/1.html"), null);
+});
+
+test("Ark Seed Audio 1.5 defaults to natural calm cadence without reference speed-up", () => {
+  assert.equal(ARK_SEED_AUDIO_DEFAULT_REF_TEMPO, 1.0);
+  for (const preset of Object.values(ARK_SEED_AUDIO_PRESETS)) {
+    assert.ok(!preset.includes("1.25倍"), "preset must not force 1.25x hype tempo");
+    assert.ok(!preset.includes("快节奏自媒体"), "preset must avoid hype self-media phrasing");
+  }
+
+  const hookPrompt = buildArkSeedAudioPrompt({
+    narrationSpoken: "五页证明，人还得写三十五页？",
+    emotion: "hook_punch",
+    pace: "fast",
+    personaDesc: ARK_SEED_AUDIO_PRESETS.clone!,
+    hasRefAudio: true,
+  });
+  assert.ok(hookPrompt.includes("五页证明，人还得写三十五页？"));
+  assert.ok(hookPrompt.includes("不要夸张"));
+  assert.ok(!hookPrompt.includes("语气上扬干脆"));
+
+  const briskPrompt = buildArkSeedAudioPrompt({
+    narrationSpoken: "Gemini Helium 上线 Perplexity。",
+    emotion: "urgent_brisk",
+    pace: "fast",
+    personaDesc: ARK_SEED_AUDIO_PRESETS.clone!,
+    hasRefAudio: true,
+  });
+  assert.ok(!briskPrompt.includes("刚刷到重磅消息"));
+  assert.ok(briskPrompt.includes("简洁清晰"));
+});
+
+test("Telegram bot routes natural text/photos to Hermes while preserving built-in commands and parses stream-json", () => {
+  assert.deepEqual(classifyTelegramMessage({ text: "/status" }), {
+    kind: "builtin",
+    cmd: "/status",
+    argDate: undefined,
+  });
+  assert.deepEqual(classifyTelegramMessage({ text: "/latest@sac1988_wxchannel_bot 2026-12-20" }), {
+    kind: "builtin",
+    cmd: "/latest",
+    argDate: "2026-12-20",
+  });
+  assert.deepEqual(classifyTelegramMessage({ text: "/new" }), {
+    kind: "builtin",
+    cmd: "/new",
+    argDate: undefined,
+  });
+  assert.deepEqual(classifyTelegramMessage({ text: "/stop" }), {
+    kind: "builtin",
+    cmd: "/stop",
+    argDate: undefined,
+  });
+  assert.deepEqual(classifyTelegramMessage({ text: "/unknown_cmd" }), {
+    kind: "unknown_command",
+    cmd: "/unknown_cmd",
+  });
+
+  const plainRoute = classifyTelegramMessage({
+    text: "帮我看看今天 e-acc 新闻采集有没有失败",
+    reply_to_message: { text: "📊 mini 状态：最新一期 2026-12-20" },
+  });
+  assert.equal(plainRoute.kind, "hermes");
+  if (plainRoute.kind === "hermes") {
+    assert.equal(plainRoute.hasPhoto, false);
+    assert.ok(plainRoute.prompt.includes("引用上一条消息"));
+    assert.ok(plainRoute.prompt.includes("帮我看看今天 e-acc 新闻采集有没有失败"));
+  }
+
+  const photoRoute = classifyTelegramMessage({
+    photo: [{ file_id: "abc123", width: 800, height: 600 }],
+  });
+  assert.equal(photoRoute.kind, "hermes");
+  if (photoRoute.kind === "hermes") {
+    assert.equal(photoRoute.hasPhoto, true);
+    assert.ok(photoRoute.prompt.length > 0);
+  }
+
+  const explicitAgent = classifyTelegramMessage({ text: "/agent 查一下磁盘占用" });
+  assert.deepEqual(explicitAgent, {
+    kind: "hermes",
+    prompt: "查一下磁盘占用",
+    hasPhoto: false,
+  });
+
+  const cfg = resolveHermesBridgeConfig({
+    HERMES_BIN: "/Users/thin/.local/bin/hermes",
+    HERMES_WORKDIR: "/tmp/work",
+    HERMES_RUN_BUDGET_SEC: "240",
+    HERMES_PRELOAD_SKILLS: "eacc-ops",
+  });
+  const args = buildHermesChatArgs(cfg, { sessionId: "local-abc", imagePath: "/tmp/a.jpg" });
+  assert.ok(args.includes("--query-file") && args.includes("-"));
+  assert.ok(args.includes("--format") && args.includes("stream-json"));
+  assert.ok(args.includes("--resume") && args.includes("local-abc"));
+  assert.ok(args.includes("--image") && args.includes("/tmp/a.jpg"));
+  assert.ok(args.includes("--skills") && args.includes("eacc-ops"));
+
+  const sampleOut = [
+    JSON.stringify({ type: "system", subtype: "init", model: "", session_id: "" }),
+    "Session: local-57f4535722dd936a",
+    JSON.stringify({ type: "tool_use", name: "terminal", tool_call_id: "call_1", input: { command: "uname -m" } }),
+    JSON.stringify({ type: "tool_result", name: "terminal", tool_call_id: "call_1", output: "arm64" }),
+    JSON.stringify({ type: "text", text: "\n\narm64" }),
+    JSON.stringify({ type: "result", session_id: "local-57f4535722dd936a", exit_code: 0, text: "arm64", duration_ms: 9627 }),
+    "",
+    "session_id: local-57f4535722dd936a",
+  ].join("\n");
+  const parsed = parseHermesStreamOutput(sampleOut);
+  assert.equal(parsed.sessionId, "local-57f4535722dd936a");
+  assert.equal(parsed.text, "arm64");
+  assert.equal(parsed.exitCode, 0);
+  assert.deepEqual(parsed.toolsUsed, ["terminal"]);
+  assert.equal(parsed.durationMs, 9627);
+
+  assert.equal(
+    isStaleHermesSessionError("Error: session local-dead not found", {
+      sessionId: null,
+      text: "",
+      exitCode: 1,
+      toolsUsed: [],
+      durationMs: null,
+      error: null,
+    }),
+    true,
+  );
+  assert.equal(redactSecrets("token=bot123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ1234"), "token=bot<REDACTED>");
 });
