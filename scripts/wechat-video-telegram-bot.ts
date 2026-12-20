@@ -372,6 +372,10 @@ async function tgSetMyCommands(cfg: TelegramConfig): Promise<void> {
         { command: "analytics", description: "视频号数据采集与 AI 复盘" },
         { command: "login", description: "获取视频号实时扫码二维码" },
         { command: "run", description: "远程触发今日 AI 早报生成" },
+        { command: "model", description: "查看或切换 Hermes 模型" },
+        { command: "reasoning", description: "查看或调整 Hermes 推理深度" },
+        { command: "usage", description: "查看 Hermes Token 与额度用量" },
+        { command: "skills", description: "管理 Hermes Skills" },
         { command: "new", description: "开启新的 Hermes Agent 对话" },
         { command: "stop", description: "中止正在运行的 Hermes 任务" },
         { command: "help", description: "查看全部功能说明" },
@@ -405,7 +409,6 @@ export interface HermesStreamResult {
 export type TelegramRoute =
   | { kind: "builtin"; cmd: string; argDate?: string }
   | { kind: "hermes"; prompt: string; hasPhoto: boolean }
-  | { kind: "unknown_command"; cmd: string }
   | { kind: "ignore" };
 
 const BUILTIN_COMMANDS = new Set([
@@ -543,10 +546,14 @@ export function classifyTelegramMessage(
     if (cmd === "/agent" || cmd === "/hermes") {
       const rest = rawBody.slice(parts[0]!.length).trim();
       const prompt = rest || (hasPhoto ? "请分析这张图片并说明重点。" : "");
-      if (!prompt) return { kind: "unknown_command", cmd };
-      return { kind: "hermes", prompt: attachReplyContext(prompt), hasPhoto };
+      if (!prompt) return { kind: "builtin", cmd: "/help" };
+      // Pass through `/agent /status` or `/agent /help` verbatim so Hermes built-ins remain reachable.
+      return { kind: "hermes", prompt: rest.startsWith("/") ? rest : attachReplyContext(prompt), hasPhoto };
     }
-    return { kind: "unknown_command", cmd };
+    // Forward all other slash commands (e.g. /model, /reasoning, /usage, /skills, /memory, /<skill>)
+    // directly to Hermes Agent after stripping any Telegram @botname mention suffix.
+    const normalizedSlash = rawBody.replace(/^(\/[A-Za-z0-9_-]+)@[A-Za-z0-9_]+/, "$1");
+    return { kind: "hermes", prompt: hasPhoto ? attachReplyContext(normalizedSlash) : normalizedSlash, hasPhoto };
   }
 
   if (!rawBody && !hasPhoto) return { kind: "ignore" };
@@ -1490,11 +1497,6 @@ async function runDaemon(outRoot: string): Promise<void> {
       return;
     }
 
-    if (route.kind === "unknown_command") {
-      await tgSendMessage(cfg, `未识别命令 ${route.cmd}，发送 /help 查看可用指令，或直接发自然语言交给 Hermes Agent 处理。`);
-      return;
-    }
-
     const { cmd, argDate } = route;
 
     if (cmd === "/help" || cmd === "/start") {
@@ -1503,9 +1505,10 @@ async function runDaemon(outRoot: string): Promise<void> {
         [
           "🤖 e/acc Mac mini 助手（视频号审片 + 完整 Hermes Agent）",
           "",
-          "💬 Hermes Agent（直接发文字或图片即可）：",
-          "• 直接发送任何问题、指令或截图，自动路由到 mini 上的 Hermes Agent",
-          "• 具备完整能力：终端执行、文件读写、联网检索、看图分析、长期记忆与全部 Skills",
+          "💬 Hermes Agent（直接发文字、图片或原生斜杠命令）：",
+          "• 直接发送问题、指令或截图，自动路由到 mini 上的 Hermes Agent",
+          "• 透传全部 Hermes 原生命令：/model、/reasoning、/usage、/skills、/memory、/compact、/<技能名> 等",
+          "• 需调用 Hermes 自带 /status 或 /help 时，可发 /agent /status 或 /agent /help",
           "/new — 清空上下文，开启新的 Hermes 对话",
           "/stop — 中止当前正在运行的 Hermes 任务",
           "",

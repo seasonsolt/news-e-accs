@@ -1521,9 +1521,20 @@ test("Telegram bot routes natural text/photos to Hermes while preserving built-i
     cmd: "/stop",
     argDate: undefined,
   });
-  assert.deepEqual(classifyTelegramMessage({ text: "/unknown_cmd" }), {
-    kind: "unknown_command",
-    cmd: "/unknown_cmd",
+  assert.deepEqual(classifyTelegramMessage({ text: "/model@sac1988_wxchannel_bot gemini-helium" }), {
+    kind: "hermes",
+    prompt: "/model gemini-helium",
+    hasPhoto: false,
+  });
+  assert.deepEqual(classifyTelegramMessage({ text: "/usage" }), {
+    kind: "hermes",
+    prompt: "/usage",
+    hasPhoto: false,
+  });
+  assert.deepEqual(classifyTelegramMessage({ text: "/agent /status" }), {
+    kind: "hermes",
+    prompt: "/status",
+    hasPhoto: false,
   });
 
   const plainRoute = classifyTelegramMessage({
