@@ -18,17 +18,17 @@
     "zh": { "title": "2026 年年度回顾" }
   },
   "cover": {
-    "file": "cover.jpg",
+    "file": "cover-v2.jpg",
     "width": 1344,
     "height": 756,
     "alt": {
-      "en": "Three concentric burnished-brass and obsidian mechanical control rings enclosing a glowing starlight-blue core, with warm parchment-gold feedback streams arching above a dark observatory blueprint table.",
-      "zh": "三道同心黄铜与黑曜石机械控制环包住中央星蓝色发光核心，暖金色反馈光流在暗夜观测蓝图台上方回旋。"
+      "en": "An engineer looks up at a blue star suspended in brass rings above the city.",
+      "zh": "一名工程师站在观测台上，仰望黄铜机械环中的蓝色星体。"
     }
   },
   "figures": {
     "figure-1": {
-      "file": "figure-1-architecture-v3.png",
+      "file": {"en": "figure-1.en.svg", "zh": "figure-1.zh.svg"},
       "width": 2400,
       "height": 1350,
       "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
@@ -42,7 +42,7 @@
       }
     },
     "figure-2": {
-      "file": "figure-2-telemetry-v3.png",
+      "file": {"en": "figure-2.en.svg", "zh": "figure-2.zh.svg"},
       "width": 2400,
       "height": 1350,
       "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
@@ -56,7 +56,7 @@
       }
     },
     "figure-3": {
-      "file": "figure-3-rsi-flywheel-v3.png",
+      "file": {"en": "figure-3.en.svg", "zh": "figure-3.zh.svg"},
       "width": 2400,
       "height": 1350,
       "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
@@ -65,8 +65,8 @@
         "zh": "图 3｜Second Loop 自进化飞轮 (H, SIM) 与 L0–L3 验证重力金字塔：22 类被动信号定义、63 份 ADR、历史结案 90.2% 回归锁死，以及 15 项 CI 防篡改评测锁。"
       },
       "alt": {
-        "en": "Diagram of the Second Loop auto-evolution flywheel (passive friction signal Φₙ with 22 triggers, Evolve with SIMₙ across 1,691 historical findings and 63 ADRs, Sink and Prune with 90.2% locked closures and 36–57% profile cuts, and 15 CI ratchet locks) alongside the L0 to L3 verification pyramid.",
-        "zh": "Second Loop 自进化飞轮与 L0–L3 验证金字塔示意图：左侧展示被动摩擦信号 Φₙ（22 类触发器）、Evolve(M, SIMₙ)（1,691 条历史记录与 63 份 ADR）、Sink & −Prune(M)（90.2% 回归锁死与 36–57% 瘦身）、15 项 CI 棘轮锁；右侧展示从 L3 到 L0 的四层金字塔。"
+        "en": "Feedback moves from observation to proposals, verification and human approval. Beside the L0–L3 test pyramid, 886 of 982 closed defects have regression tests.",
+        "zh": "收集信号、提出修改、验证效果、人工合入组成反馈环。右侧为 L0 至 L3 验证层级，982 条已关闭缺陷中有 886 条关联回归用例。"
       }
     }
   },

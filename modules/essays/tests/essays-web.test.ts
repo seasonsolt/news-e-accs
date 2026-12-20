@@ -207,7 +207,7 @@ test("git-backed source essays under site/essays render in both editions with co
       const response = await fetch(`${web.origin}${path}`);
       assert.equal(response.status, 200, path);
       const html = await response.text();
-      assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/cover.jpg"), `${path}: cover media`);
+      assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/cover-v2.jpg"), `${path}: cover media`);
       assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/figure-3-faithfulness.png"), `${path}: figure media`);
       assert.doesNotMatch(html, /2026 Year in Review|2026 年年度回顾/, `${path}: standalone essay stays outside the series`);
       assert.doesNotMatch(html, /essay-contributed-note/, `${path}: core essay has no contributed banner`);
@@ -215,7 +215,7 @@ test("git-backed source essays under site/essays render in both editions with co
     }
 
     for (const [prefix, seriesTitle, kindLabel] of [["", "2026 Year in Review", "Contributed"], ["/zh", "2026 年年度回顾", "笔者来稿"]] as const) {
-      for (const [slug, siblingSlug] of [["autumn-comes-for-openclaw", "the-second-loop"], ["the-second-loop", "autumn-comes-for-openclaw"]] as const) {
+      for (const [slug, siblingSlug] of [["autumn-comes-for-openclaw", "the-second-loop"], ["the-second-loop", "autumn-comes-for-openclaw"], ["the-fde-detour", "the-second-loop"]] as const) {
         const path = `${prefix}/essays/${slug}`;
         const response = await fetch(`${web.origin}${path}`);
         assert.equal(response.status, 200, path);
@@ -228,7 +228,12 @@ test("git-backed source essays under site/essays render in both editions with co
         assert.ok(html.includes(`href="${prefix}/essays/${siblingSlug}"`), `${path}: series nav links sibling ${siblingSlug}`);
         if (slug === "the-second-loop") {
           assert.ok(html.includes("essay-table-wrap"), `${path}: renders responsive tables`);
-          assert.ok(html.includes("/media/essays/the-second-loop/figure-3-rsi-flywheel-v3.png"), `${path}: renders figure 3`);
+        }
+        const media = `/media/essays/${slug}`;
+        assert.ok(html.includes(`${media}/cover-v2.jpg`), path);
+        const lang = prefix ? "zh" : "en";
+        for (const slot of slug === "autumn-comes-for-openclaw" ? [2] : [1, 2, 3]) {
+          assert.ok(html.includes(`${media}/figure-${slot}.${lang}.svg`), path);
         }
         checkTypedNodes(html, path);
         const article = jsonLdNodes(html).find((n) => n["@type"] === "Article")!;

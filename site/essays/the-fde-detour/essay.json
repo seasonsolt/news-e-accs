@@ -18,17 +18,17 @@
     "zh": { "title": "2026 年年度回顾" }
   },
   "cover": {
-    "file": "cover.jpg",
+    "file": "cover-v2.jpg",
     "width": 1344,
     "height": 756,
     "alt": {
-      "en": "An ornate burnished-brass mechanical suspension bridge and astrolabe prism workbench on the right side of a deep obsidian canvas, channeling parchment-gold and starlight-blue light streams into modular crystalline blocks.",
-      "zh": "深黑曜石画面右侧是一座黄铜机械悬索桥与星盘棱镜工作台，暖金与星蓝色光流穿过棱镜，汇聚为右侧有序浮动的模块化晶体工具。"
+      "en": "A designer traces a suspension bridge in blue light on a drafting table above the clouds.",
+      "zh": "云海上方，一位设计者在工作台前用蓝光勾勒远处悬索桥的模型。"
     }
   },
   "figures": {
     "figure-1": {
-      "file": "figure-1-direction-inversion.png",
+      "file": {"en": "figure-1.en.svg", "zh": "figure-1.zh.svg"},
       "width": 2400,
       "height": 1350,
       "caption": {
@@ -36,12 +36,12 @@
         "zh": "图 1｜方向倒置：派驻 FDE 替业务写系统，按 O(N) 人头成本重演了两次翻译税；而内置工程护栏的许愿吧平台以 O(1) 平台杠杆让业务专家直接交付生产应用。"
       },
       "alt": {
-        "en": "Comparison diagram with a coral backward track showing Domain Expert relaying specs to Embedded FDE to Bespoke System with 2x Translation Tax and O(N) cost, above a brass and emerald forward track showing Domain Expert speaking directly through an Invisible EUSE Platform to a Governed App with 0x code handoff and O(1) leverage.",
-        "zh": "上下双轨对比图：上方珊瑚红逆行轨道展示业务专家→驻场 FDE→定制系统（两次翻译税与 O(N) 线性成本），下方翡翠与黄铜正向轨道展示业务专家→隐形工程平台→受治理生产应用（零代码交接与 O(1) 平台杠杆）。"
+        "en": "Domain experts can work through an embedded engineer or build an app directly on a governed platform.",
+        "zh": "两条交付路径对比。业务专家通过驻场工程师定制系统，或直接通过共享工程平台构建应用。"
       }
     },
     "figure-2": {
-      "file": "figure-2-vibe-security-cliff.png",
+      "file": {"en": "figure-2.en.svg", "zh": "figure-2.zh.svg"},
       "width": 2400,
       "height": 1350,
       "credit": "https://arxiv.org/abs/2606.23130",
@@ -50,12 +50,12 @@
         "zh": "图 2｜裸奔式 Vibe Coding 实证审计（arXiv:2606.23130v4）：200 个公网部署应用中 91.0% 存在至少 1 个漏洞（65.77% 为高危或严重）；1,680 次对照回放里，堆砌技术细节的提示词反而让复发率飙升 +20.0 个百分点，真正压低风险的是加固脚手架（−13.8 pp）与生产门禁（−14.8 pp）。"
       },
       "alt": {
-        "en": "Two-panel empirical chart from arXiv:2606.23130v4: a donut on the left showing 91.0% vulnerable apps, 65.77% Critical/High inner ring, and 20.7% Awareness-Action Gap; a diverging bar chart on the right showing OFAT deltas vs. 25.7% baseline (+20.0 pp Tech Prompt, +13.8 pp Weaker Model, +0.5 pp Stronger Model, -1.9 pp Self-Check, -2.9 pp Polished Prompt, -13.8 pp Hardened Harness, -14.8 pp Production Gate).",
-        "zh": "arXiv:2606.23130v4 双栏实证图：左侧圆环展示 91.0% 应用存在漏洞、65.77% 高危严重内环与 20.7% 知行鸿沟；右侧双向柱状图展示相对 25.7% 基线的复发率变化（技术提示词 +20.0 pp、弱模型 +13.8 pp、强模型 +0.5 pp、自检 −1.9 pp、润色 −2.9 pp、加固脚手架 −13.8 pp、生产门禁 −14.8 pp）。"
+        "en": "91% of 200 apps had vulnerabilities. Against a 25.7% baseline, technical prompts raised recurrence by 20 points and production prompts lowered it by 14.8 points.",
+        "zh": "200 个应用中 91% 存在漏洞。相对 25.7% 基线，技术细节提示词使复发率增加 20 个百分点，生产门禁提示降低 14.8 个百分点。"
       }
     },
     "figure-3": {
-      "file": "figure-3-wish-bar-convergence.png",
+      "file": {"en": "figure-3.en.svg", "zh": "figure-3.zh.svg"},
       "width": 2400,
       "height": 1350,
       "caption": {
@@ -63,8 +63,8 @@
         "zh": "图 3｜许愿吧上线前 72 小时真实运行：三层治理飞轮（业务专家、隐形平台、夜间 22:30/23:30 自愈循环）硬扛下 1.3 秒 65 次 N+1 并发风暴，连续四个 24 小时窗口内发布失败率从 36.8% 降至 18.8%，预览故障从 4 次清零。"
       },
       "alt": {
-        "en": "Left panel shows three concentric rings: Domain Expert core, Platform (PG, SSO, O(1)) middle ring, and outer dashed flywheel for 22:30 Audit (5 Locks) and 23:30 Builder (<=3 Draft PRs), with a pill citing 65 req/1.3s N+1 storm capped at 30 RPM. Right panel shows publish failure rate falling across four windows (36.8%, 25.0%, 22.2%, 18.8%; -18.0 pp) and preview failures falling (4, 3, 0, 0).",
-        "zh": "左侧三层同心飞轮图展示业务专家内核、隐形平台中环（PG/SSO/O(1)）与夜间 22:30 五重锁审计及 23:30 最多 3 条 Draft PR 外环，下方标注 1.3 秒 65 次 N+1 风暴被 30 RPM 限流接住；右侧柱状图展示四个窗口发布失败率从 36.8% 降至 18.8%（−18.0 pp），预览失败从 4、3 降至 0、0。"
+        "en": "Domain experts, the platform and nightly audits form three layers. Release failures fell from 36.8% to 18.8% and preview errors from four to zero.",
+        "zh": "业务专家、平台和夜间审计构成三层治理。四个窗口的发布失败率从 36.8% 降至 18.8%，预览故障从 4 次降至 0 次。"
       }
     }
   },

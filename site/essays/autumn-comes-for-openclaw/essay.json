@@ -18,17 +18,17 @@
     "zh": { "title": "2026 年年度回顾" }
   },
   "cover": {
-    "file": "cover.jpg",
+    "file": "cover-v2.jpg",
     "width": 1344,
     "height": 756,
     "alt": {
-      "en": "A quiet dark-sand beach at twilight where only four small brass-and-vermilion lobsters remain near the receding tide and a single dry autumn leaf rests in the foreground.",
-      "zh": "暮色中空旷的黑沙滩，退潮水线边只剩几只小小的黄铜朱红龙虾，前景飘落着一片干枯的秋叶。"
+      "en": "A brass lobster rests beside an autumn leaf on a dark beach beneath a lighthouse.",
+      "zh": "退潮的黑沙滩上，一只黄铜机械龙虾停在秋叶旁，远处灯塔亮起。"
     }
   },
   "figures": {
     "figure-1": {
-      "file": "figure-1-spring-tide.jpg",
+      "file": "spring-v2.jpg",
       "width": 1344,
       "height": 756,
       "alt": {
@@ -37,13 +37,13 @@
       }
     },
     "figure-2": {
-      "file": "figure-2-boom-to-autumn.png",
+      "file": {"en": "figure-2.en.svg", "zh": "figure-2.zh.svg"},
       "width": 2400,
       "height": 1350,
       "credit": "https://github.com/openclaw/openclaw",
       "alt": {
-        "en": "Empirical anatomy of OpenClaw in 2026: Peter Steinberger's February move to OpenAI, 135,000+ exposed gateways, Tencent QClaw's 99.19% drop and December 24 shutdown, and 396,193 monotonic GitHub stars versus 1,688 watchers and 10,474 open issues.",
-        "zh": "OpenClaw 2026 实证解剖：从创始人 2 月加入 OpenAI、13.5 万公网暴露实例、腾讯 QClaw 暴跌 99.19% 并将于 12 月 24 日停运，到主仓库 396,193 颗单调增长的星标与 1,688 名关注者、10,474 条未关闭 Issue 的反差。"
+        "en": "April traffic fell 50.67% for OpenClaw and 99.19% for QClaw. The repository had 396,193 stars, 1,688 watchers and 10,474 open issues.",
+        "zh": "4 月 OpenClaw 与 QClaw 访问量分别下降 50.67% 和 99.19%。OpenClaw 仓库有 396,193 颗星、1,688 名关注者和 10,474 条未关闭议题。"
       }
     }
   },

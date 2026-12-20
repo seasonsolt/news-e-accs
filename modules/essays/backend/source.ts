@@ -32,8 +32,8 @@ export interface SourceEssayRow {
   published_at: Date;
 }
 
-interface SourceImageMeta {
-  file: string;
+interface SourceImageMeta<File = string> {
+  file: File;
   width: number;
   height: number;
   alt: Record<EssayLanguage, string>;
@@ -50,7 +50,7 @@ interface SourceMeta {
   modifiedAt?: string;
   series?: SourceSeriesMeta | null;
   cover: SourceImageMeta;
-  figures?: Record<string, SourceImageMeta>;
+  figures?: Record<string, SourceImageMeta<string | Record<EssayLanguage, string>>>;
   en: { title: string; dek: string; description: string };
   zh: { title: string; dek: string; description: string };
 }
@@ -107,7 +107,8 @@ function readOne(dir: string, slug: string): SourceEssayRow {
   const figuresByLang = (lang: EssayLanguage): Record<string, FigureImage> => {
     const out: Record<string, FigureImage> = {};
     for (const [slot, img] of Object.entries(meta.figures ?? {})) {
-      out[slot] = { file: img.file, width: img.width, height: img.height, alt: img.alt[lang], caption: img.caption?.[lang] ?? null, credit: img.credit ?? null };
+      const file = typeof img.file === "string" ? img.file : img.file[lang];
+      out[slot] = { file, width: img.width, height: img.height, alt: img.alt[lang], caption: img.caption?.[lang] ?? null, credit: img.credit ?? null };
     }
     return out;
   };
