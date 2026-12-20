@@ -207,7 +207,7 @@ test("git-backed source essays under site/essays render in both editions with co
       const response = await fetch(`${web.origin}${path}`);
       assert.equal(response.status, 200, path);
       const html = await response.text();
-      assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/cover-v2.jpg"), `${path}: cover media`);
+      assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/cover-4k.webp"), `${path}: cover media`);
       assert.ok(html.includes("/media/essays/when-intelligence-stops-speaking-human/figure-3-faithfulness.png"), `${path}: figure media`);
       assert.doesNotMatch(html, /2026 Year in Review|2026 年年度回顾/, `${path}: standalone essay stays outside the series`);
       assert.doesNotMatch(html, /essay-contributed-note/, `${path}: core essay has no contributed banner`);
@@ -230,10 +230,13 @@ test("git-backed source essays under site/essays render in both editions with co
           assert.ok(html.includes("essay-table-wrap"), `${path}: renders responsive tables`);
         }
         const media = `/media/essays/${slug}`;
-        assert.ok(html.includes(`${media}/cover-v2.jpg`), path);
+        assert.ok(html.includes(`${media}/cover-4k.webp`), path);
+        if (slug === "autumn-comes-for-openclaw") assert.ok(html.includes(`${media}/spring-4k.webp`), path);
         const lang = prefix ? "zh" : "en";
         for (const slot of slug === "autumn-comes-for-openclaw" ? [2] : [1, 2, 3]) {
-          assert.ok(html.includes(`${media}/figure-${slot}.${lang}.svg`), path);
+          assert.ok(html.includes(`src="${media}/figure-${slot}.${lang}.svg"`), path);
+          const motion = `<source media="(prefers-reduced-motion: no-preference)" srcset="${media}/figure-${slot}.motion.${lang}.svg"`;
+          assert.equal(html.includes(motion), slot !== 2, `${path}: motion only for process diagrams`);
         }
         checkTypedNodes(html, path);
         const article = jsonLdNodes(html).find((n) => n["@type"] === "Article")!;

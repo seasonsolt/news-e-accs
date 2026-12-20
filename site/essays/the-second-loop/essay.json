@@ -18,9 +18,10 @@
     "zh": { "title": "2026 年年度回顾" }
   },
   "cover": {
-    "file": "cover-v2.jpg",
-    "width": 1344,
-    "height": 756,
+    "file": "cover-4k.webp",
+    "card": "cover-v2.jpg",
+    "width": 3840,
+    "height": 2160,
     "alt": {
       "en": "An engineer looks up at a blue star suspended in brass rings above the city.",
       "zh": "一名工程师站在观测台上，仰望黄铜机械环中的蓝色星体。"
@@ -29,6 +30,7 @@
   "figures": {
     "figure-1": {
       "file": {"en": "figure-1.en.svg", "zh": "figure-1.zh.svg"},
+      "motion": {"en": "figure-1.motion.en.svg", "zh": "figure-1.motion.zh.svg"},
       "width": 2400,
       "height": 1350,
       "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
@@ -57,6 +59,7 @@
     },
     "figure-3": {
       "file": {"en": "figure-3.en.svg", "zh": "figure-3.zh.svg"},
+      "motion": {"en": "figure-3.motion.en.svg", "zh": "figure-3.motion.zh.svg"},
       "width": 2400,
       "height": 1350,
       "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",

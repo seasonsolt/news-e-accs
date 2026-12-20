@@ -13,6 +13,7 @@ import type { EssayEdition, EssayLanguage } from "../contracts.ts";
 
 export interface FigureImage {
   file: string;
+  motion?: string;
   width: number;
   height: number;
   alt: string;
@@ -101,7 +102,13 @@ export function renderBody(body: string, opts: { media: string; figures: Record<
         return;
       }
       const img = $("<img>").attr({ src: `${opts.media}/${image.file}`, width: String(image.width), height: String(image.height), alt: image.alt, loading: "lazy", decoding: "async" });
-      const out = $(`<figure class="essay-figure"></figure>`).append(img);
+      const out = $(`<figure class="essay-figure"></figure>`);
+      if (image.motion) {
+        const source = $("<source>").attr({ media: "(prefers-reduced-motion: no-preference)", srcset: `${opts.media}/${image.motion}` });
+        out.append($("<picture>").append(source, img));
+      } else {
+        out.append(img);
+      }
       if (image.caption || image.credit) {
         const caption = $("<figcaption></figcaption>");
         if (image.caption) caption.text(image.caption);

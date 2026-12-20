@@ -2,9 +2,10 @@
   "slug": "when-intelligence-stops-speaking-human",
   "publishedAt": "2026-11-29T05:30:00.000Z",
   "cover": {
-    "file": "cover-v2.jpg",
-    "width": 1344,
-    "height": 756,
+    "file": "cover-4k.webp",
+    "card": "cover-v2.jpg",
+    "width": 3840,
+    "height": 2160,
     "alt": {
       "en": "Ink rises from a candlelit book as birds that dissolve into a blue constellation in a vaulted library.",
       "zh": "烛光下，古书的墨迹化为飞鸟，在图书馆穹顶下汇成蓝色星图。"

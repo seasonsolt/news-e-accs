@@ -18,9 +18,10 @@
     "zh": { "title": "2026 年年度回顾" }
   },
   "cover": {
-    "file": "cover-v2.jpg",
-    "width": 1344,
-    "height": 756,
+    "file": "cover-4k.webp",
+    "card": "cover-v2.jpg",
+    "width": 3840,
+    "height": 2160,
     "alt": {
       "en": "A designer traces a suspension bridge in blue light on a drafting table above the clouds.",
       "zh": "云海上方，一位设计者在工作台前用蓝光勾勒远处悬索桥的模型。"
@@ -29,6 +30,7 @@
   "figures": {
     "figure-1": {
       "file": {"en": "figure-1.en.svg", "zh": "figure-1.zh.svg"},
+      "motion": {"en": "figure-1.motion.en.svg", "zh": "figure-1.motion.zh.svg"},
       "width": 2400,
       "height": 1350,
       "caption": {
@@ -56,6 +58,7 @@
     },
     "figure-3": {
       "file": {"en": "figure-3.en.svg", "zh": "figure-3.zh.svg"},
+      "motion": {"en": "figure-3.motion.en.svg", "zh": "figure-3.motion.zh.svg"},
       "width": 2400,
       "height": 1350,
       "caption": {
