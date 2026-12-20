@@ -228,7 +228,7 @@ test("git-backed source essays under site/essays render in both editions with co
         assert.ok(html.includes(`href="${prefix}/essays/${siblingSlug}"`), `${path}: series nav links sibling ${siblingSlug}`);
         if (slug === "the-second-loop") {
           assert.ok(html.includes("essay-table-wrap"), `${path}: renders responsive tables`);
-          assert.ok(html.includes("/media/essays/the-second-loop/figure-3-rsi-flywheel-v2.png"), `${path}: renders figure 3`);
+          assert.ok(html.includes("/media/essays/the-second-loop/figure-3-rsi-flywheel-v3.png"), `${path}: renders figure 3`);
         }
         checkTypedNodes(html, path);
         const article = jsonLdNodes(html).find((n) => n["@type"] === "Article")!;
