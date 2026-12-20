@@ -38,7 +38,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   );
   // Past the last page of what there is: the last page, with the same search and filters.
   if (data.total > 0 && data.page > data.pageCount) throw redirect(localePath(pageHref(url.searchParams, data.pageCount), requestLocale(request)));
-  return cachedPage(60, { data });
+  return cachedPage(180, { data });
 }
 
 export function meta({ matches, loaderData }: Route.MetaArgs) {

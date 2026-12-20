@@ -6,6 +6,9 @@ import { r2AssetKey, serveR2Asset } from "./r2-assets.mjs";
 
 const SITE = "https://e-acc.ai";
 const ORIGIN_CACHE_CONTROL = "x-eacc-origin-cache-control";
+// /.well-known/ is excluded from isCacheEligible (cache.mjs), so visitor requests cannot read or poison this namespace.
+const STALE_PREFIX = "/.well-known/eacc-stale";
+const STALE_TTL_SECONDS = 3600;
 
 /** The news site, which serves only requests carrying the edge secret (apps/web/server.ts). */
 function toNews(request, env) {
@@ -40,19 +43,55 @@ export default {
     const key = new Request(`${SITE}${url.pathname}${search}`, { method: "GET" });
     const cache = caches.default;
     const cached = await cache.match(key);
-    const response = cached ?? await toNews(request, env);
+    if (cached) {
+      const result = new Response(request.method === "HEAD" ? null : cached.body, cached);
+      const original = cached.headers.get(ORIGIN_CACHE_CONTROL);
+      if (original) result.headers.set("cache-control", original);
+      result.headers.delete(ORIGIN_CACHE_CONTROL);
+      result.headers.set("x-eacc-edge-cache", "HIT");
+      return result;
+    }
+    const staleKey = new Request(`${SITE}${STALE_PREFIX}${url.pathname}${search}`, { method: "GET" });
+    let response;
+    let originError;
+    try {
+      response = await toNews(request, env);
+    } catch (error) {
+      originError = error;
+    }
+    if (!response || response.status >= 500) {
+      const stale = await cache.match(staleKey);
+      if (stale) {
+        if (response?.body) ctx.waitUntil(response.body.cancel().catch(() => {}));
+        const result = new Response(request.method === "HEAD" ? null : stale.body, stale);
+        result.headers.set("cache-control", "public, max-age=0, must-revalidate");
+        result.headers.delete(ORIGIN_CACHE_CONTROL);
+        result.headers.set("x-eacc-edge-cache", "STALE");
+        return result;
+      }
+      if (originError) {
+        return new Response("Origin unavailable", {
+          status: 502,
+          headers: { "cache-control": "no-store", "x-eacc-edge-cache": "MISS" },
+        });
+      }
+      const result = new Response(request.method === "HEAD" ? null : response.body, response);
+      result.headers.set("x-eacc-edge-cache", "MISS");
+      return result;
+    }
     // A HEAD miss has no body and must not populate the shared GET entry.
-    if (!cached && request.method === "GET" && isCacheable(response)) {
+    if (request.method === "GET" && isCacheable(response)) {
       // The zone's Browser Cache TTL rewrites max-age on cached copies; keep the origin's header to restore on hits.
       const stored = new Response(response.clone().body, response);
       stored.headers.set(ORIGIN_CACHE_CONTROL, response.headers.get("cache-control"));
-      ctx.waitUntil(cache.put(key, stored));
+      const fallback = new Response(response.clone().body, response);
+      fallback.headers.set("cache-control", `public, max-age=0, s-maxage=${STALE_TTL_SECONDS}`);
+      fallback.headers.delete(ORIGIN_CACHE_CONTROL);
+      ctx.waitUntil(Promise.all([cache.put(key, stored), cache.put(staleKey, fallback)]));
     }
     const result = new Response(request.method === "HEAD" ? null : response.body, response);
-    const original = cached?.headers.get(ORIGIN_CACHE_CONTROL);
-    if (original) result.headers.set("cache-control", original);
     result.headers.delete(ORIGIN_CACHE_CONTROL);
-    result.headers.set("x-eacc-edge-cache", cached ? "HIT" : "MISS");
+    result.headers.set("x-eacc-edge-cache", "MISS");
     return result;
   },
 };

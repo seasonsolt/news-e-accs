@@ -216,9 +216,9 @@ test("shared public HTML and Router data are byte-identical across cookies, lang
   ];
   try {
     for (const [path, seconds] of [
-      ["/", 20], ["/hot", 120], ["/all", 60], ["/all?q=robot", 60], ["/daily", 600], ["/daily/2026-09-01", 3600],
+      ["/", 20], ["/hot", 120], ["/all", 180], ["/all?q=robot", 180], ["/daily", 600], ["/daily/2026-09-01", 3600],
       ["/zh/hot", 120], ["/chronicle", 3600], ["/leaderboard", 600], ["/items/seo-sample", 600], ["/story/seo-story", 300],
-      ["/topics/robots", 60], ["/starred", 300], ["/zh/starred", 300], ["/feedback", 300], ["/zh/feedback", 300],
+      ["/topics/robots", 180], ["/starred", 300], ["/zh/starred", 300], ["/feedback", 300], ["/zh/feedback", 300],
       ["/feedback?from=%2Fitems%2Fseo-sample", 300], ["/subscribe", 300], ["/zh/subscribe", 300], ["/subscribe?token=cache-contract", 300],
     ] as const) {
       for (const data of [false, true]) {
@@ -785,7 +785,7 @@ test("static byte ranges keep working with matching validators", async () => {
 });
 
 test("public URLs and Router data stay English despite Chinese cookies and browser language", async () => {
-  for (const [path, seconds] of [["/", 20], ["/all", 60], ["/items/native-en", 600], ["/weekly", 600], ["/monthly", 600], ["/topics/robots", 60], ["/about", 300]] as const) {
+  for (const [path, seconds] of [["/", 20], ["/all", 180], ["/items/native-en", 600], ["/weekly", 600], ["/monthly", 600], ["/topics/robots", 180], ["/about", 300]] as const) {
     const headers = { Cookie: "eacc_language=zh; admin_session=private", "Accept-Language": "zh-CN" };
     const htmlResponse = await fetch(origin + path, { headers });
     assert.equal(htmlResponse.status, 200, path);

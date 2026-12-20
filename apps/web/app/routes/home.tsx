@@ -54,7 +54,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     // A narrowed page has the compact deck, with no lead.
     hasFeedFilters(filters) ? null : latestDaily(request, at).catch(() => null),
   ]);
-  return cachedPage(60, { data, filters, day: at ?? beijingDate(Date.now()), chronicle: chronicle && chronicleNow(chronicle, at), cost, essays, daily }, upstream);
+  return cachedPage(180, { data, filters, day: at ?? beijingDate(Date.now()), chronicle: chronicle && chronicleNow(chronicle, at), cost, essays, daily }, upstream);
 }
 
 /** The issue a reader had on the page's day (the time machine's, else the latest), as the deck names it. */

@@ -78,7 +78,10 @@ test("Router data shares one entry whatever its _routes parameter", async () => 
   await get("/pricing.data?_routes=a,b&lang=en");
   const hit = await get("/pricing.data?lang=en&_routes=c");
   assert.equal(hit.headers.get("x-eacc-edge-cache"), "HIT");
-  assert.deepEqual([...store.keys()], ["https://e-acc.ai/pricing.data?lang=en"]);
+  assert.deepEqual([...store.keys()].sort(), [
+    "https://e-acc.ai/.well-known/eacc-stale/pricing.data?lang=en",
+    "https://e-acc.ai/pricing.data?lang=en",
+  ]);
 });
 
 test("a scene file is read from R2's scenes/ prefix, kept for good, and never reaches the news site", async () => {
@@ -238,4 +241,74 @@ test("internal notify-email requires EDGE_SECRET, sends via NOTIFY_EMAIL binding
     body: JSON.stringify({ subject: "hi", text: "body" }),
   }), { ...notifyEnv, NOTIFY_EMAIL: { send: async () => { throw new Error("routing down"); } } }, { waitUntil: () => {} });
   assert.equal(failed.status, 502);
+});
+
+test("stale fallback serves the last good public copy on origin 5xx or network error, never on 404", async () => {
+  const miss = await get("/news");
+  assert.equal(miss.status, 200);
+  assert.equal(miss.headers.get("x-eacc-edge-cache"), "MISS");
+  const fallback = store.get("https://e-acc.ai/.well-known/eacc-stale/news");
+  assert.ok(fallback);
+  assert.equal(fallback.headers.get("cache-control"), "public, max-age=0, s-maxage=3600");
+
+  // Expire only the primary cache entry to simulate tunnel/origin outage after TTL elapses.
+  store.delete("https://e-acc.ai/news");
+  globalThis.fetch = async (url) => {
+    seen.push({ url: String(url) });
+    return new Response("tunnel down", { status: 530 });
+  };
+  const stale530 = await get("/news");
+  assert.equal(stale530.status, 200);
+  assert.equal(stale530.headers.get("x-eacc-edge-cache"), "STALE");
+  assert.equal(stale530.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+  assert.equal(await stale530.text(), "body of /news");
+
+  const staleHead = await get("/news", {}, "HEAD");
+  assert.equal(staleHead.status, 200);
+  assert.equal(staleHead.headers.get("x-eacc-edge-cache"), "STALE");
+  assert.equal(staleHead.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+  assert.equal(await staleHead.text(), "");
+
+  globalThis.fetch = async () => new Response("bad gateway", { status: 502 });
+  const stale502 = await get("/news");
+  assert.equal(stale502.status, 200);
+  assert.equal(stale502.headers.get("x-eacc-edge-cache"), "STALE");
+  assert.equal(await stale502.text(), "body of /news");
+
+  globalThis.fetch = async () => { throw new TypeError("network error"); };
+  const staleErr = await get("/news");
+  assert.equal(staleErr.status, 200);
+  assert.equal(staleErr.headers.get("x-eacc-edge-cache"), "STALE");
+  assert.equal(staleErr.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+  assert.equal(await staleErr.text(), "body of /news");
+
+  globalThis.fetch = async () => new Response("not found", { status: 404 });
+  const notFound = await get("/news");
+  assert.equal(notFound.status, 404);
+  assert.equal(notFound.headers.get("x-eacc-edge-cache"), "MISS");
+  assert.equal(await notFound.text(), "not found");
+});
+
+test("cold miss on origin 503 or network error returns the failure without stale headers", async () => {
+  globalThis.fetch = async () => new Response("unavailable", { status: 503 });
+  const res503 = await get("/cold-503");
+  assert.equal(res503.status, 503);
+  assert.equal(res503.headers.get("x-eacc-edge-cache"), "MISS");
+  assert.equal(await res503.text(), "unavailable");
+
+  globalThis.fetch = async () => { throw new TypeError("connect failed"); };
+  const resErr = await get("/cold-err");
+  assert.equal(resErr.status, 502);
+  assert.equal(resErr.headers.get("cache-control"), "no-store");
+  assert.equal(resErr.headers.get("x-eacc-edge-cache"), "MISS");
+});
+
+test("direct requests to the internal stale namespace bypass edge caching", async () => {
+  await get("/pricing");
+  assert.ok(store.has("https://e-acc.ai/.well-known/eacc-stale/pricing"));
+  const beforeSize = store.size;
+  const direct = await get("/.well-known/eacc-stale/pricing");
+  assert.equal(direct.headers.get("x-eacc-edge-cache"), null);
+  assert.equal(await direct.text(), "body of /.well-known/eacc-stale/pricing");
+  assert.equal(store.size, beforeSize);
 });

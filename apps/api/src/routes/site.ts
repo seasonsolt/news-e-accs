@@ -112,8 +112,8 @@ export function registerSite(app: FastifyInstance) {
     const data = await loadTimeline({ ...filters, cursor: q.cursor || null, limit, at });
     // Any cache in front and the home page built from this answer share one absolute deadline.
     // A past day's slice is settled and keeps longer.
-    if (!at) reply.header("X-Accel-Expires", `@${Math.floor(Date.now() / 1000) + 60}`);
-    return sendJsonWithEtag(req, reply, data, { etagPrefix: "tl", cacheControl: at ? PAST_SLICE_CACHE : "public, max-age=60, s-maxage=60" });
+    if (!at) reply.header("X-Accel-Expires", `@${Math.floor(Date.now() / 1000) + 180}`);
+    return sendJsonWithEtag(req, reply, data, { etagPrefix: "tl", cacheControl: at ? PAST_SLICE_CACHE : "public, max-age=180, s-maxage=180" });
   }));
 
   app.get("/api/site/pool", siteHandler(async (req, reply) => {
@@ -127,7 +127,7 @@ export function registerSite(app: FastifyInstance) {
       loadPool({ ...filters, q: search, tab, page, lang: q.lang === "en" ? "en" : "zh" }),
       firstPage ? loadHotStrip() : null,
     ]);
-    return sendJsonWithEtag(req, reply, { ...data, hot }, { etagPrefix: "pool", cacheControl: "public, max-age=60, s-maxage=60" });
+    return sendJsonWithEtag(req, reply, { ...data, hot }, { etagPrefix: "pool", cacheControl: "public, max-age=180, s-maxage=180" });
   }));
 
   app.get("/api/site/items/:id", siteHandler(async (req, reply) => {
@@ -201,7 +201,7 @@ export function registerSite(app: FastifyInstance) {
     const slug = (req.params as { slug: string }).slug;
     const data = await loadTopicPage(slug, Number(looseQuery(req).page ?? 1), undefined, editionLang(req));
     if (!data) return sendProblem(req, reply, { status: 404, code: "not_found", detail: "topic page not found", cacheControl: "public, max-age=60" });
-    return sendJsonWithEtag(req, reply, data, { etagPrefix: "topic", cacheControl: "public, max-age=60, s-maxage=60" });
+    return sendJsonWithEtag(req, reply, data, { etagPrefix: "topic", cacheControl: "public, max-age=180, s-maxage=180" });
   }));
 
   registerFeedback(app);
