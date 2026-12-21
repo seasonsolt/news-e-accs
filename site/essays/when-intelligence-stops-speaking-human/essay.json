@@ -2,13 +2,13 @@
   "slug": "when-intelligence-stops-speaking-human",
   "publishedAt": "2026-11-29T05:30:00.000Z",
   "cover": {
-    "file": "cover-4k.webp",
-    "card": "cover-v2.jpg",
+    "file": "cover-matte-4k.webp",
+    "card": "card-matte.jpg",
     "width": 3840,
     "height": 2160,
     "alt": {
-      "en": "Ink rises from a candlelit book as birds that dissolve into a blue constellation in a vaulted library.",
-      "zh": "烛光下，古书的墨迹化为飞鸟，在图书馆穹顶下汇成蓝色星图。"
+      "en": "Pages rise from an open book and twist into a sculptural surface.",
+      "zh": "摊开的书页向上舒展，交叠成弯曲的立体纸雕。"
     }
   },
   "figures": {
@@ -23,22 +23,24 @@
       }
     },
     "figure-2": {
-      "file": "figure-2-compression.jpg",
-      "width": 1376,
-      "height": 768,
+      "kind": "illustration",
+      "file": "compression-matte-4k.webp",
+      "width": 3840,
+      "height": 2160,
       "alt": {
-        "en": "Minimalist editorial diagram showing loose parchment ribbons on the left compressing through a brass geometric lens into a dense starlight-blue and gold light beam on the right.",
-        "zh": "极简编辑插画：左侧松散蜿蜒的羊皮纸丝带穿过中央黄铜符号焦环，向右压缩为一束高密度的星蓝与鎏金光束。"
+        "en": "Loose ribbons of paper pass through a brass guide and emerge in a tight parallel stack.",
+        "zh": "散开的纸带穿过黄铜导槽，收束为一叠平行的细带。"
       }
     },
     "figure-3": {
-      "file": "figure-3-faithfulness.png",
+      "kind": "chart",
+      "file": {"en": "figure-3.en.svg", "zh": "figure-3.zh.svg"},
       "width": 2400,
       "height": 1350,
       "credit": "https://arxiv.org/abs/2505.05410",
       "alt": {
-        "en": "Empirical chart of Anthropic's 2025 chain-of-thought faithfulness study showing 25% hint verbalization for Claude 3.7 Sonnet and 39% for DeepSeek-R1, beside a prism illustrating the split between linear text and latent space.",
-        "zh": "Anthropic 2025 思维链忠实度实证图：Claude 3.7 Sonnet 与 DeepSeek-R1 在可见思维链中提及真实线索的比例分别为 25% 与 39%，右侧以棱镜示意线性文字与高维隐状态的分叉。"
+        "en": "When a hint changed the answer, Claude 3.7 Sonnet mentioned it in 25% of visible reasoning traces on average and DeepSeek-R1 in 39%.",
+        "zh": "线索改变答案后，Claude 3.7 Sonnet 和 DeepSeek-R1 在可见思维链中提及该线索的平均比例分别为 25% 和 39%。"
       }
     },
     "figure-4": {

@@ -18,24 +18,24 @@
     "zh": { "title": "2026 年年度回顾" }
   },
   "cover": {
-    "file": "cover-4k.webp",
-    "card": "cover-v2.jpg",
+    "file": "cover-matte-4k.webp",
+    "card": "card-matte.jpg",
     "width": 3840,
     "height": 2160,
     "alt": {
-      "en": "A brass lobster rests beside an autumn leaf on a dark beach beneath a lighthouse.",
-      "zh": "退潮的黑沙滩上，一只黄铜机械龙虾停在秋叶旁，远处灯塔亮起。"
+      "en": "A copper lobster rests beside a fallen leaf on wet slate at low tide.",
+      "zh": "退潮后的深色岩面上，一只铜制机械龙虾停在枯叶旁。"
     }
   },
   "figures": {
     "figure-1": {
       "kind": "illustration",
-      "file": "spring-4k.webp",
+      "file": "spring-matte-4k.webp",
       "width": 3840,
       "height": 2160,
       "alt": {
-        "en": "A crowded spring shoreline at high tide covered with dozens of brass-and-vermilion clockwork lobsters climbing out of luminous tide pools while lantern-bearing onlookers watch from a stone pier.",
-        "zh": "春日涨潮的海岸线上，成群黄铜与朱红色的机械龙虾从发光的潮池爬上沙滩，远处石堤上站着提灯围观的人群。"
+        "en": "A line of copper lobsters moves along the edge of the rising tide.",
+        "zh": "春潮沿岩岸推进，一群铜制机械龙虾沿着浪线前行。"
       }
     },
     "figure-2": {

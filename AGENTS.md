@@ -4,7 +4,7 @@
 
 ## 长文配图
 
-新增长文或更换配图时先读 [长文配图规范](docs/essay-art.md)。封面从原图超分增强到 3840 × 2160。流程图用双语动态 SVG，提供同语言静态版供减少动效时使用。统计图用双语静态 SVG，混合图只动流程部分。中英文分别排版、核对数字、替代文字和移动端显示。带图表的文章走 `site/essays/<slug>/`，提交前跑 `node --test modules/essays/tests/essay-art.standalone.test.ts`。
+新增长文或更换配图时先读 [长文配图规范](docs/essay-art.md)。封面和氛围图采用克制的科学期刊与工业摄影风格，单一主体、哑光材质、低饱和色与柔和侧光，避免装饰性齿轮、强光晕和过度锐化。封面用 `tools/art/essay-cover.ts` 输出 3840 × 2160，原图与超分图按 75% 和 25% 混合。流程图用双语动态 SVG，提供同语言静态版供减少动效时使用。统计图用双语静态 SVG，混合图只动流程部分。中英文分别排版、核对数字、替代文字和移动端显示。带图表的文章走 `site/essays/<slug>/`，提交前跑 `node --test modules/essays/tests/essay-art.standalone.test.ts`。
 
 ## 最常见的任务：改成另一个行业
 

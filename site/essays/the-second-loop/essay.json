@@ -18,13 +18,13 @@
     "zh": { "title": "2026 年年度回顾" }
   },
   "cover": {
-    "file": "cover-4k.webp",
-    "card": "cover-v2.jpg",
+    "file": "cover-matte-4k.webp",
+    "card": "card-matte.jpg",
     "width": 3840,
     "height": 2160,
     "alt": {
-      "en": "An engineer looks up at a blue star suspended in brass rings above the city.",
-      "zh": "一名工程师站在观测台上，仰望黄铜机械环中的蓝色星体。"
+      "en": "Two matte metal rings share an axis around a translucent sphere.",
+      "zh": "两道共轴的哑光金属环围绕一颗半透明球体。"
     }
   },
   "figures": {

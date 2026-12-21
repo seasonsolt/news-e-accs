@@ -18,13 +18,13 @@
     "zh": { "title": "2026 年年度回顾" }
   },
   "cover": {
-    "file": "cover-4k.webp",
-    "card": "cover-v2.jpg",
+    "file": "cover-matte-4k.webp",
+    "card": "card-matte.jpg",
     "width": 3840,
     "height": 2160,
     "alt": {
-      "en": "A designer traces a suspension bridge in blue light on a drafting table above the clouds.",
-      "zh": "云海上方，一位设计者在工作台前用蓝光勾勒远处悬索桥的模型。"
+      "en": "Fine cables fan out from the pylon of a scale model to support the bridge deck.",
+      "zh": "斜拉桥的工程模型上，纤细的缆索从桥塔展开，支撑桥面。"
     }
   },
   "figures": {

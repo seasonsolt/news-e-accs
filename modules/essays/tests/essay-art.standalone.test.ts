@@ -42,9 +42,9 @@ for (const entry of readdirSync(essays, { withFileTypes: true })) {
     for (const slot of Object.keys(figures)) {
       const fig = figures[slot];
       for (const lang of languages) assert.ok(fig.alt[lang]?.trim(), `${slot}.alt.${lang}`);
-      // The four original raster plates predate the bilingual SVG format.
+      // The two original portrait plates predate the bilingual SVG format.
       const original = slug === "when-intelligence-stops-speaking-human" &&
-        ["figure-1-pohl-archive.png", "figure-2-compression.jpg", "figure-3-faithfulness.png", "figure-4-chiang-archive.png"].includes(fig.file);
+        ["figure-1-pohl-archive.png", "figure-4-chiang-archive.png"].includes(fig.file);
       if (original || fig.kind === "illustration") {
         assert.equal(fig.motion, undefined, slot);
         const image = await sharp(readFileSync(asset(fig.file))).metadata();
