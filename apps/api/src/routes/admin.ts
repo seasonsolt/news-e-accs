@@ -20,7 +20,7 @@ import { importSelectBenchRun, listSelectBenchRuns, selectBenchRun } from "@aiho
 import { modelsOverview, switchModel } from "@aihot/backend/admin/models";
 import { contentChain, overrideFields, rerun, searchContent, setSeoIndexed, setVisibility } from "@aihot/backend/admin/content";
 import { detachFromFact, mergeStories } from "@aihot/backend/events/corrections";
-import { banFeedbackEmail, banSource, eraseFeedback, feedbackScreenshot, listFeedback, unbanSource, updateFeedback } from "@aihot/backend/admin/feedback";
+import { banFeedbackEmail, banSource, eraseFeedback, feedbackScreenshot, listFeedback, markFeedbackSeen, unbanSource, updateFeedback } from "@aihot/backend/admin/feedback";
 import { requeueFailedArticles, runsOverview } from "@aihot/backend/admin/runs";
 import { resolveDelivery } from "@aihot/backend/notify/deliver";
 import { releaseReceipt } from "@aihot/backend/operations/recover";
@@ -81,6 +81,13 @@ export function registerAdmin(app: FastifyInstance) {
   app.get("/api/admin/feedback", adminHandler(async (req) => {
     const f = q(req);
     return listFeedback({ status: f.status, kind: f.kind, idea: f.idea, q: f.q, page: page(req) });
+  }));
+  app.post("/api/admin/feedback/seen", adminHandler(async (req) => {
+    const raw = body<{ ids?: unknown }>(req).ids;
+    if (!Array.isArray(raw) || raw.some((id) => typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0)) {
+      throw Object.assign(new Error("ids must be positive integers"), { statusCode: 400 });
+    }
+    return markFeedbackSeen(raw);
   }));
   app.patch("/api/admin/feedback/:id", adminHandler(async (req, reply, admin) => orNotFound(req, reply, await updateFeedback(Number(param(req, "id")), body(req) as never, actorOf(admin)))));
   app.post("/api/admin/feedback/:id/erase", adminHandler(async (req, reply, admin) => orNotFound(req, reply, await eraseFeedback(Number(param(req, "id")), String(body(req).reason ?? ""), actorOf(admin)))));

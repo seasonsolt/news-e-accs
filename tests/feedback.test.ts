@@ -17,7 +17,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import sharp from "sharp";
-import { listFeedback, readFeedbackScreenshot, updateFeedback } from "@aihot/backend/admin/feedback";
+import { listFeedback, markFeedbackSeen, readFeedbackScreenshot, updateFeedback } from "@aihot/backend/admin/feedback";
+import { navCounts } from "@aihot/backend/admin/navigation";
 import { Conflict } from "@aihot/backend/audit";
 import { config } from "@aihot/backend/config";
 import { closeDb, sql } from "@aihot/backend/db";
@@ -357,6 +358,64 @@ test("the admin page filters by kind and idea and edits both through the API", a
     assert.deepEqual(listed.json().ideas.find((i: { idea: string }) => i.idea === idea)?.people, 1);
     const bugs = await app.inject({ method: "GET", url: "/api/admin/feedback?kind=bug", headers: { cookie } });
     assert.ok(!bugs.json().rows.some((r: { id: number }) => r.id === id));
+  } finally {
+    config.adminPassword = originalPassword;
+    await app.close();
+  }
+});
+
+test("viewing feedback clears the nav badge without changing status or version; newer or unviewed feedback still counts", async () => {
+  const { buildApp } = await import("../apps/api/src/app.ts");
+  const { registerAdmin } = await import("../apps/api/src/routes/admin.ts");
+  const { ADMIN } = await import("@aihot/site");
+  const { passwordLogin, SESSION_COOKIE } = await import("@aihot/backend/admin/auth");
+  const app = await buildApp();
+  if (!ADMIN) registerAdmin(app);
+  const originalPassword = config.adminPassword;
+  config.adminPassword = "feedback-seen-test-password";
+  try {
+    const { token } = await passwordLogin(config.adminPassword, "/admin", "test");
+    const cookie = `${SESSION_COOKIE}=${token}`;
+    const headers = { cookie, "x-csrf-token": (await app.inject({ method: "GET", url: "/api/admin/me", headers: { cookie } })).json().csrf };
+
+    const baseline = (await navCounts()).feedback ?? 0;
+    const first = await ask("导航角标验证 1", "198.51.100.41");
+    const second = await ask("导航角标验证 2", "198.51.100.42");
+    assert.equal((await navCounts()).feedback, baseline + 2);
+
+    const beforeFirst = (await listFeedback({ id: first.id })).rows[0]!;
+    assert.equal(beforeFirst.seen_at, null);
+    const preViewVersion = new Date(beforeFirst.updated_at).toISOString();
+
+    assert.equal((await app.inject({ method: "POST", url: "/api/admin/feedback/seen", payload: { ids: [first.id] } })).statusCode, 401);
+    assert.equal((await app.inject({ method: "POST", url: "/api/admin/feedback/seen", headers: { cookie }, payload: { ids: [first.id] } })).statusCode, 403);
+    assert.equal((await app.inject({ method: "POST", url: "/api/admin/feedback/seen", headers, payload: { ids: [0] } })).statusCode, 400);
+
+    const seenFirst = await app.inject({ method: "POST", url: "/api/admin/feedback/seen", headers, payload: { ids: [first.id] } });
+    assert.equal(seenFirst.statusCode, 200, seenFirst.body);
+    assert.deepEqual(seenFirst.json(), { seen: 1 });
+    assert.equal((await navCounts()).feedback, baseline + 1, "unviewed feedback still counts in the nav badge");
+
+    const afterFirst = (await listFeedback({ id: first.id })).rows[0]!;
+    assert.equal(afterFirst.status, "new", "viewing does not alter handling status");
+    assert.ok(afterFirst.seen_at, "seen timestamp is recorded");
+    assert.equal(new Date(afterFirst.updated_at).toISOString(), preViewVersion, "viewing does not bump updated_at or break optimistic locks");
+
+    const again = await app.inject({ method: "POST", url: "/api/admin/feedback/seen", headers, payload: { ids: [first.id] } });
+    assert.deepEqual(again.json(), { seen: 0 });
+    assert.equal(new Date((await listFeedback({ id: first.id })).rows[0]!.seen_at!).toISOString(), new Date(afterFirst.seen_at!).toISOString());
+
+    // Editing using the pre-view version still succeeds, and editing an unviewed item marks it seen even if status stays new.
+    await updateFeedback(first.id, { note: "已查看", version: preViewVersion }, "test");
+    const secondVersion = new Date((await listFeedback({ id: second.id })).rows[0]!.updated_at).toISOString();
+    await updateFeedback(second.id, { note: "先记一笔", version: secondVersion }, "test");
+    assert.equal((await navCounts()).feedback, baseline);
+
+    // Newly submitted feedback lights up the badge again until viewed.
+    const third = await ask("导航角标验证 3", "198.51.100.43");
+    assert.equal((await navCounts()).feedback, baseline + 1);
+    assert.deepEqual(await markFeedbackSeen([third.id]), { seen: 1 });
+    assert.equal((await navCounts()).feedback, baseline);
   } finally {
     config.adminPassword = originalPassword;
     await app.close();

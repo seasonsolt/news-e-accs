@@ -23,7 +23,7 @@ export async function listFeedback(f: { status?: string; kind?: string; idea?: s
   const [rows, counts, kinds, ideas, bans] = await Promise.all([
     sql<Omit<BeforeJson<AdminFeedback["rows"][number]>, "email_banned">[]>`
     SELECT fb.id, fb.content, fb.email, fb.page_url, split_part(fb.screenshot_key, ':', 1) AS screenshot, fb.source_hash, fb.status, fb.kind, fb.idea, fb.note,
-           fb.forwarded_at, fb.forward_error, fb.created_at, fb.updated_at,
+           fb.forwarded_at, fb.forward_error, fb.seen_at, fb.created_at, fb.updated_at,
            EXISTS (SELECT 1 FROM feedback_bans b WHERE b.source_hash = fb.source_hash AND (b.expires_at IS NULL OR b.expires_at > now())) AS banned,
            (SELECT count(*)::int FROM feedback o WHERE o.source_hash = fb.source_hash) AS from_source
     FROM feedback fb
@@ -62,6 +62,19 @@ export function feedbackIdeas() {
 }
 
 /**
+ * Marks displayed feedback as viewed so the navigation badge clears once the admin has seen it,
+ * without altering handling status, optimistic-lock updated_at, or the audit log.
+ */
+export async function markFeedbackSeen(ids: readonly number[]): Promise<{ seen: number }> {
+  const unique = [...new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0))];
+  if (!unique.length) return { seen: 0 };
+  if (unique.length > 200) throw Object.assign(new Error("一次最多标记 200 条反馈"), { statusCode: 400 });
+  const rows = await sql<{ id: number }[]>`
+    UPDATE feedback SET seen_at = now() WHERE id IN ${sql(unique)} AND seen_at IS NULL RETURNING id`;
+  return { seen: rows.length };
+}
+
+/**
  * Status, kind, idea and note, against the version the admin read. Only a suggestion names an idea, so a
  * feedback reclassified as anything else leaves the pool.
  */
@@ -79,7 +92,7 @@ export async function updateFeedback(id: number, input: { status?: string; kind?
     const [after] = await tx`
       UPDATE feedback SET status = coalesce(${input.status ?? null}, status), kind = ${kind},
         idea = ${kind === "suggestion" ? (idea === undefined ? before.idea : idea) : null},
-        note = ${input.note === undefined ? before.note : input.note}, updated_at = now()
+        note = ${input.note === undefined ? before.note : input.note}, seen_at = coalesce(seen_at, now()), updated_at = now()
       WHERE id = ${id} RETURNING id, status, kind, idea, note, updated_at`;
     const record = (r: typeof after) => ({ status: r!.status, kind: r!.kind, idea: r!.idea, note: r!.note });
     await audit(actor, "feedback.update", `feedback:${id}`, null, record(before), record(after), { db: tx });
@@ -149,7 +162,7 @@ export async function eraseFeedback(id: number, reason: string, actor: string) {
   if (!row) return null;
   const file = screenshotPath(row.screenshot_key);
   if (file) await unlink(file).catch(() => {});
-  await sql`UPDATE feedback SET content = '（已按要求删除）', email = NULL, page_url = NULL, screenshot_key = NULL, updated_at = now() WHERE id = ${id}`;
+  await sql`UPDATE feedback SET content = '（已按要求删除）', email = NULL, page_url = NULL, screenshot_key = NULL, seen_at = coalesce(seen_at, now()), updated_at = now() WHERE id = ${id}`;
   await audit(actor, "feedback.erase", `feedback:${id}`, reason, null, null);
   return { erased: true };
 }

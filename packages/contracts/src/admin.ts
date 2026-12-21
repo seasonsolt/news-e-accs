@@ -282,6 +282,7 @@ export interface AdminFeedbackRow {
   note: string | null;
   forwarded_at: Timestamp | null;
   forward_error: string | null;
+  seen_at: Timestamp | null;
   created_at: Timestamp;
   updated_at: Timestamp;
   banned: boolean;

@@ -1,8 +1,8 @@
 import { ADMIN, SITE } from "@aihot/site";
-import { useState } from "react";
-import { Form, useSearchParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Form, useRevalidator, useRouteLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/feedback";
-import type { AdminFeedback, AdminFeedbackRow } from "@aihot/contracts/admin";
+import type { AdminFeedback, AdminFeedbackRow, AdminMe } from "@aihot/contracts/admin";
 import { adminGet } from "../../lib/admin.server";
 import { useAdminAction } from "../../features/admin/action";
 import { bj } from "../../features/admin/format";
@@ -120,10 +120,46 @@ function FeedbackCard({ f }: { f: AdminFeedbackRow }) {
   );
 }
 
+function useMarkFeedbackSeen(rows: AdminFeedbackRow[]) {
+  const csrf = (useRouteLoaderData("admin-layout") as { me: AdminMe } | undefined)?.me.csrf ?? "";
+  const revalidator = useRevalidator();
+  const revalidateRef = useRef(revalidator.revalidate);
+  revalidateRef.current = revalidator.revalidate;
+  const sent = useRef(new Set<number>());
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const key = rows.filter((f) => f.status === "new" && !f.seen_at).map((f) => f.id).join(",");
+  useEffect(() => {
+    if (!csrf || !key) return;
+    const ids = key.split(",").map(Number).filter((id) => !sent.current.has(id));
+    if (!ids.length) return;
+    for (const id of ids) sent.current.add(id);
+    void fetch("/api/admin/feedback/seen", {
+      method: "POST",
+      credentials: "same-origin",
+      keepalive: true,
+      headers: { "content-type": "application/json", "x-csrf-token": csrf },
+      body: JSON.stringify({ ids }),
+    }).then((res) => {
+      if (!res.ok) {
+        for (const id of ids) sent.current.delete(id);
+        return;
+      }
+      if (mounted.current) revalidateRef.current();
+    }, () => {
+      for (const id of ids) sent.current.delete(id);
+    });
+  }, [csrf, key]);
+}
+
 export default function FeedbackAdmin({ loaderData }: Route.ComponentProps) {
   const { rows, counts, kinds, ideas, bans, page } = loaderData;
   const [sp] = useSearchParams();
   const { run } = useAdminAction();
+  useMarkFeedbackSeen(rows);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return (
     <AdminPage title="反馈" subtitle={ADMIN?.feedbackNote}>
