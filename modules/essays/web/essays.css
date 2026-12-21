@@ -469,12 +469,30 @@
 .essay-more a:hover { color: var(--accent); }
 
 @media (max-width: 960px) {
-  .essay-hero { min-height: 440px; align-items: flex-end; }
-  .essay-hero-shade {
-    background:
-      linear-gradient(to top, rgb(10 14 22 / .96) 0%, rgb(10 14 22 / .74) 55%, rgb(10 14 22 / .28) 100%);
+  /* Let the artwork keep its own aspect ratio regardless of headline and dek length. */
+  .essay-hero { display: block; min-height: 0; background: #0b0f16; }
+  .essay-hero-plate { position: static; display: block; height: auto; object-fit: contain; }
+  .essay-hero-shade { display: none; }
+  .essay-hero-inner { max-width: 708px; padding: 22px clamp(16px, 5vw, 32px) 32px; }
+  .essay-hero-kicker { gap: 6px 8px; font-size: 11px; letter-spacing: .06em; }
+  .essay-hero-kicker > [aria-hidden] { display: none; }
+  .essay-series-pill, .essay-kind-pill { padding: 2px 8px; letter-spacing: .04em; }
+  .essay-hero-title {
+    margin-top: 16px;
+    font-size: clamp(32px, 9.5vw, 52px);
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+    text-shadow: none;
   }
-  .essay-hero-inner { padding: 48px 16px 44px; }
+  .essay-page:lang(zh) .essay-hero-title {
+    font-size: clamp(28px, 7.5vw, 44px);
+    line-height: 1.24;
+    letter-spacing: 0;
+    text-wrap: pretty;
+  }
+  .essay-hero-dek { margin-top: 16px; max-width: none; font-size: clamp(16px, 3vw, 18px); }
+  .essay-hero-actions { gap: 12px; margin-top: 24px; font-size: 13.5px; }
+  .essay-hero-credit { margin-top: 20px; }
   .essay-layout { padding-top: 32px; gap: 24px; }
   .essay-aside { padding-top: 0; }
   .essay-body p, .essay-body li { font-size: 17px; }

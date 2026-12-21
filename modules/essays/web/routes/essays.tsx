@@ -159,7 +159,7 @@ export default function EssaysPage() {
                   alt={e.cover.alt}
                   loading={i === 0 ? "eager" : "lazy"}
                   decoding="async"
-                  className="aspect-[16/10] w-full shrink-0 rounded-card bg-bg-muted object-cover sm:w-[300px]"
+                  className="aspect-video w-full shrink-0 rounded-card bg-bg-muted object-contain sm:w-[300px] min-[961px]:aspect-[16/10] min-[961px]:object-cover"
                 />
                 <span className="flex min-w-0 flex-col gap-3">
                   <span className="flex flex-wrap items-center gap-2 font-mono text-[12px] tracking-[0.12em] text-[color:var(--brass)]">
