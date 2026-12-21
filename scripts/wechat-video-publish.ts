@@ -425,12 +425,12 @@ export async function performTelegramLiveQrLogin(options: {
       if (/二维码已失效|二维码过期|点击刷新/.test(modalTxt)) qrExpired = true;
     }
     if (qrExpired) {
-      await sendTelegramDirect({ text: "⏱️ 实时二维码已失效，随时再点一次按钮（或发 /login）即可获取新码。" }).catch(() => {});
+      await sendTelegramDirect({ text: "⏱️ 实时二维码已失效，随时发送 /wx_login（或直接回复「扫码登录」）即可获取新码。" }).catch(() => {});
       return { ok: false, reason: "实时二维码已失效" };
     }
   }
 
-  await sendTelegramDirect({ text: "⏱️ 实时二维码已超时，随时再点一次按钮（或发 /login）即可获取新码。" }).catch(() => {});
+  await sendTelegramDirect({ text: "⏱️ 实时二维码已超时，随时发送 /wx_login（或直接回复「扫码登录」）即可获取新码。" }).catch(() => {});
   return { ok: false, reason: "实时二维码扫码超时（150 秒）" };
 }
 
@@ -581,7 +581,7 @@ async function runUploadFlow(options: {
       if (!skipNotify) {
         await notifyVideoEvent({
           title: `${titlePrefix}（${artifacts.date}）`,
-          body: `原因：${reason}\n请在 Telegram 发送 /login（或在 Mac mini 运行 npm run wechat-video:login）\n\n今日成片已就绪：${artifacts.videoPath}\n审核清单：${path.join(artifacts.dir, "REVIEW.md")}`,
+          body: `原因：${reason}\n请在 Telegram 发送 /wx_login 或直接回复「扫码登录」（或在 Mac mini 运行 npm run wechat-video:login）\n\n今日成片已就绪：${artifacts.videoPath}\n审核清单：${path.join(artifacts.dir, "REVIEW.md")}`,
           level: "warn",
           imagePath: artifacts.cover3x4Path ?? shot,
         });

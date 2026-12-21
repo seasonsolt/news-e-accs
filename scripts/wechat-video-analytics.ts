@@ -981,7 +981,7 @@ function renderReport(args: {
     `> 采集：${snapshot.capturedAt} · 窗口 ${snapshot.days} 天 · 数据源 API 响应 ${snapshot.sources.apiResponses} / API 作品 ${snapshot.sources.apiPosts} / 页面作品 ${snapshot.sources.domPosts} · 诊断：${provider}`,
   );
   if (snapshot.authRequired) {
-    lines.push(">", `> ⚠️ 视频号登录态失效（${snapshot.authReason ?? "需要扫码"}），本次未能读取最新数据。用 \`--telegram-live-login\` 或 Telegram /login 由本人扫码后重跑。`);
+    lines.push(">", `> ⚠️ 视频号登录态失效（${snapshot.authReason ?? "需要扫码"}），本次未能读取最新数据。用 \`--telegram-live-login\` 或在 Telegram 发送 /wx_login（或回复「扫码登录」）后重跑。`);
   }
   if (dataSnapshot !== snapshot) lines.push(">", `> 下方数据沿用上次成功采集（${dataSnapshot.capturedAt}）。`);
   for (const e of snapshot.errors) lines.push(">", `> 采集告警：${e}`);
@@ -1032,7 +1032,7 @@ function notifySummary(reportDate: string, snapshot: AnalyticsSnapshot, rows: Re
   const best = rankRows(rows)[0];
   const parts = [
     `📊 视频号周复盘 ${reportDate}`,
-    snapshot.authRequired ? `⚠️ 登录态失效：${snapshot.authReason ?? "需扫码"}（发 /login 后重跑）` : "",
+    snapshot.authRequired ? `⚠️ 登录态失效：${snapshot.authReason ?? "需扫码"}（发 /wx_login 后重跑）` : "",
     `作品 ${rows.length} 条 · 关注者 ${fmt(snapshot.followers.total)}（净增 ${fmt(snapshot.followers.delta)}）· 平均完播 ${pct(avg(rows.map((r) => r.post.completionRate)))}`,
     best ? `🏆 ${cell(best.post.title, 22)} · 播放 ${fmt(best.post.views)} · 完播 ${pct(best.post.completionRate)}` : "",
     "下周规则：",
