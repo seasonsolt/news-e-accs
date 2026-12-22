@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { after, before, test } from "node:test";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import { parseHTML } from "linkedom";
 import type { FeedItemSummary, ReportCitation, ReportDetail, ReportKind, SiteItemDetail } from "@aihot/contracts/site";
 import { subscribeErrorReason, subscribeSource, SUBSCRIBE_SOURCES } from "@aihot/contracts/subscribe";
@@ -76,6 +76,7 @@ test("a subscribe view is counted once per page view, and a failure reason stays
 
 let web: WebServer;
 let latestFails = false;
+let latestLead: string | null = null;
 let dailyMissing = false;
 const api = createServer((req, res) => {
   const url = new URL(req.url ?? "/", "http://local");
@@ -110,6 +111,7 @@ const api = createServer((req, res) => {
     const r = report(match[1] as ReportKind);
     const index = [{ key: r.key, issueNumber: r.issueNumber, title: r.lead?.title ?? r.title, count: 2 }];
     if (match[2] === "latest-page" && latestFails) { res.statusCode = 503; return send({ code: "temporarily_unavailable" }); }
+    if (match[2] === "latest-page" && latestLead) r.lead!.title = latestLead;
     if (match[2] === "latest-page") return send({ report: r, index });
     if (match[2]?.startsWith("navigation/")) return send({ items: index });
     if (match[2] === r.key) return send(r);
@@ -318,6 +320,17 @@ test("the subscription form still renders when the sample issue cannot be read",
     const { document } = parseHTML((await page("/zh/subscribe")).html);
     assert.ok(document.querySelector("[data-subscribe-page-form] #subscribe-page-email"));
   } finally { latestFails = false; }
+});
+
+test("a long headline in the sample letter leaves the sign-up whole on a phone", async () => {
+  latestLead = "A day whose lead headline runs far longer than any phone is wide, as the letter's one-line subject";
+  const browser = await chromium.launch({ channel: "chromium" });
+  try {
+    const tab = await browser.newPage({ viewport: { width: 360, height: 800 } });
+    await tab.goto(`${web.origin}/subscribe`);
+    await expect(tab.getByText(latestLead).first()).toBeAttached();
+    await expect(tab.locator("[data-subscribe-page-form] button[type=submit]")).toBeInViewport({ ratio: 1 });
+  } finally { latestLead = null; await browser.close(); }
 });
 
 test("subscription page submits the selected language and preserves attribution, with visible errors and confirmation instructions", async () => {

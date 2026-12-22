@@ -36,7 +36,7 @@ export function SubscribePage({ report, source }: { report: ReportDetail | null;
   ];
   return (
     <div className="mx-auto max-w-6xl py-8 sm:py-12 lg:py-16">
-      <div className="grid items-start gap-12 lg:grid-cols-[1fr_1fr] lg:gap-16">
+      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-16">
         <section className="lg:sticky lg:top-28">
           <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-accent">e/acc · <Text value="每日 AI 简报" /></p>
           <h1 className="mt-5 font-display text-[38px] leading-[1.15] tracking-tight text-ink sm:text-[48px]"><Text value="每天几分钟，看懂 AI 的重要变化" /></h1>
