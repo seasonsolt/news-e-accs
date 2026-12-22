@@ -109,7 +109,7 @@ export default function EssaysPage() {
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "essay" && !seriesFilter ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{tx("主线长文")}</span>
-                <span className="font-mono text-[11.5px] opacity-75">{kindCounts.essay}</span>
+                <span className="font-mono text-[11.5px]">{kindCounts.essay}</span>
               </Link>
               <Link
                 to={`${ESSAYS_PATH}?kind=contributed`}
@@ -117,7 +117,7 @@ export default function EssaysPage() {
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "contributed" && !seriesFilter ? "border-accent bg-[rgb(125_166_212/.14)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{tx("笔者来稿")}</span>
-                <span className="font-mono text-[11.5px] opacity-75">{kindCounts.contributed}</span>
+                <span className="font-mono text-[11.5px]">{kindCounts.contributed}</span>
               </Link>
             </>
           )}
@@ -131,7 +131,7 @@ export default function EssaysPage() {
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${active ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{s.title}</span>
-                <span className="font-mono text-[11.5px] opacity-75">{s.count}</span>
+                <span className="font-mono text-[11.5px]">{s.count}</span>
               </Link>
             );
           })}

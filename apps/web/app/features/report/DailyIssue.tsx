@@ -146,7 +146,7 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
       {groups.map((g, i) => (
         <div key={g.label} className="pt-9">
           <p className="flex items-center gap-2.5 pb-2.5 text-[11.5px] font-semibold tracking-[0.14em] uppercase text-[var(--emotion-ink,var(--accent))]">
-            <span className="mono text-[11.5px] font-bold tracking-normal opacity-80">{pad(i + 1)}</span>
+            <span className="mono text-[11.5px] font-bold tracking-normal">{pad(i + 1)}</span>
             <span>{g.label}</span>
           </p>
           <ol>
@@ -162,7 +162,7 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
       {report.flashes.length > 0 && (
         <div className="pt-9">
           <p className="flex items-center gap-2.5 pb-2.5 text-[11.5px] font-semibold tracking-[0.14em] uppercase text-[var(--emotion-ink,var(--accent))]">
-            <span className="mono text-[11.5px] font-bold tracking-normal opacity-80">{pad(groups.length + 1)}</span>
+            <span className="mono text-[11.5px] font-bold tracking-normal">{pad(groups.length + 1)}</span>
             <Text value="快讯" />
           </p>
           <ul>

@@ -99,8 +99,8 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
                   lang={language}
                   className={
                     isPeak
-                      ? `mt-2 line-clamp-3 text-[14px] leading-[1.68] lg:line-clamp-2 lg:text-[14.5px] lg:leading-[1.7] ${read ? "text-ink-4/80" : "text-ink-3"}`
-                      : `mt-1.5 line-clamp-2 text-[13.5px] leading-[1.68] lg:line-clamp-2 lg:text-[14px] lg:leading-[1.68] ${read ? "text-ink-4/75" : "text-ink-3/90"}`
+                      ? `mt-2 line-clamp-3 text-[14px] leading-[1.68] lg:line-clamp-2 lg:text-[14.5px] lg:leading-[1.7] ${read ? "text-ink-4" : "text-ink-3"}`
+                      : `mt-1.5 line-clamp-2 text-[13.5px] leading-[1.68] lg:line-clamp-2 lg:text-[14px] lg:leading-[1.68] ${read ? "text-ink-4" : "text-ink-3"}`
                   }
                 >
                   {shortAddresses(item.summary)}
@@ -114,20 +114,18 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
 
           {/* Single quiet footer meta row: source, borderless score, optional sources/reason disclosure, and bookmark. */}
           <footer className="mt-2.5 flex min-h-[22px] flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] leading-[18px] text-ink-4 lg:mt-3">
-            <SourceLine item={item} className={read ? "text-ink-4/75" : isPeak ? "font-medium text-ink-3" : "text-ink-4"} />
+            <SourceLine item={item} className={!read && isPeak ? "font-medium text-ink-3" : "text-ink-4"} />
             {at && (
-              <time dateTime={at} className="mono shrink-0 text-[12px] text-ink-4/80 lg:hidden">
+              <time dateTime={at} className="mono shrink-0 text-[12px] text-ink-4 lg:hidden">
                 · {beijingTime(at)}
               </time>
             )}
             {item.selected && (item.sameEvent || showSelectedBadge) && (
-              <span className="hidden opacity-70 transition-opacity duration-200 group-hover/slot:opacity-100 lg:inline-flex">
+              <span className="hidden lg:inline-flex">
                 {item.sameEvent ? <SameEventBadge /> : <SelectedBadge />}
               </span>
             )}
-            <span className={`inline-flex items-center transition-opacity duration-200 ${isPeak || isWarmItem(item, read) ? "opacity-95" : "lg:opacity-55 lg:group-hover/slot:opacity-100"}`}>
-              <ScoreLabel score={item.score} />
-            </span>
+            <ScoreLabel score={item.score} />
             {showSources && (
               <span className="relative z-10 hidden lg:inline-flex">
                 <GroupSourcesToggle open={groupState.open} onToggle={groupState.toggle} label={groupState.label} />
@@ -146,21 +144,21 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
                   reasonOpen
                     ? "bg-accent-softer text-accent-ink opacity-100"
                     : isPeak
-                      ? "text-ink-4 hover:bg-bg-sunk/80 hover:text-ink-2 lg:opacity-65 lg:group-hover/slot:opacity-100"
-                      : "text-ink-4 hover:bg-bg-sunk/80 hover:text-ink-2 lg:opacity-0 lg:group-hover/slot:opacity-100"
+                      ? "text-ink-4 hover:bg-bg-sunk/80 hover:text-ink-2"
+                      : "text-ink-4 hover:bg-bg-sunk/80 hover:text-ink-2 lg:opacity-0 lg:focus-visible:opacity-100 lg:group-hover/slot:opacity-100"
                 }`}
               >
                 <Text value={ITEM_COPY.reasonLabel} />
                 <IconChevronDown size={12} className={`transition-transform duration-200 ease-[var(--spring-snappy)] ${reasonOpen ? "rotate-180 text-accent-ink" : ""}`} />
               </button>
             )}
-            <span className={`relative z-10 ml-auto -my-[11px] -mr-3 inline-flex transition-opacity duration-200 lg:-my-1 lg:mr-0 ${isPeak ? "lg:opacity-65 lg:group-hover/slot:opacity-100 lg:has-[[aria-pressed=true]]:opacity-100" : "lg:opacity-25 lg:group-hover/slot:opacity-100 lg:has-[[aria-pressed=true]]:opacity-100"}`}>
+            <span className="relative z-10 ml-auto -my-[11px] -mr-3 inline-flex transition-opacity duration-200 lg:-my-1 lg:mr-0 lg:opacity-65 lg:focus-within:opacity-100 lg:group-hover/slot:opacity-100 lg:has-[[aria-pressed=true]]:opacity-100">
               <StarButton item={item} className="size-11 lg:size-[26px]" />
             </span>
           </footer>
 
           {(tags.length > 0 || (showTags && item.category)) && (
-            <div className="relative z-10 mt-2 hidden flex-wrap gap-x-1 gap-y-1 text-[11.5px] text-ink-4/65 transition-opacity duration-200 group-hover/slot:text-ink-4 lg:flex">
+            <div className="relative z-10 mt-2 hidden flex-wrap gap-x-1 gap-y-1 text-[11.5px] text-ink-4 lg:flex">
               {showTags && item.category && (
                 <Link to={`/all?category=${item.category}`} className="rounded-mark px-1.5 py-0.5 -ml-1.5 transition-colors hover:bg-accent-softer hover:text-accent">
                   {tx(CATEGORY_LABELS[item.category])}

@@ -75,7 +75,7 @@ export function XCountsLine({ counts }: { counts: NonNullable<SiteItemDetail["xC
   if (parts.length === 0) return null;
   return (
     <p className="num mt-2 text-[12.5px] tracking-[0.01em] text-ink-4">
-      {parts.join(" · ")} <span className="opacity-75"><Text value="（收录时）" /></span>
+      {parts.join(" · ")} <Text value="（收录时）" />
     </p>
   );
 }

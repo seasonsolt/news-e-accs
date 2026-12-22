@@ -520,7 +520,7 @@ function TierPicker({ tiers, benchShort, selected, onSelect }: { tiers: CoiTier[
         >
           <Swatch i={i} />
           {`${benchShort} ≥ ${pct(tier.threshold)}`}
-          <span className="text-[12px] text-ink-4 max-sm:hidden">{tier.reference}</span>
+          <span className="text-[12px] text-ink-3 max-sm:hidden">{tier.reference}</span>
         </button>
       ))}
     </div>

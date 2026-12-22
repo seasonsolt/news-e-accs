@@ -12,8 +12,7 @@ export const WARM_SCORE = 80;
 const TIERS = [
   { min: 85, pill: true, className: "h-[20px] rounded-full px-2 ring-1 ring-inset bg-hot-soft text-hot ring-hot/30" },
   { min: WARM_SCORE, pill: false, className: "text-hot" },
-  { min: 70, pill: false, className: "text-ink-4" },
-  { min: 0, pill: false, className: "text-ink-4/80" },
+  { min: 0, pill: false, className: "text-ink-4" },
 ];
 
 /** The score readers see: none when the site keeps scores from them. */

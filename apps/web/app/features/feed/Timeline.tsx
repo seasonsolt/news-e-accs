@@ -113,7 +113,7 @@ export function TimelineSlot({ at, children, fresh = false, arrived = false, del
     >
       {/* Phones: the row without the rail (the item shows its time); a hairline between rows. */}
       <div className="feed-slot-body grid grid-cols-[minmax(0,1fr)] border-b border-line-soft py-4 group-last/slot:border-b-0 lg:grid-cols-[64px_22px_minmax(0,1fr)] lg:border-b-0 lg:py-0">
-        <time dateTime={at} className={`mono hidden pr-1 text-right transition-colors duration-200 lg:block lg:text-[12px] lg:leading-6 ${peak ? "lg:pt-[37px] font-semibold text-ink-2" : read ? "lg:pt-[25px] text-ink-4/55" : "lg:pt-[25px] font-medium text-ink-4/70 group-hover/slot:text-ink-2"}`}>
+        <time dateTime={at} className={`mono hidden pr-1 text-right transition-colors duration-200 lg:block lg:text-[12px] lg:leading-6 ${peak ? "lg:pt-[37px] font-semibold text-ink-2" : read ? "lg:pt-[25px] text-ink-4" : "lg:pt-[25px] font-medium text-ink-4 group-hover/slot:text-ink-2"}`}>
           {beijingTime(at)}
         </time>
         <span aria-hidden="true" className="relative hidden lg:block">

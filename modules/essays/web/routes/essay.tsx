@@ -268,7 +268,7 @@ export default function EssayPage() {
                         }}
                         className={`-ml-px block rounded-r-mark border-l-2 py-1 pl-3 pr-2 transition-[color,border-color,background-color] duration-200 ${active ? "border-[var(--brass)] bg-[rgb(212_162_76/.10)] font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:text-ink"}`}
                       >
-                        <span className="mono mr-1.5 text-[12px] opacity-75">{h.numeral}</span>
+                        <span className="mono mr-1.5 text-[12px]">{h.numeral}</span>
                         {h.label}
                       </a>
                     </li>

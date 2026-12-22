@@ -354,7 +354,7 @@
   font: 600 12.5px/1.5 var(--font-mono);
   letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--brass);
+  color: var(--amber-ink);
 }
 .essay-series-kicker a { color: var(--ink); text-decoration: none; }
 .essay-series-kicker a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
@@ -383,7 +383,7 @@
 .essay-series-num {
   flex: none;
   font: 500 12px/1.5 var(--font-mono);
-  color: var(--brass);
+  color: var(--amber-ink);
 }
 .essay-series-item a { color: var(--ink-2); text-decoration: none; }
 .essay-series-item a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
@@ -396,7 +396,7 @@
   background: color-mix(in srgb, var(--brass) 12%, transparent);
   font: 500 11px/1.6 var(--font-mono);
   letter-spacing: .06em;
-  color: var(--brass);
+  color: var(--amber-ink);
 }
 .essay-series-pager {
   display: grid;

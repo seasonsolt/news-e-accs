@@ -175,7 +175,7 @@ function BenchmarkMatrix({ benchmarks }: { benchmarks: StoryBenchmark[] }) {
                   <td
                     key={bIdx}
                     className={`mono num whitespace-nowrap px-3.5 py-2.5 text-right ${
-                      !cell ? "text-ink-4/50" : row.highlight ? "font-bold text-accent" : isBest ? "font-semibold text-ink" : "text-ink-2"
+                      !cell ? "text-ink-4" : row.highlight ? "font-bold text-accent" : isBest ? "font-semibold text-ink" : "text-ink-2"
                     }`}
                   >
                     {cell ? cell.display : "—"}

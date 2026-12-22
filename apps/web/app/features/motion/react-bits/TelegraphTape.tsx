@@ -40,7 +40,7 @@ export function TelegraphTape({ entries }: { entries: readonly HotEntryView[] })
   }, [seen, allowed]);
   if (!entries.length) return null;
   return (
-    <section ref={root} data-telegraph-tape="" aria-label={tx("热点电报")} className="mb-5 min-w-0 opacity-90 transition-opacity duration-200 hover:opacity-100">
+    <section ref={root} data-telegraph-tape="" aria-label={tx("热点电报")} className="mb-5 min-w-0">
       <div className="mb-1.5 flex items-center justify-between px-1 text-[11px] text-ink-4">
         <span className="mono tracking-[0.08em]"><Text value="热点电报 · 前五条" /></span>
         <button type="button" aria-label={tx("重播热点电报")} onClick={print}
