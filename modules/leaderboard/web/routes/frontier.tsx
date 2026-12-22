@@ -299,7 +299,7 @@ export default function Frontier() {
   const lead = cost && leadTier(cost.tiers);
   return (
     <div className="pb-10">
-      <Deck night label={tx("前沿")}
+      <Deck label={tx("前沿")}
         aside={<Plate src="/media/art/frontier-test-bench" sizes="(min-width: 961px) 39vw, 100vw"
           className="block aspect-[5/2] w-[min(calc(100vw-48px),32rem)] rounded-panel object-cover object-right lg:w-[min(39vw,38rem)]" />}
         kicker={updatedAt ? `${tx("前沿")} · ${beijingDate(updatedAt)}` : tx("前沿")}

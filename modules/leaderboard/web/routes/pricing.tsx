@@ -224,7 +224,6 @@ export default function PricingPage() {
     <div className="pb-12">
       <Deck
         compact
-        art="cat-models"
         label={tx("API 价格")}
         kicker={<Link to="/frontier" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="返回前沿" /></Link>}
         title={tx("大模型 API 价格对比 2026：全部模型")}

@@ -309,7 +309,7 @@
     border-radius: var(--radius-mark);
   }
   .site-nav :focus-visible,
-  .deck:not(.is-daily-art) :focus-visible {
+  .deck:not(.is-daily-art, .is-plain) :focus-visible {
     outline-color: var(--cosmos-hi);
   }
   a {
@@ -947,116 +947,9 @@
 /* ---------------------------------------------------------------------------
    Reading art (features/art/, images from tools/make-art.sh)
    --------------------------------------------------------------------------- */
-/* Behind the feed: seen in the margins, faded out under the reading column. The outer layer is the
-   fixed frame; the image layer moves against the scroll (--ambient-shift) and drifts on its own. */
-.ambient-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-.ambient-backdrop-image {
-  position: absolute;
-  inset: -8% -3%;
-  background: url("/media/art/ambient-engine-room.webp") 50% 0% / cover no-repeat;
-  opacity: 0.2;
-  transform: translate3d(0, var(--ambient-shift, 0px), 0);
-  -webkit-mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.6) 20%, rgba(0, 0, 0, 0.08) 38%, rgba(0, 0, 0, 0.08) 62%, rgba(0, 0, 0, 0.6) 80%, #000 100%);
-  mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.6) 20%, rgba(0, 0, 0, 0.08) 38%, rgba(0, 0, 0, 0.08) 62%, rgba(0, 0, 0, 0.6) 80%, #000 100%);
-}
-/* Phones have no margins: the hall shows above the feed and fades out down the page. */
-@media (max-width: 960px) {
-  .ambient-backdrop-image {
-    opacity: 0.16;
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.35) 30%, transparent 55%);
-    mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.35) 30%, transparent 55%);
-  }
-}
 /* By night the engravings stay warm and sink into the soot, like a print under gaslight. */
-[data-theme="dark"] .ambient-backdrop-image,
-[data-theme="dark"] .category-banner-image,
-[data-theme="dark"] .report-masthead-art img,
 [data-theme="dark"] .empty-art {
   filter: brightness(0.55) contrast(1.1) saturate(0.95);
-}
-[data-theme="dark"] .ambient-backdrop-image { opacity: 0.22; }
-
-/* A category's illustration above the feed: settles gently when the filter changes, then stays calm while reading. */
-.category-banner {
-  position: relative;
-  height: 150px;
-  overflow: hidden;
-  border-radius: var(--radius-panel);
-  border: 1px solid var(--line);
-  background: var(--bg-sunk);
-  animation: banner-in 540ms var(--spring-smooth) both;
-}
-@media (min-width: 961px) {
-  .category-banner { height: 190px; }
-}
-.category-banner-image {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 60% 42%;
-}
-@media (min-width: 961px) {
-  .category-banner[data-art="papers-research-plate"] .category-banner-image,
-  .category-banner[data-art="tips-assembly-guide"] .category-banner-image {
-    filter: none;
-  }
-  .category-banner[data-art="tips-assembly-guide"] .category-banner-image {
-    left: auto;
-    width: auto;
-    object-fit: contain;
-    mask-image: linear-gradient(90deg, transparent, #000 38%);
-  }
-}
-/* The words sit on the page colour; the picture opens to the right. */
-.category-banner-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 30%, transparent 70%);
-}
-/* Narrow screens: the words run further across, so the page colour does too. */
-@media (max-width: 640px) {
-  .category-banner-shade {
-    background: linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 90%, transparent) 50%, transparent 92%);
-  }
-}
-@keyframes banner-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-
-/* The report masthead's press: the paper rolls in once as the issue opens, then rests calm for reading. */
-.report-masthead-art {
-  position: relative;
-  height: 120px;
-  margin-top: 14px;
-  overflow: hidden;
-  border-radius: var(--radius-panel);
-  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
-  mask-image: linear-gradient(180deg, #000 70%, transparent);
-}
-.report-masthead-art img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 62%;
-  animation: press-in 900ms var(--spring-heavy) both;
-}
-@container (min-width: 880px) {
-  .report-masthead-art { height: 200px; margin-top: 18px; }
-}
-@keyframes press-in {
-  from { opacity: 0; transform: translateX(-3%) scale(1.06); }
-  to { opacity: 1; transform: translateX(0) scale(1.02); }
 }
 
 /* The idle automaton over empty states and the error page: a small framed print. */
@@ -1300,7 +1193,7 @@ html { scrollbar-gutter: stable; }
 .deck { position: relative; isolation: isolate; overflow: hidden; margin-inline: calc(50% - var(--page-width, 100vw) / 2); margin-top: -16px; padding: 56px 0 40px; background: var(--deck); color: var(--deck-ink); }
 /* Dark observatory decks keep crisp dark-mode semantic tokens even on light parchment pages (e.g. badges on /items/*).
    Re-declare Tailwind v4 --color-* aliases here too so utilities like text-ok-ink / bg-ok-soft resolve locally instead of inheriting :root's light values. */
-.deck:not(.is-daily-art) {
+.deck:not(.is-daily-art, .is-plain) {
   --ok: #68b89b;
   --ok-ink: #84ccb2;
   --ok-soft: rgba(104, 184, 155, 0.16);
@@ -1340,7 +1233,7 @@ html { scrollbar-gutter: stable; }
   --color-line-soft: var(--line-soft);
   --color-line-strong: var(--line-strong);
 }
-:root:not([data-theme="dark"]):not(:has(.night-page)) .deck:not(.is-daily-art) {
+:root:not([data-theme="dark"]):not(:has(.night-page)) .deck:not(.is-daily-art, .is-plain) {
   box-shadow: inset 0 -1px 0 rgb(206 224 246 / .10), 0 12px 28px -18px rgb(42 31 22 / .44);
 }
 .deck.is-compact { padding: 28px 0 30px; }
@@ -1348,8 +1241,6 @@ html { scrollbar-gutter: stable; }
 /* 精选 and 全部动态 (the homepage layout) keep a full-bleed photograph around a bounded reading column. */
 .home-page { max-width: 1200px; margin-inline: auto; }
 .home-page > .deck { padding: 28px 0; }
-.home-page .deck-plate { object-position: 65% 62%; }
-.home-page .deck-shade { background: linear-gradient(90deg, rgb(8 12 20 / .90), rgb(8 12 20 / .28) 70%), linear-gradient(0deg, rgb(8 12 20 / .88), transparent 65%); }
 .home-page .deck-desc { max-width: 32rem; font-size: 16px; line-height: 1.75; }
 /* Night pages (nav.ts isNightPage) read at night in either theme: the decks' dark runs on
    into the page, with no seam. The homepage keeps its introduction beside the daily lead. */
@@ -1451,7 +1342,6 @@ html { scrollbar-gutter: stable; }
 .home-browse { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--ink-3); }
 .home-browse:hover { color: var(--ink); }
 @media (max-width: 960px) {
-  .home-page .deck-plate { object-position: 78% 40%; }
   .night-page .home-hero { padding: 24px 0 18px; }
   .home-hero .deck-inner { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .home-lead { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 14px; background: rgb(13 19 29 / .84); }
@@ -1572,7 +1462,6 @@ html { scrollbar-gutter: stable; }
 .deck-plate.is-empty { background: none; }
 /* A night plate is dark already: shade the title's side only, and frame the plate's horizon. */
 .deck.is-night .deck-plate { object-position: 50% 64%; }
-.product-directory .deck.is-night .deck-plate { object-position: 50% 42%; }
 .deck.is-night .deck-shade { background: linear-gradient(to bottom, var(--deck) 0, rgb(11 15 22 / 0) 60px), linear-gradient(to right, rgb(8 12 20 / .72) 0%, rgb(8 12 20 / .26) 55%, rgb(8 12 20 / 0) 100%); }
 .deck-shade {
   position: absolute; inset: 0; z-index: -1;
@@ -1580,16 +1469,6 @@ html { scrollbar-gutter: stable; }
     radial-gradient(900px 480px at 82% 28%, rgb(227 112 74 / .16), rgb(227 112 74 / 0) 70%),
     linear-gradient(to bottom, var(--deck) 0, rgb(11 15 22 / 0) 90px),
     linear-gradient(to top, rgb(11 15 22 / .97) 0%, rgb(11 15 22 / .74) 55%, rgb(11 15 22 / .5) 100%);
-}
-/* No-plate decks (e.g. story dossiers) read as calm obsidian studio slate rather than a warm photo wash. */
-.deck:not(.is-daily-art):not(:has(.deck-plate:not(.is-empty))) {
-  border-bottom: 1px solid rgb(186 210 238 / .07);
-}
-.deck:not(.is-daily-art):not(:has(.deck-plate:not(.is-empty))) .deck-shade {
-  background:
-    radial-gradient(680px 340px at 84% 12%, rgb(125 166 212 / .10), transparent 72%),
-    radial-gradient(480px 260px at 18% 0%, rgb(212 162 76 / .045), transparent 68%),
-    linear-gradient(180deg, rgb(14 20 30 / .55) 0%, var(--deck) 100%);
 }
 .deck-inner { max-width: var(--page-max-wide); margin: 0 auto; padding: 0 16px; }
 @media (min-width: 961px) { .deck-inner { padding: 0 32px; } }
@@ -1614,6 +1493,25 @@ html { scrollbar-gutter: stable; }
 @media (min-width: 1024px) { .deck-button.is-compact { min-height: 36px; padding: 0 14px; font-size: 13.5px; } }
 .deck-button.is-primary { border-color: transparent; background: linear-gradient(180deg, #ff7c33, var(--heat)); box-shadow: inset 0 1px 0 rgb(255 232 198 / .4), 0 8px 20px -8px rgb(255 106 26 / .55); font-weight: 700; color: #140a03; }
 .deck-button.is-primary:hover { filter: brightness(1.07); }
+
+/* No picture: the title stands on the page's own ground, in the page's own colours. */
+.deck.is-plain {
+  --deck-ink: var(--ink);
+  --deck-dim: var(--ink-3);
+  --deck-faint: var(--ink-4);
+  --heat: var(--hot);
+  --heat-hi: var(--accent-ink);
+  --brass-hi: var(--accent-ink);
+  padding: 36px 0 8px;
+  background: none;
+}
+@media (min-width: 961px) { .deck.is-plain { padding: 56px 0 12px; } }
+.deck.is-plain .deck-kicker { color: var(--ink-3); }
+.deck.is-plain .deck-desc { color: var(--ink-2); }
+.deck.is-plain .deck-figure { text-shadow: none; }
+.deck.is-plain .deck-button { border-color: var(--line-strong); background: var(--surface); box-shadow: none; }
+.deck.is-plain .deck-button:hover { border-color: var(--accent); }
+.deck.is-plain .deck-button.is-primary { border-color: transparent; background: var(--accent); color: var(--accent-contrast); }
 
 /* Dark observatory cards on parchment: the home page's pressure gauge and the deck's instruments. */
 .hot-gauge { border-radius: var(--radius-panel); background: linear-gradient(var(--deck-2), var(--deck)); border: 1px solid rgb(182 206 236 / .16); box-shadow: inset 0 1px 0 rgb(170 201 235 / .22), 0 10px 24px -18px rgb(0 0 0 / .6); color: var(--deck-ink); }
@@ -2044,7 +1942,7 @@ html { scrollbar-gutter: stable; }
 .page-band { margin-inline: calc(50% - var(--page-width, 100vw) / 2); margin-top: -16px; height: 10px; background: var(--deck); }
 @media (min-width: 961px) { .page-band { height: 14px; } }
 
-/* Ordinary section headers share the public day's edition artwork and palette. */
+/* An issue's deck (the home page, the reports) wears its day's artwork and palette, as the daily letter does. */
 .is-daily-art {
   --daily-art-surface: var(--daily-art-paper);
   --daily-art-text: var(--daily-art-ink);
@@ -2070,8 +1968,7 @@ html { scrollbar-gutter: stable; }
   --daily-art-highlight: color-mix(in oklab, var(--daily-art-accent) 44%, #fff3df);
 }
 
-.deck.is-daily-art .deck-plate,
-.category-banner.is-daily-art .category-banner-image { filter: none; object-position: 50% 50%; }
+.deck.is-daily-art .deck-plate { filter: none; object-position: 50% 50%; }
 .deck.is-daily-art .deck-shade {
   background: linear-gradient(90deg, var(--daily-art-surface), color-mix(in srgb, var(--daily-art-surface) 94%, transparent) 30%, color-mix(in srgb, var(--daily-art-surface) 48%, transparent) 64%, transparent);
 }
@@ -2079,9 +1976,6 @@ html { scrollbar-gutter: stable; }
 .deck.is-daily-art .deck-heading { color: var(--deck-dim); }
 .deck.is-daily-art .deck-figure { text-shadow: none; }
 .deck.is-daily-art .deck-button.is-primary { background: var(--daily-art-highlight); color: var(--daily-art-surface); }
-.category-banner.is-daily-art .category-banner-shade {
-  background: linear-gradient(90deg, var(--daily-art-surface), color-mix(in srgb, var(--daily-art-surface) 90%, transparent) 30%, transparent 76%);
-}
 .home-hero.is-daily-art .home-hero-title { color: var(--deck-ink); text-shadow: none; }
 .home-hero.is-daily-art .home-hero-chronicle {
   background: linear-gradient(180deg, color-mix(in srgb, var(--daily-art-highlight) 92%, #ffffff), var(--daily-art-highlight));
@@ -2123,12 +2017,8 @@ html { scrollbar-gutter: stable; }
 .home-hero.is-daily-art .now-reading b { color: color-mix(in oklab, var(--daily-art-highlight) 72%, #ffffff); }
 .home-hero.is-daily-art .now-reading:hover { color: #ffffff; }
 @media (max-width: 960px) {
-  .deck.is-daily-art .deck-plate,
-  .category-banner.is-daily-art .category-banner-image { object-position: var(--daily-art-focus) 50%; }
+  .deck.is-daily-art .deck-plate { object-position: var(--daily-art-focus) 50%; }
   .deck.is-daily-art .deck-shade {
     background: linear-gradient(90deg, color-mix(in srgb, var(--daily-art-surface) 97%, transparent), color-mix(in srgb, var(--daily-art-surface) 88%, transparent) 36%, color-mix(in srgb, var(--daily-art-surface) 38%, transparent));
-  }
-  .category-banner.is-daily-art .category-banner-shade {
-    background: linear-gradient(90deg, var(--daily-art-surface), color-mix(in srgb, var(--daily-art-surface) 88%, transparent) 45%, color-mix(in srgb, var(--daily-art-surface) 12%, transparent));
   }
 }

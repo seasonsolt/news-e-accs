@@ -49,8 +49,7 @@ export function ReportDeck({ report, index, aside, editionDate }: { report: Repo
   const lead = daily ? (report.lead?.title ?? leadStory?.title ?? null) : null;
   return (
     <Deck
-      art="masthead-press"
-      editionDate={editionDate}
+      edition={editionDate ?? true}
       label={`AI ${tx(KIND_LABEL[report.kind])}`}
       kicker={
         <>

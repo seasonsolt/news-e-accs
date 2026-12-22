@@ -4,7 +4,7 @@
 #   tools/make-art.sh [SRC_DIR]     (default: ~/Desktop/eacc-art)
 #
 # Each source is listed by its file name as saved from ChatGPT; outputs go to apps/web/public/media/art/
-# at two widths (1600 and 800) except the ambient backdrop, which only needs one; the newsletter's
+# at two widths (1600 and 800); the newsletter's
 # header is also a JPEG, as some mail clients cannot show WebP. Needs cwebp and ffmpeg.
 set -euo pipefail
 
@@ -14,18 +14,13 @@ mkdir -p "$OUT"
 
 # output name | source file
 ART=(
-  "ambient-engine-room|Victorian Steampunk Engine Hall.png"
-  "masthead-press|ChatGPT Image Oct 2, 2026, 02_45_40 PM.png"
   "cat-models|Mechanical Brain in the Steampunk Foundry.png"
   "product-prototype-lab|product-prototype-lab.png"
   "frontier-test-bench|frontier-test-bench.png"
   "cat-industry|Steampunk City of Smoke and Steam.png"
   "papers-research-plate|papers-research-plate.png"
   "cat-opinion|Steampunk Automaton Debate in the Grand Hall.png"
-  "first-party|Steampunk Mechanical Seal Press Chamber.png"
-  "hot|Steampunk Boiler Room Engraving.png"
   "tips-assembly-guide|tips-assembly-guide.png"
-  "topics|Steampunk Card Catalog Library.png"
   "empty|Sleepy Automaton in the Steampunk Workshop.png"
   "manifesto-monolith|manifesto-monolith.png"
 )
@@ -33,12 +28,8 @@ ART=(
 for a in "${ART[@]}"; do
   IFS='|' read -r name file <<<"$a"
   [ -f "$SRC/$file" ] || continue
-  if [ "$name" = "ambient-engine-room" ]; then
-    cwebp -quiet -q 42 -resize 1920 0 "$SRC/$file" -o "$OUT/$name.webp"
-  else
-    cwebp -quiet -q 68 -resize 1600 0 "$SRC/$file" -o "$OUT/$name-1600.webp"
-    cwebp -quiet -q 68 -resize 800 0 "$SRC/$file" -o "$OUT/$name-800.webp"
-  fi
+  cwebp -quiet -q 68 -resize 1600 0 "$SRC/$file" -o "$OUT/$name-1600.webp"
+  cwebp -quiet -q 68 -resize 800 0 "$SRC/$file" -o "$OUT/$name-800.webp"
 done
 # The old letters' header: letters already sent still load it, so the file stays where it is.
 if [ -f "$SRC/Victorian Pneumatic Mailroom Engraving.png" ]; then

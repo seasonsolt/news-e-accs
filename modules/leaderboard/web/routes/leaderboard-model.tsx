@@ -307,7 +307,6 @@ export default function LeaderboardModelPage() {
     <div className="pb-12">
       <Deck
         compact
-        art="cat-models"
         label={model.name}
         kicker={<Link to={withAt(boardHref(from), d.at)} className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="返回" />{tx(LEADERBOARD_BOARD_LABELS[from as keyof typeof LEADERBOARD_BOARD_LABELS])}<Text value="榜" /></Link>}
         title={<span className="inline-flex items-center gap-4"><BrandMark brand={model.brand} size={48} />{model.name}</span>}

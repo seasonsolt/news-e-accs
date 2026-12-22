@@ -37,7 +37,7 @@ export default function DailyArchive() {
       today={today}
       deck={
         <Deck
-          art="masthead-press"
+          edition
           label={tx("日报合订本")}
           kicker={<>{SITE.name} · {withSubject(tx("日报"))}<Text value="· 共" /><span className="num">{index[0]?.issueNumber ?? 0}</span><Text value="期" /></>}
           title={tx("日报合订本")}

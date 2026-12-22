@@ -102,7 +102,7 @@ export default function TopicRoute() {
   const last = first + items.length - 1;
   return (
     <div className="pb-6">
-      <Deck compact art="topics" label={topic.name} kicker={<Link to="/topics" className="hover:text-[var(--heat-hi)]"><Text value="← 全部主题" /></Link>} title={<span className="inline-flex items-center gap-3">{topic.brand && <BrandMark brand={topic.brand} size={34} />}{topic.name}</span>} description={topic.definition} />
+      <Deck compact label={topic.name} kicker={<Link to="/topics" className="hover:text-[var(--heat-hi)]"><Text value="← 全部主题" /></Link>} title={<span className="inline-flex items-center gap-3">{topic.brand && <BrandMark brand={topic.brand} size={34} />}{topic.name}</span>} description={topic.definition} />
       <header className="mb-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-line-soft/80 pb-4 pt-5">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink-4">
           <span>

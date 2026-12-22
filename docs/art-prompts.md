@@ -24,14 +24,9 @@
 
 | 文件名 | 用在哪里 | 提示词（发在「统一风格」之后） |
 |---|---|---|
-| `ambient-engine-room.png` | 首页和精选页的背景动效（很淡，慢慢平移） | A vast steampunk engine room seen from a high balcony: rows of giant flywheels, belts and boilers fading into haze, very low contrast, mostly empty parchment in the center third. |
-| `masthead-daily.png` | 日报页顶部报头 | A grand steam-powered printing press producing a long ribbon of freshly printed paper that curls across the page, brass rollers, ink wells, the top center left empty for a title. |
 | `cat-models.png` | 「模型」分类 | A colossal clockwork thinking engine shaped vaguely like a brain made of interlocking brass gears and copper tubes, tiny engineers on ladders tending it. |
 | `cat-industry.png` | 「行业」分类 | A steampunk industrial skyline: factories, smokestacks, a rail viaduct and two airships, seen as an engraved panorama, steam rising. |
 | `cat-opinion.png` | 「观点」分类 | Two elegant automatons debating at brass lecterns, a large gramophone horn between them, speech drawn as curling steam. |
-| `first-party.png` | 「一手」频道（官方发布） | A heavy brass seal press stamping a wax seal onto a scroll, ribbons and a signet ring, official and ceremonial. |
-| `hot.png` | 热点榜 | A huge boiler with a large pressure gauge whose needle swings into the high zone, valves venting jets of steam, a warm copper glow. |
-| `topics.png` | 主题页 | A towering card-catalogue cabinet with hundreds of small brass-handled drawers, a rolling ladder, a few drawers open with cards. |
 | `subscribe.png` | 订阅、日报邮件 | A pneumatic-tube mail system: brass capsules carrying rolled letters shoot through glass tubes into a row of mailboxes at dawn. |
 | `empty.png` | 空状态、404 | A quiet idle machine at rest: an automaton sitting asleep on a stool beside an empty conveyor, a cup of tea, soft evening light. |
 
@@ -39,7 +34,7 @@
 
 # 每日横幅与邮件
 
-首页和公共栏目按刊期日历轮换 28 组原创视觉风格。提示词、全景原画、网页和邮件的导出方法见[每日素材包](../tools/art/daily-editions/README.md)，可在[工作页](../tools/art/daily-editions/review.html)中逐组查看。下方的近未来栏目图保存在原素材包，前沿的测试台和内容详情仍有独立配图。
+首页和日报、周报、月报按刊期日历轮换原创视觉风格；其他页面没有自己的画面就只放标题，不借用当天的头图。提示词、全景原画、网页和邮件的导出方法见[每日素材包](../tools/art/daily-editions/README.md)，可在[工作页](../tools/art/daily-editions/review.html)中逐组查看。下方的近未来栏目图保存在原素材包，前沿的测试台和内容详情仍有独立配图。
 
 # 近未来栏目横幅（原版）
 
@@ -241,13 +236,9 @@
 | `reasoning-model` | 推理模型 | A calm contemplative desk: a single large notebook with three spacious connected reasoning steps depicted as simple diagrams, a pencil, and a monitor showing a clean geometric proof triangle. One amber lamp illuminates a deliberate path from problem to solution. Beautiful painterly photographic realism, no tiny equations, no dense numbers, no maze or glowing brain. |
 
 
-### 首页与智能体阶段的独立构图（2026-10-18）
+### 智能体阶段的独立构图（2026-10-18）
 
-首页使用 `home-intelligence-{800,1600}.webp`，不再引用阶段图。主题是智能工作与背后的能源、算力基础设施；智能体阶段使用独立的 `epochs/agents-workflow` 键，画面改为任务执行与人工核验，并生成匹配的深度图。新资源名避免命中旧图缓存；旧 `agents` 素材仍供现有入站影片制作使用。两图使用内置 imagegen 生成，保持冷蓝、铜橙和暗色电影摄影风格；WebP 使用质量 76 输出。首页为品牌意象，阶段图为能力示意，均非真实事件照片。
-
-首页生成提示词：
-
-> Wide cinematic contemporary night photograph linking useful machine intelligence with the energy that powers it. A glass-fronted computer workroom in a vast data-centre campus at dusk. Right of centre, a desk with two luminous monitors showing abstract code blocks, research documents and a small progress graph; a seated silhouette reviews the screens. Beyond the glass, long low data-centre halls with restrained amber lights, distant electrical pylons, indigo mountains and cold blue sky. Copper amber practical lighting, deep shadows, subtle film grain. Keep the left 40 percent dark for the headline and far-right 20 percent subdued for a stats card. Keep the desk and monitors recognizable in a wide banner crop. Landscape 3:2. No cooling towers, chimneys, flames, smoke, humanoid robots, holograms, floating UI, logos, watermarks, recognizable faces or legible text. Standalone photograph, no website headings, buttons or cards.
+智能体阶段使用独立的 `epochs/agents-workflow` 键，画面改为任务执行与人工核验，并生成匹配的深度图。新资源名避免命中旧图缓存；旧 `agents` 素材仍供现有入站影片制作使用。使用内置 imagegen 生成。
 
 阶段图生成提示词：
 

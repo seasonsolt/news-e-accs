@@ -18,7 +18,7 @@ import { IconArrowRight, IconSearch } from "../components/icons";
 import { IntentLink } from "../components/ui/IntentLink";
 import { dailyArtForDate } from "@aihot/site/daily-art";
 import { dailyArtStyle, useDailyArt } from "../features/art/DailyArt";
-import { CategoryBanner } from "../features/art/CategoryBanner";
+import { feedHeading } from "../features/feed/feed-heading";
 import { Timeline } from "../features/feed/Timeline";
 import { HomeHero, leadCard, TodayLabel, type HomeDaily } from "../features/feed/HomeHero";
 import { chronicleNow, costReading, type CostIndex } from "@aihot/contracts/chronicle";
@@ -88,11 +88,12 @@ export default function Home() {
   const theme = art?.theme ?? dailyArtForDate(art?.date ?? day);
   // Old links and the switch from /all can still narrow the picks; those pages keep the full filter row.
   const narrowed = !!filters.tag || !!filters.category || filters.channel !== "all";
+  const heading = feedHeading(filters);
   const hasEssays = !narrowed && !!essays && essays.length > 0;
   return (
     <div className="home-page emotion-surface pb-6" style={dailyArtStyle(theme)}>
       {narrowed ? (
-        <Deck compact art="home-intelligence" label={tx("精选")} kicker={<TodayLabel at={filters.at} />} title={filters.tag ? `#${filters.tag}` : tx("精选")} />
+        <Deck compact label={tx("精选")} kicker={<TodayLabel at={filters.at} />} title={filters.tag ? `#${filters.tag}` : tx(heading?.title ?? "精选")} description={heading && tx(heading.note)} />
       ) : (
         <HomeHero label={tx("精选")} heading={tx(SITE.homeHeading)} day={day} at={filters.at} lead={leadCard(data.cards)} daily={daily} chronicle={chronicle} cost={cost} />
       )}
@@ -106,7 +107,6 @@ export default function Home() {
             </div>
             <SearchField variant="track" keep={{ category: filters.category }} />
           </div>
-          <h2 className="mt-6 font-display text-[28px] italic text-ink lg:hidden">{filters.tag ? `#${filters.tag}` : tx("最新精选")}</h2>
           <div className="-mx-4 mt-3 flex items-center gap-2 pl-4 pr-2 lg:hidden">
             <FeedSwitch base="/" layoutId="home-feed-mobile" />
             <CategoryTabs base="/" category={filters.category} channel={filters.channel} layoutId="home-cat-mobile" size="sm" className="min-w-0 flex-1" />
@@ -140,7 +140,6 @@ export default function Home() {
               </IntentLink>
             </div>
           )}
-          <CategoryBanner category={filters.category} channel={filters.channel} />
           <Timeline initial={data} filters={data.filters} foldReasons />
         </div>
       </div>

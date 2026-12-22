@@ -107,7 +107,6 @@ export default function TopicsPage() {
   return (
     <div className="pb-10">
       <Deck
-        art="topics"
         label={tx("主题索引")}
         kicker={<><Text value="主题索引 ·" /><span className="num">{topics.length}</span><Text value="个主题" /></>}
         title={tx("按主题看 AI")}

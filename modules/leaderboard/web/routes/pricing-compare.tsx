@@ -356,7 +356,6 @@ export default function PricingComparePage() {
     <div className="pb-12">
       <Deck
         compact
-        art="cat-models"
         label={tx("API 价格对比")}
         kicker={<Link to="/pricing" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="全部模型价格" /></Link>}
         title={tx("{0} 与 {1} API 价格对比", a.row.model.name, b.row.model.name)}

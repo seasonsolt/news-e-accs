@@ -10,8 +10,7 @@ import { cachedPage, loadOr404 } from "../lib/api.server";
 import { pageReuse } from "../lib/page-reuse";
 import { filterParams, hasFeedFilters, itemListLd, listPath, pageMeta, readFilters } from "../lib/seo";
 import { CategoryTabs, FeedSwitch, SearchField } from "../features/feed/Filters";
-import { AmbientBackdrop } from "../features/art/AmbientBackdrop";
-import { CategoryBanner } from "../features/art/CategoryBanner";
+import { feedHeading } from "../features/feed/feed-heading";
 import { PillTabs } from "../components/ui/Tabs";
 import { DayList, Pagination } from "../features/feed/DayList";
 import { EmptyState } from "../components/ui/Page";
@@ -89,15 +88,15 @@ export default function AllPage() {
     else sp.delete("tab");
     return `/all?${sp}`;
   };
-  const title = f.q ? tx("搜索“{0}”", f.q) : f.tag ? `#${tx(f.tag)}` : null;
+  const heading = feedHeading(f);
   const updated = beijingTime(data.freshness);
 
   return (
     <div className={`pb-6 ${f.q ? "" : "home-page"}`}>
       {f.q ? (
-        <Deck compact art="ambient-engine-room" label={tx("全部动态")} kicker={tx("搜索")} title={title ?? tx("全部 AI 动态")} />
+        <Deck compact label={tx("全部动态")} kicker={tx("搜索")} title={tx("搜索“{0}”", f.q)} />
       ) : (
-        <Deck compact art="home-intelligence" label={tx("全部动态")} kicker={<TodayLabel />} title={title ?? tx(ALL_TITLE)} />
+        <Deck compact label={tx("全部动态")} kicker={<TodayLabel />} title={f.tag ? `#${tx(f.tag)}` : tx(heading?.title ?? ALL_TITLE)} description={heading && tx(heading.note)} />
       )}
       {/* Desktop, as on 精选: one filter row with the search field aligned on the right, then the hot strip. */}
       <div className="hidden lg:block">
@@ -136,7 +135,6 @@ export default function AllPage() {
         </div>
       )}
 
-      {!f.q && <div className="feed-measure"><CategoryBanner category={f.category} channel={f.channel} /></div>}
       <div className={`feed-measure transition-opacity duration-200 ${busy ? "opacity-50" : ""}`}>
         {data.items.length === 0 ? (
           <div className="mt-2 lg:card">

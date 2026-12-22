@@ -95,7 +95,6 @@ export default function LeaderboardSourcePage() {
     <div className="pb-12">
       <Deck
         compact
-        art="cat-models"
         label={source.fullName}
         kicker={<Link to="/leaderboard/sources" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="评测来源" /></Link>}
         title={<span className="inline-flex items-center gap-4"><BrandMark brand={source.brand} size={44} />{source.fullName}</span>}

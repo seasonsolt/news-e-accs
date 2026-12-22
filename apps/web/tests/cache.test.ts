@@ -1062,6 +1062,7 @@ test("daily artwork uses the configured calendar and stops HTML/data reuse at it
       filters: { channel: "all", category: url.searchParams.get("category"), tag: null, topic: null },
       cards: [], nextCursor: null, dayCounts: {},
     };
+    if (url.pathname === "/api/site/reports/daily/latest-page") return { index: [], report: null };
     if (url.pathname === "/api/site/items/daily-art-item") return { ...seoItem, id: "daily-art-item", category: "paper" };
   });
   const fixture = await startWebServer(api, {
@@ -1070,12 +1071,14 @@ test("daily artwork uses the configured calendar and stops HTML/data reuse at it
   });
   const theme = dailyArtForDate(clock.date);
   try {
-    for (const path of ["/", "/essays", "/zh/essays", "/products", "/frontier", "/zh?category=paper"]) {
+    // The home page is the day's issue; other sections are plain titles with no artwork that says nothing about them.
+    for (const [path, issue] of [["/", true], ["/zh", true], ["/essays", false], ["/zh/essays", false], ["/products", false], ["/frontier", false], ["/zh?category=paper", false]] as const) {
       const response = await fetch(fixture.origin + path);
       assert.equal(response.status, 200, path);
       const document = parseHTML(await response.text()).document;
       const banners = [...document.querySelectorAll("[data-daily-art]")];
-      assert.ok(banners.length, path);
+      assert.equal(banners.length > 0, issue, path);
+      assert.equal(document.querySelectorAll("h1").length, 1, path);
       for (const banner of banners) {
         assert.equal(banner.getAttribute("data-daily-art"), theme.id, path);
         assert.equal(banner.getAttribute("data-daily-art-date"), clock.date, path);
@@ -1111,7 +1114,7 @@ test("daily artwork uses the configured calendar and stops HTML/data reuse at it
       const errors: string[] = [];
       page.on("pageerror", error => errors.push(error.message));
       await page.clock.install({ time: now });
-      await page.goto(fixture.origin + "/essays");
+      await page.goto(fixture.origin + "/daily");
       await page.waitForFunction(() => (globalThis as { __reactRouterDataRouter?: { state: { initialized: boolean } } }).__reactRouterDataRouter?.state.initialized);
       assert.equal(await page.locator("[data-daily-art]").getAttribute("data-daily-art"), theme.id);
       await page.clock.fastForward(4_000);

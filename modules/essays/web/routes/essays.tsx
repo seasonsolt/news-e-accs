@@ -80,7 +80,6 @@ export default function EssaysPage() {
     <div className="mx-auto max-w-[960px] pb-10">
       <Deck
         compact
-        art="masthead-press"
         label={tx("长文")}
         kicker={tx("长文")}
         title={tx("长文与笔者来稿")}

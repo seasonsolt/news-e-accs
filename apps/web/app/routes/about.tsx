@@ -218,7 +218,6 @@ export default function AboutPage() {
   return (
     <>
     <Deck
-      art="ambient-engine-room"
       label={tx("关于")}
       kicker={tx(ABOUT.kicker)}
       title={<>{tx(ABOUT.headline[0])}<br /><span className="text-[color:var(--heat)]">{tx(ABOUT.headline[1])}</span></>}

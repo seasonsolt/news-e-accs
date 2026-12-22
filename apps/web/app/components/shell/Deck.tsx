@@ -1,13 +1,11 @@
-// A page's observation deck: the dark band under the site's top bar, an illustration plate behind it
-// with a heat glow, then the page's kicker, title and description, an optional instrument on the right
-// (the time-machine dial, a meter) and an optional row below (tabs, figures). Dark in either theme.
+// A page's head under the site's top bar: its kicker, title and description, an optional instrument on
+// the right (the time-machine dial, a meter) and an optional row below (tabs, figures). An issue stands on
+// the day's artwork, a page with an illustration of its own on that; any other is a title on the page's ground.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMotionAllowed } from "../../features/motion/preferences";
 import { artSizes, artSrcSet, artUrl } from "../../features/chrono/art";
 import { DailyArtImage, dailyArtStyle, useDailyArt } from "../../features/art/DailyArt";
 import { dailyArtForDate } from "@aihot/site/daily-art";
-
-const DAILY_ART_REPLACES = new Set(["masthead-press", "hot", "topics", "ambient-engine-room", "home-intelligence", "cat-models", "cat-industry", "cat-opinion", "first-party", "product-prototype-lab"]);
 
 /**
  * The page's width (the window's, less any scrollbar) as --page-width on <html>, for the deck's full-bleed
@@ -49,9 +47,11 @@ export function Plate({ src, alt = "", className, highResolution = false, sizes 
   );
 }
 
-export function Deck({ art, label, heading, kicker, title, titleId, description, aside, children, compact = false, night = false, dailyArt = true, editionDate }: {
-  /** Path under /media/art/ without the width suffix: "hot", "epochs/agents-workflow". */
+export function Deck({ art, label, heading, kicker, title, titleId, description, aside, children, compact = false, night = false, edition }: {
+  /** The page's own illustration: its path under /media/art/ without the width suffix ("concepts/horizon"). */
   art?: string;
+  /** The page is an issue and carries the artwork of its day, shared with the daily letter: today's, or a date's. */
+  edition?: true | string;
   /** The band's accessible name (the page's name). */
   label: string;
   /** The page's h1 when the title is display copy rather than the page's name (the front page's line). */
@@ -67,19 +67,14 @@ export function Deck({ art, label, heading, kicker, title, titleId, description,
   compact?: boolean;
   /** A dark plate (a night sky): a lighter shade from the side instead of from below, so it still shows. */
   night?: boolean;
-  /** Content-specific decks keep their own illustration and palette. */
-  dailyArt?: boolean;
-  /** A dated daily keeps the artwork readers received with that issue. */
-  editionDate?: string;
 }) {
   const day = useDailyArt();
-  const edition = editionDate ? { date: editionDate, theme: dailyArtForDate(editionDate) } : day;
-  const daily = dailyArt && edition && (!art || DAILY_ART_REPLACES.has(art)) ? edition : null;
+  const daily = typeof edition === "string" ? { date: edition, theme: dailyArtForDate(edition) } : edition ? day : null;
   return (
-    <section className={`deck ${compact ? "is-compact" : ""} ${night && !daily ? "is-night" : ""} ${daily ? "is-daily-art" : ""}`}
+    <section className={`deck ${compact ? "is-compact" : ""} ${night ? "is-night" : ""} ${daily ? "is-daily-art" : art ? "" : "is-plain"}`}
       data-daily-art={daily?.theme.id} data-daily-art-date={daily?.date} style={daily ? dailyArtStyle(daily.theme) : undefined} aria-label={label}>
       {daily ? <DailyArtImage theme={daily.theme} className="deck-plate" /> : art && <Plate key={art} src={`/media/art/${art}`} className="deck-plate" />}
-      <div className="deck-shade" aria-hidden="true" />
+      {(daily || art) && <div className="deck-shade" aria-hidden="true" />}
       <div className="deck-inner">
         <div className="deck-row">
           <div className="deck-copy">

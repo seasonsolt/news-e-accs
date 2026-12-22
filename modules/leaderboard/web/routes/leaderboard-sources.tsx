@@ -41,7 +41,6 @@ export default function LeaderboardSourcesPage() {
     <div className="pb-12">
       <Deck
         compact
-        art="cat-models"
         label={tx("评测来源")}
         kicker={<Link to="/leaderboard" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="返回模型榜" /></Link>}
         title={tx("评测来源")}

@@ -265,7 +265,7 @@
         </div>
       </header>
       <p class="note">
-        以下均为示例内容。选择一组风格，对照长文横幅的桌面、手机取景与同组日报邮件。此页可直接离线打开。
+        以下均为示例内容。选择一组风格，对照日报头图的桌面、手机取景与同组日报邮件。此页可直接离线打开。
       </p>
       <nav class="styles" aria-label="选择每日风格" id="styles"></nav>
       <section aria-live="polite">
@@ -276,37 +276,37 @@
           </div>
           <div class="links">
             <a id="original" target="_blank" rel="noopener">查看原图</a
-            ><a id="web-file" target="_blank" rel="noopener">查看 Web 横幅</a
+            ><a id="web-file" target="_blank" rel="noopener">查看 Web 头图</a
             ><a id="mail-file" target="_blank" rel="noopener">查看邮件 JPEG</a>
           </div>
         </div>
         <div class="palette" id="palette"></div>
       </section>
-      <section class="web-grid" aria-label="长文横幅示例">
+      <section class="web-grid" aria-label="日报头图示例">
         <article>
           <div class="panel-heading">
-            <h2>Essays · 桌面示例</h2>
+            <h2>日报 · 桌面示例</h2>
             <small>窄屏可横向滚动查看</small>
           </div>
           <div class="frame desktop-scroll">
             <iframe
               id="desktop"
               class="desktop-frame"
-              title="桌面长文横幅示例"
+              title="桌面日报头图示例"
               sandbox="allow-same-origin"
             ></iframe>
           </div>
         </article>
         <article class="phone-panel">
           <div class="panel-heading">
-            <h2>Essays · 手机示例</h2>
+            <h2>日报 · 手机示例</h2>
             <small>360 px</small>
           </div>
           <div class="frame">
             <iframe
               id="phone"
               class="phone-frame"
-              title="手机长文横幅示例"
+              title="手机日报头图示例"
               sandbox="allow-same-origin"
             ></iframe>
           </div>
@@ -374,7 +374,7 @@
             typeof value === "string" ? escapeHtml(value) : value,
           ]),
         );
-        return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;background:${t.paper};color:${t.ink}}.bar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid color-mix(in srgb,${t.accent} 25%,transparent);font-size:14px}.bar strong{font-size:18px}.deck{position:relative;isolation:isolate;overflow:hidden;padding:35px 32px 28px;min-height:265px;background:${t.paper}}.plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${t.focus ?? 50}% 50%;z-index:-2}.shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,color-mix(in srgb,${t.paper} 94%,transparent) 0%,color-mix(in srgb,${t.paper} 88%,transparent) 35%,color-mix(in srgb,${t.paper} 40%,transparent) 70%,transparent)}.copy{max-width:570px}.kicker{font-size:12px;letter-spacing:.12em;color:${t.accent}}h1{font-family:'Songti SC',Georgia,serif;font-size:36px;line-height:1.2;margin:10px 0 13px}p{margin:0 0 5px;font-size:15px}a{display:inline-block;margin-top:14px;color:${t.accent};font-weight:600;text-decoration:none}@media(max-width:500px){.bar{padding:13px 18px;font-size:12px}.deck{padding:30px 20px;min-height:420px}.plate{object-position:${t.focus ?? 50}% 50%}.shade{background:linear-gradient(180deg,color-mix(in srgb,${t.paper} 90%,transparent),color-mix(in srgb,${t.paper} 83%,transparent) 72%,color-mix(in srgb,${t.paper} 45%,transparent))}h1{font-size:31px;line-height:1.3;margin-top:13px}p{font-size:15px;line-height:1.8}}</style><div class="bar"><strong>e/acc</strong><span>精选　日报　长文</span></div><section class="deck"><img class="plate" src="${t.web}" srcset="${t.webSrcSet}" sizes="100vw" alt=""><div class="shade"></div><div class="copy"><div class="kicker">长文 · 示例</div><h1>关于加速、智能与人类未来</h1><p>署名长文，中英两版同时发布。</p><p>根据作者笔记由 AI 起草，作者修改并审定。</p><a>RSS 订阅 →</a></div></section></html>`;
+        return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font:15px/1.65 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;background:${t.paper};color:${t.ink}}.bar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid color-mix(in srgb,${t.accent} 25%,transparent);font-size:14px}.bar strong{font-size:18px}.deck{position:relative;isolation:isolate;overflow:hidden;padding:35px 32px 28px;min-height:265px;background:${t.paper}}.plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${t.focus ?? 50}% 50%;z-index:-2}.shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,color-mix(in srgb,${t.paper} 94%,transparent) 0%,color-mix(in srgb,${t.paper} 88%,transparent) 35%,color-mix(in srgb,${t.paper} 40%,transparent) 70%,transparent)}.copy{max-width:570px}.kicker{font-size:12px;letter-spacing:.12em;color:${t.accent}}h1{font-family:'Songti SC',Georgia,serif;font-size:36px;line-height:1.2;margin:10px 0 13px}p{margin:0 0 5px;font-size:15px}a{display:inline-block;margin-top:14px;color:${t.accent};font-weight:600;text-decoration:none}@media(max-width:500px){.bar{padding:13px 18px;font-size:12px}.deck{padding:30px 20px;min-height:420px}.plate{object-position:${t.focus ?? 50}% 50%}.shade{background:linear-gradient(180deg,color-mix(in srgb,${t.paper} 90%,transparent),color-mix(in srgb,${t.paper} 83%,transparent) 72%,color-mix(in srgb,${t.paper} 45%,transparent))}h1{font-size:31px;line-height:1.3;margin-top:13px}p{font-size:15px;line-height:1.8}}</style><div class="bar"><strong>e/acc</strong><span>精选　日报　长文</span></div><section class="deck"><img class="plate" src="${t.web}" srcset="${t.webSrcSet}" sizes="100vw" alt=""><div class="shade"></div><div class="copy"><div class="kicker">AI 日报 · 示例</div><h1>今天最值得看的一条</h1><p>先说发生了什么，再说它为什么重要。</p><p>每天一期，中英两版同时发布。</p><a>分享这一期 →</a></div></section></html>`;
       }
       const nav = document.getElementById("styles");
       for (const theme of themes) {

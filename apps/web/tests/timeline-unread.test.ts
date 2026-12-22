@@ -169,7 +169,8 @@ for (const phone of [false, true]) test(`a kept group is not greyed and its ${ph
     await page.getByRole("button", { name: "只看未读" }).click();
     const title = page.getByRole("heading", { name: "代表文章" });
     await expect(title).toBeVisible();
-    assert.equal(await greyed("代表文章"), false, "the kept group's card is not greyed");
+    // Its representative is read, so the card is grey until the filter applies and the title's colour settles.
+    await expect.poll(() => greyed("代表文章"), "the kept group's card is not greyed").toBe(false);
     await page.locator("article", { has: title }).getByRole("button", { name: "另有 1 家信源报道" }).filter({ visible: true }).click();
     await expect(page.getByText("组内未读报道", { exact: true }).filter({ visible: true })).toBeVisible();
     assert.equal(await greyed("组内未读报道"), false, "an unread report keeps the normal colour");

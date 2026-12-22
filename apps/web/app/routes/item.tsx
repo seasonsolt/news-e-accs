@@ -37,15 +37,25 @@ import { MediaGallery } from "../features/item/MediaGallery";
 import { QuotedPost } from "../features/item/QuotedPost";
 import { IconArrowLeft, IconArrowUpRight, IconCheck, IconChevronRight, IconCopy, IconDownload, IconExternal, IconImage, IconMenu, IconShare } from "../components/icons";
 import { ReadingGear } from "../features/art/ReadingGear";
-import { CATEGORY_ART } from "../features/art/CategoryBanner";
 import { Deck } from "../components/shell/Deck";
 import { CATEGORIES } from "@aihot/industry/taxonomy";
+import type { CategoryKey } from "@aihot/contracts/taxonomy";
 import { NextReads } from "../components/NextReads";
 import { SubscribeCta } from "../features/subscribe/SubscribeCta";
 import { MentionText } from "../components/ui/MentionText";
 
 export { pageHeaders as headers } from "../lib/api.server";
 export const { clientLoader, shouldRevalidate } = pageReuse<typeof loader>();
+
+/** The illustration behind an item's title, by its category (public/media/art, made by tools/make-art.sh). */
+const CATEGORY_ART: Record<CategoryKey, string> = {
+  "ai-models": "cat-models",
+  "ai-products": "product-prototype-lab",
+  industry: "cat-industry",
+  paper: "papers-research-plate",
+  tip: "tips-assembly-guide",
+  opinion: "cat-opinion",
+};
 
 const PosterSheet = lazy(() => import("../features/item/PosterSheet"));
 
@@ -304,7 +314,6 @@ export default function ItemPage() {
       <div className="item-deck">
         <Deck
           compact
-          dailyArt={false}
           art={item.category ? CATEGORY_ART[item.category] : undefined}
           label={item.title}
           kicker={category && (

@@ -276,9 +276,7 @@ export default function HotPage() {
   const others = rest.slice(2);
   return (
     <HotMotion entries={hot.entries}><div className="pb-10">
-      {/* The boiler room (public/media/art) as the deck; the time machine's dial on the right. */}
       <Deck
-        art="hot"
         label={tx("热点榜")}
         kicker={
           <><Text value="热点榜 ·" />{at ? tx("截至 {0}", atLabel(at)) : tx("过去 {0} 小时", hot.windowHours)}
