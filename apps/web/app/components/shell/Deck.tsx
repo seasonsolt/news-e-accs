@@ -47,7 +47,7 @@ export function Plate({ src, alt = "", className, highResolution = false, sizes 
   );
 }
 
-export function Deck({ art, label, heading, kicker, title, titleId, description, aside, children, compact = false, night = false, edition }: {
+export function Deck({ art, label, heading, kicker, title, titleId, description, aside, children, compact = false, night = false, headline = false, edition }: {
   /** The page's own illustration: its path under /media/art/ without the width suffix ("concepts/horizon"). */
   art?: string;
   /** The page is an issue and carries the artwork of its day, shared with the daily letter: today's, or a date's. */
@@ -67,11 +67,13 @@ export function Deck({ art, label, heading, kicker, title, titleId, description,
   compact?: boolean;
   /** A dark plate (a night sky): a lighter shade from the side instead of from below, so it still shows. */
   night?: boolean;
+  /** The title is a story's own headline: longer than a page's name, so one step smaller on phones. */
+  headline?: boolean;
 }) {
   const day = useDailyArt();
   const daily = typeof edition === "string" ? { date: edition, theme: dailyArtForDate(edition) } : edition ? day : null;
   return (
-    <section className={`deck ${compact ? "is-compact" : ""} ${night ? "is-night" : ""} ${daily ? "is-daily-art" : art ? "" : "is-plain"}`}
+    <section className={`deck ${compact ? "is-compact" : ""} ${night ? "is-night" : ""} ${headline ? "is-headline" : ""} ${daily ? "is-daily-art" : art ? "" : "is-plain"}`}
       data-daily-art={daily?.theme.id} data-daily-art-date={daily?.date} style={daily ? dailyArtStyle(daily.theme) : undefined} aria-label={label}>
       {daily ? <DailyArtImage theme={daily.theme} className="deck-plate" /> : art && <Plate key={art} src={`/media/art/${art}`} className="deck-plate" />}
       {(daily || art) && <div className="deck-shade" aria-hidden="true" />}

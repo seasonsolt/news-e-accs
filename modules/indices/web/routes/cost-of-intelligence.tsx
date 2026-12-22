@@ -343,7 +343,7 @@ function Chart({ tiers, asOf, benchShort, selected }: { tiers: CoiTier[]; asOf: 
     <div>
       <div className="relative h-[240px] pl-10 sm:h-[340px] lg:h-[420px]">
         {ticks.map(({ v }) => (
-          <span key={v} className="num absolute left-0 w-8 -translate-y-1/2 text-right text-[11px] leading-none text-ink-4" style={{ top: `${y(v)}%` }} aria-hidden="true">
+          <span key={v} className="num absolute left-0 w-8 -translate-y-1/2 text-right text-[12px] leading-none text-ink-4" style={{ top: `${y(v)}%` }} aria-hidden="true">
             {tickUsd(v)}
           </span>
         ))}
@@ -454,13 +454,13 @@ function Chart({ tiers, asOf, benchShort, selected }: { tiers: CoiTier[]; asOf: 
           return (
             <span key={year}>
               <span className="absolute -top-2.5 h-[5px] w-px bg-line-strong" style={{ left: `${left}%` }} />
-              <span className={`num absolute whitespace-nowrap text-[11px] leading-none text-ink-4 ${left < 4 ? "" : "-translate-x-1/2"}`} style={{ left: `${left}%` }}>
+              <span className={`num absolute whitespace-nowrap text-[12px] leading-none text-ink-4 ${left < 4 ? "" : "-translate-x-1/2"}`} style={{ left: `${left}%` }}>
                 {year}
               </span>
             </span>
           );
         })}
-        <span className="absolute right-0 text-[11px] leading-none text-[color:var(--brass-hi)]"><Text value="Today" /></span>
+        <span className="absolute right-0 text-[12px] leading-none text-[color:var(--brass-hi)]"><Text value="Today" /></span>
       </div>
     </div>
   );
@@ -497,7 +497,7 @@ function BenchmarkSwitcher({
             className={`inline-flex min-h-10 items-center gap-2 rounded-control border px-3.5 py-1.5 text-left transition-colors ${active ? "border-[color:var(--brass)]/65 bg-[color:var(--brass)]/15 text-ink" : "border-line bg-bg-sunk/40 text-ink-3 hover:border-line-strong hover:text-ink"}`}
           >
             <span className="text-[13px] font-semibold">{opt.label}</span>
-            <span className="text-[11.5px] text-ink-4 max-sm:hidden">{opt.meta}</span>
+            <span className="text-[12px] text-ink-4 max-sm:hidden">{opt.meta}</span>
           </button>
         );
       })}
@@ -532,7 +532,7 @@ function Today({ tiers, benchShort, selected, onSelect }: { tiers: CoiTier[]; be
   const tx = useTranslate();
   return (
     <aside className="flex flex-col gap-2.5" aria-label={tx("Price falls by threshold")}>
-      <p className="mono text-[11px] tracking-[0.12em] text-[color:var(--brass)]"><Text value="Today · per million tokens" /></p>
+      <p className="mono text-[12px] tracking-[0.12em] text-[color:var(--brass)]"><Text value="Today · per million tokens" /></p>
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-1">
         {tiers.map((tier, i) => {
           const now = tier.points.at(-1);
@@ -546,11 +546,11 @@ function Today({ tiers, benchShort, selected, onSelect }: { tiers: CoiTier[]; be
             >
               <span className="flex items-center gap-2 text-[12px] text-ink-3"><Swatch i={i} />{`${benchShort} ≥ ${pct(tier.threshold)}`}</span>
               <span className="mt-1 flex items-baseline justify-between gap-2">
-                <span className="num text-[22px] leading-tight text-ink">{now ? usd(now.price) : "—"}</span>
+                <span className="num text-[24px] leading-tight text-ink">{now ? usd(now.price) : "—"}</span>
                 {tier.ratio && <span className="font-display text-[24px] italic leading-none text-[color:var(--brass-hi)]">{`${ratioText(tier.ratio)}×`}</span>}
               </span>
               {now && (
-                <span className="mt-0.5 block truncate text-[11.5px] text-ink-4">
+                <span className="mt-0.5 block truncate text-[12px] text-ink-4">
                   {now.model.name}{tier.halvingMonths ? ` · ${tx("Halves every {0} months", tier.halvingMonths.toFixed(1))}` : ""}
                 </span>
               )}
@@ -569,20 +569,20 @@ function DollarBuys({ tiers, benchShort }: { tiers: CoiTier[]; benchShort: strin
   return (
     <section aria-labelledby="coi-dollar" className="mt-20">
       <Eyebrow><Text value="WHAT A DOLLAR BUYS" /></Eyebrow>
-      <h2 id="coi-dollar" className="mt-2.5 font-display text-[26px] font-bold leading-snug text-ink sm:text-[34px] [&:lang(en)]:font-normal"><Text value="How much thinking one dollar buys" /></h2>
-      <p className="mt-2 text-[13.5px] text-ink-3"><Text value="Tokens per US dollar at the cheapest price, when each threshold was first reached and today." /></p>
-      <div className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <h2 id="coi-dollar" className="mt-2.5 font-display text-[24px] font-bold leading-snug text-ink sm:text-[36px] [&:lang(en)]:font-normal"><Text value="How much thinking one dollar buys" /></h2>
+      <p className="mt-2 text-[14px] text-ink-3"><Text value="Tokens per US dollar at the cheapest price, when each threshold was first reached and today." /></p>
+      <div className="mt-7 grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-4 lg:gap-x-8">
         {tiers.map((tier, i) => {
           const first = tier.points[0];
           const now = tier.points.at(-1);
           return first && now && (
-            <article key={tier.key} className="rounded-card border border-line bg-surface p-4 lg:p-5">
+            <article key={tier.key} className="border-t border-line pt-4">
               <p className="flex items-center gap-2 text-[13px] text-ink-2"><Swatch i={i} />{`${benchShort} ≥ ${pct(tier.threshold)}`}</p>
               <p className="mt-0.5 truncate text-[12px] text-ink-4">{tx("{0} level", tier.reference)}</p>
               <p className="mt-4 text-[12px] text-ink-4">{tx("First reached {0}", first.date.slice(0, 7))}</p>
               <p className="num text-[18px] text-ink-3">{tokensPerDollar(first.price, locale)}</p>
               <p className="mt-3 text-[12px] text-ink-4"><Text value="Today" /></p>
-              <p className="font-display text-[40px] leading-none text-ink lg:text-[52px]">{tokensPerDollar(now.price, locale)}</p>
+              <p className="font-display text-[36px] leading-none text-ink lg:text-[48px]">{tokensPerDollar(now.price, locale)}</p>
               <p className="mt-1.5 text-[12px] text-ink-4"><Text value="tokens per dollar" /></p>
             </article>
           );
@@ -602,7 +602,7 @@ function Steps({ tiers, asOf, benchShort, csvHref, selected, onSelect }: { tiers
     <section aria-labelledby="coi-steps" className="mt-20">
       <Eyebrow><Text value="EVERY STEP" /></Eyebrow>
       <div className="mt-2.5 flex flex-wrap items-end justify-between gap-4">
-        <h2 id="coi-steps" className="font-display text-[26px] font-bold leading-snug text-ink sm:text-[34px] [&:lang(en)]:font-normal">{tx("Who brought down the price of {0}-level capability", tier.reference)}</h2>
+        <h2 id="coi-steps" className="font-display text-[24px] font-bold leading-snug text-ink sm:text-[36px] [&:lang(en)]:font-normal">{tx("Who brought down the price of {0}-level capability", tier.reference)}</h2>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={tx("Threshold")}>
           {tiers.map((t, i) => (
             <button
@@ -623,12 +623,12 @@ function Steps({ tiers, asOf, benchShort, csvHref, selected, onSelect }: { tiers
           const cut = change(tier.points[j - 1], p);
           return (
             <li key={`${p.date}-${p.model.slug}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line-soft py-3 sm:grid-cols-[100px_minmax(0,1.3fr)_minmax(0,1.6fr)_88px_64px]">
-              <span className="num text-[12.5px] text-ink-4 max-sm:col-span-2">{p.date}</span>
+              <span className="num text-[13px] text-ink-4 max-sm:col-span-2">{p.date}</span>
               <span className="min-w-0">
                 {p.model.hasPage ? (
-                  <Link to={`/leaderboard/${p.model.slug}`} className="block truncate text-[15px] font-medium text-ink transition-colors hover:text-[color:var(--brass-hi)]">{p.model.name}</Link>
+                  <Link to={`/leaderboard/${p.model.slug}`} className="block truncate text-[16px] font-medium text-ink transition-colors hover:text-[color:var(--brass-hi)]">{p.model.name}</Link>
                 ) : (
-                  <span className="block truncate text-[15px] font-medium text-ink">{p.model.name}</span>
+                  <span className="block truncate text-[16px] font-medium text-ink">{p.model.name}</span>
                 )}
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-ink-4">
                   {p.model.provider && <span>{p.model.provider}</span>}
@@ -641,13 +641,13 @@ function Steps({ tiers, asOf, benchShort, csvHref, selected, onSelect }: { tiers
               <span className="relative h-2 rounded-full bg-ink/[.06] max-sm:hidden" aria-hidden="true">
                 <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.max(2, 100 - scales.y(p.price))}%`, background: color(selected) }} />
               </span>
-              <span className="num text-right text-[15px] text-ink">{usd(p.price)}</span>
+              <span className="num text-right text-[16px] text-ink">{usd(p.price)}</span>
               <span className={`num text-right text-[13px] max-sm:col-start-2 ${cut ? "text-[color:var(--ok)]" : "text-ink-4"}`}>{cut ?? tx("First")}</span>
             </li>
           );
         })}
       </ol>
-      <p className="mt-3.5 text-[12.5px] text-ink-4">
+      <p className="mt-3.5 text-[13px] text-ink-4">
         <Text value="Each row is a launch or a price cut, with where its official price was checked." />{" "}
         <a href={csvHref} className="text-[color:var(--brass-hi)] hover:underline"><Text value="Download CSV" /></a>
       </p>
@@ -674,12 +674,12 @@ function FaqSection({ items }: { items: FaqItem[] }) {
   return (
     <section id="faq" aria-labelledby="coi-faq" className="mt-20 scroll-mt-20">
       <Eyebrow><Text value="FREQUENTLY ASKED QUESTIONS" /></Eyebrow>
-      <h2 id="coi-faq" className="mt-2.5 font-display text-[24px] font-bold leading-snug text-ink sm:text-[30px] [&:lang(en)]:font-normal"><Text value="Questions this index answers" /></h2>
-      <dl className="mt-6 divide-y divide-line-soft rounded-card border border-line bg-surface">
+      <h2 id="coi-faq" className="mt-2.5 font-display text-[24px] font-bold leading-snug text-ink sm:text-[28px] [&:lang(en)]:font-normal"><Text value="Questions this index answers" /></h2>
+      <dl className="mt-6 divide-y divide-line-soft border-y border-line">
         {items.map((item) => (
-          <div key={item.question} className="px-5 py-4 sm:px-6">
-            <dt className="text-[14.5px] font-semibold leading-snug text-ink">{item.question}</dt>
-            <dd className="mt-1.5 text-[13.5px] leading-relaxed text-ink-3">{item.answer}</dd>
+          <div key={item.question} className="py-4">
+            <dt className="text-[14px] font-semibold leading-snug text-ink">{item.question}</dt>
+            <dd className="mt-1.5 text-[14px] leading-relaxed text-ink-3">{item.answer}</dd>
           </div>
         ))}
       </dl>
@@ -704,14 +704,14 @@ function CiteAndEmbed({ data, tiers, benchFull, csvHref, url }: { data: CostOfIn
       <p className="mt-2 text-[13px] leading-relaxed text-ink-3">
         <Text value={fmReady ? "The index is free to quote, chart and republish under CC BY 4.0: credit it with a link to this page. The GPQA Diamond and FrontierMath v2 scores it rests on are Epoch AI's, also CC BY 4.0." : "The index is free to quote, chart and republish under CC BY 4.0: credit it with a link to this page. The GPQA Diamond scores it rests on are Epoch AI's, also CC BY 4.0."} />
       </p>
-      <div className="mt-5 rounded-card border border-line bg-surface">
-        <div className="flex items-center justify-between gap-3 border-b border-line-soft px-4 py-2.5">
-          <h3 className="text-[13.5px] font-semibold text-ink"><Text value="Key figures" /><span className="num ml-2 text-[12px] font-normal text-ink-4">{tx("Updated {0}", data.asOf)}</span></h3>
+      <div className="mt-5 border-y border-line">
+        <div className="flex items-center justify-between gap-3 border-b border-line-soft py-2.5">
+          <h3 className="text-[14px] font-semibold text-ink"><Text value="Key figures" /><span className="num ml-2 text-[12px] font-normal text-ink-4">{tx("Updated {0}", data.asOf)}</span></h3>
           <CopyButton text={lines.map((l) => l.text).join("\n\n")} />
         </div>
         <ul className="divide-y divide-line-soft">
           {lines.map(({ i, text }) => (
-            <li key={i} className="flex gap-3 px-4 py-3 text-[13.5px] leading-relaxed text-ink-2">
+            <li key={i} className="flex gap-3 py-3 text-[14px] leading-relaxed text-ink-2">
               <span className="mt-[7px]"><Swatch i={i} /></span>
               <span>{text}</span>
             </li>
@@ -729,7 +729,7 @@ function CiteAndEmbed({ data, tiers, benchFull, csvHref, url }: { data: CostOfIn
         <a href={chartPath(locale)} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong px-4 text-[14px] text-ink hover:border-[color:var(--brass)]"><IconExternal size={14} />{tx("Chart image · PNG 1200 × 630")}</a>
       </div>
       <details className="group mt-4 rounded-card border border-line">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[13.5px] text-ink-2 marker:text-ink-4"><Text value="Embed code and citation" /></summary>
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[14px] text-ink-2 marker:text-ink-4"><Text value="Embed code and citation" /></summary>
         <div className="space-y-4 border-t border-line-soft p-4">
           <CodeBlock code={embed} title={tx("Embed the chart (HTML)")} wrap className="" />
           <CodeBlock code={citation} title={tx("Citation (APA)")} wrap className="" />
@@ -753,29 +753,29 @@ function Method({ data }: { data: CostOfIntelligence }) {
   return (
     <div className="flex min-w-0 flex-col gap-7">
       <section>
-        <h2 className="text-[15px] font-semibold text-ink"><Text value="How it is computed" /></h2>
-        <div className="mt-2 space-y-2 text-[13.5px] leading-relaxed text-ink-3">
+        <h2 className="text-[16px] font-semibold text-ink"><Text value="How it is computed" /></h2>
+        <div className="mt-2 space-y-2 text-[14px] leading-relaxed text-ink-3">
           <p><Text value="Capability is GPQA Diamond accuracy as measured by Epoch AI, taking each model's best configuration. Price is the first-party API list price per million tokens: standard tier, cache-miss input, shortest context, no launch promotions or batch discounts. Input and output are blended 3:1." /></p>
           <p><Text value="On every date a model launched or a price changed, each line takes the cheapest model at or above its threshold. The halving time is a least-squares fit of log price against months, with the line read on the first of every month." /></p>
         </div>
-        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink-4">
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-4">
           <span>{tx("{0} models with a GPQA score and a first-party price", data.modelCount)}</span>
           {fmReady && data.frontierMath && <span>{tx("{0} models with a FrontierMath v2 score and a first-party price", data.frontierMath.modelCount)}</span>}
           {data.pricesVerifiedOn && <span className="num">{tx("Official prices checked {0}", data.pricesVerifiedOn)}</span>}
           {data.fx && <span className="num">{tx("CNY prices at {0} per USD ({1})", data.fx.rate.toFixed(4), data.fx.asOf)}</span>}
         </p>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px]">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">
           <Link to="/pricing" className="text-[color:var(--brass-hi)] hover:underline"><Text value="Compare live API pricing →" /></Link>
           <Link to="/leaderboard/sources/epoch-gpqa" className="text-ink-3 hover:text-[color:var(--brass-hi)] hover:underline"><Text value="GPQA Diamond source" /></Link>
           {fmReady && <Link to="/leaderboard/sources/epoch-frontiermath" className="text-ink-3 hover:text-[color:var(--brass-hi)] hover:underline"><Text value="FrontierMath v2 source" /></Link>}
         </div>
         {data.tiers.some((t) => t.points.some((p) => !p.verified)) && (
-          <p className="mt-2 flex items-center gap-1.5 text-[12.5px] text-ink-4"><Swatch i={0} hollow /><Text value="Hollow dots are launch prices still awaiting a check against an archived vendor page." /></p>
+          <p className="mt-2 flex items-center gap-1.5 text-[13px] text-ink-4"><Swatch i={0} hollow /><Text value="Hollow dots are launch prices still awaiting a check against an archived vendor page." /></p>
         )}
       </section>
       <section>
-        <h2 className="text-[15px] font-semibold text-ink"><Text value="What it does not say" /></h2>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[13.5px] leading-relaxed text-ink-3">
+        <h2 className="text-[16px] font-semibold text-ink"><Text value="What it does not say" /></h2>
+        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[14px] leading-relaxed text-ink-3">
           {LIMITS.map((line) => <li key={line}><Text value={line} /></li>)}
         </ul>
       </section>
@@ -788,16 +788,16 @@ function Headline({ lead }: { lead: CoiTier | undefined }) {
   const tx = useTranslate();
   const first = lead?.points[0];
   const now = lead?.points.at(-1);
-  if (!lead?.ratio || !first || !now) return <h1 id="coi-title" className="font-display text-[40px] font-bold leading-tight text-ink sm:text-[64px]"><Text value="The cost of intelligence" /></h1>;
+  if (!lead?.ratio || !first || !now) return <h1 id="coi-title" className="font-display text-[36px] font-bold leading-tight text-ink sm:text-[48px]"><Text value="The cost of intelligence" /></h1>;
   // The figure sits inside a translated sentence: split the sentence where it goes.
   const [before, after] = tx("{0}× cheaper.", "\u0000").split("\u0000") as [string, string];
   return (
     <>
-      <h1 id="coi-title" className="font-display text-[36px] font-bold leading-[1.15] text-[#fff7e8] [text-wrap:balance] sm:text-[52px] lg:text-[64px] [&:lang(en)]:font-normal [&:lang(en)]:italic">
+      <h1 id="coi-title" className="font-display text-[36px] font-bold leading-[1.15] text-[#fff7e8] [text-wrap:balance] sm:text-[48px] [&:lang(en)]:font-normal [&:lang(en)]:italic">
         <Text value="The same intelligence," /><br />
         {before}<span className="font-display text-[1.3em] font-normal italic text-[color:var(--brass-hi)]">{ratioText(lead.ratio)}</span>{after}
       </h1>
-      <p className="mt-4 text-[15px] leading-[1.85] text-ink-2 sm:text-[16px] lg:mt-0">
+      <p className="mt-4 text-[16px] leading-[1.85] text-ink-2 lg:mt-0">
         {tx("In {0}, {1}-level capability cost {2} per million tokens. Today {3} does as well for {4}.", first.date.slice(0, 7), lead.reference, usd(first.price), now.model.name, usd(now.price))}
       </p>
     </>
@@ -846,7 +846,7 @@ export default function CostOfIntelligencePage() {
       <section className="rounded-panel border border-line bg-surface px-4 pb-5 pt-5 sm:px-7 sm:pt-6" aria-label={tx("Cheapest price per million tokens by {0} threshold, log scale", benchShort)}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TierPicker tiers={activeTiers} benchShort={benchShort} selected={selected} onSelect={setSelected} />
-          <p className="mono text-[11.5px] tracking-[0.08em] text-ink-4"><Text value="Cheapest price per million tokens · log scale" /></p>
+          <p className="mono text-[12px] tracking-[0.08em] text-ink-4"><Text value="Cheapest price per million tokens · log scale" /></p>
         </div>
         <div className="mt-6 grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_200px]">
           <div className="min-w-0"><Chart key={benchmark} tiers={activeTiers} asOf={data.asOf} benchShort={benchShort} selected={selected} /></div>
@@ -855,7 +855,7 @@ export default function CostOfIntelligencePage() {
       </section>
 
       {fallsFastEverywhere(activeTiers) && (
-        <p className="mt-7 rounded-card border border-[color:var(--brass)]/25 bg-[color:var(--brass)]/[.08] px-5 py-4 font-display text-[17px] leading-relaxed text-[#fff3d6] sm:text-[19px]">
+        <p className="mt-7 rounded-card border border-[color:var(--brass)]/25 bg-[color:var(--brass)]/[.08] px-5 py-4 font-display text-[18px] leading-relaxed text-[#fff3d6] sm:text-[20px]">
           <Text value="The pattern: each new level of capability arrives at a high price and loses more than nine tenths of it within a year." />
         </p>
       )}

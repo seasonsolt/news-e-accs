@@ -48,7 +48,7 @@ export function PhoneBar({ back, title, large = false, sub, leading, center, act
               title && (
                 <span
                   aria-hidden={!titleShown}
-                  className={`truncate text-[15.5px] font-semibold text-ink transition-[opacity,transform] duration-200 ${titleShown ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
+                  className={`truncate text-[16px] font-semibold text-ink transition-[opacity,transform] duration-200 ${titleShown ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
                 >
                   {title}
                 </span>
@@ -60,10 +60,10 @@ export function PhoneBar({ back, title, large = false, sub, leading, center, act
       </header>
       {large && title && (
         <div className="pb-3 pt-0.5 lg:hidden">
-          <h1 data-page-title="" className="text-[30px] font-bold leading-[1.25] tracking-[-0.01em] text-ink">
+          <h1 data-page-title="" className="text-[28px] font-bold leading-[1.25] tracking-[-0.01em] text-ink">
             {title}
           </h1>
-          {sub && <div className="mt-1 text-[12.5px] leading-relaxed text-ink-4">{sub}</div>}
+          {sub && <div className="mt-1 text-[13px] leading-relaxed text-ink-4">{sub}</div>}
         </div>
       )}
     </>

@@ -21,10 +21,10 @@ test("appearance startup applies a saved browser font before rendering and safel
     runInNewContext(APPEARANCE_BOOT_SCRIPT, {
       localStorage: { getItem: (key: string) => { if (font === "denied") throw new Error("blocked"); return key === KEYS.font ? font : "dark"; } },
       window: { matchMedia: () => ({ matches: false }) },
-      document: { documentElement: { setAttribute: (key: string, value: string) => { attributes[key] = value; } }, querySelectorAll: () => [] },
+      document: { documentElement: { setAttribute: (key: string, value: string) => { attributes[key] = value; } }, querySelector: () => ({ content: "" }) },
     });
     assert.equal(attributes["data-font"], font === "browser" ? "browser" : "system");
-    assert.equal(attributes["data-theme"], font === "denied" ? "light" : "dark");
+    assert.equal(attributes["data-theme"], "dark", "a reader who picked nothing, or whose storage is blocked, gets the dark site");
   }
 });
 

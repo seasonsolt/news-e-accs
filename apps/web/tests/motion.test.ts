@@ -13,7 +13,7 @@ import { parseHTML } from "linkedom";
 import { SITE } from "@aihot/site";
 import { startMotionFixture } from "./motion-fixture.ts";
 import { runFrames } from "../app/features/motion/viewport.ts";
-import { addedCardKeys, animateReadingChange, printHalftone } from "../app/features/motion/reading-flow.ts";
+import { addedCardKeys, animateReadingChange } from "../app/features/motion/reading-flow.ts";
 
 let fixture: Awaited<ReturnType<typeof startMotionFixture>>;
 before(async () => { fixture = await startMotionFixture(); });
@@ -191,7 +191,7 @@ test("finite tweens settle and release frames on finish, viewport exit and hidde
   let paused = false;
   let cancelled = false;
   const animation = { currentTime: 0, pause() { paused = true; }, cancel() { cancelled = true; } };
-  const target = Object.assign(element, { style: { maskImage: "", maskSize: "" }, animate: () => animation }) as unknown as HTMLElement;
+  const target = Object.assign(element, { animate: () => animation }) as unknown as HTMLElement;
   const stationaryFrame = { getBoundingClientRect: element.getBoundingClientRect } as Element;
   animateReadingChange(target, [{ transform: "translateY(7px)" }, { transform: "none" }], 420, 0, stationaryFrame);
   assert.equal(observed.at(-1), stationaryFrame);
@@ -201,15 +201,6 @@ test("finite tweens settle and release frames on finish, viewport exit and hidde
   intersect?.([{ isIntersecting: false }]);
   assert.equal(cancelled, true);
   assert.equal(animation.currentTime, 420);
-  assert.equal(frames.size, 0);
-  printHalftone(target);
-  step(1100); step(1450);
-  assert.match(target.style.maskImage, /radial-gradient/);
-  assert.equal(target.style.maskSize, "8px 8px");
-  hidden = true;
-  for (const listener of visibility) listener();
-  assert.equal(target.style.maskImage, "");
-  assert.equal(target.style.maskSize, "");
   assert.equal(frames.size, 0);
   assert.equal(visibility.size, 0);
 });
@@ -246,20 +237,6 @@ test("reading-flow SSR keeps each hot rank, heat, headline and feed string exact
     assert.equal(decoration?.querySelector("[tabindex]"), null);
     assert.equal(card.querySelectorAll("[aria-label='AI 评分 80 分']").length, 1);
   });
-});
-
-test("empty and error art have one final image, one copy of the accompanying text, no SSR mask", async () => {
-  for (const [path, status, title] of [["/", 200, "这个筛选下还没有精选内容"], ["/items/missing", 404, "这里没有内容"]] as const) {
-    const response = await fetch(fixture.origin + localePath(path, "zh"), { headers: { "Accept-Language": "en" } });
-    assert.equal(response.status, status);
-    const { document } = parseHTML(await response.text());
-    const art = document.querySelectorAll(".empty-art");
-    assert.equal(art.length, 1);
-    assert.equal(art[0]?.getAttribute("src"), "/media/art/empty-800.webp");
-    assert.equal(art[0]?.getAttribute("aria-hidden"), "true");
-    assert.equal(art[0]?.getAttribute("style"), null);
-    assert.equal(art[0]?.parentElement?.textContent?.split(title).length, 2);
-  }
 });
 
 test("arrival eligibility excludes every existing key, including overlapping pages and refresh heads", () => {

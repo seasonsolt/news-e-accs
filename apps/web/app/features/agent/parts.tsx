@@ -10,9 +10,9 @@ export function PanelHead({ label, title, children }: { label: string; title: st
   const tx = useTranslate();
   return (
     <header>
-      <div className="mono text-[11.5px] uppercase tracking-[0.14em] text-ink-4">{tx(label)}</div>
-      <h2 className="mt-1.5 text-[22px] font-semibold leading-[1.35] text-ink">{tx(title)}</h2>
-      {children && <p className="mt-2 text-[14.5px] leading-[1.8] text-ink-3">{typeof children === "string" ? tx(children) : children}</p>}
+      <div className="mono text-[12px] uppercase tracking-[0.14em] text-ink-4">{tx(label)}</div>
+      <h2 className="mt-1.5 text-[24px] font-semibold leading-[1.35] text-ink">{tx(title)}</h2>
+      {children && <p className="mt-2 text-[14px] leading-[1.8] text-ink-3">{typeof children === "string" ? tx(children) : children}</p>}
     </header>
   );
 }
@@ -28,7 +28,7 @@ export function Step({ n, title, children }: { n: number; title: string; childre
     <li className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-3.5 before:absolute before:bottom-[-26px] before:left-[13.5px] before:top-9 before:w-px before:bg-line last:before:hidden">
       <span className="num grid size-7 place-items-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">{n}</span>
       <div className="min-w-0 pt-[3px]">
-        <h3 className="text-[15.5px] font-semibold leading-snug text-ink">{tx(title)}</h3>
+        <h3 className="text-[16px] font-semibold leading-snug text-ink">{tx(title)}</h3>
         {children && <div className="mt-1.5 text-[14px] leading-[1.8] text-ink-2">{children}</div>}
       </div>
     </li>
@@ -62,21 +62,21 @@ export function Ask({ text }: { text: string }) {
 export function Address({ url, label = "复制" }: { url: string; label?: string }) {
   return (
     <div className="mt-2.5 flex items-center gap-2 rounded-tile border border-line bg-surface py-2 pl-3.5 pr-2">
-      <code className="mono min-w-0 flex-1 truncate text-[12.5px] text-ink">{url}</code>
+      <code className="mono min-w-0 flex-1 truncate text-[13px] text-ink">{url}</code>
       <CopyButton text={url} label={label} className="shrink-0" />
     </div>
   );
 }
 
-/** Quiet tiles for short rules of thumb; each has a small number, a title and one or two lines. */
+/** Short rules of thumb side by side; each has a small number, a title and one or two lines. */
 export function Tips({ items }: { items: Array<{ title: string; text: ReactNode }> }) {
   const tx = useTranslate();
   return (
-    <ol className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+    <ol className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-3">
       {items.map((t, i) => (
-        <li key={t.title} className="well rounded-panel p-4">
-          <div className="mono text-[11px] text-ink-4">0{i + 1}</div>
-          <div className="mt-1 text-[14.5px] font-semibold text-ink">{tx(t.title)}</div>
+        <li key={t.title} className="border-t border-line pt-3">
+          <div className="mono text-[12px] text-ink-4">0{i + 1}</div>
+          <div className="mt-1 text-[14px] font-semibold text-ink">{tx(t.title)}</div>
           <p className="mt-1 text-[13px] leading-[1.7] text-ink-3">{typeof t.text === "string" ? tx(t.text) : t.text}</p>
         </li>
       ))}
@@ -94,7 +94,7 @@ export function Callout({ tone = "accent", title, children, action }: { tone?: "
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-2.5">
           <span className={`mt-[9px] size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-          <div className="min-w-0 text-[13.5px] leading-[1.75] text-ink-2">
+          <div className="min-w-0 text-[14px] leading-[1.75] text-ink-2">
             <div className="font-semibold text-ink">{typeof title === "string" ? tx(title) : title}</div>
             <div className="mt-0.5">{children}</div>
           </div>
@@ -112,7 +112,7 @@ export function Details({ items }: { items: Array<{ title: string; body: ReactNo
     <div className="mt-10 border-b border-line">
       {items.map((it) => (
         <details key={it.title} className="disclosure group border-t border-line">
-          <summary className="flex items-center justify-between gap-3 py-3.5 text-[14.5px] font-medium text-ink transition-colors hover:text-accent">
+          <summary className="flex items-center justify-between gap-3 py-3.5 text-[14px] font-medium text-ink transition-colors hover:text-accent">
             {tx(it.title)}
             <IconChevronDown size={16} className="shrink-0 text-ink-4 transition-transform duration-200 group-open:rotate-180" />
           </summary>
@@ -141,20 +141,20 @@ export function Mono({ children }: { children: ReactNode }) {
   return <code className="mono rounded-mark bg-bg-sunk px-1.5 py-0.5 text-[0.88em] text-ink">{children}</code>;
 }
 
-/** A plain table on a card; long rows scroll sideways on phones. Group rows name a block of rows. */
+/** A plain table; long rows scroll sideways on phones. Group rows name a block of rows. */
 export function Table({ head, rows, minWidth = 560 }: { head: string[]; rows: Array<{ group: string } | ReactNode[]>; minWidth?: number }) {
   const tx = useTranslate();
   return (
-    <div className="overflow-x-auto rounded-card border border-line bg-surface">
-      <table className="w-full text-left text-[13.5px]" style={{ minWidth }}>
-        <thead className="bg-bg-sunk text-[12.5px] text-ink-3">
+    <div className="overflow-x-auto border-y border-line">
+      <table className="w-full text-left text-[14px]" style={{ minWidth }}>
+        <thead className="text-[13px] text-ink-3">
           <tr>{head.map((h) => <th key={h} className="px-3.5 py-2 font-medium">{tx(h)}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((r, i) =>
             "group" in r ? (
               <tr key={`g${i}`} className="border-t border-line">
-                <td colSpan={head.length} className="bg-bg-sunk/40 px-3.5 pb-1.5 pt-3 text-[12px] font-semibold text-ink-3">{tx(r.group)}</td>
+                <td colSpan={head.length} className="px-3.5 pb-1.5 pt-4 text-[12px] font-semibold text-ink-3">{tx(r.group)}</td>
               </tr>
             ) : (
               <tr key={i} className="border-t border-line-soft align-top">

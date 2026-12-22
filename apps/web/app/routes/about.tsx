@@ -44,7 +44,7 @@ function Figure({ n, unit }: { n: number; unit: string }) {
   const f = locale === "en" ? { value: new Intl.NumberFormat("en", { notation: "compact" }).format(n), unit: "" } : figure(n);
   return (
     <div className="flex items-baseline gap-1.5">
-      <span className="num text-[30px] font-black leading-none tracking-[-0.03em] text-ink xl:text-[36px]">{f.value}</span>
+      <span className="num text-[28px] font-black leading-none tracking-[-0.03em] text-ink xl:text-[36px]">{f.value}</span>
       <span className="text-[13px] text-ink-3">
         {tx(f.unit)}
         {tx(unit)}
@@ -127,7 +127,7 @@ function MakerFace({ src }: { src: string }) {
 function QrCard({ src, kind, title, note }: { src: string; kind: string; title: string; note: string }) {
   const tx = useTranslate();
   return (
-    <figure className="card flex items-center gap-5 p-5">
+    <figure className="flex items-center gap-5 border-t border-line pt-5">
       <img src={src} alt={tx("{0}二维码", kind)} width={112} height={112} loading="lazy" className="size-[104px] shrink-0 rounded-tile border border-line bg-white object-contain p-1.5 sm:size-[112px]" />
       <figcaption className="min-w-0">
         <div className="text-[12px] text-ink-4">{kind}</div>
@@ -152,12 +152,12 @@ function Maker({ maker, contact }: { maker: NonNullable<typeof ABOUT.maker>; con
     <section aria-labelledby="maker" className="mt-20 grid gap-10 xl:mt-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
       <div>
         <Kicker><Text value="做这个站的人" /></Kicker>
-        <h2 id="maker" className="mt-4 flex items-center gap-3.5 text-[26px] font-black leading-[1.3] tracking-[-0.02em] text-ink xl:gap-4 xl:text-[34px]">
+        <h2 id="maker" className="mt-4 flex items-center gap-3.5 text-[24px] font-black leading-[1.3] tracking-[-0.02em] text-ink xl:gap-4 xl:text-[36px]">
           {contact?.makerAvatar && <MakerFace src={contact.makerAvatar} />}
           <span><Text value="嗨，我是" /> <span className="whitespace-nowrap text-accent">{maker.name}</span>
           </span>
         </h2>
-        <div className="mt-5 space-y-4 text-[15.5px] leading-[1.9] text-ink-2 xl:text-[16.5px]">
+        <div className="mt-5 space-y-4 text-[16px] leading-[1.9] text-ink-2">
           {maker.greeting.map((line) => (
             <p key={line}>{line}</p>
           ))}
@@ -176,7 +176,7 @@ function Maker({ maker, contact }: { maker: NonNullable<typeof ABOUT.maker>; con
       </div>
       {codes.length > 0 && (
         <div className="grid content-start gap-3">
-          <h3 className="text-[15px] font-semibold text-ink"><Text value="如果觉得有点用，欢迎加入" /></h3>
+          <h3 className="text-[16px] font-semibold text-ink"><Text value="如果觉得有点用，欢迎加入" /></h3>
           {codes}
         </div>
       )}
@@ -189,9 +189,9 @@ function Latest({ item, className = "" }: { item: SiteStats["latest"][number] | 
   if (!item) return null;
   return (
     <IntentLink viewTransition to={`/items/${item.id}`} className={`group block ${className}`}>
-      <span className="text-[11px] font-semibold tracking-[0.2em] text-accent"><Text value="最近精选" /></span>
+      <span className="text-[12px] font-semibold tracking-[0.2em] text-accent"><Text value="最近精选" /></span>
       <span key={item.id} className="animate-fade-up mt-1.5 block">
-        <span className="line-clamp-2 text-[13.5px] font-semibold leading-[1.55] text-ink transition-colors group-hover:text-accent">{item.title}</span>
+        <span className="line-clamp-2 text-[14px] font-semibold leading-[1.55] text-ink transition-colors group-hover:text-accent">{item.title}</span>
         <span className="mt-1 block truncate text-[12px] text-ink-4">{item.source}</span>
       </span>
     </IntentLink>
@@ -258,7 +258,7 @@ export default function AboutPage() {
             >
               <div className="flex items-baseline gap-2.5">
                 <span className="num text-[12px] font-bold tracking-[0.12em] text-accent">{s.no}</span>
-                <h3 className="text-[17px] font-bold text-ink">{tx(s.title)}</h3>
+                <h3 className="text-[18px] font-bold text-ink">{tx(s.title)}</h3>
               </div>
               {s.figure && <div className="mt-4">{s.figure}</div>}
               <p className="mt-3 text-[14px] leading-[1.8] text-ink-3">{tx(s.text)}</p>
@@ -270,7 +270,7 @@ export default function AboutPage() {
 
       {ABOUT.maker && <Maker maker={ABOUT.maker} contact={contact} />}
 
-      <p className="mt-16 well rounded-card px-5 py-4 text-[13px] leading-[1.85] text-ink-3">
+      <p id={ABOUT.termsAnchor ?? undefined} className="mt-16 border-t border-line pt-5 text-[13px] leading-[1.85] text-ink-3">
         {tx(ABOUT.copyright[0])}
         <Link viewTransition to="/feedback" className="text-accent hover:underline">
           <Text value="反馈页" />
@@ -284,23 +284,6 @@ export default function AboutPage() {
           </>
         )}
       </p>
-
-      <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-[12.5px] text-ink-4">
-        <span>{tx(SITE.footerNote)}</span>
-        <nav className="flex gap-5" aria-label={tx("规则与隐私")}>
-          <Link
-            viewTransition
-            id={ABOUT.termsAnchor ?? undefined}
-            to="/terms"
-            className="transition-colors hover:text-accent"
-          >
-            <Text value={POLICY.terms.name} />
-          </Link>
-          <Link viewTransition to="/privacy" className="transition-colors hover:text-accent">
-            <Text value="隐私说明" />
-          </Link>
-        </nav>
-      </footer>
     </div>
     </>
   );

@@ -6,6 +6,10 @@
 
 新增长文或更换配图时先读 [长文配图规范](docs/essay-art.md)。封面和氛围图采用克制的科学期刊与工业摄影风格，单一主体、哑光材质、低饱和色与柔和侧光，避免装饰性齿轮、强光晕和过度锐化。封面用 `tools/art/essay-cover.ts` 输出 3840 × 2160，原图与超分图按 75% 和 25% 混合。流程图用双语动态 SVG，提供同语言静态版供减少动效时使用。统计图用双语静态 SVG，混合图只动流程部分。中英文分别排版、核对数字、替代文字和移动端显示。带图表的文章走 `site/essays/<slug>/`，提交前跑 `node --test modules/essays/tests/essay-art.standalone.test.ts`。
 
+## 界面改动
+
+凡是读者看得见的界面改动，请人审阅前先按 [界面改动对照](docs/ui-compare.md) 更新改版前后对照页：在 `tools/ui-compare/review.ts` 写明受影响的每个页面和每处改动，跑 `npm run ui:compare`，没有 `✗` 并且自己逐页看过再交。只用这一套工具，不另写一次性的对照页。
+
 ## 最常见的任务：改成另一个行业
 
 按 `docs/customize.md` 的顺序做。这个站自己的东西在 `site/`：站名文案（`site.ts`）、每一步的模型（`models.ts`）、品牌与 Logo（`brand/`）、条款页（`pages/`）、发布在网站根目录的固定文件（`public/`，替换占位符后发布）、更新日志（`changelog.json`）。行业知识在 `industry/`：分类标签（`taxonomy.ts`）、主题（`topics.json`）、示范信源（`sources.json`）、提示词（`prompts/`）、门槛（`selection.ts`）。通常不需要改 `apps/` 和 `packages/`；框架里没有、只有这个站要的功能，做成模块放进 `modules/`（`docs/architecture.md` 的“模块”）。

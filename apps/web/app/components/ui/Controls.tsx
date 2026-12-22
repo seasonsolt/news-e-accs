@@ -8,7 +8,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 type Size = "md" | "lg";
-const SIZES: Record<Size, string> = { md: "h-11 px-4 text-[13.5px] lg:h-9", lg: "h-11 px-5 text-[14.5px]" };
+const SIZES: Record<Size, string> = { md: "h-11 px-4 text-[14px] lg:h-9", lg: "h-11 px-5 text-[14px]" };
 
 /** The pill button's classes, for links that look like buttons. */
 export function buttonClass(variant: Variant = "secondary", size: Size = "md"): string {
@@ -20,7 +20,7 @@ export function Select({ className = "", children, ...rest }: SelectHTMLAttribut
   return (
     <span className={`group relative inline-flex ${className}`}>
       <select
-        className="h-11 w-full cursor-pointer appearance-none rounded-full border border-line-strong bg-surface py-0 pl-3.5 pr-8 text-[16px] text-ink-2 shadow-[var(--shadow-card)] outline-none transition-[border-color,box-shadow,color,background-color] duration-150 hover:border-ink-4 hover:bg-raised hover:text-ink focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] lg:h-8 lg:text-[12.5px]"
+        className="h-11 w-full cursor-pointer appearance-none rounded-full border border-line-strong bg-surface py-0 pl-3.5 pr-8 text-[16px] text-ink-2 shadow-[var(--shadow-card)] outline-none transition-[border-color,box-shadow,color,background-color] duration-150 hover:border-ink-4 hover:bg-raised hover:text-ink focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] lg:h-8 lg:text-[13px]"
         {...rest}
       >
         {children}
@@ -40,7 +40,7 @@ export function ToggleChip({ on, onToggle, children, compact = false }: { on: bo
       type="button"
       aria-pressed={on}
       onClick={onToggle}
-      className={`relative inline-flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full border pl-2 pr-3 text-[12.5px] font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[var(--spring-snappy)] active:translate-y-px active:scale-[0.97] ${compact ? "h-8 before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-['']" : "h-11 pr-3.5 text-[13px] lg:h-8 lg:pr-3 lg:text-[12.5px]"} ${on ? "border-accent/40 bg-accent-soft text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]" : "border-line-strong bg-surface text-ink-2 shadow-[var(--shadow-card)] hover:border-ink-4 hover:bg-raised hover:text-ink"}`}
+      className={`relative inline-flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full border pl-2 pr-3 text-[13px] font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[var(--spring-snappy)] active:translate-y-px active:scale-[0.97] ${compact ? "h-8 before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-['']" : "h-11 pr-3.5 text-[13px] lg:h-8 lg:pr-3 lg:text-[13px]"} ${on ? "border-accent/40 bg-accent-soft text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]" : "border-line-strong bg-surface text-ink-2 shadow-[var(--shadow-card)] hover:border-ink-4 hover:bg-raised hover:text-ink"}`}
     >
       <span aria-hidden="true" className={`inline-flex size-4 items-center justify-center rounded-full border transition-[background-color,border-color,transform] duration-200 ease-[var(--spring-snappy)] ${on ? "scale-100 border-accent bg-accent text-accent-contrast" : "scale-95 border-line-strong bg-bg-sunk/60"}`}>
         <IconCheck size={10.5} strokeWidth={3} className={`transition-[opacity,transform] duration-200 ease-[var(--spring-snappy)] ${on ? "scale-100 opacity-100" : "scale-50 opacity-0"}`} />

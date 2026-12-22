@@ -224,3 +224,27 @@ test("the storage keys readers already have data under keep their names", async 
     assert.equal(state.KEYS[role as keyof typeof kept], key, `readers' ${role} data is stored under ${key}; renaming the key loses it`);
   }
 });
+
+// The inline script paints the first frame and resolvedTheme every later one: they must agree.
+test("pages are dark until the reader picks a theme; only the system choice follows the system", async () => {
+  const { state, values } = await reader();
+  const cases = [
+    [null, "dark", "dark"], ["dark", "dark", "dark"], ["light", "light", "light"], ["system", "light", "dark"],
+  ] as const;
+  for (const [pref, onLight, onDark] of cases) {
+    for (const [systemDark, expected] of [[false, onLight], [true, onDark]] as const) {
+      if (pref) state.setThemePreference(pref);
+      const page = window as unknown as { localStorage: Storage; matchMedia: (query: string) => { matches: boolean } };
+      page.matchMedia = () => ({ matches: systemDark });
+      const shown: Record<string, string> = {};
+      const bar = { content: "" };
+      new Function("document", "window", "localStorage", state.APPEARANCE_BOOT_SCRIPT)(
+        { documentElement: { setAttribute: (name: string, value: string) => { shown[name] = value; } }, querySelector: () => bar }, page, page.localStorage);
+      assert.equal(state.resolvedTheme(), expected, `${pref} on a ${systemDark ? "dark" : "light"} system`);
+      assert.equal(shown["data-theme"], expected);
+      assert.equal(bar.content, state.THEME_COLOR[expected]);
+    }
+    assert.equal(state.exportBundle().theme, pref ?? "auto");
+    values.delete(state.KEYS.theme);
+  }
+});

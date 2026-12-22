@@ -24,11 +24,10 @@ import { LanguageHint } from "./components/shell/LanguageHint";
 import { FirstStarHint } from "./components/shell/FirstStarHint";
 import { buttonClass } from "./components/ui/Controls";
 import { DECK_BLEED_SCRIPT } from "./components/shell/Deck";
-import { rememberPage, noteExistingStars, APPEARANCE_BOOT_SCRIPT, MOTION_BOOT_SCRIPT, useAppearanceSync } from "./lib/local-state";
+import { rememberPage, noteExistingStars, APPEARANCE_BOOT_SCRIPT, MOTION_BOOT_SCRIPT, THEME_COLOR, useAppearanceSync } from "./lib/local-state";
 import { apiGet } from "./lib/api.server";
 import { useHydratedFlag } from "./lib/hydration";
 import { webModules } from "./site-modules";
-import { EmptyArt } from "./features/art/EmptyArt";
 import { NotFoundBoard } from "./features/motion/NotFoundBoard";
 import { TimeBar } from "./features/chrono/TimeMachine";
 import { DailyArtProvider } from "./features/art/DailyArt";
@@ -84,13 +83,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const site = useRouteLoaderData<typeof loader>("root");
   const [documentRelease] = useState(site?.release ?? null);
   return (
-    <html lang={htmlLanguage(locale)} suppressHydrationWarning>
+    <html lang={htmlLanguage(locale)} data-theme="dark" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         {documentRelease && <meta name="aihot-release" content={documentRelease} />}
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4ecdc" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c1017" />
+        <meta name="theme-color" content={THEME_COLOR.dark} />
         <meta name="apple-mobile-web-app-title" content={SITE.name} />
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT_SCRIPT }} />
@@ -202,13 +200,12 @@ export function ErrorBoundary() {
   const body = (
     <div className="flex min-h-[70vh] items-center justify-center px-2 py-16">
       <div className="max-w-sm text-center">
-        <EmptyArt lazy={false} className="mx-auto mb-6 w-[min(320px,85%)]" />
         {notFound ? <NotFoundBoard /> : <div className="mono text-[12px] text-ink-4">{status}</div>}
         <h1 className="mt-1.5 text-[20px] font-bold text-ink">{gone ? tx("内容已下线") : notFound ? tx("这里没有内容") : tx("暂时无法加载")}</h1>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-ink-3">
+        <p className="mt-2 text-[14px] leading-relaxed text-ink-3">
           {gone ? tx("这条事件页已撤下或不再公开。") : notFound ? tx("你访问的页面不存在，或内容已不再公开。") : tx("页面暂时无法显示，请重新加载后再试。")}
         </p>
-        {notFound && <p data-telegraph-caption="" className="mono mt-3 text-[11px] tracking-wide text-ink-4"><Text value="电报未送达 · 线路上没有这一页" /></p>}
+        {notFound && <p data-telegraph-caption="" className="mono mt-3 text-[12px] tracking-wide text-ink-4"><Text value="电报未送达 · 线路上没有这一页" /></p>}
         <div className="mt-6 flex flex-wrap justify-center gap-2.5">
           {!unavailable && <a href={pathname + search + hash} className={buttonClass("primary")}><Text value="重新加载" /></a>}
           <Link reloadDocument to="/" className={buttonClass(unavailable ? "primary" : "secondary")}><Text value="回到精选" /></Link>

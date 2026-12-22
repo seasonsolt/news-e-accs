@@ -25,18 +25,18 @@ export function ReportArchive({ kind, index, current }: { kind: ReportKind; inde
   const groups = archiveGroups(kind, index);
   const openId = groups.find((g) => g.entries.some((e) => e.key === current))?.id ?? groups[0]?.id;
   return (
-    <aside className="sticky top-6 hidden max-h-[calc(100dvh-48px)] w-[260px] shrink-0 flex-col rounded-panel border border-line bg-surface pl-4 pr-2 shadow-[var(--shadow-card)] lg:flex">
-      <div className="pb-4 pt-5">
+    <aside className="sticky top-6 hidden max-h-[calc(100dvh-48px)] w-[260px] shrink-0 flex-col pr-2 lg:flex">
+      <div className="pb-4">
         <KindSwitch kind={kind} />
       </div>
-      <div className="border-b-2 border-line-strong pb-2 pl-1 text-[11px] font-semibold tracking-[0.28em] uppercase text-ink"><Text value="往期" /></div>
+      <div className="border-b border-line-strong pb-2 pl-1 text-[12px] font-semibold tracking-[0.28em] uppercase text-ink"><Text value="往期" /></div>
       <nav aria-label={tx("{0}历史", tx(KIND_LABEL[kind]))} className="scrollbar-thin -mr-3 flex-1 overflow-y-auto pb-6 pr-3">
         {groups.map((g) => (
           <ArchiveGroup key={g.id} g={g} kind={kind} current={current} initiallyOpen={g.id === openId} />
         ))}
       </nav>
       {kind === "daily" && (
-        <IntentLink to={withAt("/daily/archive", at)} className="group flex h-12 shrink-0 items-center justify-between border-t border-line pl-1 pr-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:text-accent"><Text value="日报合订本" /><IconChevronRight size={14} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
+        <IntentLink to={withAt("/daily/archive", at)} className="group flex h-12 shrink-0 items-center justify-between border-t border-line pl-1 pr-1.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-accent"><Text value="日报合订本" /><IconChevronRight size={14} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
         </IntentLink>
       )}
     </aside>
@@ -68,7 +68,7 @@ function ArchiveGroup({ g, kind, current, initiallyOpen }: {
       <summary className="flex h-11 items-center gap-1.5 pl-1 pr-1.5 text-[13px] text-ink transition-colors hover:text-accent">
         <IconChevronRight size={14} className="text-ink-4 transition-transform duration-200 group-open/month:rotate-90" />
         <span className="flex-1 font-semibold"><Text value={g.label} /></span>
-        <span className="num text-[11.5px] text-ink-4">{g.entries.length}</span>
+        <span className="num text-[12px] text-ink-4">{g.entries.length}</span>
       </summary>
       {(kind !== "daily" || open) && <ul className="space-y-0.5 pb-3">
         {entries.map((e) => {
@@ -83,10 +83,10 @@ function ArchiveGroup({ g, kind, current, initiallyOpen }: {
                 className={`group flex gap-3 rounded-tile py-2.5 pl-2.5 pr-2 transition-[background-color,box-shadow] duration-150 ${on ? "bg-accent-soft ring-1 ring-inset ring-accent/25" : "hover:bg-bg-sunk"}`}
               >
                 <span className="flex w-8 shrink-0 flex-col items-center">
-                  <span className={`mono text-[19px] font-black leading-none tracking-[-0.04em] ${on ? "text-accent" : "text-ink"}`}>{mark(e.key).big}</span>
-                  {mark(e.key).small && <span className="mt-1 whitespace-nowrap text-[10px] leading-none text-ink-4">{tx(mark(e.key).small ?? "")}</span>}
+                  <span className={`mono text-[20px] font-black leading-none tracking-[-0.04em] ${on ? "text-accent" : "text-ink"}`}>{mark(e.key).big}</span>
+                  {mark(e.key).small && <span className="mt-1 whitespace-nowrap text-[12px] leading-none text-ink-4">{tx(mark(e.key).small ?? "")}</span>}
                 </span>
-                <span className={`line-clamp-2 min-w-0 text-[12.5px] leading-[18px] transition-colors ${on ? "font-semibold text-ink" : "text-ink-2 group-hover:text-ink"}`}>{e.title ?? `${tx(KIND_LABEL[kind])} ${e.key}`}</span>
+                <span className={`line-clamp-2 min-w-0 text-[13px] leading-[18px] transition-colors ${on ? "font-semibold text-ink" : "text-ink-2 group-hover:text-ink"}`}>{e.title ?? `${tx(KIND_LABEL[kind])} ${e.key}`}</span>
               </IntentLink>
             </li>
           );

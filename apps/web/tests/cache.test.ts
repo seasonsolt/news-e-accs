@@ -998,10 +998,10 @@ test("RSS discovery and footer links use the actual versioned language endpoint"
 });
 
 
-test('More RSS links select the same versioned language as the URL', async () => {
+test('the footer RSS link selects the same versioned language as the URL', async () => {
   for (const [path, feed] of [['/more','/feed/v2/picks.xml'],['/zh/more','/feed/v2/zh/picks.xml']]) {
     const { document } = parseHTML(await (await fetch(origin + path)).text());
-    assert.equal([...document.querySelectorAll('main a')].find(link => link.textContent === 'RSS')!.getAttribute('href'),feed);
+    assert.equal([...document.querySelectorAll('footer a')].find(link => link.textContent === 'RSS')!.getAttribute('href'),feed);
   }
 });
 

@@ -32,6 +32,7 @@ import {
   BOARD_LIMIT,
   formatScore,
   modelBrand,
+  providerName,
   registrySource,
   scoreFormat,
   sourceGroups,
@@ -308,7 +309,7 @@ function modelRef(view: RunView, m: ModelRow): LbModelRef {
   return {
     slug: m.slug,
     name: m.name,
-    provider: m.provider === "其他" ? null : m.provider,
+    provider: providerName(m.provider),
     releasedAt: m.released_at ? m.released_at.toISOString().slice(0, 10) : null,
     brand: modelBrand(m.slug, m.provider_slug, m.provider, m.name),
   };
@@ -584,7 +585,7 @@ export async function loadSource(key: string, lang: LeaderboardLanguage = "zh"):
       return {
         sourceRank: r.source_rank,
         sourceModelName: r.source_model_name ?? r.name,
-        provider: r.provider === "其他" ? null : r.provider,
+        provider: providerName(r.provider),
         display: formatScore(r.raw_score, format),
         configurationLabel: configurationLabel(r.configuration_label, lang),
         modelSlug: view.pageSlugs.has(r.slug) ? r.slug : null,

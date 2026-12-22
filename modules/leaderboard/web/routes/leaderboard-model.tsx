@@ -64,13 +64,12 @@ export function headers() {
 }
 
 function Eyebrow({ children }: { children: ReactNode }) {
-  return <span className="mono text-[11px] font-semibold tracking-[0.14em] text-accent">{children}</span>;
+  return <span className="mono text-[12px] font-semibold tracking-[0.14em] text-accent">{children}</span>;
 }
 
-function SectionHead({ eyebrow, title, sub }: { eyebrow: string; title: string; sub: string }) {
+function SectionHead({ title, sub }: { title: string; sub: string }) {
   return (
     <>
-      <Eyebrow>{eyebrow}</Eyebrow>
       <h2 className="mt-2 text-[20px] font-bold leading-[1.5] text-ink">{title}</h2>
       <p className="mt-1 text-[13px] text-ink-3">{sub}</p>
     </>
@@ -80,7 +79,7 @@ function SectionHead({ eyebrow, title, sub }: { eyebrow: string; title: string; 
 function Stat({ label, children, foot }: { label: string; children: ReactNode; foot?: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <span className="text-[11px] text-ink-4">{label}</span>
+      <span className="text-[12px] text-ink-4">{label}</span>
       <span className="mono mt-2 text-[20px] font-semibold leading-tight text-ink">{children}</span>
       {foot && <span className="mt-1.5 text-[12px] text-ink-3">{foot}</span>}
     </div>
@@ -91,7 +90,7 @@ function Capability({ d, from }: { d: LbModelDetail; from: string }) {
   const tx = useTranslate();
   return (
     <section className="mt-12">
-      <SectionHead eyebrow="CAPABILITY PROFILE" title={tx("各有所长，看得更清楚。")} sub={tx("每项能力单独计算。没有足够的实测，就留空。")} />
+      <SectionHead title={tx("各有所长，看得更清楚。")} sub={tx("每项能力单独计算。没有足够的实测，就留空。")} />
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {d.categories.map((c) => (
           <Link
@@ -102,19 +101,19 @@ function Capability({ d, from }: { d: LbModelDetail; from: string }) {
             <span className="flex items-center justify-between gap-2">
               <span className="text-[14px] font-semibold text-ink transition-colors group-hover:text-accent">{c.name}</span>
               {c.rank !== null ? (
-                <span className={`mono text-[11.5px] font-semibold ${c.onBoard ? "text-accent" : "text-ink-4"}`}>{c.onBoard ? `#${c.rank}` : tx("30 名之外")}</span>
+                <span className={`mono text-[12px] font-semibold ${c.onBoard ? "text-accent" : "text-ink-4"}`}>{c.onBoard ? `#${c.rank}` : tx("30 名之外")}</span>
               ) : (
-                <span className="text-[11px] text-ink-4"><Text value="证据待补齐" /></span>
+                <span className="text-[12px] text-ink-4"><Text value="证据待补齐" /></span>
               )}
             </span>
             {c.score !== null ? (
               <>
-                <span className="mono mt-4 text-[32px] font-medium leading-none tracking-[-0.03em] text-ink">{c.score.toFixed(1)}</span>
+                <span className="mono mt-4 text-[36px] font-medium leading-none tracking-[-0.03em] text-ink">{c.score.toFixed(1)}</span>
                 <span className="mt-auto pt-4 text-[12px] text-ink-3">{c.sourceCount}<Text value="项评测支持" /></span>
               </>
             ) : (
               <>
-                <span className="mono mt-4 text-[32px] font-medium leading-none text-ink-4">—</span>
+                <span className="mono mt-4 text-[36px] font-medium leading-none text-ink-4">—</span>
                 <span className="mt-auto pt-4 text-[12px] text-ink-4"><Text value="暂无足够的可比成绩" /></span>
               </>
             )}
@@ -133,11 +132,11 @@ function Stability({ d }: { d: LbModelDetail }) {
   if (!s || rank === null) return null;
   return (
     <section className="mt-12">
-      <SectionHead eyebrow="UNDERSTANDING THE RANK" title={tx("综合名次，有多稳定？")} sub={tx("依次移除一项评测或一家机构、调整单项权重与误差处理，观察排名怎样变化。")} />
+      <SectionHead title={tx("综合名次，有多稳定？")} sub={tx("依次移除一项评测或一家机构、调整单项权重与误差处理，观察排名怎样变化。")} />
       <div className="mt-5 grid gap-5 border-b border-line pb-6 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:gap-10">
         <div>
           <span className="text-[12px] text-ink-4"><Text value="重新检查资格后的名次" /></span>
-          <span className="mt-1 block text-[30px] font-bold leading-tight text-ink">{s.from === s.to ? tx("第 {0} 名", s.from) : tx("{0}—{1} 名", s.from, s.to)}</span>
+          <span className="mt-1 block text-[28px] font-bold leading-tight text-ink">{s.from === s.to ? tx("第 {0} 名", s.from) : tx("{0}—{1} 名", s.from, s.to)}</span>
           {d.overall.confidence && (
             <span className="mt-1 block">
               <EvidenceBadge confidence={d.overall.confidence} stability={null} rank={rank} />
@@ -158,7 +157,7 @@ function Stability({ d }: { d: LbModelDetail }) {
 function NetValue({ net }: { net: number }) {
   const v = Math.round(net * 100) / 100;
   if (v === 0) return <span className="text-[12px] text-ink-4"><Text value="持平" /></span>;
-  return <span className={`mono text-[12.5px] font-semibold ${v > 0 ? "text-accent" : "text-amber-ink"}`}>{v > 0 ? `+${v.toFixed(2)}` : `−${Math.abs(v).toFixed(2)}`}</span>;
+  return <span className={`mono text-[13px] font-semibold ${v > 0 ? "text-accent" : "text-amber-ink"}`}>{v > 0 ? `+${v.toFixed(2)}` : `−${Math.abs(v).toFixed(2)}`}</span>;
 }
 
 function Comparisons({ d }: { d: LbModelDetail }) {
@@ -166,7 +165,7 @@ function Comparisons({ d }: { d: LbModelDetail }) {
   return (
     <div className="border-b border-line">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-between py-4 text-left">
-        <span className="text-[13.5px] font-semibold text-ink"><Text value="查看与附近模型的共同证据" /></span>
+        <span className="text-[14px] font-semibold text-ink"><Text value="查看与附近模型的共同证据" /></span>
         <span className={`text-[18px] leading-none text-ink-4 transition-transform duration-300 ${open ? "rotate-45" : ""}`}>
           +
         </span>
@@ -198,9 +197,9 @@ function ComparisonRow({ c, name }: { c: LbComparison; name: string }) {
       </button>
       <Collapse open={open} duration={300}>
         <div className="px-3 pb-4">
-          <p className="text-[12.5px] leading-relaxed text-ink-3"><Text value="双方共同拥有当前榜单" />{pctFixed(c.sharedWeight)}<Text value="的名义票权。下表展示各项评测采用的成绩，已知误差的软化处理会影响净支持，不只数赢了几项。" /></p>
+          <p className="text-[13px] leading-relaxed text-ink-3"><Text value="双方共同拥有当前榜单" />{pctFixed(c.sharedWeight)}<Text value="的名义票权。下表展示各项评测采用的成绩，已知误差的软化处理会影响净支持，不只数赢了几项。" /></p>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[420px] text-[12.5px]">
+            <table className="w-full min-w-[420px] text-[13px]">
               <thead className="text-ink-4">
                 <tr className="border-b border-line">
                   <th className="py-2 text-left font-medium"><Text value="共同评测" /></th>
@@ -222,7 +221,7 @@ function ComparisonRow({ c, name }: { c: LbComparison; name: string }) {
             </table>
           </div>
           {c.hasPage && (
-            <Link to={`/leaderboard/${c.model.slug}`} className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent"><Text value="查看" />{c.model.name}<Text value="的完整证据" /><IconArrowRight size={13} />
+            <Link to={`/leaderboard/${c.model.slug}`} className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-accent"><Text value="查看" />{c.model.name}<Text value="的完整证据" /><IconArrowRight size={13} />
             </Link>
           )}
         </div>
@@ -231,27 +230,27 @@ function ComparisonRow({ c, name }: { c: LbComparison; name: string }) {
   );
 }
 
-function EvidenceCard({ it }: { it: LbEvidenceItem }) {
+function EvidenceRow({ it }: { it: LbEvidenceItem }) {
   const tx = useTranslate();
   const [open, setOpen] = useState(false);
   return (
-    <li className="card overflow-hidden rounded-tile">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-accent-softer lg:px-5">
+    <li>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-3.5 rounded-tile py-3.5 text-left transition-colors hover:bg-bg-sunk lg:-mx-3 lg:w-[calc(100%+24px)] lg:px-3">
         <BrandMark brand={it.brand} size={28} className="max-sm:hidden" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13.5px] font-semibold text-ink">{it.sourceName}</span>
-          <small className="text-[11px] text-ink-4">{it.usage}</small>
+          <span className="block truncate text-[14px] font-semibold text-ink">{it.sourceName}</span>
+          <small className="text-[12px] text-ink-4">{it.usage}</small>
         </span>
         <span className="text-right">
-          <span className="mono block text-[19px] font-medium leading-tight text-ink">{it.display}</span>
-          {it.displayNote && <span className="block text-[11px] text-ink-4">{it.displayNote}</span>}
+          <span className="mono block text-[20px] font-medium leading-tight text-ink">{it.display}</span>
+          {it.displayNote && <span className="block text-[12px] text-ink-4">{it.displayNote}</span>}
         </span>
-        <span className={`grid size-6 shrink-0 place-items-center text-[17px] leading-none text-ink-4 transition-transform duration-300 ${open ? "rotate-45" : ""}`}>
+        <span className={`grid size-6 shrink-0 place-items-center text-[18px] leading-none text-ink-4 transition-transform duration-300 ${open ? "rotate-45" : ""}`}>
           +
         </span>
       </button>
       <Collapse open={open} duration={300}>
-        <dl className="grid gap-3 border-t border-line-soft px-4 py-4 text-[12.5px] sm:grid-cols-2 lg:px-5">
+        <dl className="grid gap-3 pb-5 pt-1 text-[13px] sm:grid-cols-2">
           <div>
             <dt className="text-ink-4"><Text value="原榜型号" /></dt>
             <dd className="mt-0.5 break-all font-mono text-[12px] text-ink-2">{it.sourceModelName ?? "—"}{it.sourceRank !== null && <span className="ml-1.5 font-sans text-ink-4"><Text value="原榜第" />{it.sourceRank}<Text value="名" /></span>}</dd>
@@ -273,7 +272,7 @@ function EvidenceCard({ it }: { it: LbEvidenceItem }) {
               <div className="mt-2 flex gap-2">
                 {it.components.map((c) => (
                   <span key={c.label} className="rounded-control bg-bg-sunk px-3 py-1.5">
-                    <span className="block text-[11px] text-ink-4">{c.label}</span>
+                    <span className="block text-[12px] text-ink-4">{c.label}</span>
                     <span className="num text-[14px] font-semibold text-ink">{c.display}</span>
                   </span>
                 ))}
@@ -323,15 +322,15 @@ export default function LeaderboardModelPage() {
       <section className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 border-y border-line py-6 lg:grid-cols-4" aria-label={tx("模型概览")}>
         <Stat label={tx("分类成绩")}>
           {withScores}
-          <small className="ml-1 font-sans text-[11px] font-normal text-ink-4"><Text value="/ 4 项分类" /></small>
+          <small className="ml-1 font-sans text-[12px] font-normal text-ink-4"><Text value="/ 4 项分类" /></small>
         </Stat>
         <Stat label={tx("已有成绩")}>
           {d.metricCount}
-          <small className="ml-1 font-sans text-[11px] font-normal text-ink-4"><Text value="项评测" /></small>
+          <small className="ml-1 font-sans text-[12px] font-normal text-ink-4"><Text value="项评测" /></small>
         </Stat>
         <Stat label={tx("上下文窗口")}>
           {tx(tokensWan(model.contextWindowTokens))}
-          <small className="ml-1 font-sans text-[11px] font-normal text-ink-4">Token</small>
+          <small className="ml-1 font-sans text-[12px] font-normal text-ink-4">Token</small>
         </Stat>
         <Stat
           label={d.at ? tx("API 输入 / 输出 · 当前价 · 每百万 Token") : tx("API 输入 / 输出 · 每百万 Token")}
@@ -353,7 +352,7 @@ export default function LeaderboardModelPage() {
             )
           }
         >
-          {price ? `${yuan(price.inputCny)} / ${yuan(price.outputCny)}` : <span className="font-sans text-[15px] font-normal text-ink-4"><Text value="待核验" /></span>}
+          {price ? `${yuan(price.inputCny)} / ${yuan(price.outputCny)}` : <span className="font-sans text-[16px] font-normal text-ink-4"><Text value="待核验" /></span>}
         </Stat>
       </section>
 
@@ -361,16 +360,16 @@ export default function LeaderboardModelPage() {
       <Stability d={d} />
 
       <section className="mt-12">
-        <SectionHead eyebrow="BEHIND THE SCORE" title={tx("每一项成绩，都有来处。")} sub={tx("下面是该模型的公开汇总成绩。展开可查看运行配置与采用方式。")} />
+        <SectionHead title={tx("每一项成绩，都有来处。")} sub={tx("下面是该模型的公开汇总成绩。展开可查看运行配置与采用方式。")} />
         {d.evidence.map((g) => (
           <div key={g.key} className="mt-6">
             <h3 className="flex items-baseline gap-2 text-[14px] font-semibold text-ink">
               {g.name}
-              <span className="num text-[11.5px] font-normal text-ink-4">{g.items.length}<Text value="项" /></span>
+              <span className="num text-[12px] font-normal text-ink-4">{g.items.length}<Text value="项" /></span>
             </h3>
-            <ul className="mt-2.5 space-y-2">
+            <ul className="mt-2.5 divide-y divide-line-soft border-y border-line">
               {g.items.map((it) => (
-                <EvidenceCard key={it.sourceKey} it={it} />
+                <EvidenceRow key={it.sourceKey} it={it} />
               ))}
             </ul>
           </div>
@@ -378,7 +377,7 @@ export default function LeaderboardModelPage() {
         {d.unmeasured.length > 0 && (
           <div className="mt-6">
             <h3 className="text-[14px] font-semibold text-ink"><Text value="没有测到的计分评测" /></h3>
-            <p className="mt-1 text-[12.5px] text-ink-3"><Text value="这些评测没有公开该模型的成绩，缺测不记零分。" /></p>
+            <p className="mt-1 text-[13px] text-ink-3"><Text value="这些评测没有公开该模型的成绩，缺测不记零分。" /></p>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {d.unmeasured.map((u) => (
                 <Link key={u.key} to={`/leaderboard/sources/${u.key}`} className="chip">
@@ -392,8 +391,8 @@ export default function LeaderboardModelPage() {
 
       {(d.priceComparisons?.length ?? 0) > 0 && (
         <section className="mt-10 border-t border-line pt-6">
-          <h2 className="text-[15px] font-semibold text-ink"><Text value="同级模型 API 价格对比" /></h2>
-          <p className="mt-1 text-[12.5px] text-ink-3"><Text value="查看该模型与榜单前列模型在每次调用成本与共同评测上的逐项对比。" /></p>
+          <h2 className="text-[16px] font-semibold text-ink"><Text value="同级模型 API 价格对比" /></h2>
+          <p className="mt-1 text-[13px] text-ink-3"><Text value="查看该模型与榜单前列模型在每次调用成本与共同评测上的逐项对比。" /></p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {d.priceComparisons!.map((c) => (
               <li key={c.pair}>
@@ -407,7 +406,7 @@ export default function LeaderboardModelPage() {
       )}
 
       <section className="mt-10 border-t border-line pt-6">
-        <h2 className="text-[15px] font-semibold text-ink"><Text value="还有一些未知" /></h2>
+        <h2 className="text-[16px] font-semibold text-ink"><Text value="还有一些未知" /></h2>
         <p className="mt-1.5 text-[13px] leading-relaxed text-ink-3"><Text value="缺失的评测不会记成零分。模型的名次会随新证据变化，分数相近时不宜过度解读细小差距。" /></p>
         <Link to="/leaderboard/rules" className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="了解计算方法 →" /></Link>
       </section>

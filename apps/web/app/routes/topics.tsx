@@ -56,47 +56,26 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
   }, locale);
 }
 
-/** Phones: a row per topic in a grouped list; wider screens: a card per topic. */
-function TopicCard({ t }: { t: TopicSummary }) {
+/** One topic: its mark and name, the latest pick's title, and how much it published lately. */
+function TopicRow({ t }: { t: TopicSummary }) {
   const tx = useTranslate();
   return (
-    <IntentLink
-      viewTransition
-      to={`/topics/${t.slug}`}
-      className="group flex items-center gap-3 py-3 pl-4 pr-3 transition-colors active:bg-bg-sunk lg:card lg:card-hover lg:h-full lg:flex-col lg:items-stretch lg:gap-0 lg:px-5 lg:py-4 lg:active:bg-surface"
-    >
-      {t.brand && (
-        <span className="flex shrink-0 lg:hidden">
-          <BrandMark brand={t.brand} size={30} />
-        </span>
-      )}
-      <span className="min-w-0 flex-1 lg:flex lg:flex-col">
-        <span className="flex items-center gap-2.5 text-[15.5px] font-semibold text-ink transition-colors group-hover:text-accent lg:text-[15px] lg:font-bold">
-          {t.brand && (
-            <span className="hidden lg:flex">
-              <BrandMark brand={t.brand} size={22} />
-            </span>
-          )}
-          <span className="min-w-0 flex-1 truncate">{t.name}</span>
-          <IconChevronRight size={14} className="hidden shrink-0 -translate-x-1 text-accent opacity-0 transition-[opacity,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0 group-hover:opacity-100 lg:block" />
-        </span>
-        <span className="mt-0.5 line-clamp-1 text-[12.5px] leading-[1.6] text-ink-4 lg:mt-1.5 lg:line-clamp-2 lg:flex-1 lg:text-[13px] lg:leading-[1.65] lg:text-ink-2">
-          {t.latest?.title ?? t.definition}
-        </span>
-        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-ink-4 lg:mt-3.5 lg:justify-between lg:border-t lg:border-line-soft/75 lg:pt-2.5">
-          {t.latest && <time dateTime={t.latest.at} suppressHydrationWarning>{tx(relativeTime(t.latest.at))}</time>}
-          <span>
-            {t.recent > 0 ? (
-              <>
-                <Text value="近 30 天" /> <span className="num font-semibold text-ink-3">{t.recent}</span><Text value="条" />
-              </>
-            ) : (
-              <Text value="近 30 天暂无新精选" />
-            )}
-          </span>
-        </span>
+    <IntentLink viewTransition to={`/topics/${t.slug}`} className="group block rounded-tile py-3.5 transition-colors active:bg-bg-sunk lg:-mx-3 lg:px-3 lg:hover:bg-bg-sunk">
+      <span className="flex items-center gap-2.5">
+        {t.brand && <BrandMark brand={t.brand} size={22} />}
+        <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-ink transition-colors group-hover:text-accent">{t.name}</span>
+        {t.latest && <time dateTime={t.latest.at} className="shrink-0 text-[12px] text-ink-4" suppressHydrationWarning>{tx(relativeTime(t.latest.at))}</time>}
       </span>
-      <IconChevronRight size={16} className="shrink-0 text-ink-4 lg:hidden" />
+      <span className="mt-1.5 line-clamp-2 text-[14px] leading-[1.6] text-ink-3">{t.latest?.title ?? t.definition}</span>
+      <span className="mt-1.5 block text-[12px] text-ink-4">
+        {t.recent > 0 ? (
+          <>
+            <Text value="近 30 天" /> <span className="num font-semibold text-ink-3">{t.recent}</span><Text value="条" />
+          </>
+        ) : (
+          <Text value="近 30 天暂无新精选" />
+        )}
+      </span>
     </IntentLink>
   );
 }
@@ -115,18 +94,18 @@ export default function TopicsPage() {
       {groups.map((g) => {
         const list = topics.filter((t) => t.group === g.key);
         return (
-          <section key={g.key} aria-labelledby={`topics-${g.key}`} className="pt-8">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line-soft/75 pb-2.5">
-              <h2 id={`topics-${g.key}`} className="text-[15px] font-bold tracking-[-0.01em] text-ink">
+          <section key={g.key} aria-labelledby={`topics-${g.key}`} className="pt-10">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line pb-2.5">
+              <h2 id={`topics-${g.key}`} className="text-[18px] font-bold tracking-[-0.01em] text-ink">
                 {g.name}
               </h2>
               <p className="text-[12px] text-ink-4">{g.blurb}</p>
-              <span className="mono ml-auto text-[11.5px] text-ink-4">{list.length}</span>
+              <span className="mono ml-auto text-[12px] text-ink-4">{list.length}</span>
             </div>
-            <ul className="mt-3 divide-y divide-line-soft overflow-hidden rounded-card border border-line bg-surface lg:mt-4 lg:grid lg:grid-cols-3 lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent xl:grid-cols-4">
+            <ul className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-3 lg:gap-x-12">
               {list.map((t) => (
-                <li key={t.slug}>
-                  <TopicCard t={t} />
+                <li key={t.slug} className="border-b border-line-soft">
+                  <TopicRow t={t} />
                 </li>
               ))}
             </ul>

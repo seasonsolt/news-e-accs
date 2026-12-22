@@ -47,14 +47,13 @@ import { MentionText } from "../components/ui/MentionText";
 export { pageHeaders as headers } from "../lib/api.server";
 export const { clientLoader, shouldRevalidate } = pageReuse<typeof loader>();
 
-/** The illustration behind an item's title, by its category (public/media/art, made by tools/make-art.sh). */
-const CATEGORY_ART: Record<CategoryKey, string> = {
-  "ai-models": "cat-models",
+/** The picture behind an item's title, by its category (public/media/art, made by tools/make-art.sh); a category without one that fits has none. */
+const CATEGORY_ART: Partial<Record<CategoryKey, string>> = {
+  "ai-models": "frontier-test-bench",
   "ai-products": "product-prototype-lab",
-  industry: "cat-industry",
+  industry: "industry-campus",
   paper: "papers-research-plate",
   tip: "tips-assembly-guide",
-  opinion: "cat-opinion",
 };
 
 const PosterSheet = lazy(() => import("../features/item/PosterSheet"));
@@ -280,7 +279,7 @@ export default function ItemPage() {
       const down = ["ArrowDown", "PageDown", "End"].includes(e.key) || (e.key === " " && !e.shiftKey);
       if ((up && nav.scrollTop <= 0) || (down && nav.scrollTop + nav.clientHeight >= nav.scrollHeight - 1)) e.preventDefault();
     }} className={`scrollbar-thin max-h-[calc(100vh-3rem)] overflow-y-auto border-t border-line pt-3.5 ${outlineOverscroll}`}>
-      <h2 className="text-[11px] font-semibold tracking-[0.14em] uppercase text-ink-4"><Text value="本文目录" /></h2>
+      <h2 className="text-[12px] font-semibold tracking-[0.14em] uppercase text-ink-4"><Text value="本文目录" /></h2>
       <ol className="-ml-px mt-2.5 space-y-0.5 border-l border-line">
         {item.outline.map((o) => {
           const active = activeSection === o.id;
@@ -295,7 +294,7 @@ export default function ItemPage() {
                   e.preventDefault();
                   goSection(o.id);
                 }}
-                className={`-ml-px block rounded-r-mark border-l-2 py-1.5 pr-2 text-[12.5px] leading-snug transition-[color,background-color,border-color] duration-200 ${o.level > 2 ? "pl-5" : "pl-3"} ${active ? "border-accent bg-accent-softer font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:bg-bg-sunk/50 hover:text-ink"}`}
+                className={`-ml-px block rounded-r-mark border-l-2 py-1.5 pr-2 text-[13px] leading-snug transition-[color,background-color,border-color] duration-200 ${o.level > 2 ? "pl-5" : "pl-3"} ${active ? "border-accent bg-accent-softer font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:bg-bg-sunk/50 hover:text-ink"}`}
               >
                 {o.text}
               </a>
@@ -383,11 +382,11 @@ export default function ItemPage() {
 
           {summaryText && (!isPost || summaryText.replace(/\s+/g, " ").trim() !== item.title) && (
             <section className={item.body ? "mt-7" : "mt-8"}>
-              <h2 className="flex items-center gap-2 text-[11.5px] font-semibold tracking-[0.1em] uppercase text-accent">
+              <h2 className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.1em] uppercase text-accent">
                 <span aria-hidden="true" className="h-[2px] w-4 rounded-full bg-accent/80" />
                 {summaryOnly ? tx("摘要") : tx("发生了什么")}
               </h2>
-              <p className={`mt-2 leading-[1.82] text-ink [text-wrap:pretty] ${item.body ? "text-[16px] lg:text-[17px]" : "text-[17px] lg:text-[18px]"}`}><MentionText runs={summaryRuns} /></p>
+              <p className={`mt-2 leading-[1.82] text-ink [text-wrap:pretty] ${item.body ? "text-[16px] lg:text-[18px]" : "text-[18px] lg:text-[18px]"}`}><MentionText runs={summaryRuns} /></p>
               {postLinks > 0 && (
                 <a href={item.links.original} target="_blank" rel="noopener noreferrer" {...outboundLink(item.links.original)} className="group mt-2.5 inline-flex items-center gap-1 text-[13px] font-medium text-ink-3 transition-colors hover:text-accent">
                   {tx("原帖含 {0} 个链接", postLinks)} <IconArrowUpRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -408,7 +407,7 @@ export default function ItemPage() {
           {!item.body && !isX && item.factMedia && item.factMedia.items.length > 0 && (
             <section className="mt-8 border-t border-line-soft pt-6" aria-label={tx("官方图表")}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-[11.5px] font-semibold tracking-[0.1em] uppercase text-ink-3"><Text value="官方图表" /></h2>
+                <h2 className="text-[12px] font-semibold tracking-[0.1em] uppercase text-ink-3"><Text value="官方图表" /></h2>
                 <Link viewTransition to={`/items/${item.factMedia.itemId}`} className="text-[12px] text-ink-4 transition-colors hover:text-accent">
                   {tx("图表来自 {0}", item.factMedia.sourceName)} · <Text value="查看原帖" />
                 </Link>
@@ -424,8 +423,8 @@ export default function ItemPage() {
 
           {item.reason && !summaryOnly && (
             <section className="mt-6 border-l-2 border-line-strong py-0.5 pl-4">
-              <h2 className="text-[11.5px] font-semibold tracking-[0.06em] uppercase text-ink-4"><Text value={ITEM_COPY.reasonLabel} /></h2>
-              <p className="mt-1 text-[14.5px] leading-[1.8] text-ink-3 [text-wrap:pretty]">{item.reason}</p>
+              <h2 className="text-[12px] font-semibold tracking-[0.06em] uppercase text-ink-4"><Text value={ITEM_COPY.reasonLabel} /></h2>
+              <p className="mt-1 text-[14px] leading-[1.8] text-ink-3 [text-wrap:pretty]">{item.reason}</p>
             </section>
           )}
 
@@ -441,12 +440,12 @@ export default function ItemPage() {
             </p>
           )}
 
-          {summaryOnly && <p className="well mt-6 rounded-tile px-4 py-3.5 text-[13.5px] leading-[1.7] text-ink-3"><Text value="应来源方要求，这里只提供摘要与原文入口。完整内容请阅读原文。" /></p>}
+          {summaryOnly && <p className="well mt-6 rounded-tile px-4 py-3.5 text-[14px] leading-[1.7] text-ink-3"><Text value="应来源方要求，这里只提供摘要与原文入口。完整内容请阅读原文。" /></p>}
 
           {item.body && bodyHtml && (
             <section className="mt-10 border-t border-line pt-6">
               <div className="mb-7 flex items-center justify-between gap-3">
-                <span className="text-[11.5px] font-medium tracking-[0.06em] uppercase text-ink-4">{bodyLabel}</span>
+                <span className="text-[12px] font-medium tracking-[0.06em] uppercase text-ink-4">{bodyLabel}</span>
                 {hasTranslation && locale === "zh" && (
                   <PillTabs
                     size="xs"

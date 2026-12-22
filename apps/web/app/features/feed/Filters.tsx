@@ -100,7 +100,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
             maxLength={200}
             autoComplete="off"
             enterKeyHint="search"
-            className="h-11 w-full rounded-full border border-line-strong bg-surface pl-10 pr-9 text-[15px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-4 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+            className="h-11 w-full rounded-full border border-line-strong bg-surface pl-10 pr-9 text-[16px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-4 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
           />
           {value && (
             <button type="button" aria-label={tx("清空")} onClick={() => { setValue(""); inputRef.current?.focus(); }} className="absolute right-2.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-ink-4">
@@ -108,7 +108,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
             </button>
           )}
         </label>
-        <button type="submit" className={`h-11 shrink-0 rounded-full bg-accent px-5 text-[14.5px] font-semibold text-accent-contrast shadow-[inset_0_1px_0_rgba(255,247,224,0.35),0_4px_12px_-4px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-accent-ink active:scale-[0.97] ${searching ? "opacity-60" : ""}`}><Text value="搜索" /></button>
+        <button type="submit" className={`h-11 shrink-0 rounded-full bg-accent px-5 text-[14px] font-semibold text-accent-contrast shadow-[inset_0_1px_0_rgba(255,247,224,0.35),0_4px_12px_-4px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-accent-ink active:scale-[0.97] ${searching ? "opacity-60" : ""}`}><Text value="搜索" /></button>
       </Form>
     );
   }
@@ -142,7 +142,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
           <IconClose size={13} />
         </button>
       ) : (
-        <kbd className="mono pointer-events-none absolute right-3.5 top-1/2 hidden -translate-y-1/2 rounded-mark border border-line-strong/80 bg-surface px-1.5 text-[10.5px] leading-4 text-ink-4 shadow-[var(--shadow-card)] transition-opacity duration-150 group-focus-within:opacity-0 lg:block">/</kbd>
+        <kbd className="mono pointer-events-none absolute right-3.5 top-1/2 hidden -translate-y-1/2 rounded-mark border border-line-strong/80 bg-surface px-1.5 text-[12px] leading-4 text-ink-4 shadow-[var(--shadow-card)] transition-opacity duration-150 group-focus-within:opacity-0 lg:block">/</kbd>
       )}
     </Form>
   );

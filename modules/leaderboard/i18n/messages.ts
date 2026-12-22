@@ -20,7 +20,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "看第一名的评测证据": "See the leader's benchmark evidence",
   "第一名": "Leading model",
   "{0} · 共识指数": "{0} · consensus index",
-  "第一名 · 每百万 Token 输入 / 输出": "No. 1 · input / output per million tokens",
+  "{0} · 每百万 Token 输入 / 输出": "{0} · input / output per million tokens",
   "{0} 级能力，自 {1} 起": "{0}-level capability since {1}",
   "在卡尔达肖夫指数上": "on the Kardashev scale",
   "{0} 项评测 · {1} 家机构": "{0} benchmarks · {1} organizations",

@@ -73,12 +73,14 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
       }`}
       data-item-id={item.id}
     >
-      <div className={isX ? "" : "flex items-start gap-4 lg:gap-6"}>
-        <div className="min-w-0 flex-1">
+      {/* The picture sits beside the headline; on phones the source line runs the full width under both,
+          so the bookmark never drops to a line of its own. */}
+      <div className={isX ? "" : "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 lg:grid-rows-[auto_1fr] lg:gap-x-6"}>
+        <div className="min-w-0">
           <ContentLanguage content={item} />
           {isX ? (
             item.summary ? (
-              <p lang={language} className={`whitespace-pre-line text-[15.5px] leading-[1.7] line-clamp-3 lg:text-[16px] lg:leading-[1.68] lg:line-clamp-3 ${readTone(read, "text-ink")}`}>
+              <p lang={language} className={`whitespace-pre-line text-[16px] leading-[1.7] line-clamp-3 lg:leading-[1.68] lg:line-clamp-3 ${readTone(read, "text-ink")}`}>
                 <IntentLink to={`/items/${item.id}`} onClick={open} className="transition-colors duration-150 group-hover/slot:text-[var(--emotion-ink,var(--accent))] after:absolute after:inset-0 after:content-['']">
                   {shortAddresses(item.summary)}
                 </IntentLink>
@@ -88,7 +90,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
             )
           ) : (
             <>
-              <h3 lang={language} className={`line-clamp-2 text-[16.5px] leading-[1.44] tracking-[-0.014em] lg:line-clamp-none ${isPeak ? "font-bold lg:text-[19.5px] lg:leading-[1.36] lg:tracking-[-0.02em]" : "font-[610] lg:text-[18px] lg:leading-[1.42] lg:tracking-[-0.016em]"} ${readTone(read, "text-ink")}`}>
+              <h3 lang={language} className={`line-clamp-2 text-[16px] leading-[1.44] tracking-[-0.014em] lg:line-clamp-none ${isPeak ? "font-bold lg:text-[20px] lg:leading-[1.36] lg:tracking-[-0.02em]" : "font-[610] lg:text-[18px] lg:leading-[1.42] lg:tracking-[-0.016em]"} ${readTone(read, "text-ink")}`}>
                 <IntentLink to={`/items/${item.id}`} onClick={open} className="transition-colors duration-150 group-hover/slot:text-[var(--emotion-ink,var(--accent))] after:absolute after:inset-0 after:content-['']">
                   {item.title}
                 </IntentLink>
@@ -99,8 +101,8 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
                   lang={language}
                   className={
                     isPeak
-                      ? `mt-2 line-clamp-3 text-[14px] leading-[1.68] lg:line-clamp-2 lg:text-[14.5px] lg:leading-[1.7] ${read ? "text-ink-4" : "text-ink-3"}`
-                      : `mt-1.5 line-clamp-2 text-[13.5px] leading-[1.68] lg:line-clamp-2 lg:text-[14px] lg:leading-[1.68] ${read ? "text-ink-4" : "text-ink-3"}`
+                      ? `mt-2 line-clamp-3 text-[14px] leading-[1.68] lg:line-clamp-2 lg:leading-[1.7] ${read ? "text-ink-4" : "text-ink-3"}`
+                      : `mt-1.5 line-clamp-2 text-[14px] leading-[1.68] lg:line-clamp-2 lg:leading-[1.68] ${read ? "text-ink-4" : "text-ink-3"}`
                   }
                 >
                   {shortAddresses(item.summary)}
@@ -112,6 +114,9 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
           {isX && item.x!.media.length > 0 && <MediaThumbs media={item.x!.media} className="mt-2.5" />}
           {isX && item.x!.quoted?.text && <QuotedLine quoted={item.x!.quoted} />}
 
+        </div>
+
+        <div className={`min-w-0 ${isX ? "" : "col-span-2 row-start-2 lg:col-span-1"}`}>
           {/* Single quiet footer meta row: source, borderless score, optional sources/reason disclosure, and bookmark. */}
           <footer className="mt-2.5 flex min-h-[22px] flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] leading-[18px] text-ink-4 lg:mt-3">
             <SourceLine item={item} className={!read && isPeak ? "font-medium text-ink-3" : "text-ink-4"} />
@@ -158,7 +163,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
           </footer>
 
           {(tags.length > 0 || (showTags && item.category)) && (
-            <div className="relative z-10 mt-2 hidden flex-wrap gap-x-1 gap-y-1 text-[11.5px] text-ink-4 lg:flex">
+            <div className="relative z-10 mt-2 hidden flex-wrap gap-x-1 gap-y-1 text-[12px] text-ink-4 lg:flex">
               {showTags && item.category && (
                 <Link to={`/all?category=${item.category}`} className="rounded-mark px-1.5 py-0.5 -ml-1.5 transition-colors hover:bg-accent-softer hover:text-accent">
                   {tx(CATEGORY_LABELS[item.category])}
@@ -173,7 +178,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
           )}
 
           {item.sameEvent && (
-            <p className="relative z-10 mt-2 line-clamp-1 text-[12.5px] text-ink-4">
+            <p className="relative z-10 mt-2 line-clamp-1 text-[13px] text-ink-4">
               {tx("同一新闻，精选展示")}
               <Link viewTransition to={`/items/${item.sameEvent.id}`} className="text-ink-3 transition-colors hover:text-[var(--emotion-ink,var(--accent))]">
                 {locale === "en" ? `"${item.sameEvent.title}"` : `《${item.sameEvent.title}》`}
@@ -184,7 +189,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
 
         {/* The original page's share picture; sits cleanly beside the 2-line story without pushing footer height. */}
         {!isX && item.cover && (
-          <div className={`aspect-[4/3] w-[84px] shrink-0 self-start overflow-hidden rounded-control bg-bg-sunk ring-1 ring-inset ring-line-soft lg:aspect-[16/10] lg:w-[132px] lg:rounded-tile ${read ? "opacity-70 saturate-75" : ""}`}>
+          <div className={`col-start-2 row-start-1 aspect-[4/3] w-[84px] self-start lg:row-span-2 overflow-hidden rounded-control bg-bg-sunk ring-1 ring-inset ring-line-soft lg:aspect-[16/10] lg:w-[132px] lg:rounded-tile ${read ? "opacity-70 saturate-75" : ""}`}>
             <Picture src={item.cover.url} srcSet={item.cover.srcSet} sizes="(min-width: 961px) 132px, 84px" alt="" loading="lazy" decoding="async"
               className="size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover/slot:scale-[1.035]" />
           </div>

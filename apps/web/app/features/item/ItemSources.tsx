@@ -29,7 +29,7 @@ export function ItemSources({ group, parentId }: { group: GroupInfo; parentId: s
           const lang = contentHtmlLanguage(r, locale) ?? "und";
           return (
             <li key={r.id} className="group flex items-start gap-3 py-3 transition-colors lg:-mx-2.5 lg:rounded-tile lg:px-2.5 lg:hover:bg-bg-sunk/60">
-              <span className="w-[116px] shrink-0 truncate pt-0.5 text-[12.5px] font-medium text-ink-4 sm:w-[148px]">{r.source.name}</span>
+              <span className="w-[116px] shrink-0 truncate pt-0.5 text-[13px] font-medium text-ink-4 sm:w-[148px]">{r.source.name}</span>
               <div lang={lang} className="min-w-0 flex-1">
                 <Link viewTransition to={`/items/${r.id}`} className="block text-[14px] font-medium leading-[1.55] text-ink-2 transition-colors hover:text-accent">
                   {r.title}
@@ -46,9 +46,9 @@ export function ItemSources({ group, parentId }: { group: GroupInfo; parentId: s
         })}
         {reports.loading && others.length === 0 && [0, 1].map((i) => <li key={i} className="py-3"><div className="skeleton h-4" /></li>)}
       </ul>
-      {reports.error && <button type="button" onClick={() => reports.load()} className="mt-2 text-[12.5px] font-medium text-hot hover:underline"><Text value="暂时无法加载，点此重试" /></button>}
+      {reports.error && <button type="button" onClick={() => reports.load()} className="mt-2 text-[13px] font-medium text-hot hover:underline"><Text value="暂时无法加载，点此重试" /></button>}
       {!all && others.length > SHOWN && (
-        <button type="button" onClick={() => setAll(true)} className="mt-2 inline-flex items-center gap-1 rounded-mark px-1 -ml-1 py-0.5 text-[12.5px] font-medium text-ink-3 transition-colors hover:text-accent">
+        <button type="button" onClick={() => setAll(true)} className="mt-2 inline-flex items-center gap-1 rounded-mark px-1 -ml-1 py-0.5 text-[13px] font-medium text-ink-3 transition-colors hover:text-accent">
           {tx("展开其余 {0} 篇", others.length - SHOWN)}
           <IconChevronDown size={13} />
         </button>

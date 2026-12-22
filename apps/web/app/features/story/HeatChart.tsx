@@ -142,14 +142,14 @@ export function HeatChart({ points: all }: { points: HeatPoint[] }) {
       <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start sm:justify-between">
         <dl className="grid grid-cols-3 gap-x-5 sm:flex sm:gap-x-10">
           <Stat label={tx("可比范围当前")}>
-            <span className="mono text-[22px] font-semibold leading-none tracking-[-0.02em] text-ink">{Math.round(last.p!.heat)}</span>
+            <span className="mono text-[24px] font-semibold leading-none tracking-[-0.02em] text-ink">{Math.round(last.p!.heat)}</span>
           </Stat>
           <Stat label={tx("可比范围峰值")}>
-            <span className="mono text-[22px] font-semibold leading-none tracking-[-0.02em] text-ink">{Math.round(peak.p!.heat)}</span>
+            <span className="mono text-[24px] font-semibold leading-none tracking-[-0.02em] text-ink">{Math.round(peak.p!.heat)}</span>
             <span className="num text-[12px] text-ink-4">{tx(monthDayTime(new Date(peak.t).toISOString()))}</span>
           </Stat>
           <Stat label={tx("近 24 小时变化")}>
-            <span className={`mono text-[22px] font-semibold leading-none tracking-[-0.02em] ${change === null ? "text-ink-4" : change > 0 ? "text-hot" : "text-ink"}`}>
+            <span className={`mono text-[24px] font-semibold leading-none tracking-[-0.02em] ${change === null ? "text-ink-4" : change > 0 ? "text-hot" : "text-ink"}`}>
               {change === null ? "–" : `${change > 0 ? "+" : ""}${change}%`}
             </span>
           </Stat>
@@ -172,7 +172,7 @@ export function HeatChart({ points: all }: { points: HeatPoint[] }) {
 
       <div className="relative mt-6 h-[176px] pl-9 sm:h-[216px] lg:h-[236px]">
         {ticks.map((v) => (
-          <span key={v} className="num absolute left-0 w-7 -translate-y-1/2 text-right text-[11px] leading-none text-ink-4" style={{ top: `${y(v)}%` }} aria-hidden="true">
+          <span key={v} className="num absolute left-0 w-7 -translate-y-1/2 text-right text-[12px] leading-none text-ink-4" style={{ top: `${y(v)}%` }} aria-hidden="true">
             {v}
           </span>
         ))}
@@ -239,7 +239,7 @@ export function HeatChart({ points: all }: { points: HeatPoint[] }) {
           return (
             <span
               key={t}
-              className={`num absolute whitespace-nowrap text-[11px] leading-none text-ink-4 ${left < 6 ? "" : left > 94 ? "-translate-x-full" : "-translate-x-1/2"} ${wide ? "max-sm:hidden" : ""}`}
+              className={`num absolute whitespace-nowrap text-[12px] leading-none text-ink-4 ${left < 6 ? "" : left > 94 ? "-translate-x-full" : "-translate-x-1/2"} ${wide ? "max-sm:hidden" : ""}`}
               style={{ left: `${left}%` }}
             >
               {tx(label)}

@@ -535,7 +535,6 @@ export function SignalRiver({
       redraw();
     };
     const theme = new MutationObserver(recolour);
-    const scheme = matchMedia("(prefers-color-scheme: dark)");
     const seen = new IntersectionObserver(([entry]) => {
       visible = !!entry?.isIntersecting;
       last = 0;
@@ -552,7 +551,6 @@ export function SignalRiver({
     resize.observe(wrap);
     seen.observe(wrap);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
-    scheme.addEventListener("change", recolour);
     document.addEventListener("visibilitychange", onVisibility);
     wrap.addEventListener("pointermove", onMove);
     wrap.addEventListener("pointerleave", onLeave);
@@ -563,7 +561,6 @@ export function SignalRiver({
       resize.disconnect();
       seen.disconnect();
       theme.disconnect();
-      scheme.removeEventListener("change", recolour);
       document.removeEventListener("visibilitychange", onVisibility);
       wrap.removeEventListener("pointermove", onMove);
       wrap.removeEventListener("pointerleave", onLeave);
@@ -574,8 +571,8 @@ export function SignalRiver({
     <div ref={wrapRef} className={`relative ${className}`}>
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
       <div ref={labelRef} hidden className="pointer-events-none absolute left-0 top-0 z-10 max-w-[240px] rounded-control bg-surface px-2.5 py-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.08)] ring-1 ring-line">
-        <div className="truncate text-[12.5px] font-semibold text-ink" />
-        <div className="mt-0.5 truncate text-[11.5px] text-ink-4" />
+        <div className="truncate text-[13px] font-semibold text-ink" />
+        <div className="mt-0.5 truncate text-[12px] text-ink-4" />
       </div>
       {children}
     </div>

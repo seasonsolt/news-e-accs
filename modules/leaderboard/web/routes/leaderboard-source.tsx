@@ -81,7 +81,7 @@ export function headers() {
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <span className="text-[11px] text-ink-4">{label}</span>
+      <span className="text-[12px] text-ink-4">{label}</span>
       <span className="mono mt-2 block text-[16px] font-semibold text-ink">{children}</span>
     </div>
   );
@@ -107,7 +107,7 @@ export default function LeaderboardSourcePage() {
 
       <section className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-line py-5 lg:grid-cols-4" aria-label={tx("在 {0} 中", SITE.name)}>
         <div className="min-w-0">
-          <span className="text-[11px] text-ink-4"><Text value="在" />{SITE.name}<Text value="中" /></span>
+          <span className="text-[12px] text-ink-4"><Text value="在" />{SITE.name}<Text value="中" /></span>
           <span className="mt-1.5 block">
             <span className="flex flex-wrap items-center gap-1.5">
               <StatusChip status={source.status} large />
@@ -149,18 +149,18 @@ export default function LeaderboardSourcePage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-[18px] font-bold text-ink"><Text value="评测成绩" /></h2>
-              {d.rowsNote && <p className="mt-1 text-[12.5px] text-ink-3">{d.rowsNote}</p>}
+              {d.rowsNote && <p className="mt-1 text-[13px] text-ink-3">{d.rowsNote}</p>}
             </div>
             <a
               href={`/api/site/leaderboard/sources-csv/${source.key}.csv`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-[12.5px] font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-accent hover:text-accent"
             >
               <IconDownload size={13} />
               <Text value="下载 CSV" />
             </a>
           </div>
           <div className="card mt-4 overflow-x-auto">
-            <table className="w-full min-w-[740px] text-[13.5px]">
+            <table className="w-full min-w-[740px] text-[14px]">
               <thead className="bg-[rgba(28,39,51,0.04)] text-[12px] text-ink-4 dark:bg-white/[0.03]">
                 <tr className="border-b border-line">
                   <th scope="col" className="w-20 whitespace-nowrap px-4 py-2.5 text-left font-medium lg:px-[22px]"><Text value="原榜名次" /></th>
@@ -177,15 +177,15 @@ export default function LeaderboardSourcePage() {
                     <td className="mono px-4 py-3.5 text-[13px] text-ink-4 lg:px-[22px]">{r.sourceRank ?? "—"}</td>
                     <td className="px-3 py-3.5">
                       {r.modelSlug ? (
-                        <Link to={`/leaderboard/${r.modelSlug}`} className="mono break-all text-[12.5px] font-semibold text-ink transition-colors hover:text-accent">
+                        <Link to={`/leaderboard/${r.modelSlug}`} className="mono break-all text-[13px] font-semibold text-ink transition-colors hover:text-accent">
                           {r.sourceModelName}
                         </Link>
                       ) : (
-                        <span className="mono break-all text-[12.5px] font-semibold text-ink-2">{r.sourceModelName}</span>
+                        <span className="mono break-all text-[13px] font-semibold text-ink-2">{r.sourceModelName}</span>
                       )}
-                      <span className="block text-[11.5px] text-ink-4">{r.provider ?? "—"}</span>
+                      <span className="block text-[12px] text-ink-4">{r.provider ?? "—"}</span>
                     </td>
-                    <td className="mono px-3 py-3.5 text-[15px] font-medium text-ink">{r.display}</td>
+                    <td className="mono px-3 py-3.5 text-[16px] font-medium text-ink">{r.display}</td>
                     <td className="mono whitespace-nowrap px-3 py-3.5 text-[13px] text-ink-3">
                       {r.overallRank !== null ? (
                         <span className="inline-flex items-center gap-1.5">
@@ -193,7 +193,7 @@ export default function LeaderboardSourcePage() {
                           {r.rankDelta !== null && Math.abs(r.rankDelta) >= 2 && (
                             <span
                               title={tx("较综合榜名次差值")}
-                              className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium ${r.rankDelta > 0 ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/12 text-amber-700 dark:text-amber-300"}`}
+                              className={`rounded-full px-1.5 py-0.5 text-[12px] font-medium ${r.rankDelta > 0 ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/12 text-amber-700 dark:text-amber-300"}`}
                             >
                               {r.rankDelta > 0 ? `+${r.rankDelta}` : r.rankDelta}
                             </span>
@@ -201,16 +201,16 @@ export default function LeaderboardSourcePage() {
                         </span>
                       ) : "—"}
                     </td>
-                    <td className="mono whitespace-nowrap px-3 py-3.5 text-[12.5px] text-ink-3">
+                    <td className="mono whitespace-nowrap px-3 py-3.5 text-[13px] text-ink-3">
                       {r.usd && (r.usd.input !== null || r.usd.output !== null) ? `${usd(r.usd.input)} / ${usd(r.usd.output)}` : "—"}
                     </td>
-                    <td className="px-4 py-3.5 text-[12.5px] text-ink-3 lg:px-[22px]">{r.configurationLabel ?? "—"}</td>
+                    <td className="px-4 py-3.5 text-[13px] text-ink-3 lg:px-[22px]">{r.configurationLabel ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="mt-2.5 text-[11.5px] text-ink-4"><Text value="综合排名与偏科差值（+ 表示该专项排名高于综合排名）来自本站最新一轮共识榜；API 价格为每百万 Token 美元参考价。" /></p>
+          <p className="mt-2.5 text-[12px] text-ink-4"><Text value="综合排名与偏科差值（+ 表示该专项排名高于综合排名）来自本站最新一轮共识榜；API 价格为每百万 Token 美元参考价。" /></p>
         </section>
       )}
 

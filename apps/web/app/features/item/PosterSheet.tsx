@@ -61,16 +61,16 @@ export default function PosterSheet({ path, name, title, heading = "分享海报
             />
           )}
         </div>
-        <p className="mt-3 text-[12.5px] text-ink-4"><Text value="长按图片可保存或发送给朋友" /></p>
+        <p className="mt-3 text-[13px] text-ink-4"><Text value="长按图片可保存或发送给朋友" /></p>
         <div className="mt-3 flex w-full max-w-[360px] gap-2.5">
           <a
             href={src}
             download={`${SITE.mcpPrefix}-${name}.png`}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent text-[14px] font-medium text-accent-contrast shadow-[inset_0_1px_0_rgba(255,247,224,0.35),0_4px_12px_-4px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-accent-ink active:translate-y-px active:scale-[0.98] lg:h-10 sm:text-[13.5px]"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent text-[14px] font-medium text-accent-contrast shadow-[inset_0_1px_0_rgba(255,247,224,0.35),0_4px_12px_-4px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-accent-ink active:translate-y-px active:scale-[0.98] lg:h-10"
           >
             <IconDownload size={15} /><Text value="保存图片" /></a>
           {canShareFile && (
-            <button type="button" onClick={share} className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface text-[14px] font-medium text-ink shadow-[var(--shadow-card)] transition-[border-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-ink-4 active:translate-y-px active:scale-[0.98] lg:h-10 sm:text-[13.5px]">
+            <button type="button" onClick={share} className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface text-[14px] font-medium text-ink shadow-[var(--shadow-card)] transition-[border-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-ink-4 active:translate-y-px active:scale-[0.98] lg:h-10">
               <IconShare size={15} /><Text value="分享" /></button>
           )}
         </div>

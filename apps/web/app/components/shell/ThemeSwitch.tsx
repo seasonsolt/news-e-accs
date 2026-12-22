@@ -1,7 +1,7 @@
 import { useTranslate } from "../../lib/i18n";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { IconMonitor, IconMoon, IconSun } from "../icons";
-import { applyTheme, resolvedTheme, setThemePreference, useThemePreference, type ThemePreference } from "../../lib/local-state";
+import { applyTheme, resolvedTheme, setThemePreference, useThemePreference } from "../../lib/local-state";
 
 import { useMotionAllowed } from "../../features/motion/preferences";
 
@@ -16,18 +16,14 @@ const OPTIONS: Array<{ key: Choice; label: string; icon: ReactNode }> = [
 /** Three-way appearance switch (dark / follow the system / light) with a sliding thumb. */
 export function ThemeSwitch({ className = "" }: { className?: string }) {
   const tx = useTranslate();
-  const pref = useThemePreference();
+  const current: Choice = useThemePreference() ?? "dark";
   const motionAllowed = useMotionAllowed();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const current: Choice = !mounted ? "system" : (pref ?? "system");
   const index = OPTIONS.findIndex((o) => o.key === current);
 
   const choose = (key: Choice) => {
-    const nextPref: ThemePreference = key === "system" ? null : key;
     const apply = () => {
-      setThemePreference(nextPref);
-      applyTheme(resolvedTheme(nextPref), nextPref === null);
+      setThemePreference(key);
+      applyTheme(resolvedTheme(key));
     };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
     if (doc.startViewTransition && motionAllowed) {

@@ -104,7 +104,7 @@ export default function TopicRoute() {
     <div className="pb-6">
       <Deck compact label={topic.name} kicker={<Link to="/topics" className="hover:text-[var(--heat-hi)]"><Text value="← 全部主题" /></Link>} title={<span className="inline-flex items-center gap-3">{topic.brand && <BrandMark brand={topic.brand} size={34} />}{topic.name}</span>} description={topic.definition} />
       <header className="mb-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-line-soft/80 pb-4 pt-5">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink-4">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-4">
           <span>
             <span className="num font-semibold text-ink-2">{topic.total.toLocaleString("zh-CN")}</span>{" "}<Text value={REPORTS.metricUnits.selectedCount} />
           </span>
@@ -132,9 +132,7 @@ export default function TopicRoute() {
 
       <h2 className="sr-only">{page === 1 ? tx("{0}的精选", topic.name) : tx("精选归档 · 第 {0} 页", page)}</h2>
       {items.length === 0 ? (
-        <div className="lg:card">
-          <EmptyState title={tx("这个主题暂时还没有精选内容")} />
-        </div>
+        <EmptyState title={tx("这个主题暂时还没有精选内容")} />
       ) : (
         <DayList items={items} headerAside={<span className="num whitespace-nowrap"><Text value="第" />{first}–{last}<Text value="条" /><span className="hidden sm:inline"> · <Text value="共" /> {topic.total.toLocaleString("zh-CN")} <Text value="条" /></span></span>} />
       )}

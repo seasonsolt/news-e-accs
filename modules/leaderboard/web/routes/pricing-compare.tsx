@@ -193,7 +193,7 @@ function PriceCell({ side, field }: { side: LbCompareSide; field: "input" | "out
   return (
     <td className="py-2.5 pl-3 text-right align-top">
       <span className="num block text-ink">{usd(converted[field])}</span>
-      {price.currency === "CNY" && price[field] !== null && <span className="num block text-[11px] text-ink-4">{tx("标价 {0}", listPrice(price[field], "CNY"))}</span>}
+      {price.currency === "CNY" && price[field] !== null && <span className="num block text-[12px] text-ink-4">{tx("标价 {0}", listPrice(price[field], "CNY"))}</span>}
     </td>
   );
 }
@@ -255,12 +255,12 @@ function BenchmarkTable({ sides, benchmarks }: { sides: LbCompareResponse["sides
   return (
     <section className="mt-10">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[17px] font-bold text-ink"><Text value="公开评测正面对比" /></h2>
-        <p className="num text-[12.5px] text-ink-3">
+        <h2 className="text-[18px] font-bold text-ink"><Text value="公开评测正面对比" /></h2>
+        <p className="num text-[13px] text-ink-3">
           {tx("{0} 胜 {1} 项 · {2} 胜 {3} 项 · 平 {4} 项", a.row.model.name, tally.winsA, b.row.model.name, tally.winsB, tally.ties)}
         </p>
       </div>
-      <p className="mt-1 text-[12.5px] text-ink-3"><Text value="列出双方共同参加的计分基准成绩（按权重从高到低排列），绿色标注该项领先方。" /></p>
+      <p className="mt-1 text-[13px] text-ink-3"><Text value="列出双方共同参加的计分基准成绩（按权重从高到低排列），绿色标注该项领先方。" /></p>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[520px] text-[13px]">
           <thead className="text-[12px] text-ink-4">
@@ -310,12 +310,12 @@ function CostTable({ sides }: { sides: LbCompareResponse["sides"] }) {
               <tr key={p.key} className="border-b border-line-soft last:border-0">
                 <td className="py-2.5 align-top">
                   <span className="block text-ink-2">{tx(p.label)}</span>
-                  <span className="num block text-[11.5px] text-ink-4">{tx("{0} 输入 / {1} 输出", tokensShort(p.input), tokensShort(p.output))}</span>
+                  <span className="num block text-[12px] text-ink-4">{tx("{0} 输入 / {1} 输出", tokensShort(p.input), tokensShort(p.output))}</span>
                 </td>
                 {costs.map((c, i) => (
                   <td key={sides[i]!.row.model.slug} className="py-2.5 pl-3 text-right align-top">
                     <span className="num block text-ink">{usd(c)}</span>
-                    <span className="num block text-[11.5px] text-ink-4">{tx("每千次 {0}", usd(c * 1000))}</span>
+                    <span className="num block text-[12px] text-ink-4">{tx("每千次 {0}", usd(c * 1000))}</span>
                   </td>
                 ))}
                 <td className="py-2.5 pl-3 text-right align-top text-ink-2">{lo === hi ? tx("相同") : tx("{0} 便宜 {1} 倍", cheaper, times(hi / lo))}</td>
@@ -361,7 +361,7 @@ export default function PricingComparePage() {
         title={tx("{0} 与 {1} API 价格对比", a.row.model.name, b.row.model.name)}
         description={chatSummary(tx, data.sides)}
       />
-      <section className="mt-6 max-w-[720px] space-y-2 text-[13.5px] leading-relaxed text-ink-3">
+      <section className="mt-6 max-w-[720px] space-y-2 text-[14px] leading-relaxed text-ink-3">
         {ranks && <p>{ranks}</p>}
         <p><Text value="价格取自 OpenRouter 公开模型列表的标准按量付费价，输入按未命中缓存计算；OpenRouter 上没有的模型用厂商官方价，以人民币标价的按本轮汇率折算为美元。" /></p>
         <div className="flex flex-wrap gap-x-5 gap-y-1">
@@ -372,21 +372,21 @@ export default function PricingComparePage() {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-[17px] font-bold text-ink"><Text value="价格与排名" /></h2>
+        <h2 className="text-[18px] font-bold text-ink"><Text value="价格与排名" /></h2>
         <SpecTable sides={data.sides} />
       </section>
 
       {benchmarks.length > 0 && <BenchmarkTable sides={data.sides} benchmarks={benchmarks} />}
 
       <section className="mt-10">
-        <h2 className="text-[17px] font-bold text-ink"><Text value="按用量算每次调用成本" /></h2>
-        <p className="mt-1 text-[12.5px] text-ink-3"><Text value="不含缓存折扣与批量优惠。" /></p>
+        <h2 className="text-[18px] font-bold text-ink"><Text value="按用量算每次调用成本" /></h2>
+        <p className="mt-1 text-[13px] text-ink-3"><Text value="不含缓存折扣与批量优惠。" /></p>
         <CostTable sides={data.sides} />
       </section>
 
       {faq.length > 0 && (
         <section id="faq" className="mt-10">
-          <h2 className="text-[17px] font-bold text-ink"><Text value="常见问题" /></h2>
+          <h2 className="text-[18px] font-bold text-ink"><Text value="常见问题" /></h2>
           <dl className="mt-4 divide-y divide-line-soft rounded-card border border-line bg-surface">
             {faq.map((item) => (
               <div key={item.question} className="px-4 py-3.5 sm:px-5">
@@ -400,7 +400,7 @@ export default function PricingComparePage() {
 
       {(a.related.length > 0 || b.related.length > 0) && (
         <section className="mt-10">
-          <h2 className="text-[17px] font-bold text-ink"><Text value="更多价格对比" /></h2>
+          <h2 className="text-[18px] font-bold text-ink"><Text value="更多价格对比" /></h2>
           <div className="mt-4 grid gap-6 sm:grid-cols-2">
             <Related side={a} />
             <Related side={b} />

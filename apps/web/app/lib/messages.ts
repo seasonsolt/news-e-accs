@@ -20,6 +20,7 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "每天一封，所选语言的日报就绪后发送。点击确认邮件后才会开始，每封都能一键退订。": "One email a day, when your edition is ready. Starts only after you confirm by email. Unsubscribe in one click.",
   "你会收到的这封信": "This is what arrives",
   "退订": "Leaving",
+  "北京时间": "Beijing time",
   "每天 {0}（北京时间）": "Every day, {0} Beijing time",
   "十件左右的事，每条附原文": "About ten events, each with its source",
   "每封信底部，一键退订": "One click, at the foot of every issue",

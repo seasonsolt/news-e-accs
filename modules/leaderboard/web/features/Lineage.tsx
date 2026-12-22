@@ -28,11 +28,11 @@ export function Lineage({ group }: { group: LbSourceGroup }) {
         <li key={step.name} className={`relative rounded-xl border px-4 py-3 ${step.current ? "border-accent/50 bg-surface" : "border-line"}`}>
           <span aria-hidden="true" data-lineage-rule="" className="pointer-events-none absolute inset-x-4 bottom-0 h-px origin-left bg-amber/50" />
           <span className="flex items-baseline justify-between gap-2">
-            <span className={`text-[13.5px] font-semibold ${step.current ? "text-accent" : "text-ink-3"}`}>
+            <span className={`text-[14px] font-semibold ${step.current ? "text-accent" : "text-ink-3"}`}>
               {i > 0 && <span className="mr-1.5 text-ink-4" aria-hidden="true">→</span>}
               {step.name}
             </span>
-            <span className="mono shrink-0 text-[11px] text-ink-4">{step.current ? tx("{0} · 主力", step.period) : step.period}</span>
+            <span className="mono shrink-0 text-[12px] text-ink-4">{step.current ? tx("{0} · 主力", step.period) : step.period}</span>
           </span>
           <span className="mt-1 block text-[12px] leading-[1.65] text-ink-4">{step.note}</span>
         </li>

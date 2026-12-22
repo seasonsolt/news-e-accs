@@ -8,7 +8,7 @@ import { outboundLink } from "../../lib/engagement";
 function Author({ quoted }: { quoted: Pick<QuotedPostView, "authorName" | "handle"> }) {
   return (
     <>
-      <span className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4"><Text value="引用" /></span>
+      <span className="text-[12px] font-medium tracking-[0.04em] text-ink-4"><Text value="引用" /></span>
       <span className="font-semibold text-ink">{quoted.authorName || `@${quoted.handle}`}</span>
       {quoted.authorName && quoted.handle && <span className="mono text-[12px] text-ink-4">@{quoted.handle}</span>}
     </>
@@ -38,7 +38,7 @@ export function QuotedPost({ quoted, original = false }: { quoted: QuotedPostVie
       )}
       {quoted.url && (
         <div className="mt-3 border-t border-line-soft pt-2.5">
-          <a href={quoted.url} target="_blank" rel="noopener noreferrer" {...outboundLink(quoted.url)} className="group inline-flex items-center gap-1 text-[12.5px] font-medium text-accent transition-colors hover:text-accent-ink">
+          <a href={quoted.url} target="_blank" rel="noopener noreferrer" {...outboundLink(quoted.url)} className="group inline-flex items-center gap-1 text-[13px] font-medium text-accent transition-colors hover:text-accent-ink">
             <Text value="在 X 查看被引用的帖子" />
             <IconArrowUpRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>

@@ -49,7 +49,7 @@ const INLINE_COPY: Record<InlineSource, { title: string; body: string }> = {
 };
 
 const FIELD = "h-12 w-full rounded-full border border-line bg-bg px-4 text-[16px] text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-[var(--emotion,var(--accent))]";
-const BUTTON = "inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-ink px-5 text-[15px] font-semibold text-bg transition-[opacity,transform] duration-150 ease-[var(--spring-snappy)] hover:opacity-92 active:scale-[0.98] disabled:opacity-60";
+const BUTTON = "inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-ink px-5 text-[16px] font-semibold text-bg transition-[opacity,transform] duration-150 ease-[var(--spring-snappy)] hover:opacity-92 active:scale-[0.98] disabled:opacity-60";
 
 export function SubscribeCta({ source, sample, sticky = false, place, title, body }: {
   source: InlineSource;
@@ -80,10 +80,10 @@ export function SubscribeCta({ source, sample, sticky = false, place, title, bod
           <Sent email={phase.email} source={source} />
         ) : (
           <>
-            <h2 id={`subscribe-cta-${id}`} className={`font-display italic leading-snug text-ink [font-synthesis-style:none] ${aside ? "text-[21px]" : "text-[26px] sm:text-[30px]"}`}>
+            <h2 id={`subscribe-cta-${id}`} className={`font-display italic leading-snug text-ink [font-synthesis-style:none] ${aside ? "text-[20px]" : "text-[24px] sm:text-[28px]"}`}>
               <Text value={aside ? "每天早上，把这样一份日报发到你邮箱" : (title ?? copy.title)} />
             </h2>
-            <p className={`mt-2 max-w-[62ch] leading-relaxed text-ink-4 [text-wrap:pretty] ${aside ? "text-[13px]" : "text-[14.5px] text-ink-3"}`}>
+            <p className={`mt-2 max-w-[62ch] leading-relaxed text-ink-4 [text-wrap:pretty] ${aside ? "text-[13px]" : "text-[14px] text-ink-3"}`}>
               <Text value={aside ? "免费，确认后发送，随时一键退订。" : (body ?? copy.body)} />
               {sample && <>{" "}<SampleLink sample={sample} /></>}
             </p>
@@ -170,8 +170,8 @@ export function Sent({ email, source = "subscribe_page" }: { email: string; sour
   const tx = useTranslate();
   return (
     <div role="status">
-      <h2 className="font-display text-[26px] italic leading-tight text-ink [font-synthesis-style:none]"><Text value="去邮箱点一下 e/acc 确认链接" /></h2>
-      <p className="mt-2 max-w-[62ch] text-[14.5px] leading-relaxed text-ink-3">{tx("确认邮件已由 daily@e-acc.ai（e/acc）发往 {0}。打开收件箱并点击邮件里的「确认订阅」，即可接收下一期日报。", email)}</p>
+      <h2 className="font-display text-[24px] italic leading-tight text-ink [font-synthesis-style:none]"><Text value="去邮箱点一下 e/acc 确认链接" /></h2>
+      <p className="mt-2 max-w-[62ch] text-[14px] leading-relaxed text-ink-3">{tx("确认邮件已由 daily@e-acc.ai（e/acc）发往 {0}。打开收件箱并点击邮件里的「确认订阅」，即可接收下一期日报。", email)}</p>
       <p className="mt-2 max-w-[62ch] text-[13px] leading-relaxed text-ink-4"><Text value="没在收件箱看到？请顺便检查 Gmail「推广（Promotions）」或 QQ 邮箱 / Hotmail / Outlook「垃圾邮件（Spam）」，或直接搜索 daily@e-acc.ai。" /></p>
       <ResendConfirmButton email={email} source={source} />
     </div>
@@ -228,7 +228,7 @@ export function EmailForm({ id, source, email, setEmail, phase, formRef, onPhase
           {phase.kind === "sending" ? tx("确认中…") : tx(buttonLabel)}
         </button>
       </div>
-      {phase.kind === "error" && <p role="alert" className="mt-2 text-[13.5px] text-hot">{tx(phase.message)}</p>}
+      {phase.kind === "error" && <p role="alert" className="mt-2 text-[14px] text-hot">{tx(phase.message)}</p>}
     </form>
   );
 }
@@ -293,7 +293,7 @@ function StickyBar({ source, sample, inline }: { source: InlineSource; sample?: 
     >
       {phase.kind === "sent" ? (
         <div className="flex items-start gap-2">
-          <p role="status" className="min-w-0 flex-1 text-[13.5px] leading-relaxed text-ink-2">{tx("确认邮件已由 daily@e-acc.ai（e/acc）发往 {0}。点击里面的确认链接即可接收日报；若未看到，请检查收件箱、推广（Promotions）或 QQ/Hotmail 垃圾邮件（Spam）。", phase.email)}</p>
+          <p role="status" className="min-w-0 flex-1 text-[14px] leading-relaxed text-ink-2">{tx("确认邮件已由 daily@e-acc.ai（e/acc）发往 {0}。点击里面的确认链接即可接收日报；若未看到，请检查收件箱、推广（Promotions）或 QQ/Hotmail 垃圾邮件（Spam）。", phase.email)}</p>
           <button type="button" aria-label={tx("关掉订阅提示")} onClick={() => setShown(false)} className="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-bg-sunk hover:text-ink">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
@@ -321,7 +321,7 @@ function StickyBar({ source, sample, inline }: { source: InlineSource; sample?: 
         if (next.kind === "sent") dismissSubscribeBar();
         setPhase(next);
       }} className="mt-2" />
-      {sample && <p className="mt-1.5 text-[12.5px]"><SampleLink sample={sample} /></p>}
+      {sample && <p className="mt-1.5 text-[13px]"><SampleLink sample={sample} /></p>}
       </>
       )}
     </div>

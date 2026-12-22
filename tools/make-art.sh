@@ -14,14 +14,11 @@ mkdir -p "$OUT"
 
 # output name | source file
 ART=(
-  "cat-models|Mechanical Brain in the Steampunk Foundry.png"
   "product-prototype-lab|product-prototype-lab.png"
   "frontier-test-bench|frontier-test-bench.png"
-  "cat-industry|Steampunk City of Smoke and Steam.png"
+  "industry-campus|industry-campus.png"
   "papers-research-plate|papers-research-plate.png"
-  "cat-opinion|Steampunk Automaton Debate in the Grand Hall.png"
   "tips-assembly-guide|tips-assembly-guide.png"
-  "empty|Sleepy Automaton in the Steampunk Workshop.png"
   "manifesto-monolith|manifesto-monolith.png"
 )
 

@@ -42,7 +42,7 @@ function useReadingDown(): boolean {
 
 function Tool({ icon, label, onClick, href, pressed }: { icon: ReactNode; label: string; onClick?: () => void; href?: string; pressed?: boolean }) {
   const tx = useTranslate();
-  const cls = `relative flex flex-col items-center justify-center gap-[2px] text-[10.5px] transition-[color,transform,opacity] duration-150 ease-[var(--spring-snappy)] active:scale-[0.94] disabled:opacity-40 ${pressed ? "font-semibold text-accent" : "text-ink-3 hover:text-ink"}`;
+  const cls = `relative flex flex-col items-center justify-center gap-[2px] text-[12px] transition-[color,transform,opacity] duration-150 ease-[var(--spring-snappy)] active:scale-[0.94] disabled:opacity-40 ${pressed ? "font-semibold text-accent" : "text-ink-3 hover:text-ink"}`;
   return href ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
       {icon}
@@ -118,7 +118,7 @@ export interface ActionRow {
 /** The article's further actions as a sheet of rows (phones; desktop keeps its menu). */
 export function ActionsSheet({ open, onClose, rows }: { open: boolean; onClose: () => void; rows: ActionRow[] }) {
   const tx = useTranslate();
-  const row = "flex h-[54px] w-full items-center gap-3.5 rounded-tile px-3 text-left text-[15.5px] font-medium text-ink transition-[background-color,transform] duration-150 active:scale-[0.99] active:bg-bg-sunk";
+  const row = "flex h-[54px] w-full items-center gap-3.5 rounded-tile px-3 text-left text-[16px] font-medium text-ink transition-[background-color,transform] duration-150 active:scale-[0.99] active:bg-bg-sunk";
   const iconBox = "grid size-8 shrink-0 place-items-center rounded-control bg-bg-sunk text-ink-3";
   return (
     <Sheet open={open} onClose={onClose} label={tx("更多操作")}>

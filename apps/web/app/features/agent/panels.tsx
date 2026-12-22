@@ -132,22 +132,22 @@ export function RssPanel(props: AgentPanelProps) {
         {lead}
       </PanelHead>
       <p className="mt-3 text-[13px] text-ink-3"><Text value="下列地址随页面语言切换：/feed/v2/… 为英文，/feed/v2/zh/… 为中文，包含精选、全文、全部动态、日报、周报、月报和分类订阅。旧 /feed.xml 与 /feed/… 保留中文兼容版；RSS 不通过 lang 查询参数切换语言。" /></p>
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-10 sm:grid-cols-2">
         {feeds.map((f) => (
-          <div key={f.path} className="card flex flex-col p-4">
+          <div key={f.path} className="flex min-w-0 flex-col border-t border-line py-4">
             <div className="flex items-center gap-2">
-              <span className="text-[15px] font-semibold text-ink">{tx(f.name)}</span>
-              {f.badge && <span className="inline-flex h-[18px] items-center rounded-full bg-accent-soft px-2 text-[11px] font-medium text-accent">{tx(f.badge)}</span>}
+              <span className="text-[16px] font-semibold text-ink">{tx(f.name)}</span>
+              {f.badge && <span className="inline-flex h-[18px] items-center rounded-full bg-accent-soft px-2 text-[12px] font-medium text-accent">{tx(f.badge)}</span>}
             </div>
             <p className="mt-1 flex-1 text-[13px] leading-[1.7] text-ink-3">{tx(f.desc)}</p>
-            <div className="mt-3 flex items-center gap-2 border-t border-line-soft pt-3">
+            <div className="mt-2.5 flex items-center gap-2">
               <code className="mono min-w-0 flex-1 truncate text-[12px] text-ink-4">{base}{f.path}</code>
               <CopyButton text={addressOf(props, f.path)} label="复制地址" className="shrink-0" />
             </div>
           </div>
         ))}
       </div>
-      {TAG && <p className="mt-3 text-[12.5px] text-ink-4">{tx(TAG.rss)}</p>}
+      {TAG && <p className="mt-3 text-[13px] text-ink-4">{tx(TAG.rss)}</p>}
 
       <Block title="按分类订阅">
         <Table

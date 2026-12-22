@@ -57,7 +57,7 @@ function SortHeader({ k, children, sort, dir, onSort, align = "left", className 
     <th scope="col" aria-sort={active ? (dir === 1 ? "ascending" : "descending") : "none"} className={`px-3 py-2.5 font-medium ${align === "right" ? "text-right" : "text-left"} ${className}`}>
       <button type="button" onClick={() => onSort(k)} className={`group/sort inline-flex items-start gap-1 text-left transition-colors hover:text-ink ${active ? "text-accent" : ""}`}>
         <span>{children}</span>
-        <span className={`mt-[3px] text-[9px] transition ${active ? "opacity-100" : "opacity-0 group-hover/sort:opacity-40"} ${active && dir === -1 ? "rotate-180" : ""}`} aria-hidden="true">
+        <span className={`mt-[3px] text-[12px] transition ${active ? "opacity-100" : "opacity-0 group-hover/sort:opacity-40"} ${active && dir === -1 ? "rotate-180" : ""}`} aria-hidden="true">
           ▲
         </span>
       </button>
@@ -65,7 +65,7 @@ function SortHeader({ k, children, sort, dir, onSort, align = "left", className 
   );
 }
 
-const unit = <span className="block text-[10.5px] font-normal text-ink-4"><Text value="人民币 / 百万 Token" /></span>;
+const unit = <span className="block text-[12px] font-normal text-ink-4"><Text value="人民币 / 百万 Token" /></span>;
 
 // Scores stay final at paint; switched boards and initially below-fold rows get one bounded reveal.
 export function BoardTable({ entries, board, viewSwitch = false }: { entries: LbBoardEntry[]; board: string; viewSwitch?: boolean }) {
@@ -125,7 +125,7 @@ export function BoardTable({ entries, board, viewSwitch = false }: { entries: Lb
               onClick={() => onSort("rank")}
               title={tx("共识指数把支持原排名的证据差异换算为 0—100，不是正确率。")}
               className={`inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-ink ${sort === "rank" ? "text-accent" : ""}`}
-            ><Text value="共识指数" /><span className="inline-flex size-3.5 items-center justify-center rounded-full border border-current text-[9px] leading-none">i</span>
+            ><Text value="共识指数" /><span className="inline-flex size-3.5 items-center justify-center rounded-full border border-current text-[12px] leading-none">i</span>
             </button>
           </th>
         </tr>
@@ -141,18 +141,22 @@ export function BoardTable({ entries, board, viewSwitch = false }: { entries: Lb
                 <span className="flex items-center gap-3">
                   <BrandMark brand={e.model.brand} size={32} />
                   <span className="min-w-0">
-                    <strong className="block text-[15px] font-[650] leading-[21px] text-ink transition-colors group-hover:text-accent">{e.model.name}</strong>
+                    <strong className="block text-[16px] font-[650] leading-[21px] text-ink transition-colors group-hover:text-accent">{e.model.name}</strong>
                     <small className="block text-[12px] leading-[18px] text-ink-4">{e.model.provider ?? "—"}</small>
                   </span>
                 </span>
                 {/* Phones: the desktop columns as three short lines under the whole name block. */}
                 <span className="mt-1.5 block text-[12px] leading-[1.7] text-ink-3 lg:hidden">
-                  <span className="block"><Text value="上线" /><span className="num">{e.model.releasedAt ?? "—"}</span> · {tx(LB_CONFIDENCE_LABELS[e.confidence])}
+                  <span className="block">{e.model.releasedAt && <><Text value="上线" /> <span className="num">{e.model.releasedAt}</span> · </>}{tx(LB_CONFIDENCE_LABELS[e.confidence])}
                   </span>
-                  <span className="block"><Text value="缓存输入" /><span className="num">{e.price ? yuan(e.price.cachedCny) : "—"}</span>
-                  </span>
-                  <span className="block"><Text value="输入" /><span className="num">{e.price ? yuan(e.price.inputCny) : "—"}</span><Text value="· 输出" /><span className="num">{e.price ? yuan(e.price.outputCny) : "—"}</span>
-                  </span>
+                  {e.price && (
+                    <>
+                      <span className="block"><Text value="输入" /> <span className="num">{yuan(e.price.inputCny)}</span> <Text value="· 输出" /> <span className="num">{yuan(e.price.outputCny)}</span>
+                      </span>
+                      {e.price.cachedCny != null && <span className="block"><Text value="缓存输入" /> <span className="num">{yuan(e.price.cachedCny)}</span>
+                      </span>}
+                    </>
+                  )}
                 </span>
               </Link>
             </td>
@@ -163,9 +167,9 @@ export function BoardTable({ entries, board, viewSwitch = false }: { entries: Lb
               <span className="num block text-[13px] text-ink-2">{e.sourceCount}<Text value="项评测" /></span>
               <EvidenceBadge confidence={e.confidence} stability={e.stability} rank={e.rank} />
             </td>
-            <td className="mono hidden px-3 py-3 text-[14.5px] font-medium text-ink lg:table-cell">{price(e, e.price?.cachedCny)}</td>
-            <td className="mono hidden px-3 py-3 text-[14.5px] font-medium text-ink lg:table-cell">{price(e, e.price?.inputCny)}</td>
-            <td className="mono hidden px-3 py-3 text-[14.5px] font-medium text-ink lg:table-cell">{price(e, e.price?.outputCny)}</td>
+            <td className="mono hidden px-3 py-3 text-[14px] font-medium text-ink lg:table-cell">{price(e, e.price?.cachedCny)}</td>
+            <td className="mono hidden px-3 py-3 text-[14px] font-medium text-ink lg:table-cell">{price(e, e.price?.inputCny)}</td>
+            <td className="mono hidden px-3 py-3 text-[14px] font-medium text-ink lg:table-cell">{price(e, e.price?.outputCny)}</td>
             <td className="py-3 pl-2 pr-4 text-right align-middle lg:pl-3 lg:pr-[22px]">
               <strong className={`mono inline-block text-[20px] font-semibold leading-7 tracking-[-0.02em] ${e.rank <= 3 ? "text-accent" : "text-ink"}`} aria-label={tx("{0} 共识指数 {1}", e.model.name, e.score.toFixed(1))}>
                 <CountUp value={e.score} viewSwitch={viewSwitch && i < 30} delay={Math.min(i, 10) * 18} />

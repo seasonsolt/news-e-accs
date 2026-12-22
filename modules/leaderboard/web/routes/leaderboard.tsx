@@ -70,7 +70,7 @@ export default function LeaderboardPage() {
   const { board: loaded, at } = useLoaderData<typeof loader>();
   if (!loaded) {
     return (
-      <div className="card mt-3">
+      <div className="mt-3">
         <EmptyState title={tx("这一天还没有模型榜")}>{at ? tx("{0}之前，本站还没有算出第一份共识排名。", atLabel(at)) : null}<Text value="往后拨几天再看。" /></EmptyState>
       </div>
     );
@@ -90,7 +90,7 @@ function Board({ data: { board, entries, run } }: { data: LbBoardResponse }) {
   return (
     <div key={board.key} className={entrance ? "animate-fade-up" : undefined}>
       <div className="mt-3 flex flex-col gap-1 lg:flex-row lg:items-center lg:justify-between">
-        <p className="text-[13.5px] text-ink-2">{board.description}</p>
+        <p className="text-[14px] text-ink-2">{board.description}</p>
         <p className="num text-[12px] text-ink-4">
           {board.sourceCount}<Text value="项评测" /><span className="mx-2">·</span>
           {board.operatorCount}<Text value="家机构" /><span className="mx-2">·</span>
@@ -103,7 +103,7 @@ function Board({ data: { board, entries, run } }: { data: LbBoardResponse }) {
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-[22px]">
           <h2 id="lb-board-title" className="text-[16px] font-bold text-ink">
             {board.key === "overall" ? tx("综合榜") : tx("{0}榜", board.name)}
-            <span className="mono ml-2 text-[11px] font-normal tracking-wide text-ink-4">TOP {entries.length}</span>
+            <span className="mono ml-2 text-[12px] font-normal tracking-wide text-ink-4">TOP {entries.length}</span>
           </h2>
           <span className="text-right text-[12px] text-ink-4"><Text value="按多项公开评测的共同证据排名" /></span>
         </div>
@@ -114,17 +114,17 @@ function Board({ data: { board, entries, run } }: { data: LbBoardResponse }) {
         </div>
       </section>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <section className="card p-5">
+      <div className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-2">
+        <section className="border-t border-line pt-5">
           <h2 className="flex items-center gap-1.5 text-[14px] font-semibold text-ink">
             <IconInfo size={16} className="text-accent" /><Text value="如何看这张榜" /></h2>
           <p className="mt-2 text-[13px] leading-relaxed text-ink-3">{board.howToRead}<Text value="价格不参与排名，缺测不记零分，指数不是正确率。" /></p>
-          <Link to="/leaderboard/rules" className="mt-2.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent hover:text-accent-ink"><Text value="了解计算方法 →" /></Link>
+          <Link to="/leaderboard/rules" className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="了解计算方法 →" /></Link>
         </section>
-        <section className="card p-5">
+        <section className="border-t border-line pt-5">
           <h2 className="text-[14px] font-semibold text-ink"><Text value="关于价格" /></h2>
           <p className="mt-2 text-[13px] leading-relaxed text-ink-3"><Text value="API 价格来自厂商官网，按每百万 Token 展示。" />{at && tx("价格为当前价，不是历史快照。")}{run.fx ? tx("美元报价按 {0} 汇率折算成人民币。", run.fx.asOf) : ""}<Text value="缓存价格指命中后的输入价格，缓存写入、存储及订阅费用另计。" /></p>
-          <Link to="/index/cost-of-intelligence" className="mt-2.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent hover:text-accent-ink"><Text value="同等能力的价格降得多快：智能成本指数 →" /></Link>
+          <Link to="/index/cost-of-intelligence" className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="同等能力的价格降得多快：智能成本指数 →" /></Link>
         </section>
       </div>
     </div>

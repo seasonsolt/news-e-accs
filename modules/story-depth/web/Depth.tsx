@@ -4,7 +4,7 @@ export default function Depth({ data }: { data: unknown }) {
   const depth = data as PublishedDepth;
   const d = depth.content;
   const source = (id: string) => <a className="text-accent underline" href={`/items/${encodeURIComponent(id)}`}>{depth.sources.find((s) => s.id === id)?.name ?? "Source report"}</a>;
-  return <section lang="en" aria-labelledby="story-depth-title" className="card space-y-5 p-5 lg:p-6">
+  return <section lang="en" aria-labelledby="story-depth-title" className="space-y-5 border-t border-line pt-6">
     <header><h2 id="story-depth-title" className="text-[20px] font-semibold">In depth</h2>
       <p className="mt-1 text-xs text-ink-4">AI drafted · Human reviewed · <time dateTime={depth.publishedAt}>{depth.publishedAt.slice(0, 10)}</time></p></header>
     <div><h3 className="font-semibold">Background</h3><p className="mt-2 whitespace-pre-line leading-relaxed">{d.background}</p></div>

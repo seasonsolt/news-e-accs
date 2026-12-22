@@ -9,7 +9,7 @@ import { apiGet, cachedPage } from "../lib/api.server";
 import { pageReuse } from "../lib/page-reuse";
 import { listPath, pageMeta, siteUrl } from "../lib/seo";
 import { IconArrowUpRight, IconChevronRight, IconCode, IconPlug, IconRss } from "../components/icons";
-import { AsideCard, ReadingLayout } from "../components/ui/Page";
+import { RailSection, ReadingLayout } from "../components/ui/Page";
 import { AGENT_PARTS, GUIDE_CLIENTS, TAG } from "../features/agent/module-parts";
 import { ApiPanel, McpPanel, mcpToolCount, RssPanel } from "../features/agent/panels";
 import type { AgentTrack } from "../modules";
@@ -127,7 +127,7 @@ export default function AgentPage() {
   const chip = "inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-[12px] text-ink-3";
   const aside = (
     <>
-      <AsideCard title={tx("接入方式")} className="hidden lg:block">
+      <RailSection title={tx("接入方式")} className="hidden lg:block">
         <nav aria-label={tx("接入方式")} className="-mx-2 -mb-1 space-y-0.5">
           {TRACKS.map((t) => {
             const on = t.key === tab;
@@ -141,7 +141,7 @@ export default function AgentPage() {
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
                 aria-current={on ? "true" : undefined}
-                className={`flex items-center gap-2.5 rounded-control px-2 py-2 text-[13.5px] transition-colors ${on ? "bg-accent-soft font-medium text-accent" : "text-ink-2 hover:bg-bg-sunk hover:text-ink"}`}
+                className={`flex items-center gap-2.5 rounded-control px-2 py-2 text-[14px] transition-colors ${on ? "bg-accent-soft font-medium text-accent" : "text-ink-2 hover:bg-bg-sunk hover:text-ink"}`}
               >
                 <t.icon size={16} />
                 <span className="min-w-0 flex-1">{tx(t.name)}</span>
@@ -150,26 +150,26 @@ export default function AgentPage() {
             );
           })}
         </nav>
-      </AsideCard>
-      <AsideCard title={tx("接入资源")}>
+      </RailSection>
+      <RailSection title={tx("接入资源")}>
         <nav aria-label={tx("接入资源")} className="-mx-2 -mb-1">
           {RESOURCES.map(([l, h, note, ...values]) => (
             <a key={h} href={h} target={h.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="group flex items-start gap-2 rounded-control px-2 py-2 transition-colors hover:bg-bg-sunk">
               <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] text-ink-2 group-hover:text-ink">{tx(l)}</span>
+                <span className="block text-[14px] text-ink-2 group-hover:text-ink">{tx(l)}</span>
                 <span className="mt-0.5 block text-[12px] text-ink-4">{tx(note, ...values)}</span>
               </span>
               <IconArrowUpRight size={13} className="mt-1 shrink-0 text-ink-4" />
             </a>
           ))}
         </nav>
-      </AsideCard>
-      <AsideCard title={tx("没接上？")}>
+      </RailSection>
+      <RailSection title={tx("没接上？")}>
         <p className="text-[13px] leading-[1.75] text-ink-3"><Text value="把平台、版本和报错写在反馈页，别发 token 或本地文件。" /></p>
         <IntentLink viewTransition to="/feedback" className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:underline">
           <Text value="去反馈" /> <IconChevronRight size={14} />
         </IntentLink>
-      </AsideCard>
+      </RailSection>
     </>
   );
 
@@ -191,7 +191,7 @@ export default function AgentPage() {
 
       {BANNERS.map((Banner, i) => <Banner key={i} base={base} tag={tag} now={now} href={anchorHref} open={open} />)}
 
-      <div role="tablist" aria-label={tx("接入方式")} className="mt-8 grid grid-cols-2 gap-2.5 sm:gap-3 2xl:grid-cols-4">
+      <div role="tablist" aria-label={tx("接入方式")} className="mt-8 grid auto-cols-fr grid-cols-1 gap-2.5 sm:grid-flow-col sm:grid-cols-none sm:gap-3">
         {TRACKS.map((t) => {
           const on = t.key === tab;
           return (
@@ -212,9 +212,9 @@ export default function AgentPage() {
                 <span className={`grid size-9 place-items-center rounded-control transition-colors ${on ? "bg-accent text-accent-contrast" : "bg-bg-sunk text-ink-3 group-hover:text-ink"}`}>
                   <t.icon size={18} />
                 </span>
-                {t.badge && <span className="inline-flex h-[18px] items-center rounded-full bg-accent-soft px-2 text-[11px] font-medium text-accent">{tx(t.badge)}</span>}
+                {t.badge && <span className="inline-flex h-[18px] items-center rounded-full bg-accent-soft px-2 text-[12px] font-medium text-accent">{tx(t.badge)}</span>}
               </span>
-              <span className="mt-3 text-[15.5px] font-semibold text-ink">{tx(t.name)}</span>
+              <span className="mt-3 text-[16px] font-semibold text-ink">{tx(t.name)}</span>
               <span className="mt-1 text-[13px] leading-snug text-ink-2">{tx(t.pitch, mcpToolCount())}</span>
               <span className="mt-2 hidden text-[12px] leading-snug text-ink-4 sm:block">{tx(t.fit)}</span>
             </a>

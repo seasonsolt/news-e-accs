@@ -228,12 +228,12 @@ function ManifestoEssays({ essays }: { essays: EssayLink[] }) {
           <li key={e.slug}>
             <Link to={`/essays/${e.slug}`} prefetch="intent" className="group flex flex-col gap-1 py-4 transition-colors lg:-mx-3 lg:rounded-tile lg:px-3 lg:hover:bg-[rgb(228_238_250/.04)]">
               <span className="text-[18px] font-semibold leading-snug text-ink transition-colors group-hover:text-accent">{e.title}</span>
-              <span className="text-[14.5px] leading-relaxed text-ink-3">{e.dek}</span>
+              <span className="text-[14px] leading-relaxed text-ink-3">{e.dek}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <Link to="/essays" className="group mt-4 inline-flex min-h-[44px] items-center gap-1 text-[14.5px] font-medium text-accent transition-colors hover:text-accent-ink">
+      <Link to="/essays" className="group mt-4 inline-flex min-h-[44px] items-center gap-1 text-[14px] font-medium text-accent transition-colors hover:text-accent-ink">
         <span>{tx("全部长文")}</span>
         <span aria-hidden="true" className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-1">→</span>
       </Link>

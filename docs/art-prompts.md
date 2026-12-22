@@ -24,11 +24,7 @@
 
 | 文件名 | 用在哪里 | 提示词（发在「统一风格」之后） |
 |---|---|---|
-| `cat-models.png` | 「模型」分类 | A colossal clockwork thinking engine shaped vaguely like a brain made of interlocking brass gears and copper tubes, tiny engineers on ladders tending it. |
-| `cat-industry.png` | 「行业」分类 | A steampunk industrial skyline: factories, smokestacks, a rail viaduct and two airships, seen as an engraved panorama, steam rising. |
-| `cat-opinion.png` | 「观点」分类 | Two elegant automatons debating at brass lecterns, a large gramophone horn between them, speech drawn as curling steam. |
 | `subscribe.png` | 订阅、日报邮件 | A pneumatic-tube mail system: brass capsules carrying rolled letters shoot through glass tubes into a row of mailboxes at dawn. |
-| `empty.png` | 空状态、404 | A quiet idle machine at rest: an automaton sitting asleep on a stool beside an empty conveyor, a cup of tea, soft evening light. |
 
 画好放进 `~/Desktop/eacc-arteacc-art/` 以后，告诉我一声即可。
 
@@ -40,7 +36,13 @@
 
 前沿首页使用 `frontier-test-bench`。测试台独立陈列在标题旁，手机上排在标题和实时指标之间。产品目录和产品分类使用 `product-prototype-lab`，标题在左侧，镜头插接动作位于右侧。两张原画使用内置 imagegen 生成，按下列文件名保存后，运行 `bash tools/make-art.sh <原图目录>` 输出 800 和 1600 像素宽的 WebP。
 
-论文分类使用翻开的实验图版 `papers-research-plate`，教程分类使用带拆装图的维修手册 `tips-assembly-guide`。四张栏目图与本轮六张历史插画的[原图、提示词和核查依据](../tools/art/chronicle-2026-11-28/README.md)保存在同一素材包中。
+论文分类使用翻开的实验图版 `papers-research-plate`，教程分类使用带拆装图的维修手册 `tips-assembly-guide`。这四张栏目图与本轮六张历史插画的[原图、提示词和核查依据](../tools/art/chronicle-2026-11-28/README.md)保存在同一素材包中。
+
+行业分类使用 `industry-campus`，画面是智能工作和它背后的机房、电力。
+
+### industry-campus.png
+
+> Wide cinematic contemporary night photograph linking useful machine intelligence with the energy that powers it. A glass-fronted computer workroom in a vast data-centre campus at dusk. Right of centre, a desk with two luminous monitors showing abstract code blocks, research documents and a small progress graph; a seated silhouette reviews the screens. Beyond the glass, long low data-centre halls with restrained amber lights, distant electrical pylons, indigo mountains and cold blue sky. Copper amber practical lighting, deep shadows, subtle film grain. Keep the left 40 percent dark for the headline and far-right 20 percent subdued for a stats card. Keep the desk and monitors recognizable in a wide banner crop. Landscape 3:2. No cooling towers, chimneys, flames, smoke, humanoid robots, holograms, floating UI, logos, watermarks, recognizable faces or legible text. Standalone photograph, no website headings, buttons or cards.
 
 ### frontier-test-bench.png
 

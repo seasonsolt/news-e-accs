@@ -9,6 +9,7 @@ import { closeDb, sql } from "@aihot/backend/db";
 import { IdentityResolver, modelSlug } from "@aihot/leaderboard/backend/fetch/identity";
 import { configurationOf } from "@aihot/leaderboard/backend/fetch/configuration";
 import { resolveRows, storeSnapshot } from "@aihot/leaderboard/backend/fetch/store";
+import { providerName } from "@aihot/leaderboard/backend/registry";
 import type { FetchResult } from "@aihot/leaderboard/backend/fetch/types";
 
 const T = tag();
@@ -205,4 +206,10 @@ test("fetch results report renames alongside new models, including unchanged sna
   assert.equal(unchanged.newModels, 0);
   assert.equal(unchanged.renamedModels, 1);
   assert.equal((await read(m.id)).name, m.display);
+});
+
+test("a company reads the same whichever source named it, and an unknown one stays as written", () => {
+  assert.deepEqual(["openai", "OpenAI", "zai", "Z.ai", "hunyuan"].map(providerName), ["OpenAI", "OpenAI", "Z.ai", "Z.ai", "Tencent"]);
+  assert.equal(providerName("Some New Lab"), "Some New Lab");
+  assert.deepEqual([providerName("其他"), providerName(null)], [null, null]);
 });

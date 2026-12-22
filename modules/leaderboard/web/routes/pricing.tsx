@@ -61,7 +61,7 @@ function UsdCell({ value, list, currency }: { value: number | null; list: number
   return (
     <td className="py-2.5 pl-3 text-right align-top">
       <span className="num block text-ink">{usd(value)}</span>
-      {currency === "CNY" && list !== null && <span className="num block text-[11px] text-ink-4">{tx("标价 {0}", listPrice(list, "CNY"))}</span>}
+      {currency === "CNY" && list !== null && <span className="num block text-[12px] text-ink-4">{tx("标价 {0}", listPrice(list, "CNY"))}</span>}
     </td>
   );
 }
@@ -114,7 +114,7 @@ function PriceTable({ rows }: { rows: LbPricingRow[] }) {
   );
 }
 
-const FIELD = "num w-full rounded-control bg-surface px-3 py-2 text-[13.5px] text-ink ring-1 ring-line-strong outline-none transition-shadow focus:ring-2 focus:ring-accent";
+const FIELD = "num w-full rounded-control bg-surface px-3 py-2 text-[14px] text-ink ring-1 ring-line-strong outline-none transition-shadow focus:ring-2 focus:ring-accent";
 
 function NumberField({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (v: number) => void }) {
   return (
@@ -145,8 +145,8 @@ function Calculator({ rows }: { rows: LbPricingRow[] }) {
     .sort((a, b) => (a.perRequest === b.perRequest ? 0 : a.perRequest === null ? 1 : b.perRequest === null ? -1 : a.perRequest - b.perRequest));
   return (
     <section id="calculator" className="mt-12 scroll-mt-6">
-      <h2 className="text-[17px] font-bold text-ink"><Text value="成本计算器" /></h2>
-      <p className="mt-1 text-[12.5px] text-ink-3"><Text value="按上表的输入与输出价格计算，不含缓存折扣，从便宜到贵排列；缺少价格的模型排在最后。" /></p>
+      <h2 className="text-[18px] font-bold text-ink"><Text value="成本计算器" /></h2>
+      <p className="mt-1 text-[13px] text-ink-3"><Text value="按上表的输入与输出价格计算，不含缓存折扣，从便宜到贵排列；缺少价格的模型排在最后。" /></p>
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={tx("常见用量")}>
         {PRESETS.map((p) => {
           const active = p.input === input && p.output === output;
@@ -156,10 +156,10 @@ function Calculator({ rows }: { rows: LbPricingRow[] }) {
               type="button"
               aria-pressed={active}
               onClick={() => { setInput(p.input); setOutput(p.output); }}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] transition-colors ${active ? "border-accent/45 text-accent" : "border-line bg-surface text-ink-3 hover:border-line-strong hover:text-accent"}`}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors ${active ? "border-accent/45 text-accent" : "border-line bg-surface text-ink-3 hover:border-line-strong hover:text-accent"}`}
             >
               {tx(p.label)}
-              <span className="num text-[11.5px] text-ink-4">{tx("{0} 输入 / {1} 输出", tokensShort(p.input), tokensShort(p.output))}</span>
+              <span className="num text-[12px] text-ink-4">{tx("{0} 输入 / {1} 输出", tokensShort(p.input), tokensShort(p.output))}</span>
             </button>
           );
         })}
@@ -204,8 +204,8 @@ function PopularComparisons({ rows, featured }: { rows: LbPricingRow[]; featured
   if (!pairs.length) return null;
   return (
     <section className="mt-12">
-      <h2 className="text-[17px] font-bold text-ink"><Text value="热门模型价格对比" /></h2>
-      <p className="mt-1 text-[12.5px] text-ink-3"><Text value="综合榜前列模型两两对比每次调用的成本。" /></p>
+      <h2 className="text-[18px] font-bold text-ink"><Text value="热门模型价格对比" /></h2>
+      <p className="mt-1 text-[13px] text-ink-3"><Text value="综合榜前列模型两两对比每次调用的成本。" /></p>
       <ul className="mt-4 grid gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-2">
         {pairs.map(([a, b]) => (
           <li key={`${a}:${b}`}>
@@ -229,7 +229,7 @@ export default function PricingPage() {
         title={tx("大模型 API 价格对比 2026：全部模型")}
         description={tx("{0} 个模型的 API 价格，统一换算为美元 / 每百万 Token。", rows.length)}
       />
-      <section className="mt-6 max-w-[720px] space-y-2 text-[13.5px] leading-relaxed text-ink-3">
+      <section className="mt-6 max-w-[720px] space-y-2 text-[14px] leading-relaxed text-ink-3">
         <p><Text value="价格取自 OpenRouter 公开模型列表的标准按量付费价，单位为每百万 Token；输入价格按未命中缓存计算，批量接口不计入。OpenRouter 的价格有时来自第三方托管商，可能和厂商官方价不同。OpenRouter 上没有的模型保留厂商官方价，以人民币标价的按本轮汇率折算为美元。" /></p>
         <p>
           {verifiedOn ? tx("价格随模型榜每天更新四次，最近一次在 {0}，每行的核对日期见表格。", verifiedOn) : tx("价格尚未更新。")}
@@ -242,8 +242,8 @@ export default function PricingPage() {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-[17px] font-bold text-ink"><Text value="全部模型价格" /></h2>
-        <p className="mt-1 text-[12.5px] text-ink-4"><Text value="美元 / 每百万 Token" /></p>
+        <h2 className="text-[18px] font-bold text-ink"><Text value="全部模型价格" /></h2>
+        <p className="mt-1 text-[13px] text-ink-4"><Text value="美元 / 每百万 Token" /></p>
         <PriceTable rows={rows} />
       </section>
 

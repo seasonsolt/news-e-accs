@@ -72,7 +72,7 @@ export default function EssaysPage() {
   const visible = essays;
   const showFilters = kindCounts.contributed > 0 || seriesList.length > 0;
   const feed = (
-    <a href={essayFeedPath(locale)} className="inline-flex min-h-[44px] items-center gap-2 text-[14.5px] text-[color:var(--brass-hi)] hover:text-[color:var(--deck-ink)]">
+    <a href={essayFeedPath(locale)} className="inline-flex min-h-[44px] items-center gap-2 text-[14px] text-[color:var(--brass-hi)] hover:text-[color:var(--deck-ink)]">
       <IconRss size={16} />{tx("RSS 订阅")}
     </a>
   );
@@ -108,7 +108,7 @@ export default function EssaysPage() {
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "essay" && !seriesFilter ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{tx("主线长文")}</span>
-                <span className="font-mono text-[11.5px]">{kindCounts.essay}</span>
+                <span className="font-mono text-[12px]">{kindCounts.essay}</span>
               </Link>
               <Link
                 to={`${ESSAYS_PATH}?kind=contributed`}
@@ -116,7 +116,7 @@ export default function EssaysPage() {
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "contributed" && !seriesFilter ? "border-accent bg-[rgb(125_166_212/.14)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{tx("笔者来稿")}</span>
-                <span className="font-mono text-[11.5px]">{kindCounts.contributed}</span>
+                <span className="font-mono text-[12px]">{kindCounts.contributed}</span>
               </Link>
             </>
           )}
@@ -130,7 +130,7 @@ export default function EssaysPage() {
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${active ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{s.title}</span>
-                <span className="font-mono text-[11.5px]">{s.count}</span>
+                <span className="font-mono text-[12px]">{s.count}</span>
               </Link>
             );
           })}
@@ -142,7 +142,7 @@ export default function EssaysPage() {
           <p className="text-[18px] font-semibold text-ink">
             {seriesFilter ? tx("这个系列还没有已发布的长文。") : kindFilter ? tx("这个栏目还没有已发布的文章。") : tx("还没有发布的长文。")}
           </p>
-          <p className="mt-2 text-[14.5px] text-ink-3">
+          <p className="mt-2 text-[14px] text-ink-3">
             {seriesFilter || kindFilter ? <Link to={ESSAYS_PATH} className="underline underline-offset-4 hover:text-ink">{tx("全部长文")}</Link> : tx("第一篇发布后会出现在这里；可以先订阅 RSS。")}
           </p>
         </div>
@@ -164,12 +164,12 @@ export default function EssaysPage() {
                   <span className="flex flex-wrap items-center gap-2 font-mono text-[12px] tracking-[0.12em] text-[color:var(--brass)]">
                     <time dateTime={e.publishedAt}>{essayDate(e.publishedAt, locale)}</time>
                     {e.kind === "contributed" && (
-                      <span className="rounded-full border border-[rgb(125_166_212/.45)] bg-[rgb(125_166_212/.12)] px-2.5 py-0.5 text-[11px] tracking-[0.08em] text-accent">
+                      <span className="rounded-full border border-[rgb(125_166_212/.45)] bg-[rgb(125_166_212/.12)] px-2.5 py-0.5 text-[12px] tracking-[0.08em] text-accent">
                         {tx("笔者来稿")} · {e.author.name}
                       </span>
                     )}
                     {e.series && (
-                      <span className="rounded-full border border-[rgb(212_162_76/.4)] bg-[rgb(212_162_76/.1)] px-2.5 py-0.5 text-[11px] tracking-[0.08em] text-[color:var(--brass)]">
+                      <span className="rounded-full border border-[rgb(212_162_76/.4)] bg-[rgb(212_162_76/.1)] px-2.5 py-0.5 text-[12px] tracking-[0.08em] text-[color:var(--brass)]">
                         {e.series.title}{e.series.order !== undefined ? ` · #${String(e.series.order).padStart(2, "0")}` : ""}
                       </span>
                     )}

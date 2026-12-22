@@ -80,7 +80,7 @@ export function TearTicket({ date }: { date: string }) {
       <div className="min-w-0 px-3 py-3">
         <p className="text-[13px] font-semibold tracking-wide text-accent-ink"><Text value="e/acc 日报 · 订阅凭证" /></p>
         <p className="mono mt-2 text-[14px]"><Text value="每天 07:00" /></p>
-        <time dateTime={date} className="mono mt-1 block text-[11px] text-ink-3">{date}</time>
+        <time dateTime={date} className="mono mt-1 block text-[12px] text-ink-3">{date}</time>
       </div>
       <div className="relative border-l-2 border-dashed border-amber/60">
         <button ref={button} type="button" disabled={torn} aria-label={tx(torn ? "票根已撕下" : "撕下票根")}

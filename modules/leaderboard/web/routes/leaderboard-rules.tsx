@@ -10,7 +10,7 @@ import { breadcrumbLd, pageMeta } from "@aihot/web/lib/seo";
 import { pct } from "../features/format";
 import { fullDateTime } from "@aihot/web/lib/format";
 import { IconArrowLeft, IconChevronRight } from "@aihot/web/components/icons";
-import { AsideCard, ReadingLayout } from "@aihot/web/components/ui/Page";
+import { RailSection, ReadingLayout } from "@aihot/web/components/ui/Page";
 import { Deck } from "@aihot/web/components/shell/Deck";
 
 interface RulesData {
@@ -127,7 +127,7 @@ function Disclosure({ summary, children, defaultOpen = false }: { summary: React
 }
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <span className="mono text-[11px] font-semibold tracking-[0.14em] text-accent">{children}</span>;
+  return <span className="mono text-[12px] font-semibold tracking-[0.14em] text-accent">{children}</span>;
 }
 
 export default function LeaderboardRulesPage() {
@@ -135,17 +135,17 @@ export default function LeaderboardRulesPage() {
   const { run, budgets, anchors } = useLoaderData<typeof loader>();
   const aside = (
     <>
-      <AsideCard title={tx("本页内容")} className="hidden lg:block">
+      <RailSection title={tx("本页内容")} className="hidden lg:block">
         <nav aria-label={tx("本页内容")} className="-mx-2 -mb-1">
           {SECTIONS.map(([href, label]) => (
-            <a key={href} href={href} className="block rounded-control px-2 py-2 text-[13.5px] text-ink-2 transition-colors hover:bg-bg-sunk hover:text-ink">
+            <a key={href} href={href} className="block rounded-control px-2 py-2 text-[14px] text-ink-2 transition-colors hover:bg-bg-sunk hover:text-ink">
               {tx(label)}
             </a>
           ))}
         </nav>
-      </AsideCard>
-      <AsideCard title={tx("当前方法")}>
-        <dl className="space-y-2 text-[12.5px]">
+      </RailSection>
+      <RailSection title={tx("当前方法")}>
+        <dl className="space-y-2 text-[13px]">
           <div className="flex gap-3">
             <dt className="w-14 shrink-0 text-ink-4"><Text value="方法版本" /></dt>
             <dd className="mono min-w-0 text-ink-2">{run.methodologyVersion}</dd>
@@ -155,20 +155,20 @@ export default function LeaderboardRulesPage() {
             <dd className="mono min-w-0 text-ink-2">{fullDateTime(run.generatedAt)}</dd>
           </div>
         </dl>
-      </AsideCard>
-      <AsideCard title={tx("继续看")}>
+      </RailSection>
+      <RailSection title={tx("继续看")}>
         <nav aria-label={tx("继续看")} className="-mx-2 -mb-1">
           {[
             ["/leaderboard", tx("模型榜")],
             ["/leaderboard/sources", tx("每一份评测证据")],
           ].map(([to, label]) => (
-            <Link key={to} to={to!} prefetch="intent" className="flex items-center justify-between rounded-control px-2 py-2 text-[13.5px] text-ink-2 transition-colors hover:bg-bg-sunk hover:text-ink">
+            <Link key={to} to={to!} prefetch="intent" className="flex items-center justify-between rounded-control px-2 py-2 text-[14px] text-ink-2 transition-colors hover:bg-bg-sunk hover:text-ink">
               {label}
               <IconChevronRight size={14} className="text-ink-4" />
             </Link>
           ))}
         </nav>
-      </AsideCard>
+      </RailSection>
     </>
   );
   return (
@@ -182,9 +182,9 @@ export default function LeaderboardRulesPage() {
       />
       <ReadingLayout aside={aside}>
         <section className="mt-6 grid items-center gap-5 rounded-panel border border-line-soft bg-bg-sunk px-6 py-7 dark:bg-bg-muted/40 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:px-10 md:py-9 lg:grid-cols-1 xl:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
-          <p className="mono text-[44px] font-medium leading-none tracking-[-0.04em] text-accent md:text-center md:text-[52px]">0—100</p>
+          <p className="mono text-[48px] font-medium leading-none tracking-[-0.04em] text-accent md:text-center">0—100</p>
           <div>
-            <h2 className="text-[17px] font-bold text-ink"><Text value="共同的证据，清楚的顺序。" /></h2>
+            <h2 className="text-[18px] font-bold text-ink"><Text value="共同的证据，清楚的顺序。" /></h2>
             <p className="mt-2.5 text-[13px] leading-[1.8] text-ink-3"><Text value="综合多家公开评测，在完整排名中尽量减少与已知成绩的冲突。综合榜和四类榜单都最多展示前 30 名。" /></p>
             <p className="mt-1.5 text-[13px] leading-[1.8] text-ink-3"><Text value="共识指数把支持原排名的证据差异换算为 0—100，方便比较，不是正确率或能力差距的百分比。支持接近时可以同分，名次仍由完整证据决定。" /></p>
           </div>
@@ -193,8 +193,8 @@ export default function LeaderboardRulesPage() {
         <ol id="rules-steps" className="mt-8 grid scroll-mt-6 gap-x-10 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {STEPS.map((s) => (
             <li key={s.n} className="border-b border-line py-5">
-              <span className="mono text-[11px] text-ink-4">{s.n}</span>
-              <h2 className="mt-2 text-[15px] font-bold text-ink"><Text value={s.title} /></h2>
+              <span className="mono text-[12px] text-ink-4">{s.n}</span>
+              <h2 className="mt-2 text-[16px] font-bold text-ink"><Text value={s.title} /></h2>
               <p className="mt-1.5 text-[13px] leading-[1.8] text-ink-3"><Text value={s.body} /></p>
             </li>
           ))}
@@ -204,18 +204,18 @@ export default function LeaderboardRulesPage() {
           <Eyebrow>A BALANCED VIEW</Eyebrow>
           <h2 className="mt-2 text-[20px] font-bold text-ink"><Text value="综合测试、真人盲选、专项评测，一起看。" /></h2>
           <p className="mt-1.5 max-w-[64em] text-[13px] leading-[1.8] text-ink-3"><Text value="综合评测占 30%，真人盲选占 10%，各项专项评测合计占 60%。新增评测先核对公开说明中的重叠关系，再从对应份额中分配；缺失份额不转给其他评测。" /></p>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-label={tx("证据预算分配")}>
+          <ul className="mt-6 grid gap-x-8 gap-y-7 sm:grid-cols-2 xl:grid-cols-3" aria-label={tx("证据预算分配")}>
             {budgets.map((b) => (
-              <li key={b.key} className="card flex flex-col p-4 lg:p-5">
+              <li key={b.key} className="flex flex-col border-t border-line pt-3">
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="text-[13.5px] font-semibold text-ink">{b.name}</span>
+                  <span className="text-[14px] font-semibold text-ink">{b.name}</span>
                   <span className="mono text-[20px] font-medium text-ink">{pct(b.weight, 0)}</span>
                 </span>
-                <span className="mt-2.5 text-[11.5px] leading-[1.7] text-ink-4">{b.sources.join(" · ") || "—"}</span>
+                <span className="mt-2.5 text-[12px] leading-[1.7] text-ink-4">{b.sources.join(" · ") || "—"}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-4 max-w-[64em] text-[12.5px] leading-[1.8] text-ink-3"><Text value="编程、推理、知识、专业办公分别寻找真实评测，分类分独立计算。视觉理解与多语言证据继续保留在综合榜；调整分类名称不会增加同一份成绩的投票权。综合分不等于分类分的算术平均。分类通常至少有两项有效评测、五个可比较型号才展示。知识目前由 Epoch 的两套评测支持，并明确说明同机构的局限。创作偏好、网页开发等证据继续用于综合榜，首版不单设审美和写作榜。" /></p>
+          <p className="mt-4 max-w-[64em] text-[13px] leading-[1.8] text-ink-3"><Text value="编程、推理、知识、专业办公分别寻找真实评测，分类分独立计算。视觉理解与多语言证据继续保留在综合榜；调整分类名称不会增加同一份成绩的投票权。综合分不等于分类分的算术平均。分类通常至少有两项有效评测、五个可比较型号才展示。知识目前由 Epoch 的两套评测支持，并明确说明同机构的局限。创作偏好、网页开发等证据继续用于综合榜，首版不单设审美和写作榜。" /></p>
         </section>
 
         <section id="rules-succession" className="mt-12 scroll-mt-6">
@@ -251,7 +251,7 @@ export default function LeaderboardRulesPage() {
           </Disclosure>
         </section>
 
-        <Link to="/leaderboard/sources" className="mt-8 inline-flex items-center gap-1 text-[13.5px] font-medium text-accent hover:text-accent-ink"><Text value="查看每一份评测证据 →" /></Link>
+        <Link to="/leaderboard/sources" className="mt-8 inline-flex items-center gap-1 text-[14px] font-medium text-accent hover:text-accent-ink"><Text value="查看每一份评测证据 →" /></Link>
       </ReadingLayout>
     </>
   );

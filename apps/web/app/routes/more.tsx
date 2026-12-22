@@ -1,6 +1,5 @@
 import { Link } from "../lib/navigation";
-import { localeFromMatches, Text, useLocale, useTranslate } from "../lib/i18n";
-import { POLICY, SITE } from "@aihot/site";
+import { localeFromMatches, Text, useTranslate } from "../lib/i18n";
 import { FEATURES } from "@aihot/industry/features";
 import type { ReactNode } from "react";
 import { useRouteLoaderData } from "react-router";
@@ -41,8 +40,8 @@ function groups(): Array<{ title: string; rows: Row[] }> {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="card overflow-hidden">
-      <div className="px-4 pb-1 pt-3 text-[11.5px] text-ink-4">{title}</div>
+    <section>
+      <h2 className="border-b border-line pb-2.5 text-[12px] font-semibold text-ink-3">{title}</h2>
       <ul className="divide-y divide-line-soft">{children}</ul>
     </section>
   );
@@ -50,7 +49,6 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 export default function MorePage() {
   const tx = useTranslate();
-  const locale = useLocale();
   const at = useAt();
   const font = useFontPreference();
   const root = useRouteLoaderData<typeof rootLoader>("root");
@@ -65,16 +63,16 @@ export default function MorePage() {
         </span>
         <span className="deck-button is-primary shrink-0"><Text value="订阅" /></span>
       </Link>
-      <div className="mt-3 space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0 2xl:grid-cols-3">
+      <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-9 lg:grid-cols-2 lg:items-start xl:grid-cols-3">
         {[...groups(), { title: "偏好", rows: [] }].map((g) => (
           <Group key={g.title} title={tx(g.title)}>
             {g.rows.map((r) => (
               <li key={r.to}>
-                <Link to={withAt(r.to, at)} className="flex min-h-[50px] items-center gap-3 px-4 py-2 text-[15px] font-medium text-ink transition-colors active:bg-bg-sunk lg:hover:bg-bg-sunk">
+                <Link to={withAt(r.to, at)} className="flex min-h-[50px] items-center gap-3 rounded-tile py-2 text-[16px] font-medium text-ink transition-colors active:bg-bg-sunk lg:-mx-3 lg:px-3 lg:hover:bg-bg-sunk">
                   <span className="text-ink-3">{r.icon}</span>
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="flex items-center gap-2">{tx(r.label)}{r.to === "/changelog" && changelogDot && <span className="size-1.5 rounded-full bg-hot" aria-label={tx("有新的更新")} />}</span>
-                    {r.note && <span className="truncate text-[12.5px] font-normal text-ink-4">{tx(r.note)}</span>}
+                    {r.note && <span className="truncate text-[13px] font-normal text-ink-4">{tx(r.note)}</span>}
                   </span>
                   <IconChevronRight size={16} className="text-ink-4" />
                 </Link>
@@ -82,14 +80,14 @@ export default function MorePage() {
             ))}
             {g.title === "偏好" && (
               <>
-                <li className="flex h-[58px] items-center gap-3 px-4 text-[15px] font-medium text-ink">
+                <li className="flex h-[58px] items-center gap-3 text-[16px] font-medium text-ink">
                   <span className="text-ink-3">
                     <IconBolt size={18} />
                   </span>
                   <span className="flex-1"><Text value="动效" /></span>
                   <MotionSwitch className="w-[124px]" />
                 </li>
-                <li className="flex min-h-[58px] items-center gap-3 px-4 text-[15px] font-medium text-ink">
+                <li className="flex min-h-[58px] items-center gap-3 text-[16px] font-medium text-ink">
                   <span className="w-[18px] text-center text-ink-3" aria-hidden="true">Aa</span>
                   <span className="flex-1"><Text value="字体" /></span>
                   <Select aria-label={tx("字体")} value={font ?? "system"} onChange={(e) => setFontPreference(e.target.value === "browser" ? "browser" : null)}>
@@ -98,7 +96,7 @@ export default function MorePage() {
                   </Select>
                 </li>
                 {FEATURES.timeMachine && (
-                  <li className="px-3 py-3">
+                  <li className="py-3">
                     <TimeDial bounds={root?.timeBounds ?? null} />
                   </li>
                 )}
@@ -106,15 +104,6 @@ export default function MorePage() {
             )}
           </Group>
         ))}
-      </div>
-      <div className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[12px] text-ink-4">
-        <Link to="/terms" className="hover:text-ink-2"><Text value={POLICY.terms.name} /></Link>
-        <Link to="/privacy" className="hover:text-ink-2"><Text value="隐私说明" /></Link>
-        <a href={`/feed/v2${locale === "zh" ? "/zh" : ""}/picks.xml`} className="hover:text-ink-2">RSS</a>
-        {SITE.contactEmail && <a href={`mailto:${SITE.contactEmail}`} className="hover:text-ink-2">{SITE.contactEmail}</a>}
-        {SITE.github && <a href={SITE.github} target="_blank" rel="noopener noreferrer" className="hover:text-ink-2">GitHub</a>}
-        {SITE.icp && <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" className="hover:text-ink-2">{SITE.icp}</a>}
-        {SITE.poweredBy && <a href={SITE.poweredBy.url} target="_blank" rel="noopener" className="hover:text-ink-2">{tx("由 {0} 驱动", SITE.poweredBy.name)}</a>}
       </div>
     </div>
   );

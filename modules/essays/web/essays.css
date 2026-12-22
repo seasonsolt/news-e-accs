@@ -107,7 +107,7 @@
 .essay-hero-dek {
   margin-top: 22px;
   max-width: 560px;
-  font-size: clamp(17.5px, 1.5vw, 21px);
+  font-size: clamp(18px, 1.5vw, 20px);
   line-height: 1.65;
   color: rgb(232 239 248 / .86);
   text-wrap: pretty;
@@ -118,7 +118,7 @@
   align-items: center;
   gap: 14px 20px;
   margin-top: 32px;
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--deck-dim);
 }
 .essay-hero-byline a {
@@ -171,7 +171,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-3);
 }
@@ -228,7 +228,7 @@
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 400;
-  font-size: clamp(32px, 3.6vw, 46px);
+  font-size: clamp(36px, 3.6vw, 48px);
   line-height: 1.1;
   color: var(--ink);
   scroll-margin-top: 72px;
@@ -259,7 +259,7 @@
 .essay-body blockquote p {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: clamp(22px, 2.5vw, 28px);
+  font-size: clamp(24px, 2.5vw, 28px);
   line-height: 1.4;
   color: var(--ink);
 }
@@ -268,11 +268,11 @@
   margin-block: 40px;
   font-family: var(--font-display);
   font-style: italic;
-  font-size: clamp(26px, 2.9vw, 34px);
+  font-size: clamp(24px, 2.9vw, 36px);
   line-height: 1.28;
   color: var(--ink);
 }
-.essay-page:lang(zh) .essay-body .essay-thesis { font-style: normal; font-weight: 700; font-size: clamp(22px, 2.4vw, 27px); line-height: 1.5; }
+.essay-page:lang(zh) .essay-body .essay-thesis { font-style: normal; font-weight: 700; font-size: clamp(24px, 2.4vw, 28px); line-height: 1.5; }
 .essay-body .essay-figure { margin-block: 40px; }
 .essay-body .essay-figure img {
   display: block;
@@ -285,7 +285,7 @@
 }
 .essay-body .essay-figure figcaption {
   margin-top: 12px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-4);
 }
@@ -302,7 +302,7 @@
 .essay-body table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.6;
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
@@ -351,7 +351,7 @@
   gap: 8px 16px;
 }
 .essay-series-kicker {
-  font: 600 12.5px/1.5 var(--font-mono);
+  font: 600 13px/1.5 var(--font-mono);
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--amber-ink);
@@ -375,7 +375,7 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--ink-3);
 }
@@ -394,7 +394,7 @@
   border-radius: 9999px;
   border: 1px solid color-mix(in srgb, var(--brass) 45%, transparent);
   background: color-mix(in srgb, var(--brass) 12%, transparent);
-  font: 500 11px/1.6 var(--font-mono);
+  font: 500 12px/1.6 var(--font-mono);
   letter-spacing: .06em;
   color: var(--amber-ink);
 }
@@ -418,7 +418,7 @@
   transition: border-color .18s ease, background-color .18s ease;
 }
 .essay-series-pager a:hover { border-color: var(--brass); background: var(--raised); }
-.essay-series-pager-label { font: 500 11px/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-4); }
+.essay-series-pager-label { font: 500 12px/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-4); }
 .essay-series-pager-title { font-size: 14px; font-weight: 600; line-height: 1.4; }
 
 /* Closing signature stage mirroring .manifesto-closing. */
@@ -434,9 +434,9 @@
   background: radial-gradient(ellipse 60% 70% at 50% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent);
   text-align: center;
 }
-.essay-closing-signature { font-size: 17px; font-weight: 500; color: var(--ink); }
+.essay-closing-signature { font-size: 18px; font-weight: 500; color: var(--ink); }
 .essay-closing-bio { max-width: 520px; font-size: 14px; line-height: 1.6; color: var(--ink-3); }
-.essay-disclosure { font-size: 13.5px; line-height: 1.6; color: var(--ink-4); }
+.essay-disclosure { font-size: 14px; line-height: 1.6; color: var(--ink-4); }
 .essay-closing-actions {
   display: flex;
   flex-wrap: wrap;
@@ -462,9 +462,9 @@
 /* Withdrawn / index fallback styles. */
 .essay-withdrawn { max-width: 720px; margin: 0 auto; padding: 48px 0 32px; }
 .essay-kicker { font: 500 12px/1.5 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
-.essay-withdrawn-title { margin-top: 18px; font-family: var(--font-display); font-size: clamp(34px, 5vw, 52px); font-weight: 700; line-height: 1.15; color: var(--ink); }
+.essay-withdrawn-title { margin-top: 18px; font-family: var(--font-display); font-size: clamp(36px, 5vw, 48px); font-weight: 700; line-height: 1.15; color: var(--ink); }
 .essay-withdrawn-dek { margin-top: 16px; font-size: 18px; line-height: 1.65; color: var(--ink-3); }
-.essay-more { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 24px; font-size: 15px; }
+.essay-more { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 24px; font-size: 16px; }
 .essay-more a { color: var(--ink-3); }
 .essay-more a:hover { color: var(--accent); }
 
@@ -474,27 +474,26 @@
   .essay-hero-plate { position: static; display: block; height: auto; object-fit: contain; }
   .essay-hero-shade { display: none; }
   .essay-hero-inner { max-width: 708px; padding: 22px clamp(16px, 5vw, 32px) 32px; }
-  .essay-hero-kicker { gap: 6px 8px; font-size: 11px; letter-spacing: .06em; }
+  .essay-hero-kicker { gap: 6px 8px; font-size: 12px; letter-spacing: .06em; }
   .essay-hero-kicker > [aria-hidden] { display: none; }
   .essay-series-pill, .essay-kind-pill { padding: 2px 8px; letter-spacing: .04em; }
   .essay-hero-title {
     margin-top: 16px;
-    font-size: clamp(32px, 9.5vw, 52px);
+    font-size: clamp(36px, 9.5vw, 48px);
     line-height: 1.08;
     overflow-wrap: anywhere;
     text-shadow: none;
   }
   .essay-page:lang(zh) .essay-hero-title {
-    font-size: clamp(28px, 7.5vw, 44px);
+    font-size: clamp(28px, 7.5vw, 48px);
     line-height: 1.24;
     letter-spacing: 0;
     text-wrap: pretty;
   }
   .essay-hero-dek { margin-top: 16px; max-width: none; font-size: clamp(16px, 3vw, 18px); }
-  .essay-hero-actions { gap: 12px; margin-top: 24px; font-size: 13.5px; }
+  .essay-hero-actions { gap: 12px; margin-top: 24px; font-size: 14px; }
   .essay-hero-credit { margin-top: 20px; }
   .essay-layout { padding-top: 32px; gap: 24px; }
   .essay-aside { padding-top: 0; }
-  .essay-body p, .essay-body li { font-size: 17px; }
   .essay-body h2 { margin-top: 48px; padding-top: 32px; }
 }

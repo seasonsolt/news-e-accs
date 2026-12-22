@@ -40,11 +40,11 @@ function Timeline({ items, more, story, current }: { items: StoryFollowup[]; mor
               aria-hidden="true"
               className={`absolute -left-5 top-[6px] size-[9px] rounded-full ring-4 ring-bg ${r.here ? "bg-accent shadow-[0_0_0_2px_var(--accent-soft)]" : "border-[1.5px] border-line-strong bg-bg"}`}
             />
-            <div className="mono text-[11.5px] text-ink-4" suppressHydrationWarning>{tx(monthDayTime(r.at))}</div>
+            <div className="mono text-[12px] text-ink-4" suppressHydrationWarning>{tx(monthDayTime(r.at))}</div>
             {r.here ? (
               <p className="mt-0.5 text-[14px] font-medium leading-[1.55] text-ink">
                 {r.title}{" "}
-                <span className="inline-flex align-[1px] items-center rounded-mark bg-accent-soft px-1.5 py-px text-[11px] font-semibold leading-[1.35] whitespace-nowrap text-accent">
+                <span className="inline-flex align-[1px] items-center rounded-mark bg-accent-soft px-1.5 py-px text-[12px] font-semibold leading-[1.35] whitespace-nowrap text-accent">
                   <Text value="本条" />
                 </span>
               </p>

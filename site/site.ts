@@ -186,7 +186,7 @@ export const ABOUT = {
   },
   /** 页面底部的版权与下架说明，中间接“反馈页”的链接。 */
   copyright: [`${SITE.name} provides aggregated summaries and a reading index. Copyright remains with the original sources. If you represent a source and would like a correction, removal, or display change, please use our `, "."] as [string, string],
-  /** 页面底部“使用规则”链接的锚点 id（选填）：外部文档写死过这个锚点就填上，以后不要改。 */
+  /** 关于页版权说明的锚点 id（选填）：外部文档写死过这个锚点就填上，以后不要改。 */
   termsAnchor: null as string | null,
 } as const;
 

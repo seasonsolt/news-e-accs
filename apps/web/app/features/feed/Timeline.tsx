@@ -54,8 +54,8 @@ export function DayHeader({ day, today, count, collapsed, onToggle, aside, aside
       <div className={`flex items-center gap-2 lg:hidden ${hasPhoneAside ? "h-11" : "h-9"}`}>
         {day === today && <span className="size-1.5 shrink-0 rounded-full bg-[var(--emotion,var(--accent))]" aria-hidden="true" />}
         <span className="text-[14px] font-bold tracking-[-0.01em] text-ink">{day === today ? tx("今天") : date}</span>
-        {day === today && <span className="num text-[12.5px] text-ink-4">{date}</span>}
-        <span className="text-[12.5px] text-ink-4"><Text value={short} /></span>
+        {day === today && <span className="num text-[13px] text-ink-4">{date}</span>}
+        <span className="text-[13px] text-ink-4"><Text value={short} /></span>
         {hasPhoneAside ? (
           <span className="ml-auto flex shrink-0 items-center">{aside}</span>
         ) : (
@@ -64,7 +64,7 @@ export function DayHeader({ day, today, count, collapsed, onToggle, aside, aside
       </div>
       {/* Desktop: the date ends where the times end, the fold toggle sits on the rail. */}
       <div className="hidden h-11 grid-cols-[64px_22px_minmax(0,1fr)] items-center lg:grid">
-        <button type="button" onClick={onToggle} disabled={!onToggle} className="inline-flex items-center gap-1.5 justify-self-end whitespace-nowrap text-right text-[15px] font-semibold leading-6 tracking-[-0.015em] tabular-nums text-ink transition-colors enabled:hover:text-[var(--emotion-ink,var(--accent))]">
+        <button type="button" onClick={onToggle} disabled={!onToggle} className="inline-flex items-center gap-1.5 justify-self-end whitespace-nowrap text-right text-[16px] font-semibold leading-6 tracking-[-0.015em] tabular-nums text-ink transition-colors enabled:hover:text-[var(--emotion-ink,var(--accent))]">
           {day === today && <span className="size-1.5 shrink-0 rounded-full bg-[var(--emotion,var(--accent))]" aria-hidden="true" />}
           {date}
         </button>
@@ -81,7 +81,7 @@ export function DayHeader({ day, today, count, collapsed, onToggle, aside, aside
         ) : (
           <span />
         )}
-        <span className="flex items-baseline gap-3 text-[12.5px] text-ink-4">
+        <span className="flex items-baseline gap-3 text-[13px] text-ink-4">
           <span>
             <Text value={weekday} />
             {count !== null && (
@@ -316,7 +316,7 @@ export function Timeline({ initial, filters, foldReasons = false }: { initial: T
       {days.length === 0 && <div className="mb-2 flex justify-end">{unreadToggle}</div>}
 
       {days.length === 0 && !loadingMore && (
-        <div className="lg:card">
+        <div>
           {unreadOnly ? (
             <EmptyState title={tx(state.nextCursor ? "这批精选都读过了" : "没有未读的精选内容")}><Text value={state.nextCursor ? "点下方的按钮，继续找更早的未读精选。" : "关掉「只看未读」可以看到全部内容。"} /></EmptyState>
           ) : <EmptyState title={tx("这个筛选下还没有精选内容")}><Text value="换个类别看看，或者去全部动态里找找。" /></EmptyState>}
@@ -361,7 +361,7 @@ function FeedEnd({ loading, error, hasMore, manual, empty, onMore }: { loading: 
   return (
     <div className="flex justify-center py-7">
       {loading ? (
-        <span className="inline-flex items-center gap-2 rounded-full border border-line-soft bg-surface/85 px-4 py-1.5 text-[12.5px] text-ink-3 shadow-[var(--shadow-card)]">
+        <span className="inline-flex items-center gap-2 rounded-full border border-line-soft bg-surface/85 px-4 py-1.5 text-[13px] text-ink-3 shadow-[var(--shadow-card)]">
           <RingMark className="size-4 text-accent" spinning /><Text value="正在加载" /></span>
       ) : error ? (
         <button type="button" onClick={onMore} className="h-9 rounded-full border border-hot/35 bg-hot-soft/60 px-4 text-[13px] font-medium text-hot transition-[background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-hot/55 hover:bg-hot-soft active:scale-[0.97]"><Text value="加载失败，点此重试" /></button>

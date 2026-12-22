@@ -329,11 +329,12 @@ export function setFontPreference(pref: FontPreference) {
   emit(KEYS.font);
 }
 
-export type ThemePreference = "light" | "dark" | null;
+/** What the reader picked for the pages; null until they pick, which reads dark like the rest of the site. */
+export type ThemePreference = "light" | "dark" | "system" | null;
 
 export function getThemePreference(): ThemePreference {
   const v = readRaw(KEYS.theme);
-  return v === "light" || v === "dark" ? v : null;
+  return v === "light" || v === "dark" || v === "system" ? v : null;
 }
 
 export function setThemePreference(pref: ThemePreference) {
@@ -342,15 +343,16 @@ export function setThemePreference(pref: ThemePreference) {
 }
 
 export function resolvedTheme(pref: ThemePreference = getThemePreference()): "light" | "dark" {
-  if (pref) return pref;
+  if (pref !== "system") return pref ?? "dark";
   try {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   } catch {
-    return "light";
+    return "dark";
   }
 }
 
-const THEME_COLOR = { light: "#f4ecdc", dark: "#15110d" } as const;
+/** The browser's own bars take the page's background (--bg in app.css). */
+export const THEME_COLOR = { light: "#f4ecdc", dark: "#0c1017" } as const;
 
 // --- motion (same storage and pre-paint mechanism as theme) ---
 export function setReduceMotion(reduced: boolean) {
@@ -372,13 +374,9 @@ export function dismissSubscribeBar() {
 }
 
 /** Puts a theme on the page: the document's data-theme and the browser's theme colour. */
-export function applyTheme(theme: "light" | "dark", followsSystem: boolean) {
+export function applyTheme(theme: "light" | "dark") {
   document.documentElement.setAttribute("data-theme", theme);
-  // The two theme-color tags answer the system scheme; a chosen theme sets both to its own colour.
-  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-    const scheme = meta.media.includes("dark") ? "dark" : "light";
-    meta.content = followsSystem ? THEME_COLOR[scheme] : THEME_COLOR[theme];
-  }
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", THEME_COLOR[theme]);
 }
 
 /**
@@ -394,15 +392,15 @@ export function useAppearanceSync() {
   useEffect(() => {
     // Read the stored choice itself: during hydration the hook still reports the server's "none".
     const current = getThemePreference();
-    applyTheme(resolvedTheme(current), current === null);
-    if (current !== null) return;
+    applyTheme(resolvedTheme(current));
+    if (current !== "system") return;
     let query: MediaQueryList;
     try {
       query = window.matchMedia("(prefers-color-scheme: dark)");
     } catch {
       return;
     }
-    const onChange = () => applyTheme(query.matches ? "dark" : "light", true);
+    const onChange = () => applyTheme(query.matches ? "dark" : "light");
     query.addEventListener("change", onChange);
     return () => query.removeEventListener("change", onChange);
   }, [pref]);
@@ -422,7 +420,7 @@ export function watchAppearance(onChange: (change: "theme" | "font") => void): (
 }
 
 /** Inline script run before paint so the first frame already has the reader's appearance. */
-export const APPEARANCE_BOOT_SCRIPT = `(function(){var f='system';try{f=localStorage.getItem('${KEYS.font}')==='browser'?'browser':'system'}catch(e){}document.documentElement.setAttribute('data-font',f);try{var t=localStorage.getItem('${KEYS.theme}');if(t==='light'||t==='dark'){var c=t==='dark'?'${THEME_COLOR.dark}':'${THEME_COLOR.light}';document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=c})}else{t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','light')}})();`;
+export const APPEARANCE_BOOT_SCRIPT = `(function(){var d=document.documentElement,f='system',t='dark';try{if(localStorage.getItem('${KEYS.font}')==='browser')f='browser';var p=localStorage.getItem('${KEYS.theme}');if(p==='light'||(p==='system'&&!window.matchMedia('(prefers-color-scheme: dark)').matches))t='light'}catch(e){}d.setAttribute('data-font',f);d.setAttribute('data-theme',t);document.querySelector('meta[name="theme-color"]').content=t==='dark'?'${THEME_COLOR.dark}':'${THEME_COLOR.light}'})();`;
 
 // changelog red dot
 function getChangelogSeen(): string | null {
@@ -476,7 +474,8 @@ export interface ExportBundle {
   version: 1;
   starred: LocalStarredItem[];
   read: string[];
-  theme: "light" | "dark" | "auto" | null;
+  /** "auto": nothing picked. */
+  theme: "light" | "dark" | "system" | "auto" | null;
   font?: "system" | "browser";
 }
 
@@ -573,7 +572,7 @@ function mergeLocalData(incoming: { starred: unknown[]; read: unknown[]; theme: 
     const readFailed = !writeRaw(KEYS.read, JSON.stringify([...readIds, ...readAdditions.slice(0, readRoom)]));
 
     let themeApplied = false;
-    if (!getThemePreference() && (incoming.theme === "light" || incoming.theme === "dark")) {
+    if (!getThemePreference() && (incoming.theme === "light" || incoming.theme === "dark" || incoming.theme === "system")) {
       themeApplied = writeRaw(KEYS.theme, incoming.theme);
     }
     const fontApplied = !getFontPreference() && incoming.font === "browser" && writeRaw(KEYS.font, "browser");

@@ -81,11 +81,11 @@ function BenchmarkCard({ bench }: { bench: StoryBenchmark }) {
       <div className="flex items-start justify-between gap-2.5">
         <h3 className="text-[14px] font-semibold leading-snug text-ink">{bench.name}</h3>
         {bench.lowerIsBetter ? (
-          <span className="shrink-0 rounded-full bg-bg-sunk px-2 py-0.5 text-[11px] font-medium text-ink-3">
+          <span className="shrink-0 rounded-full bg-bg-sunk px-2 py-0.5 text-[12px] font-medium text-ink-3">
             <Text value="数值越低越好" />
           </span>
         ) : bench.unit ? (
-          <span className="mono shrink-0 text-[11.5px] text-ink-4">{bench.unit}</span>
+          <span className="mono shrink-0 text-[12px] text-ink-4">{bench.unit}</span>
         ) : null}
       </div>
       <div className="mt-3.5 space-y-2.5">
@@ -149,7 +149,7 @@ function BenchmarkMatrix({ benchmarks }: { benchmarks: StoryBenchmark[] }) {
     <div className="mt-4 overflow-x-auto rounded-card border border-line-soft bg-surface">
       <table className="w-full border-collapse text-left text-[13px]">
         <thead>
-          <tr className="border-b border-line-soft bg-bg-sunk/55 text-[11.5px] font-semibold text-ink-3">
+          <tr className="border-b border-line-soft bg-bg-sunk/55 text-[12px] font-semibold text-ink-3">
             <th scope="col" className="px-3.5 py-2.5"><Text value="模型 / 方案" /></th>
             {benchmarks.map((b, idx) => (
               <th key={idx} scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-right">
@@ -206,12 +206,12 @@ export function StoryBriefPanel({ brief, lang, className = "mt-8" }: { brief: St
     <div lang={lang} className={`space-y-7 ${className}`} data-story-brief>
       {metrics.length > 0 && (
         <section aria-label={tx("关键数据")}>
-          <h2 className="text-[11.5px] font-semibold tracking-[0.1em] uppercase text-ink-3"><Text value="关键数据" /></h2>
+          <h2 className="text-[12px] font-semibold tracking-[0.1em] uppercase text-ink-3"><Text value="关键数据" /></h2>
           <dl className={`mt-2.5 grid gap-2.5 ${metricGrid}`}>
             {metrics.map((m, idx) => (
               <div key={idx} className="rounded-card border border-line-soft bg-bg-sunk/45 px-3.5 py-3">
-                <dt className="text-[11.5px] font-medium text-ink-4">{m.label}</dt>
-                <dd className="num mt-1 text-[17px] font-bold leading-snug tracking-[-0.015em] text-ink lg:text-[18.5px]">{m.value}</dd>
+                <dt className="text-[12px] font-medium text-ink-4">{m.label}</dt>
+                <dd className="num mt-1 text-[18px] font-bold leading-snug tracking-[-0.015em] text-ink lg:text-[18px]">{m.value}</dd>
                 {m.detail && <p className="mt-1 text-[12px] leading-[1.45] text-ink-3">{m.detail}</p>}
               </div>
             ))}
@@ -222,7 +222,7 @@ export function StoryBriefPanel({ brief, lang, className = "mt-8" }: { brief: St
       {benchmarks.length > 0 && (
         <section aria-label={tx("Benchmark 对比")}>
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-[11.5px] font-semibold tracking-[0.1em] uppercase text-ink-3"><Text value="Benchmark 对比" /></h2>
+            <h2 className="text-[12px] font-semibold tracking-[0.1em] uppercase text-ink-3"><Text value="Benchmark 对比" /></h2>
           </div>
           <div className={`mt-2.5 grid gap-3 ${benchmarks.length > 1 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
             {benchmarks.map((bench, idx) => (
@@ -235,9 +235,9 @@ export function StoryBriefPanel({ brief, lang, className = "mt-8" }: { brief: St
 
       {table && (
         <section aria-label={table.title}>
-          <h2 className="text-[11.5px] font-semibold tracking-[0.1em] uppercase text-ink-3">{table.title}</h2>
+          <h2 className="text-[12px] font-semibold tracking-[0.1em] uppercase text-ink-3">{table.title}</h2>
           <div className="mt-2.5 overflow-x-auto rounded-card border border-line-soft bg-surface">
-            <table className="w-full border-collapse text-left text-[13.5px] leading-[1.6]">
+            <table className="w-full border-collapse text-left text-[14px] leading-[1.6]">
               <thead>
                 <tr className="border-b border-line-soft bg-bg-sunk/55 text-[12px] font-semibold text-ink-3">
                   {table.columns.map((col, idx) => (

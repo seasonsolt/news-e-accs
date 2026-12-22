@@ -137,7 +137,7 @@ export default function AllPage() {
 
       <div className={`feed-measure transition-opacity duration-200 ${busy ? "opacity-50" : ""}`}>
         {data.items.length === 0 ? (
-          <div className="mt-2 lg:card">
+          <div className="mt-2">
             <EmptyState
               title={tx("没有找到相关内容")}
               action={

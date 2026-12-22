@@ -39,7 +39,7 @@ export function SubscribePage({ report, source }: { report: ReportDetail | null;
       <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-16">
         <section className="lg:sticky lg:top-28">
           <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-accent">e/acc · <Text value="每日 AI 简报" /></p>
-          <h1 className="mt-5 font-display text-[38px] leading-[1.15] tracking-tight text-ink sm:text-[48px]"><Text value="每天几分钟，看懂 AI 的重要变化" /></h1>
+          <h1 className="mt-5 font-display text-[36px] leading-[1.15] tracking-tight text-ink sm:text-[48px]"><Text value="每天几分钟，看懂 AI 的重要变化" /></h1>
           <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-ink-3"><Text value="模型发布、价格变化、算力进展。把值得关注的几件事和原始来源，整理成一封邮件。" /></p>
           <div className="mt-8 rounded-card border border-line bg-surface p-5 sm:p-6" data-subscribe-page-form>
             {phase.kind === "sent" ? <Sent email={phase.email} source={source} /> : <>
@@ -51,8 +51,8 @@ export function SubscribePage({ report, source }: { report: ReportDetail | null;
           </div>
           <dl className="mt-8 grid max-w-lg grid-cols-3 gap-4 border-y border-line py-4">
             {facts.map(([term, value]) => <div key={term}>
-              <dt className="text-[11.5px] font-semibold tracking-[0.1em] text-accent">{term}</dt>
-              <dd className="mt-1.5 text-[13.5px] leading-snug text-ink-2">{value}</dd>
+              <dt className="text-[12px] font-semibold tracking-[0.1em] text-accent">{term}</dt>
+              <dd className="mt-1.5 text-[14px] leading-snug text-ink-2">{value}</dd>
             </div>)}
           </dl>
         </section>
@@ -63,8 +63,8 @@ export function SubscribePage({ report, source }: { report: ReportDetail | null;
           {report ? (
             // The letter is dark in every theme (newsletter/mail.ts), so its preview is too.
             <div className="overflow-hidden rounded-panel border border-[rgb(244_236_220/.1)] bg-[var(--deck)] text-[var(--deck-ink)] shadow-[var(--shadow-pop)]">
-              <div className="flex items-center gap-3 border-b border-[rgb(244_236_220/.1)] bg-[var(--deck-2)] px-4 py-3 text-[12.5px]">
-                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-[rgb(244_236_220/.08)] font-display text-[15px] italic text-[var(--brass-hi)]">e/</span>
+              <div className="flex items-center gap-3 border-b border-[rgb(244_236_220/.1)] bg-[var(--deck-2)] px-4 py-3 text-[13px]">
+                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-[rgb(244_236_220/.08)] font-display text-[16px] italic text-[var(--brass-hi)]">e/</span>
                 <span className="min-w-0">
                   <span className="block font-semibold text-[var(--deck-ink)]">{SITE.name} <Text value="日报" /></span>
                   <span className="block truncate text-[var(--deck-dim)]">{report.lead?.title ?? report.title}</span>
@@ -81,7 +81,7 @@ export function SubscribePage({ report, source }: { report: ReportDetail | null;
                       <span className="min-w-0 text-[14px] leading-relaxed text-[var(--deck-ink)]">{item.title}</span>
                     </li>)}
                   </ol>
-                  {entries.length > PREVIEW_ROWS && <p className="mt-3 text-[12.5px] text-[var(--deck-dim)]">{tx("另外 {0} 件，然后是每一条的全文", entries.length - PREVIEW_ROWS)}</p>}
+                  {entries.length > PREVIEW_ROWS && <p className="mt-3 text-[13px] text-[var(--deck-dim)]">{tx("另外 {0} 件，然后是每一条的全文", entries.length - PREVIEW_ROWS)}</p>}
                 </>}
               </div>
             </div>

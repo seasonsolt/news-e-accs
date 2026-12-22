@@ -2,6 +2,7 @@
 > 首页是精选，信息流上的「精选 / 全部」切换进入全部动态；「加速史」（`/chronicle`）是独立的完整时光机。
 > 首页和日报、周报、月报的头图每天轮换风格，当期中英文日报邮件使用同组画面和配色。[每日风格工作页](tools/art/daily-editions/review.html)可本地打开，预览桌面、手机与邮件。「加速史」插画按事件年代选画风，见[首批重绘记录](tools/art/chronicle-2026-11-28/review.html)、[第九批](tools/art/chronicle-2026-11-30-round9/review.html)和[第十批 40 个事件的首次配图与手机裁切](tools/art/chronicle-2026-12-01-round10/review.html)。
 > 新增长文见[长文配图规范与检查命令](docs/essay-art.md)，含 4K 封面制作、双语动态流程图和静态统计图。
+> 改界面先出[改版前后对照](docs/ui-compare.md)：`npm run ui:compare`。
 > 配色在 `apps/web/app/app.css` 的主题变量里，
 > 站名等在 `site/site.ts`。部署见 [`deploy/README.md`](deploy/README.md)（DMIT + Cloudflare Tunnel）。同步上游：`git fetch upstream && git merge upstream/main`。
 > 以下是 AIHOT 原文档。

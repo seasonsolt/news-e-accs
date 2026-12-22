@@ -15,12 +15,13 @@ export function SiteFooter() {
   const locale = useLocale();
   // A night page stays dark in either theme, so a theme choice there would change nothing on the page.
   const night = isNightPage(useLocation().pathname);
-  const linkClass = "transition-colors duration-150 hover:text-ink";
+  // Phones: links as tall as a fingertip.
+  const linkClass = "inline-flex min-h-11 items-center lg:min-h-0 transition-colors duration-150 hover:text-ink";
   const sep = <span aria-hidden="true" className="select-none text-line-strong">·</span>;
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[12.5px] text-ink-4">
+        <div className="flex flex-wrap items-center gap-x-2.5 text-[13px] lg:gap-y-2 text-ink-4">
           {SITE.footerNote && <><span className="text-ink-3">{tx(SITE.footerNote)}</span>{sep}</>}
           <Link to="/terms" className={linkClass}><Text value="使用规则" /></Link>
           {sep}
@@ -28,6 +29,7 @@ export function SiteFooter() {
           {sep}
           <a href={`/feed/v2${locale === "zh" ? "/zh" : ""}/picks.xml`} className={linkClass}>RSS</a>
           {SITE.contactEmail && <>{sep}<a href={`mailto:${SITE.contactEmail}`} className={linkClass}>{SITE.contactEmail}</a></>}
+          {SITE.github && <>{sep}<a href={SITE.github} target="_blank" rel="noopener noreferrer" className={linkClass}>GitHub</a></>}
           {SITE.poweredBy && <>{sep}<a href={SITE.poweredBy.url} target="_blank" rel="noopener" className={linkClass}>{tx("由 {0} 驱动", SITE.poweredBy.name)}</a></>}
           {SITE.icp && (
             <>
@@ -38,7 +40,7 @@ export function SiteFooter() {
             </>
           )}
           <span aria-hidden="true" className="mx-1 hidden h-3 w-px bg-line-strong sm:inline-block" />
-          <span className="font-display text-[17px] italic tracking-[0.015em] text-ink-3">Accelerate.</span>
+          <span className="font-display text-[18px] italic tracking-[0.015em] text-ink-3">Accelerate.</span>
         </div>
         <div className="site-footer-controls flex flex-wrap items-center gap-2">
           <LanguageSwitch />

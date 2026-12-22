@@ -120,7 +120,7 @@ export default function Concept() {
               <ol className="-ml-px space-y-0.5 border-l border-line">
                 {entries.map((e) => (
                   <li key={e.id}>
-                    <a href={`#${e.id}`} className="-ml-px block border-l border-transparent py-1 pl-3 text-[12.5px] leading-snug text-ink-3 transition-colors hover:border-accent hover:text-ink" lang={t.htmlLang}>{e.text}</a>
+                    <a href={`#${e.id}`} className="-ml-px block border-l border-transparent py-1 pl-3 text-[13px] leading-snug text-ink-3 transition-colors hover:border-accent hover:text-ink" lang={t.htmlLang}>{e.text}</a>
                   </li>
                 ))}
               </ol>

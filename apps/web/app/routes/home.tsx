@@ -132,7 +132,7 @@ export default function Home() {
               <FeedSwitch base="/" layoutId="home-feed" />
               <IntentLink
                 to={withAt("/all", filters.at)}
-                className="group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-transparent px-3 -mr-1 text-[13.5px] font-medium text-ink-3 transition-[color,background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-line-soft hover:bg-bg-sunk/80 hover:text-ink active:scale-[0.98] lg:min-h-9"
+                className="group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-transparent px-3 -mr-1 text-[14px] font-medium text-ink-3 transition-[color,background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-line-soft hover:bg-bg-sunk/80 hover:text-ink active:scale-[0.98] lg:min-h-9"
               >
                 <IconSearch size={14} className="text-ink-4 transition-colors group-hover:text-[var(--emotion-ink,var(--accent))]" />
                 <Text value="搜索和分类" />
@@ -156,10 +156,10 @@ function LatestEssays({ essays }: { essays: EssayCard[] }) {
   return (
     <section aria-labelledby="home-essays-title">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="home-essays-title" className="font-mono text-[11px] font-medium uppercase tracking-[0.15em] text-ink-4">{tx("最新长文")}</h2>
+        <h2 id="home-essays-title" className="font-mono text-[12px] font-medium uppercase tracking-[0.15em] text-ink-4">{tx("最新长文")}</h2>
         <IntentLink
           to="/essays"
-          className="group inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 -mr-2 text-[12.5px] font-medium text-ink-4 transition-colors hover:bg-bg-sunk/70 hover:text-ink"
+          className="group inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 -mr-2 text-[13px] font-medium text-ink-4 transition-colors hover:bg-bg-sunk/70 hover:text-ink"
         >
           {tx("全部长文")}
           <span aria-hidden="true" className="inline-block text-ink-4 transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-ink">→</span>
@@ -176,7 +176,7 @@ function LatestEssays({ essays }: { essays: EssayCard[] }) {
                 </span>
                 <span className="min-w-0 flex-1 lg:block lg:px-4 lg:py-3.5">
                   {(e.kind === "contributed" || e.series) && (
-                    <span className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em]">
+                    <span className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-[12px] font-medium uppercase tracking-[0.12em]">
                       {e.kind === "contributed" && <span className="text-accent">{tx("笔者来稿")}</span>}
                       {e.kind === "contributed" && e.series && <span aria-hidden="true" className="text-ink-4">·</span>}
                       {e.series && (
@@ -186,7 +186,7 @@ function LatestEssays({ essays }: { essays: EssayCard[] }) {
                       )}
                     </span>
                   )}
-                  <span className="line-clamp-2 block text-[14.5px] font-[630] leading-[1.42] tracking-[-0.01em] text-ink transition-colors group-hover:text-[var(--emotion-ink,var(--accent))] lg:text-[16px] lg:leading-[1.4]">{e.title}</span>
+                  <span className="line-clamp-2 block text-[14px] font-[630] leading-[1.42] tracking-[-0.01em] text-ink transition-colors group-hover:text-[var(--emotion-ink,var(--accent))] lg:text-[16px] lg:leading-[1.4]">{e.title}</span>
                 </span>
               </IntentLink>
             ) : (
@@ -196,7 +196,7 @@ function LatestEssays({ essays }: { essays: EssayCard[] }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   {(e.kind === "contributed" || e.series) && (
-                    <span className="mb-0.5 flex flex-wrap items-center gap-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em]">
+                    <span className="mb-0.5 flex flex-wrap items-center gap-1 font-mono text-[12px] font-medium uppercase tracking-[0.12em]">
                       {e.kind === "contributed" && <span className="text-accent">{tx("笔者来稿")}</span>}
                       {e.kind === "contributed" && e.series && <span aria-hidden="true" className="text-ink-4">·</span>}
                       {e.series && (

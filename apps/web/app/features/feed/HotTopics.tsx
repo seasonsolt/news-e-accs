@@ -15,7 +15,7 @@ function TrendMark({ trend }: { trend: HotStripEntry["trend"] }) {
   const tx = useTranslate();
   if (trend === "up") return <IconTrendUp size={14} strokeWidth={2.2} className="text-[var(--heat)]" aria-label={tx("热度上升")} />;
   if (trend === "down") return <IconTrendDown size={14} strokeWidth={2.2} className="text-[var(--deck-faint)]" aria-label={tx("热度回落")} />;
-  if (trend === "new") return <span className="rounded-full bg-[var(--heat)] px-1.5 text-[10.5px] font-semibold leading-4 text-[#140a03]"><Text value="新" /></span>;
+  if (trend === "new") return <span className="rounded-full bg-[var(--heat)] px-1.5 text-[12px] font-semibold leading-4 text-[#140a03]"><Text value="新" /></span>;
   if (trend === "unknown") return null; // sources behind on collection: no comparison to show
   return <IconMinus size={14} strokeWidth={2.2} className="text-[var(--deck-faint)]" aria-label={tx("热度持平")} />;
 }
@@ -38,7 +38,7 @@ export function HotTopics({ entries }: { entries: HotStripEntry[] }) {
           <span className="inline-flex size-2 rounded-full bg-[var(--heat)] shadow-[0_0_8px_var(--heat)]" aria-hidden="true" />
           <Text value="压力表 · 此刻最热" />
         </h2>
-        <Link to={withAt("/hot", at)} className="group inline-flex items-center gap-1 text-[12.5px] text-[var(--deck-dim)] transition-colors hover:text-[var(--brass-hi)]"><Text value="完整热点榜" /><IconArrowRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
+        <Link to={withAt("/hot", at)} className="group inline-flex items-center gap-1 text-[13px] text-[var(--deck-dim)] transition-colors hover:text-[var(--brass-hi)]"><Text value="完整热点榜" /><IconArrowRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
         </Link>
       </div>
       <ol className="divide-y divide-white/[0.06]">
@@ -48,8 +48,8 @@ export function HotTopics({ entries }: { entries: HotStripEntry[] }) {
               to={withAt(hrefOf(e), at)}
               className="group -mx-2 grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-tile px-2 py-2.5 transition-colors hover:bg-white/[0.05] sm:grid-cols-[28px_minmax(0,1fr)_120px_72px_20px] sm:gap-x-4"
             >
-              <span className={`font-display text-[22px] italic leading-none ${GAUGE_RANK[e.rank - 1] ?? "text-[var(--deck-dim)]"}`}>{e.rank}</span>
-              <span className="line-clamp-2 min-w-0 text-[15px] font-medium leading-[1.5] text-[var(--deck-ink)] transition-colors group-hover:text-[var(--brass-hi)] lg:line-clamp-1">{e.title}</span>
+              <span className={`font-display text-[24px] italic leading-none ${GAUGE_RANK[e.rank - 1] ?? "text-[var(--deck-dim)]"}`}>{e.rank}</span>
+              <span className="line-clamp-2 min-w-0 text-[16px] font-medium leading-[1.5] text-[var(--deck-ink)] transition-colors group-hover:text-[var(--brass-hi)] lg:line-clamp-1">{e.title}</span>
               <span className="hidden justify-end sm:flex">
                 {e.participants.length > 0 && <Faces participants={e.participants} total={e.participantCount} size={20} interactive={false} />}
               </span>

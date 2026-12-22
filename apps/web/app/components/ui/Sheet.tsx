@@ -192,7 +192,7 @@ export function Sheet({ open, onClose, title, children, label, centered = false 
             <span aria-hidden="true" className={`mx-auto mt-2 block h-[4px] w-10 rounded-full bg-line-strong/85 transition-colors group-hover/handle:bg-ink-4 ${centered ? "sm:invisible" : ""}`} />
             {title && (
               <div className="flex min-h-12 items-center gap-3 border-b border-line-soft/75 pl-5 pr-2 pb-1">
-                <h2 id={titleId} className="min-w-0 flex-1 text-[16.5px] font-bold leading-snug tracking-[-0.01em] text-ink">
+                <h2 id={titleId} className="min-w-0 flex-1 text-[16px] font-bold leading-snug tracking-[-0.01em] text-ink">
                   {title}
                 </h2>
                 <button type="button" aria-label={tx("关闭")} onClick={onClose} className="group/close grid size-11 shrink-0 place-items-center rounded-full text-ink-3 transition-transform duration-150 ease-[var(--spring-snappy)] active:scale-95">

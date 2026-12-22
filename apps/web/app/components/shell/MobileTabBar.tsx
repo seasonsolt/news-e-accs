@@ -25,7 +25,7 @@ export function MobileTabBar({ changelogVersion }: { changelogVersion: string | 
               to={withAt(t.to, at)}
               prefetch="intent"
               aria-current={active ? "page" : undefined}
-              className={`relative flex flex-col items-center justify-center gap-[3px] text-[11px] max-[359px]:text-[10px] transition-[color,transform] duration-180 ease-[var(--spring-snappy)] active:scale-[0.92] ${active ? "font-semibold text-accent" : "text-ink-3 active:text-ink"}`}
+              className={`relative flex flex-col items-center justify-center gap-[3px] text-[12px] max-[359px]:text-[12px] transition-[color,transform] duration-180 ease-[var(--spring-snappy)] active:scale-[0.92] ${active ? "font-semibold text-accent" : "text-ink-3 active:text-ink"}`}
             >
               {active && <span aria-hidden="true" className="mobile-tab-indicator absolute top-0 h-[2px] w-6 rounded-full bg-accent" />}
               <span aria-hidden="true" className={`transition-transform duration-200 ease-[var(--spring-snappy)] ${active ? "scale-[1.05]" : ""}`}>

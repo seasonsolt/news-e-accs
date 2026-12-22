@@ -166,7 +166,7 @@ export default function StarredPage() {
       <div className="page-band" aria-hidden="true" />
       <header className="flex items-end justify-between gap-3 pt-6">
         <div className="min-w-0">
-          <h1 className="text-[26px] font-[700] leading-tight text-ink"><Text value="收藏" /></h1>
+          <h1 className="text-[28px] font-[900] leading-[1.15] tracking-[-0.01em] text-ink lg:text-[36px]"><Text value="收藏" /></h1>
           {mounted && starred.length > 0 && (
             <p className="num mt-1 text-[13px] text-ink-3">
               {[tx("{0} 条", starred.length), tx("{0} 条未读", unread), withDevelopments > 0 ? tx("{0} 件有新进展", withDevelopments) : null].filter(Boolean).join(" · ")}
@@ -189,7 +189,7 @@ export default function StarredPage() {
         <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={(e) => doImport(e.target.files?.[0])} />
       </header>
       {mounted && (
-        <p className={`mt-2 text-[12.5px] ${due ? "font-medium text-hot" : "text-ink-4"}`}>
+        <p className={`mt-2 text-[13px] ${due ? "font-medium text-hot" : "text-ink-4"}`}>
           <Text value="只存在这台设备" />
           {" · "}
           {lastBackup ? tx("上次备份 {0}", tx(relativeTime(lastBackup))) : <Text value="还没备份过" />}
@@ -212,7 +212,7 @@ export default function StarredPage() {
         <div className="mt-5 flex flex-col items-center rounded-card border border-dashed border-line-strong px-6 py-12 text-center">
           <IconBookmark size={20} className="text-ink-4" />
           <p className="mt-3 text-[13px] text-ink-3"><Text value="还没有收藏内容。点任意卡片或详情页上的收藏图标即可添加。" /></p>
-          <Link to="/" className="mt-4 text-[12.5px] font-medium text-accent hover:text-accent-ink"><Text value="去看精选 →" /></Link>
+          <Link to="/" className="mt-4 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="去看精选 →" /></Link>
         </div>
       ) : (
         <>
@@ -225,7 +225,7 @@ export default function StarredPage() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={tx("搜索收藏")}
                 aria-label={tx("搜索收藏")}
-                className="min-w-0 flex-1 bg-transparent text-[13.5px] text-ink outline-none placeholder:text-ink-4"
+                className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-4"
               />
             </label>
             <div role="group" aria-label={tx("筛选")} className="flex shrink-0 rounded-control bg-bg-sunk p-0.5">
@@ -235,7 +235,7 @@ export default function StarredPage() {
                   type="button"
                   aria-pressed={filter === f.key}
                   onClick={() => setFilter(f.key)}
-                  className={`flex-1 rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-[12.5px] transition-colors sm:flex-none ${filter === f.key ? "bg-raised font-medium text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`}
+                  className={`flex-1 rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-[13px] transition-colors sm:flex-none ${filter === f.key ? "bg-raised font-medium text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`}
                 >
                   {tx(f.label)}{f.count ? <span className="num ml-1 text-ink-4">{f.count}</span> : null}
                 </button>
@@ -251,7 +251,7 @@ export default function StarredPage() {
               <h2 className="mb-1 text-[12px] font-medium tracking-wide text-ink-4 lg:mb-3"><Text value={g.label} /></h2>
               <ul className="lg:space-y-3">
                 {g.items.map((s) => (
-                  <SavedCard key={s.id} item={s} availability={availability[s.id]} read={readSet.has(s.id)} onRemove={() => remove([s.id])} />
+                  <SavedRow key={s.id} item={s} availability={availability[s.id]} read={readSet.has(s.id)} onRemove={() => remove([s.id])} />
                 ))}
               </ul>
             </section>
@@ -259,7 +259,7 @@ export default function StarredPage() {
 
           {gone.length > 0 && filter === "all" && !query && (
             <section className="mt-6 rounded-card border border-dashed border-line-strong px-4 py-3">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px]">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
                 <span className="text-ink-3">{tx("{0} 条已不再公开", gone.length)}</span>
                 <button type="button" onClick={() => setShowGone(!showGone)} aria-expanded={showGone} className="text-ink-3 hover:text-accent">
                   <Text value={showGone ? "收起" : "查看"} />
@@ -297,15 +297,15 @@ export default function StarredPage() {
   );
 }
 
-function SavedCard({ item: s, availability, read, onRemove }: { item: LocalStarredItem; availability?: ItemAvailability; read: boolean; onRemove: () => void }) {
+function SavedRow({ item: s, availability, read, onRemove }: { item: LocalStarredItem; availability?: ItemAvailability; read: boolean; onRemove: () => void }) {
   const tx = useTranslate();
   const fresh = developmentsSince(s.savedAt, availability?.story?.developments);
   const category = availability?.category;
   return (
-    <li data-card-key={s.id} className="relative border-b border-line-soft py-4 lg:card lg:card-hover lg:px-[18px] lg:py-[15px]">
-      <div className="flex items-center gap-2 text-[12.5px] text-ink-4">
+    <li data-card-key={s.id} className="relative border-b border-line-soft py-4 lg:py-5">
+      <div className="flex items-center gap-2 text-[13px] text-ink-4">
         {category && (
-          <Link to={`/all?category=${category}`} className="relative z-10 shrink-0 rounded-[5px] bg-bg-sunk px-1.5 py-px text-[11.5px] text-ink-3 hover:text-accent">
+          <Link to={`/all?category=${category}`} className="relative z-10 shrink-0 rounded-[5px] bg-bg-sunk px-1.5 py-px text-[12px] text-ink-3 hover:text-accent">
             {tx(CATEGORY_LABELS[category])}
           </Link>
         )}
@@ -327,7 +327,7 @@ function SavedCard({ item: s, availability, read, onRemove }: { item: LocalStarr
           {tx("这件事有 {0} 条新进展 →", fresh)}
         </Link>
       )}
-      {availability?.status === "summary-only" && <p className="mt-2 text-[12.5px] text-amber-ink"><Text value="应来源方要求，这条内容现在只提供摘要。" /></p>}
+      {availability?.status === "summary-only" && <p className="mt-2 text-[13px] text-amber-ink"><Text value="应来源方要求，这条内容现在只提供摘要。" /></p>}
     </li>
   );
 }

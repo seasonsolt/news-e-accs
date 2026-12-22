@@ -165,6 +165,31 @@ const PROVIDER_MARKS: Record<string, string> = {
   "z-ai": "z-ai.svg",
 };
 
+/** Company names as they write them, by the lower-case spellings the sources use. */
+const PROVIDER_NAMES: Record<string, string> = {
+  alibaba: "Alibaba",
+  baidu: "Baidu",
+  deepseek: "DeepSeek",
+  google: "Google",
+  hunyuan: "Tencent",
+  "inception-ai": "Inception",
+  kimi: "Moonshot AI",
+  meta: "Meta",
+  minimax: "MiniMax",
+  mistral: "Mistral AI",
+  openai: "OpenAI",
+  reflection: "Reflection AI",
+  thinky: "Thinking Machines Lab",
+  upstage: "Upstage",
+  zai: "Z.ai",
+};
+
+/** A model's company as shown to readers: one spelling per company whatever the source wrote, null when unknown. */
+export function providerName(provider: string | null): string | null {
+  if (!provider || provider === "其他") return null;
+  return PROVIDER_NAMES[provider.toLowerCase()] ?? provider;
+}
+
 export function modelBrand(slug: string, providerSlug: string | null, provider: string | null, name: string): LbBrand {
   const family = FAMILY_MARKS.find(([re]) => re.test(slug))?.[1];
   const file = family ?? (providerSlug ? PROVIDER_MARKS[providerSlug] : undefined);

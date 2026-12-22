@@ -68,7 +68,7 @@ export default function LeaderboardSourcesPage() {
           <a
             key={g.key}
             href={`#${g.key}`}
-            className="inline-flex h-8 shrink-0 items-center rounded-full border border-line bg-surface px-3 text-[12.5px] text-ink-3 transition-colors hover:border-line-strong hover:text-accent"
+            className="inline-flex h-8 shrink-0 items-center rounded-full border border-line bg-surface px-3 text-[13px] text-ink-3 transition-colors hover:border-line-strong hover:text-accent"
           >
             {g.name}
           </a>
@@ -78,9 +78,9 @@ export default function LeaderboardSourcesPage() {
       {groups.map((g) => (
         <section key={g.key} id={g.key} className="scroll-mt-6 pt-10">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="text-[17px] font-bold text-ink">{g.name}</h2>
+            <h2 className="text-[18px] font-bold text-ink">{g.name}</h2>
             <span className="mono text-[12px] text-ink-4">{g.sources.length}</span>
-            <p className="text-[12.5px] text-ink-4">{g.blurb}</p>
+            <p className="text-[13px] text-ink-4">{g.blurb}</p>
           </div>
           {g.lineage.length > 0 && (
             <Lineage group={g} />
@@ -96,9 +96,9 @@ export default function LeaderboardSourcesPage() {
                       <StatusChip status={s.status} />
                     </span>
                   </span>
-                  <span className="mt-3.5 text-[15px] font-bold leading-snug text-ink transition-colors group-hover:text-accent">{s.name}</span>
-                  <span className="mt-1.5 line-clamp-3 flex-1 text-[12.5px] leading-[1.7] text-ink-3">{s.description}</span>
-                  <span className="mt-4 flex items-center justify-between gap-3 text-[11.5px] text-ink-4">
+                  <span className="mt-3.5 text-[16px] font-bold leading-snug text-ink transition-colors group-hover:text-accent">{s.name}</span>
+                  <span className="mt-1.5 line-clamp-3 flex-1 text-[13px] leading-[1.7] text-ink-3">{s.description}</span>
+                  <span className="mt-4 flex items-center justify-between gap-3 text-[12px] text-ink-4">
                     <span className="min-w-0 truncate">{s.operator}</span>
                     <span className="flex shrink-0 items-center gap-2.5">
                       {s.budget !== null && <span className="num"><Text value="证据预算" />{pct(s.budget)}</span>}

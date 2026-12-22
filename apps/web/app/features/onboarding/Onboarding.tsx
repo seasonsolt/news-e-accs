@@ -145,7 +145,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
 
   const toNews = (label: string, primary = false) => {
     const cls = primary
-      ? "inline-flex h-11 items-center rounded-full bg-gradient-to-br from-[#f0c56a] via-[#d9a441] to-[#9a5b1f] px-7 text-[15px] font-semibold text-[#1a1208] shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:scale-[1.03]"
+      ? "inline-flex h-11 items-center rounded-full bg-gradient-to-br from-[#f0c56a] via-[#d9a441] to-[#9a5b1f] px-7 text-[16px] font-semibold text-[#1a1208] shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:scale-[1.03]"
       : "text-[14px] text-[#f6ead2]/80 underline decoration-[#f6ead2]/30 underline-offset-4 transition-colors hover:text-[#f6ead2] hover:decoration-[#f6ead2]/70";
     return (
       <Link to="/" className={cls}>
@@ -174,7 +174,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
       <p key={era} className="onboarding-era" aria-hidden="true">{locale === "en" ? ASCENT[era]!.en : ASCENT[era]!.zh}</p>
 
       <div className="relative flex h-full flex-col items-center justify-center gap-5 overflow-y-auto px-5 pb-16 pt-12 text-center lg:gap-7">
-        <p className="mono text-[11px] uppercase tracking-[0.32em] text-[#e8c98a]"><DecryptedText text={tx("e-acc.ai · 加速日报")} /></p>
+        <p className="mono text-[12px] uppercase tracking-[0.32em] text-[#e8c98a]"><DecryptedText text={tx("e-acc.ai · 加速日报")} /></p>
         <h1 id="onboarding-title" aria-label={SITE.name} className="font-display text-[clamp(84px,17vw,200px)] italic leading-[0.9] tracking-[-0.02em] [text-shadow:0_2px_30px_rgba(0,0,0,0.55)]">
           <BrassSheen text={SITE.name} visible />
         </h1>
@@ -192,8 +192,8 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
                 {token && featuredProduct()?.url && <Link to={{ pathname: featuredProduct()!.url!, hash: `token=${encodeURIComponent(token)}` }} className="rounded-full border border-[#f6ead2]/40 px-5 py-3"><Text value="领取 4K 壁纸（送 100 积分）" /></Link>}
                 {daily && (
                   <div className="w-full rounded-[20px] border border-[#f6ead2]/25 bg-[#1a120a]/45 px-5 py-4 text-left backdrop-blur-md">
-                    <p className="mono text-[11px] uppercase tracking-[0.2em] text-[#e8c98a]"><Text value="最近一期日报" /> · {daily.key}</p>
-                    <p className="mt-1.5 text-[17px] font-semibold leading-snug">{daily.lead?.title ?? daily.title}</p>
+                    <p className="mono text-[12px] uppercase tracking-[0.2em] text-[#e8c98a]"><Text value="最近一期日报" /> · {daily.key}</p>
+                    <p className="mt-1.5 text-[18px] font-semibold leading-snug">{daily.lead?.title ?? daily.title}</p>
                     <ul className="mt-2 space-y-1.5 text-[14px] leading-snug text-[#f6ead2]/80">
                       {daily.highlights.slice(0, 3).map((item, i) => <li key={i}>· {item.title}</li>)}
                     </ul>
@@ -201,7 +201,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
                 )}
                 <Link
                   to={daily ? `/daily/${daily.key}` : "/daily"}
-                  className="inline-flex h-11 items-center rounded-full bg-gradient-to-br from-[#f0c56a] via-[#d9a441] to-[#9a5b1f] px-7 text-[15px] font-semibold text-[#1a1208] shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:scale-[1.03]"
+                  className="inline-flex h-11 items-center rounded-full bg-gradient-to-br from-[#f0c56a] via-[#d9a441] to-[#9a5b1f] px-7 text-[16px] font-semibold text-[#1a1208] shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:scale-[1.03]"
                 >
                   {tx("阅读这期日报")}
                 </Link>
@@ -211,7 +211,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
           </>
         ) : confirming ? (
           <div className="flex w-full max-w-md flex-col items-center gap-4">
-            <p className="text-[17px] font-medium text-[#f6ead2]/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]"><Text value="最后一步：确认订阅" />{SITE.name}<Text value="日报。" /></p>
+            <p className="text-[18px] font-medium text-[#f6ead2]/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]"><Text value="最后一步：确认订阅" />{SITE.name}<Text value="日报。" /></p>
             <button
               type="button"
               onClick={confirmToken}
@@ -236,7 +236,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={tx("输入邮箱，每天早上收到日报")}
-                className="h-12 w-full rounded-full border-2 border-[#f6ead2]/45 bg-[#1a120a]/35 pl-5 pr-14 text-[15px] text-[#f6ead2] shadow-sm backdrop-blur-md transition-[border-color,background-color] duration-200 placeholder:text-[#f6ead2]/75 focus:border-[#e8b85a] focus:bg-[#1a120a]/55 focus:outline-none"
+                className="h-12 w-full rounded-full border-2 border-[#f6ead2]/45 bg-[#1a120a]/35 pl-5 pr-14 text-[16px] text-[#f6ead2] shadow-sm backdrop-blur-md transition-[border-color,background-color] duration-200 placeholder:text-[#f6ead2]/75 focus:border-[#e8b85a] focus:bg-[#1a120a]/55 focus:outline-none"
               />
               <ClickSpark className="absolute right-1 top-1/2 size-10 -translate-y-1/2">
                 <button
@@ -259,7 +259,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
             </form>
             {phase.kind === "error" && <p role="alert" className="-mt-2 text-[14px] text-[#ffb89a] [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]">{tx(phase.message)}</p>}
 
-            <p className="max-w-xl text-pretty text-[16px] font-medium leading-[1.45] text-[#f6ead2]/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.6)] lg:text-[19px]"><Text value="每天一封 AI 圈值得看的几件事：模型发布、价格变动、算力扩张。免费，随时一键退订。" /></p>
+            <p className="max-w-xl text-pretty text-[16px] font-medium leading-[1.45] text-[#f6ead2]/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.6)] lg:text-[20px]"><Text value="每天一封 AI 圈值得看的几件事：模型发布、价格变动、算力扩张。免费，随时一键退订。" /></p>
 
             <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
               <button type="button" onClick={() => manifesto.current?.showModal()} className="steam-shine relative h-10 overflow-hidden rounded-full border border-[#f6ead2]/35 bg-[#f6ead2]/12 px-8 text-[14px] font-semibold text-[#f6ead2] backdrop-blur-md transition-colors hover:bg-[#f6ead2]/20"><Text value="宣言 Manifesto" /></button>
@@ -277,7 +277,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
       >
         <div className="px-6 pb-6 pt-7 sm:px-8">
           <div className="flex items-start justify-between gap-4">
-            <h2 id="manifesto-title" className="font-display text-[44px] italic leading-none text-ink">
+            <h2 id="manifesto-title" className="font-display text-[48px] italic leading-none text-ink">
               Manifesto
             </h2>
             <button type="button" onClick={() => manifesto.current?.close()} aria-label={tx("关闭")} className="-mr-2 flex size-9 items-center justify-center rounded-full text-ink-3 hover:bg-bg-sunk hover:text-ink">
@@ -289,9 +289,9 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
           <ol className="mt-5 space-y-4">
             {MANIFESTO.map(([head, body], i) => (
               <li key={head} className="flex gap-4">
-                <span className="w-9 shrink-0 font-display text-[26px] italic leading-none text-accent">{["I", "II", "III", "IV", "V"][i]}</span>
+                <span className="w-9 shrink-0 font-display text-[24px] italic leading-none text-accent">{["I", "II", "III", "IV", "V"][i]}</span>
                 <div>
-                  <div className="text-[15.5px] font-semibold text-ink">{tx(head)}</div>
+                  <div className="text-[16px] font-semibold text-ink">{tx(head)}</div>
                   <p className="mt-0.5 text-[14px] leading-relaxed text-ink-3">{tx(body)}</p>
                 </div>
               </li>
@@ -310,7 +310,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
 function Notice({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
     <div role="status" className="flex max-w-md flex-col items-center gap-4">
-      <div className="text-[22px] font-bold [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]">{title}</div>
+      <div className="text-[24px] font-bold [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]">{title}</div>
       <p className="text-pretty text-[16px] leading-[1.6] text-[#f6ead2]/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]"><Text value={body} /></p>
       {children}
     </div>

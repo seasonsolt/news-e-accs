@@ -26,18 +26,18 @@ export function FactCard({ fact }: { fact: Fact }) {
   return (
     <section aria-label={tx("事实")} className="well mt-6 rounded-card border border-line-soft border-l-2 border-l-accent/60 px-4 py-3.5 lg:px-5 lg:py-4">
       {rows.length > 0 && (
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-[13.5px] leading-[1.7]">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-[14px] leading-[1.7]">
           {rows.map((r) => (
             <div key={r.label} className="contents">
-              <dt className="pt-[2px] text-[11.5px] font-medium tracking-[0.06em] text-ink-4"><Text value={r.label} /></dt>
+              <dt className="pt-[2px] text-[12px] font-medium tracking-[0.06em] text-ink-4"><Text value={r.label} /></dt>
               <dd className={r.emphasis ? "font-medium text-ink" : "text-ink-2"}>{r.value}</dd>
             </div>
           ))}
         </dl>
       )}
       {fact.quote && (
-        <div className={rows.length > 0 ? "mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 border-t border-line-soft pt-3 text-[13.5px] leading-[1.7]" : "grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 text-[13.5px] leading-[1.7]"}>
-          <span className="pt-[2px] text-[11.5px] font-medium tracking-[0.06em] text-ink-4"><Text value="引文" /></span>
+        <div className={rows.length > 0 ? "mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 border-t border-line-soft pt-3 text-[14px] leading-[1.7]" : "grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 text-[14px] leading-[1.7]"}>
+          <span className="pt-[2px] text-[12px] font-medium tracking-[0.06em] text-ink-4"><Text value="引文" /></span>
           <q className="block border-l-2 border-accent/40 pl-3 italic text-ink-2">{fact.quote}</q>
         </div>
       )}
@@ -56,7 +56,7 @@ export function AuthorRoleMark({ role, deck = false }: { role: SiteItemDetail["a
       ? "bg-ok-soft text-ok-ink"
       : "bg-bg-sunk text-ink-3";
   return (
-    <span className={`inline-flex items-center rounded-mark px-1.5 py-px text-[11.5px] font-medium leading-[1.35] ${tone}`}>
+    <span className={`inline-flex items-center rounded-mark px-1.5 py-px text-[12px] font-medium leading-[1.35] ${tone}`}>
       <Text value={role === "principal" ? "当事人" : "转述"} />
     </span>
   );
@@ -74,7 +74,7 @@ export function XCountsLine({ counts }: { counts: NonNullable<SiteItemDetail["xC
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
-    <p className="num mt-2 text-[12.5px] tracking-[0.01em] text-ink-4">
+    <p className="num mt-2 text-[13px] tracking-[0.01em] text-ink-4">
       {parts.join(" · ")} <Text value="（收录时）" />
     </p>
   );
@@ -95,16 +95,16 @@ export function StoryDigest({ digest, lang, expanded = false, promoted = false }
     <section className={promoted ? "mt-8 border-t border-line-soft pt-6" : "mt-10 border-t border-line pt-6"}>
       <h2 className="text-[12px] font-semibold tracking-[0.08em] uppercase text-ink-3"><Text value="这件事到目前为止" /></h2>
       {showAll ? (
-        <div lang={lang} className={`mt-3 space-y-3.5 text-ink-2 [text-wrap:pretty] ${promoted ? "text-[15.5px] leading-[1.88]" : "text-[15px] leading-[1.85]"}`}>
+        <div lang={lang} className={`mt-3 space-y-3.5 text-ink-2 [text-wrap:pretty] ${promoted ? "text-[16px] leading-[1.88]" : "text-[16px] leading-[1.85]"}`}>
           {paragraphs.map((paragraph, index) => (
             <p key={index} className="whitespace-pre-line"><RichInline text={paragraph} /></p>
           ))}
         </div>
       ) : (
-        <p lang={lang} className="mt-2.5 line-clamp-4 whitespace-pre-line text-[15px] leading-[1.85] text-ink-2 [text-wrap:pretty]"><RichInline text={digest} /></p>
+        <p lang={lang} className="mt-2.5 line-clamp-4 whitespace-pre-line text-[16px] leading-[1.85] text-ink-2 [text-wrap:pretty]"><RichInline text={digest} /></p>
       )}
       {long && (
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-2 inline-flex items-center gap-1 rounded-mark px-1 -ml-1 py-0.5 text-[12.5px] font-medium text-ink-3 transition-colors hover:text-accent">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-2 inline-flex items-center gap-1 rounded-mark px-1 -ml-1 py-0.5 text-[13px] font-medium text-ink-3 transition-colors hover:text-accent">
           <Text value={open ? "收起" : "展开"} />
           <IconChevronDown size={13} className={`transition-transform duration-200 ease-[var(--spring-snappy)] ${open ? "rotate-180" : ""}`} />
         </button>
