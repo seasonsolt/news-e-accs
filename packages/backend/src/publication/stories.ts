@@ -11,7 +11,7 @@ import { behindSources, currentSignals, heatSeries, sourceClocks, type HotRankin
 import { relatedEvidence, RELATED_MIN_REPORTS } from "../events/related.ts";
 import { pickRepresentative, REPRESENTATIVE_COLUMNS, type RepresentativeIdentity } from "./representative.ts";
 import { compositeCondition, evidenceCondition, listedCondition, storyIndexCondition, storyReportCondition } from "./scope.ts";
-import { publicSourceName } from "./rules.ts";
+import { hasItemPage, publicSourceName } from "./rules.ts";
 import { hotRankingAt, latestHotRanking, rankingExtras } from "./hot.ts";
 export { loadHotStrip } from "./hot.ts";
 import { storyTexts, type StoryText } from "./story-text.ts";
@@ -20,6 +20,10 @@ import { mentionsIn } from "./mentions.ts";
 import { itemUrl, storyUrl, v1StoryApiUrl, v1StoryUrl } from "./links.ts";
 
 export type StoryLookup = { kind: "found"; storyId: number; publicId: string } | { kind: "merged"; target: string } | { kind: "not_found" };
+export type ItemStoryLookup =
+  | { kind: "story"; publicId: string }
+  | { kind: "standalone_item"; itemId: string; title: string; url: string }
+  | { kind: "not_found" };
 
 function storyStatusFor(latestAt: Date | null, now: number): "active" | "watching" | "settled" {
   if (!latestAt) return "settled";
@@ -27,6 +31,18 @@ function storyStatusFor(latestAt: Date | null, now: number): "active" | "watchin
   if (age < 24 * 3600 * 1000) return "active";
   if (age < 72 * 3600 * 1000) return "watching";
   return "settled";
+}
+
+async function followMergedStory(storyId: number): Promise<string | null> {
+  let targetId: number | null = storyId;
+  for (let i = 0; i < 10 && targetId; i++) {
+    const rows: Array<{ id: number; public_id: string; merged_into: number | null }> = await sql`SELECT id, public_id::text, merged_into FROM stories WHERE id = ${targetId}`;
+    const t = rows[0];
+    if (!t) return null;
+    if (!t.merged_into) return t.public_id;
+    targetId = t.merged_into;
+  }
+  return null;
 }
 
 export async function resolveStory(publicId: string): Promise<StoryLookup> {
@@ -39,17 +55,50 @@ export async function resolveStory(publicId: string): Promise<StoryLookup> {
     targetId = alias.story_id;
   }
   if (targetId) {
-    // Follow merge chains to the surviving story.
-    for (let i = 0; i < 10; i++) {
-      const rows: Array<{ id: number; public_id: string; merged_into: number | null }> = await sql`SELECT id, public_id::text, merged_into FROM stories WHERE id = ${targetId}`;
-      const t = rows[0];
-      if (!t) return { kind: "not_found" };
-      if (!t.merged_into) return { kind: "merged", target: t.public_id };
-      targetId = t.merged_into;
-    }
-    return { kind: "not_found" };
+    const surviving = await followMergedStory(targetId);
+    return surviving ? { kind: "merged", target: surviving } : { kind: "not_found" };
   }
   return { kind: "found", storyId: s!.id, publicId };
+}
+
+/** Whether a story ever had at least one factual report (as opposed to mention-only links). */
+export async function storyWasReported(storyId: number): Promise<boolean> {
+  const [row] = await sql`
+    SELECT 1 FROM facts f JOIN fact_articles fa ON fa.fact_id = f.id
+    WHERE f.story_id = ${storyId} AND fa.role <> 'mention'
+    UNION ALL
+    SELECT 1 FROM publications p WHERE p.story_id = ${storyId}
+    LIMIT 1`;
+  return !!row;
+}
+
+/**
+ * Resolves a public item ID to its surviving story (including across merges or via fact_articles),
+ * or reports that the item exists as a standalone report without a grouped story yet.
+ */
+export async function resolveStoryForItem(itemId: string): Promise<ItemStoryLookup> {
+  if (!/^[a-zA-Z0-9_-]{1,80}$/.test(itemId)) return { kind: "not_found" };
+  const [row] = await sql<{
+    article_id: string; title: string; visibility: string; source_mode: string; story_id: number | null;
+  }[]>`
+    SELECT p.article_id, p.title, p.visibility, s.participation_mode AS source_mode, p.story_id
+    FROM publications p JOIN sources s ON s.id = p.source_id
+    WHERE p.article_id = ${itemId}`;
+  if (!row || !hasItemPage({ visibility: row.visibility, sourceMode: row.source_mode })) return { kind: "not_found" };
+  let storyId: number | null = row.story_id;
+  if (storyId === null) {
+    const [factStory] = await sql<{ story_id: number }[]>`
+      SELECT f.story_id FROM fact_articles fa JOIN facts f ON f.id = fa.fact_id
+      WHERE fa.article_id = ${itemId} AND f.story_id IS NOT NULL
+      ORDER BY (fa.role = 'primary') DESC, (fa.role <> 'mention') DESC, f.id
+      LIMIT 1`;
+    storyId = factStory?.story_id ?? null;
+  }
+  if (storyId !== null) {
+    const surviving = await followMergedStory(storyId);
+    if (surviving) return { kind: "story", publicId: surviving };
+  }
+  return { kind: "standalone_item", itemId: row.article_id, title: row.title, url: itemUrl(row.article_id) };
 }
 
 interface ReportRow extends RepresentativeIdentity {

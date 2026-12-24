@@ -864,7 +864,13 @@ export default function CostOfIntelligencePage() {
       <Steps tiers={activeTiers} asOf={data.asOf} benchShort={benchShort} csvHref={activeCsv} selected={selected} onSelect={setSelected} />
 
       <div className="mt-14">
-        <SubscribeCta source="leaderboard_inline" sample={{ to: "/daily" }} />
+        <SubscribeCta
+          source="leaderboard_inline"
+          title="当推理成本再降一个数量级，第一时间收到简报"
+          body="追踪每次刷新价格曲线的新模型发布、API 调价与算力突破，每天一封附原始出处。免费，确认后开始发送，随时一键退订。"
+          sample={{ to: "/daily" }}
+          sticky
+        />
       </div>
 
       <FaqSection items={faq} />

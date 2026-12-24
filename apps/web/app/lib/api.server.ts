@@ -67,6 +67,7 @@ export function apiErrorResponse(error: unknown, opts: { request?: Request; busy
   if (opts.signal?.aborted) throw error;
   if (error instanceof ApiError) {
     if (error.status === 404) return data({ message: "not_found" }, { status: 404 });
+    if (error.status === 410) return data({ message: "gone" }, { status: 410, headers: { "X-Robots-Tag": "noindex" } });
     if (error.mergedInto && opts.merged) return redirect(opts.merged(error.mergedInto), 308);
     if (error.status === 503 && opts.busyRedirect) return redirect(localePath(opts.busyRedirect, opts.request ? requestLocale(opts.request) : "en"));
     if (error.status === 400) return data({ message: "bad_request" }, { status: 400 });
@@ -120,6 +121,6 @@ export function cachedPage<T extends object>(seconds: number, value: T, upstream
 }
 
 /** The `headers` export of a page whose loader returns `cachedPage`. */
-export function pageHeaders({ loaderHeaders }: HeadersArgs) {
-  return loaderHeaders;
+export function pageHeaders({ loaderHeaders, errorHeaders }: HeadersArgs) {
+  return errorHeaders ?? loaderHeaders;
 }

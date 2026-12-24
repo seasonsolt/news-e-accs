@@ -42,7 +42,7 @@ export function SubscribePage({ report, source }: { report: ReportDetail | null;
           <h1 className="mt-5 font-display text-[38px] leading-[1.15] tracking-tight text-ink sm:text-[48px]"><Text value="每天几分钟，看懂 AI 的重要变化" /></h1>
           <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-ink-3"><Text value="模型发布、价格变化、算力进展。把值得关注的几件事和原始来源，整理成一封邮件。" /></p>
           <div className="mt-8 rounded-card border border-line bg-surface p-5 sm:p-6" data-subscribe-page-form>
-            {phase.kind === "sent" ? <Sent email={phase.email} /> : <>
+            {phase.kind === "sent" ? <Sent email={phase.email} source={source} /> : <>
               <p className="text-[13px] font-medium text-ink"><Text value={locale === "en" ? "你将收到英文日报" : "你将收到中文日报"} /></p>
               <a href={`${localePath("/subscribe", locale === "en" ? "zh" : "en")}?from=${source}`} className="mt-1 inline-block text-[12px] text-accent underline underline-offset-4">{locale === "en" ? "Read in Chinese" : "改为英文日报"}</a>
               <EmailForm id="subscribe-page-email" source={source} email={email} setEmail={setEmail} phase={phase} formRef={formRef} onPhase={setPhase} buttonLabel="免费订阅日报" className="mt-4" />

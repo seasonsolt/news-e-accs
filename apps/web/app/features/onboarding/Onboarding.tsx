@@ -15,6 +15,7 @@ import type { ReportDetail, ReportLatestPage } from "@aihot/contracts/site";
 import { SITE } from "@aihot/site";
 
 import { recordSubscribe, requestConfirm, requestSubscribe } from "../subscribe/flow";
+import { ResendConfirmButton } from "../subscribe/SubscribeCta";
 import { useSubscribeView } from "../subscribe/useSubscribeView";
 import { useMotionAllowed } from "../motion/preferences";
 import { BrassSheen } from "../motion/BrassSheen";
@@ -179,7 +180,8 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
         </h1>
 
         {phase.kind === "sent" ? (
-          <Notice title={tx("去邮箱点一下确认")} body={tx("确认邮件已经发到 {0}。点信里的「确认订阅」，就能在所选语言的日报就绪后收到邮件。没收到的话，看看「推广」和「垃圾邮件」。", phase.email)}>
+          <Notice title={tx("去邮箱点一下确认")} body={tx("确认邮件已由 daily@e-acc.ai（e/acc）发往 {0}。点信里的「确认订阅」，就能在所选语言的日报就绪后收到邮件。没收到的话，请检查 Gmail「推广（Promotions）」或 QQ 邮箱 / Hotmail / Outlook「垃圾邮件（Spam）」，或搜索 daily@e-acc.ai。", phase.email)}>
+            <ResendConfirmButton email={phase.email} source={source} tone="dark" />
             {toNews(tx("先去看看今天的新闻"), true)}
           </Notice>
         ) : phase.kind === "confirmed" ? (

@@ -16,7 +16,7 @@ export function recordSubscribe(event: SubscribeFunnelEvent, source: SubscribeSo
   if (target) recordEngagement(event, target);
 }
 
-async function post(path: string, body: Record<string, string>): Promise<{ status: number; problem: { detail?: unknown; retryAfter?: unknown } }> {
+async function post(path: string, body: Record<string, unknown>): Promise<{ status: number; problem: { detail?: unknown; retryAfter?: unknown } }> {
   const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const problem = res.ok ? {} : await res.json().catch(() => ({}));
   return { status: res.status, problem };
@@ -27,10 +27,16 @@ function failure(status: number, problem: { detail?: unknown; retryAfter?: unkno
 }
 
 /** Accepts only 202. A network failure is `network`; the server's status maps to cap, 503, and the other reasons. */
-export async function requestSubscribe(email: string, language: Locale, source: SubscribeSource): Promise<SubscribeFailure | null> {
+export async function requestSubscribe(email: string, language: Locale, source: SubscribeSource, options?: { resend?: boolean }): Promise<SubscribeFailure | null> {
   try {
     const channel = currentDistribution();
-    const { status, problem } = await post("/api/site/newsletter/subscribe", { email, language, source, ...(channel ? { channel } : {}) });
+    const { status, problem } = await post("/api/site/newsletter/subscribe", {
+      email,
+      language,
+      source,
+      ...(channel ? { channel } : {}),
+      ...(options?.resend ? { resend: true } : {}),
+    });
     if (status === 202) return null;
     return failure(status, problem, "暂时无法完成，请稍后再试。");
   } catch {

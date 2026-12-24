@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { resolveRedirect } from "@aihot/contracts/http-policy";
 
 test("retired static-site pages move permanently to their news-site counterparts", () => {
-  for (const [from, to] of [["/timeline", "/chronicle"], ["/api", "/agent"], ["/terminal", "/"], ["/sitemap-news.xml", "/sitemap.xml"]]) {
+  for (const [from, to] of [["/timeline", "/chronicle"], ["/api", "/agent"], ["/terminal", "/"], ["/coding-plan", "/pricing"], ["/zh/coding-plan", "/zh/pricing"], ["/sitemap-news.xml", "/sitemap.xml"]]) {
     assert.deepEqual(resolveRedirect(from!, ""), { status: 301, location: to, headers: {} }, from);
   }
 });

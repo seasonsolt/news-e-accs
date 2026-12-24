@@ -282,6 +282,8 @@ export const REDIRECTS: RedirectRule[] = [
   { match: "exact", path: "/timeline", status: 301, location: "/chronicle" },
   { match: "exact", path: "/api", status: 301, location: "/agent", why: "the retired API and RSS page" },
   { match: "exact", path: "/terminal", status: 301, location: "/" },
+  { match: "exact", path: "/coding-plan", status: 301, location: "/pricing", why: "retired coding plan route" },
+  { match: "exact", path: "/zh/coding-plan", status: 301, location: "/zh/pricing", why: "retired coding plan route" },
   { match: "exact", path: "/sitemap-news.xml", status: 301, location: "/sitemap.xml", why: "the edge's merged sitemap index listed it" },
   { match: "exact", path: "/sitemap-tools.xml", status: 410 },
   { match: "regex", path: "^/api/(benchmark|latest-frontier|timeline)\\.json$", status: 410 },

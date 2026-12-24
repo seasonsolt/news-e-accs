@@ -15,9 +15,10 @@
 // The shared hub owns serial execution and retry; accepted events are never dispatched again here.
 // Delivery goes through sendAlert (alert webhook or ops chat, internal-chat fallback; off unless FEISHU_INTERNAL_ENABLED,
 // or by the owner's mail with ALERT_EMAIL_ENABLED, where reminders of both levels come at most daily).
-import { addDays, beijingAt, beijingDate, beijingDay, beijingStamp, isValidDate } from "@aihot/contracts/time";
+import { addDays, beijingAt, beijingDate, beijingDay, beijingStamp, calendarDate, isValidDate, zonedDateTime } from "@aihot/contracts/time";
 import { ALERTS, EDITION_TIMES } from "@aihot/site";
 import { audit } from "../audit.ts";
+import { config } from "../config.ts";
 import { sql } from "../db.ts";
 import { agentConfigured, agentTransportFindings, flushAgentEvents, handoffs, wakeAgent, wakeDigest } from "../notify/agent.ts";
 import { alertsByMail, duration, formatAlert, formatRecovery, formatReturn, sendAlert, type Finding, type Level } from "../notify/feishu.ts";
@@ -27,6 +28,7 @@ import { GROUPING_WARN_AFTER_MS, waitingSelectedNews } from "./grouping.ts";
 import { upstreamFindings } from "../media/upstream.ts";
 import { serverModules } from "../modules.ts";
 import { awaitingRelease, dailySpendUsd, providerAccessRefused } from "../providers/receipts.ts";
+import { resendConfigured } from "../providers/resend.ts";
 import { SOURCE_PROBLEMS, sourceHealth } from "../sources/health.ts";
 
 const REPEAT_MS: Record<Exclude<Level, "later">, number> = { now: 3600_000, today: 24 * 3600_000 };
@@ -63,6 +65,7 @@ const CHECKS: Check[] = [
   selectedGrouping,
   contentProcessing,
   dailyReportFindings,
+  newsletterDailyFindings,
   // Money, and things only the owner can do
   providerFindings,
   refusedDeliveries,
@@ -532,6 +535,63 @@ async function dailyReportFindings(now: number, open: AlertState): Promise<Findi
     action: "把这条发给 AI 排查补跑",
     detail: `reports daily ${date} 不存在；看 reports.compose 的运行记录`,
   }));
+}
+
+const NEWSLETTER_OVERDUE_MS = 3 * 3600_000;
+
+/**
+ * Today's daily newsletter broadcast, per configured language with confirmed readers: alerts immediately
+ * when a send ended failed/unknown, or once three hours have passed since EDITION_TIMES.daily with today's
+ * report published but that language edition still unsent (e.g. blocked on translation). Clears automatically
+ * once newsletter_language_sends records sent/skipped.
+ */
+async function newsletterDailyFindings(now: number): Promise<Finding[]> {
+  if (!config.newsletterEnabled) return [];
+  const today = calendarDate(now, config.reportTimeZone);
+  const [report] = await sql`SELECT 1 FROM reports WHERE kind = 'daily' AND key = ${today}`;
+  if (!report) return [];
+  const [legacy] = await sql`SELECT 1 FROM newsletter_sends WHERE report_key = ${today}`;
+  if (legacy) return [];
+  const dueAt = zonedDateTime(today, EDITION_TIMES.daily, config.reportTimeZone).getTime() + NEWSLETTER_OVERDUE_MS;
+  const sends = await sql<{ language: string; status: string; response: string | null }[]>`
+    SELECT language, status, response FROM newsletter_language_sends WHERE report_key = ${today}`;
+  const subscribers = await sql<{ language: string; n: number }[]>`
+    SELECT language, count(*)::int AS n FROM newsletter_subscribers
+    WHERE status = 'confirmed' AND unsubscribed_at IS NULL GROUP BY 1`;
+  const bySend = new Map(sends.map((row) => [row.language, row]));
+  const bySub = new Map(subscribers.map((row) => [row.language, row.n]));
+  const out: Finding[] = [];
+  for (const language of ["en", "zh"] as const) {
+    if (!resendConfigured(language)) continue;
+    const n = bySub.get(language) ?? 0;
+    if (n === 0) continue;
+    const row = bySend.get(language);
+    if (row?.status === "sent" || row?.status === "skipped") continue;
+    const label = language === "zh" ? "中文" : "英文";
+    if (row?.status === "failed" || row?.status === "unknown") {
+      out.push({
+        key: `newsletter.daily.${language}:${today}`,
+        level: "today",
+        title: `${today} 的${label}日报邮件${row.status === "failed" ? "发送失败" : "结果未确认"}`,
+        impact: `${n} 位已确认${label}订阅者今天尚未确认收到 ${today} 日报邮件`,
+        heals: row.status === "unknown" ? "不会自动重发（避免重复发信）" : "不会自动重发",
+        action: row.status === "unknown" ? "先在 Resend 后台核对是否已发出，未发出再转给 AI 补发" : "转给 AI 排查发送失败原因并补发",
+        detail: `newsletter_language_sends (${today}, ${language}) status=${row.status}${row.response ? `：${row.response.slice(0, 200)}` : ""}`,
+      });
+      continue;
+    }
+    if (now < dueAt) continue;
+    out.push({
+      key: `newsletter.daily.${language}:${today}`,
+      level: "today",
+      title: `${today} 的${label}日报邮件尚未发出`,
+      impact: `${today} 日报已生成且超过发布时间 3 小时，${n} 位已确认${label}订阅者还没收到邮件`,
+      heals: "译文就绪后会在当天 10 分钟排程里自动补发；若翻译任务一直卡住则不会自己恢复",
+      action: "转给 AI 检查译文队列（content.localize）与 newsletter.daily 运行记录",
+      detail: `reports daily ${today} 已存在，但 newsletter_language_sends (${language}) 尚无 sent 记录（超过 ${EDITION_TIMES.daily} 后 3 小时）`,
+    });
+  }
+  return out;
 }
 
 /**

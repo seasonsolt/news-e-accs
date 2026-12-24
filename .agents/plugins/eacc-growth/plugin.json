@@ -1,0 +1,11 @@
+{
+  "name": "eacc-growth",
+  "displayName": "e/acc Growth Analytics",
+  "description": "Read-only growth, SEO (Search Console), newsletter funnel, public MCP usage, and Cloudflare anti-bot traffic analytics for e-acc.ai without browser login or cookies.",
+  "version": "1.0.0",
+  "suggestedPrompts": [
+    "Run a 7-day growth brief for e-acc.ai and cross-check UV/PV against GSC and Cloudflare logs",
+    "Check public MCP tool health and error rates over the last 30 days",
+    "Diagnose this week's subscribe funnel conversion and retention cohorts"
+  ]
+}

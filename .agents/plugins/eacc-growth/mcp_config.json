@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "eacc-growth": {
+      "command": "node",
+      "args": [
+        "-e",
+        "import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; const target = ['tools/growth-mcp/server.ts', '../../../tools/growth-mcp/server.ts'].map((p) => path.resolve(p)).find((p) => fs.existsSync(p)); if (!target) throw new Error('tools/growth-mcp/server.ts not found from ' + process.cwd()); const mod = await import(pathToFileURL(target).href); mod.startStdioServer();"
+      ]
+    }
+  }
+}

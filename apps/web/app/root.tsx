@@ -112,8 +112,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 /** Only a page nobody matched falls back to this; every page names itself. */
 export function meta({ error, loaderData }: Route.MetaArgs) {
   if (!error) return [];
-  const notFound = isRouteErrorResponse(error) && error.status === 404;
-  return [{ title: titled(translate(loaderData?.locale ?? "en", notFound ? "页面不存在" : "暂时无法加载")) }, { name: "robots", content: "noindex" }];
+  const status = isRouteErrorResponse(error) ? error.status : 500;
+  const title = status === 410 ? "内容已下线" : status === 404 ? "页面不存在" : "暂时无法加载";
+  return [{ title: titled(translate(loaderData?.locale ?? "en", title)) }, { name: "robots", content: "noindex" }];
 }
 
 /** The deck's top bar, the page (or an error), the footer and the phone tab bar. */
@@ -196,19 +197,21 @@ export function ErrorBoundary() {
   const { pathname, search, hash } = useLocation();
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const notFound = status === 404;
+  const gone = status === 410;
+  const unavailable = notFound || gone;
   const body = (
     <div className="flex min-h-[70vh] items-center justify-center px-2 py-16">
       <div className="max-w-sm text-center">
         <EmptyArt lazy={false} className="mx-auto mb-6 w-[min(320px,85%)]" />
         {notFound ? <NotFoundBoard /> : <div className="mono text-[12px] text-ink-4">{status}</div>}
-        <h1 className="mt-1.5 text-[20px] font-bold text-ink">{notFound ? tx("这里没有内容") : tx("暂时无法加载")}</h1>
+        <h1 className="mt-1.5 text-[20px] font-bold text-ink">{gone ? tx("内容已下线") : notFound ? tx("这里没有内容") : tx("暂时无法加载")}</h1>
         <p className="mt-2 text-[13.5px] leading-relaxed text-ink-3">
-          {notFound ? tx("你访问的页面不存在，或内容已不再公开。") : tx("页面暂时无法显示，请重新加载后再试。")}
+          {gone ? tx("这条事件页已撤下或不再公开。") : notFound ? tx("你访问的页面不存在，或内容已不再公开。") : tx("页面暂时无法显示，请重新加载后再试。")}
         </p>
         {notFound && <p data-telegraph-caption="" className="mono mt-3 text-[11px] tracking-wide text-ink-4"><Text value="电报未送达 · 线路上没有这一页" /></p>}
         <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-          {!notFound && <a href={pathname + search + hash} className={buttonClass("primary")}><Text value="重新加载" /></a>}
-          <Link reloadDocument to="/" className={buttonClass(notFound ? "primary" : "secondary")}><Text value="回到精选" /></Link>
+          {!unavailable && <a href={pathname + search + hash} className={buttonClass("primary")}><Text value="重新加载" /></a>}
+          <Link reloadDocument to="/" className={buttonClass(unavailable ? "primary" : "secondary")}><Text value="回到精选" /></Link>
           <Link reloadDocument to="/all" className={buttonClass("secondary")}><Text value="浏览全部动态" /></Link>
         </div>
       </div>

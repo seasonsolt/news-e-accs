@@ -25,7 +25,7 @@ const MAX_FULL_LOADS = 15;
 const LOADS_PER_NAV = 10;
 const SESSION_GAP_MS = 30 * 60_000;
 const ROW_LIMIT = 10_000;
-const BOT_WORDS = /bot|crawl|spider|slurp|headless|preview|fetch|scan|monitor|python|curl|wget|go-http|axios|node|java\/|compatible;/i;
+const BOT_WORDS = /bot|crawl|spider|slurp|headless|lightpanda|workvm|webindexer|phantomjs|playwright|puppeteer|preview|fetch|scan|monitor|python|curl|wget|go-http|axios|node|java\/|compatible;/i;
 
 // Known machine readers. "user" ones fetch because a person just asked an assistant something. Scanners borrow
 // these names (11-12: 327 of 335 "Claude-User" requests probed /.env), so an assistant's reads count only when

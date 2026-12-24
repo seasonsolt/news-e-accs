@@ -188,20 +188,22 @@ test("revoking a source's licence takes its articles off every exit", async () =
 
   const [source] = await sql<{ updated_at: Date }[]>`SELECT updated_at FROM sources WHERE id = ${SOURCE}`;
   const patch = { participation_mode: "isolated", site_fulltext: false, syndicate_fulltext: false };
-  await updateSource(SOURCE, { patch, version: source!.updated_at.toISOString(), reason: "test" }, "test");
-  const [queued] = await sql<{ value: { status: string } }[]>`SELECT value FROM settings WHERE key = ${`republish.source:${SOURCE}`}`;
-  assert.equal(queued?.value.status, "queued", "the admin change queues a background republish");
+  try {
+    await updateSource(SOURCE, { patch, version: source!.updated_at.toISOString(), reason: "test" }, "test");
+    const [queued] = await sql<{ value: { status: string } }[]>`SELECT value FROM settings WHERE key = ${`republish.source:${SOURCE}`}`;
+    assert.equal(queued?.value.status, "queued", "the admin change queues a background republish");
 
-  const result = await republishSource(SOURCE); // what the queued job runs
-  assert.ok(result.reduced >= 1);
-  assert.equal((await get(`/api/site/items/${id}`)).status, 404);
-  assert.equal((await get(`/items/${id}/markdown?lang=zh`)).status, 404);
-  assert.equal((await get(`/api/site/stories/${story}`)).status, 404, "the story drops an isolated source's last report");
-  assert.equal((await get(`/api/v1/stories/${story}`)).status, 404);
-  assert.ok(!(await get("/feed/full.xml")).body.includes(`FULLTEXT-${T}`), "full feed drops the body");
-  assert.ok(!(await get("/api/v1/items?mode=selected")).body.includes(id), "v1 drops the item");
-
-  await sql`UPDATE sources SET participation_mode = 'editorial', site_fulltext = true, syndicate_fulltext = true WHERE id = ${SOURCE}`;
+    const result = await republishSource(SOURCE); // what the queued job runs
+    assert.ok(result.reduced >= 1);
+    assert.equal((await get(`/api/site/items/${id}`)).status, 404);
+    assert.equal((await get(`/items/${id}/markdown?lang=zh`)).status, 404);
+    assert.equal((await get(`/api/site/stories/${story}`)).status, 410, "a retired story drops an isolated source's last report with 410 Gone on the site API");
+    assert.equal((await get(`/api/v1/stories/${story}`)).status, 404);
+    assert.ok(!(await get("/feed/full.xml")).body.includes(`FULLTEXT-${T}`), "full feed drops the body");
+    assert.ok(!(await get("/api/v1/items?mode=selected")).body.includes(id), "v1 drops the item");
+  } finally {
+    await sql`UPDATE sources SET participation_mode = 'editorial', site_fulltext = true, syndicate_fulltext = true WHERE id = ${SOURCE}`;
+  }
 });
 
 // Losing redistribution permission must remove the RSS body without also withdrawing the item or
@@ -288,8 +290,8 @@ test("story changes refresh share images and a withdrawal takes down only the st
   const withdrawnImage = await app.inject({ method: "GET", url: imageUrl, headers: { "if-none-match": String(corrected.headers.etag) } });
   assert.equal(withdrawnImage.statusCode, 404, "the old image validator cannot bypass withdrawal");
   assert.equal(withdrawnImage.headers["x-robots-tag"], "noindex");
-  for (const story of stories) {
-    assert.equal((await get(`/api/site/stories/${story}`)).status, 404);
+  for (const [index, story] of stories.entries()) {
+    assert.equal((await get(`/api/site/stories/${story}`)).status, index === 0 ? 410 : 404);
     assert.equal((await get(`/api/v1/stories/${story}`)).status, 404);
     assert.equal((await get(`/api/v1/agent/stories/${story}?limit=3`)).status, 404);
   }
@@ -471,6 +473,8 @@ test('event neighbors disappear when their last readable evidence is withdrawn',
   for (const url of exits) assert.ok((await get(url)).body.includes(neighbor), 'public neighbor is linked');
   await sql`UPDATE publications SET visibility = 'withdrawn' WHERE article_id = ${neighborId}`;
   assert.equal((await get(`/api/v1/stories/${neighbor}`)).status, 404);
+  assert.equal((await get(`/api/site/stories/${neighbor}`)).status, 410, "a retired story with no public reports answers 410 Gone on the site API");
+  assert.equal((await get(`/api/site/stories/${randomUUID()}`)).status, 404, "an unknown story UUID still answers 404");
   for (const url of exits) assert.ok(!(await get(url)).body.includes(neighbor), `${url} must not advertise an unreadable neighbor`);
 });
 

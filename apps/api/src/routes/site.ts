@@ -22,7 +22,7 @@ import { itemAvailability } from "@aihot/backend/publication/availability";
 import { listTopicSummaries, loadTopicPage, topicBrowseLinks, topicLinks } from "@aihot/backend/publication/topics";
 import { registerFeedback } from "./feedback.ts";
 import { registerNewsletter } from "./newsletter.ts";
-import { loadHot, loadStoryDetail, resolveStory } from "@aihot/backend/publication/stories";
+import { loadHot, loadStoryDetail, resolveStory, storyWasReported } from "@aihot/backend/publication/stories";
 import { listReports, loadReport, reportKeyAt, reportNavigation, loadReportNavigation, loadReportMonth, type ReportKind } from "@aihot/backend/publication/reports";
 import { cached } from "@aihot/backend/lib/cache";
 import { looseQuery, QueryError, sendJsonWithEtag as sendOriginalJson, sendProblem } from "../http/respond.ts";
@@ -230,7 +230,15 @@ export function registerSite(app: FastifyInstance) {
     }
     if (found.kind === "not_found") return sendProblem(req, reply, { status: 404, code: "not_found", detail: "story not found", cacheControl: "public, max-age=60" });
     const data = await loadStoryDetail(found.storyId);
-    if (!data) return sendProblem(req, reply, { status: 404, code: "not_found", detail: "story not public", cacheControl: "public, max-age=60" });
+    // A story that previously carried factual reports but has none left (withdrawn or moved to signal-only)
+    // answers 410 Gone so search engines drop the retired URL instead of retrying it as a 404. Mention-only
+    // stories were never public events and remain 404.
+    if (!data) {
+      if (await storyWasReported(found.storyId)) {
+        return sendProblem(req, reply, { status: 410, code: "gone", detail: "story no longer public", cacheControl: "public, max-age=300, s-maxage=3600" });
+      }
+      return sendProblem(req, reply, { status: 404, code: "not_found", detail: "story not found", cacheControl: "public, max-age=60" });
+    }
     return sendJsonWithEtag(req, reply, withTopicNames(req, data), { etagPrefix: "story", cacheControl: "public, max-age=60, s-maxage=60" });
   }));
 

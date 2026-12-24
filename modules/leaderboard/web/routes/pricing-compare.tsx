@@ -409,7 +409,13 @@ export default function PricingComparePage() {
         </section>
       )}
 
-      <SubscribeCta source="leaderboard_inline" sample={{ to: "/daily" }} />
+      <SubscribeCta
+        source="leaderboard_inline"
+        title="盯住主流模型的官方降价与版本迭代"
+        body="模型官方调价、上下文计费变动与新版本发布，每天早上汇总成一封简报，每条附官方价格页出处。免费，确认后开始发送，随时一键退订。"
+        sample={{ to: "/daily" }}
+        sticky
+      />
     </div>
   );
 }

@@ -148,6 +148,8 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "重新加载": "Reload",
   "这里没有内容": "Nothing here",
   "你访问的页面不存在，或内容已不再公开。": "This page does not exist, or its content is no longer public.",
+  "内容已下线": "No longer available",
+  "这条事件页已撤下或不再公开。": "This story page has been removed or is no longer public.",
   "服务暂时繁忙，请稍后再试。已经加载过的内容不受影响。": "The service is busy. Please try again shortly. Previously loaded content is still available.",
   "电报未送达 · 线路上没有这一页": "Telegram undelivered · No page on this line",
   "回到精选": "Back to picks",
@@ -1304,6 +1306,18 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "确认邮件已从 e/acc 发往 {0}。打开收件箱并点击邮件里的「确认订阅」，即可接收下一期日报。": "We sent a confirmation email from e/acc to {0}. Open your inbox and click Confirm subscription to start receiving the daily briefing.",
   "没在收件箱看到？请顺便检查「推广（Promotions）」和「垃圾邮件（Spam）」，或搜索 e/acc。": "Can't find it in your Inbox? Check Promotions or Spam, or search for e/acc.",
   "确认邮件已从 e/acc 发往 {0}。点击里面的确认链接即可接收日报；若未看到，请检查收件箱、推广（Promotions）或垃圾邮件（Spam）。": "Confirmation email from e/acc sent to {0}. Click the link inside to start the daily; check Inbox, Promotions, or Spam if you don't see it.",
+  "确认邮件已由 daily@e-acc.ai（e/acc）发往 {0}。打开收件箱并点击邮件里的「确认订阅」，即可接收下一期日报。": "We sent a confirmation email from daily@e-acc.ai (e/acc) to {0}. Open your inbox and click Confirm subscription to start receiving the daily briefing.",
+  "没在收件箱看到？请顺便检查 Gmail「推广（Promotions）」或 QQ 邮箱 / Hotmail / Outlook「垃圾邮件（Spam）」，或直接搜索 daily@e-acc.ai。": "Can't find it in your Inbox? Check Gmail Promotions or Spam/Junk folders (QQ Mail, Hotmail, Outlook), or search for daily@e-acc.ai.",
+  "确认邮件已由 daily@e-acc.ai（e/acc）发往 {0}。点击里面的确认链接即可接收日报；若未看到，请检查收件箱、推广（Promotions）或 QQ/Hotmail 垃圾邮件（Spam）。": "Confirmation email from daily@e-acc.ai (e/acc) sent to {0}. Click the link inside to start the daily; check Inbox, Promotions, or Spam/Junk if you don't see it.",
+  "确认邮件已由 daily@e-acc.ai（e/acc）发往 {0}。点信里的「确认订阅」，就能在所选语言的日报就绪后收到邮件。没收到的话，请检查 Gmail「推广（Promotions）」或 QQ 邮箱 / Hotmail / Outlook「垃圾邮件（Spam）」，或搜索 daily@e-acc.ai。": "A confirmation email from daily@e-acc.ai (e/acc) has been sent to {0}. Click Confirm subscription to receive the next daily briefing. Check Gmail Promotions or Spam/Junk folders (QQ Mail, Hotmail, Outlook), or search for daily@e-acc.ai.",
+  "{0} 秒后可重新发送确认邮件": "Resend available in {0}s",
+  "没收到？重新发送确认邮件": "Didn't get it? Resend confirmation email",
+  "重新发送中…": "Resending…",
+  "已重新发送确认邮件至 {0}，请稍候查收。": "Confirmation email resent to {0}. Please check your inbox shortly.",
+  "当推理成本再降一个数量级，第一时间收到简报": "Get notified when the cost of intelligence drops another step",
+  "追踪每次刷新价格曲线的新模型发布、API 调价与算力突破，每天一封附原始出处。免费，确认后开始发送，随时一键退订。": "Every frontier release, API price cut, and compute shift that moves this curve—one morning briefing with primary sources. Free, confirmed by email, unsubscribe anytime.",
+  "盯住主流模型的官方降价与版本迭代": "Follow official API price cuts and frontier model releases",
+  "模型官方调价、上下文计费变动与新版本发布，每天早上汇总成一封简报，每条附官方价格页出处。免费，确认后开始发送，随时一键退订。": "Official API price drops, pricing changes, and new model releases in one daily briefing with first-party links. Free, confirmed by email, unsubscribe anytime.",
 };
 
 // Native English site identity has explicit Chinese UI counterparts.

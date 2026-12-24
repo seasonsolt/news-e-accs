@@ -82,6 +82,9 @@ test("crawlers that name themselves and requests without a user agent are never 
   assert.equal(readers.view(bytespider, "load"), false);
   assert.equal(readers.event(bytespider), false);
   assert.equal(readers.view("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/146.0.0.0 Safari/537.36", "nav"), false);
+  assert.equal(readers.view("Lightpanda/1.0", "load"), false);
+  assert.equal(readers.event("Lightpanda/1.0"), false);
+  assert.equal(readers.view("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 DoubaoWorkVM", "load"), false);
   assert.equal(readers.view("", "load"), false);
   assert.equal(readers.event(""), false);
   assert.equal(readers.view(READER, "load"), true);
@@ -249,10 +252,15 @@ test("a finished direct desktop visit of one page, never visible and without act
   await open("192.0.2.8", then, { userAgent: linuxUa, referrer: "https://www.google.com/" });
   await open("192.0.2.16", then, { userAgent: linuxUa });
   await recordSessionEngagement({ ip: "192.0.2.16", userAgent: linuxUa, path: "/items/abc", ms: 2_500, now: then });
+  // First-time Linux desktop spoofing Google referrer with <5s hydration wait, plus Facebook 0ms first-time previewers.
+  await open("192.0.2.22", then, { userAgent: linuxUa, referrer: "https://www.google.com/" });
+  await recordSessionEngagement({ ip: "192.0.2.22", userAgent: linuxUa, path: "/items/abc", ms: 3_200, now: then });
+  await open("192.0.2.23", then, { userAgent: READER, referrer: "https://l.facebook.com/" });
   const otherUa = "CustomAgent/1.0";
   await open("192.0.2.17", then, { userAgent: otherUa, referrer: "https://m.baidu.com/" });
   // Readers: one saw the page for five seconds, one opened the original, one is reading right now,
-  // a real Linux search reader and a returning direct Linux reader who stayed, plus an engaged unrecognized agent.
+  // a real Linux search reader and a returning direct Linux reader who stayed, an engaged social reader,
+  // a returning social reader, plus an engaged unrecognized agent.
   await open("192.0.2.2");
   await recordSessionEngagement({ ip: "192.0.2.2", userAgent: ua, path: "/items/abc", ms: 5_000, now: then });
   await open("192.0.2.3");
@@ -262,6 +270,9 @@ test("a finished direct desktop visit of one page, never visible and without act
   await recordSessionEngagement({ ip: "192.0.2.9", userAgent: linuxUa, path: "/items/abc", ms: 5_000, now: then });
   await open("192.0.2.18", then, { userAgent: linuxUa, firstSeen: "2026-09-01" });
   await recordSessionEngagement({ ip: "192.0.2.18", userAgent: linuxUa, path: "/items/abc", ms: 2_500, now: then });
+  await open("192.0.2.24", then, { userAgent: READER, referrer: "https://l.facebook.com/" });
+  await recordSessionEngagement({ ip: "192.0.2.24", userAgent: READER, path: "/items/abc", ms: 4_000, now: then });
+  await open("192.0.2.25", then, { userAgent: READER, referrer: "https://l.facebook.com/", firstSeen: "2026-09-01" });
   await open("192.0.2.19", then, { userAgent: otherUa, referrer: "https://m.baidu.com/" });
   await recordSessionEngagement({ ip: "192.0.2.19", userAgent: otherUa, path: "/items/abc", ms: 5_000, now: then });
   // No visible time reported, but sent by a search on macOS, or a returning / search phone that may close before it reports: still readers.
@@ -270,9 +281,9 @@ test("a finished direct desktop visit of one page, never visible and without act
 
   const today = beijingDate(new Date());
   const overview = await growthOverview({ range: "custom", from: day, to: today });
-  assert.equal(overview.totals.sessions, 8, "a page still open is not judged before it reports");
-  assert.deepEqual(overview.filtered.filter((f) => f.count), [{ reason: "unseen", count: 5 }]);
-  assert.equal((await growthJourneys({ range: "custom", from: day, to: today })).journeys.reduce((n, j) => n + j.sessions, 0), 8);
+  assert.equal(overview.totals.sessions, 10, "a page still open is not judged before it reports");
+  assert.deepEqual(overview.filtered.filter((f) => f.count), [{ reason: "unseen", count: 7 }]);
+  assert.equal((await growthJourneys({ range: "custom", from: day, to: today })).journeys.reduce((n, j) => n + j.sessions, 0), 10);
 });
 
 test("zero-ms direct desktop multi-page, tablet, and new-visitor mobile visits are unseen, while returning/referred mobile and engaged sessions stay counted", async () => {

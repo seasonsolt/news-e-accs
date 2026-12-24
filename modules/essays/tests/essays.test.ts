@@ -358,7 +358,7 @@ test("publishing needs both editions checked and pictured; the live version is w
   assert.match((await essayLlmsLines()).join("\n"), /\[The Wheat Bargain, Revisited\]\(http[^)]+\/essays\/wheat-bargain\)/);
 
   const features = await letterFeatures("en");
-  assert.ok(features.some((f) => f.title === "The Wheat Bargain, Revisited" && f.kicker === "New essay"), "the next letter tells the new essay");
+  assert.ok(features.some((f) => f.title === "The Wheat Bargain, Revisited" && f.kicker === "New essay" && f.url.includes("/essays/wheat-bargain?via=newsletter")), "the next letter tells the new essay with newsletter attribution");
   await sql`INSERT INTO newsletter_language_sends (report_key, language, status, sent_at) VALUES ('2999-01-01', 'en', 'sent', now() + interval '1 minute')`;
   assert.equal((await letterFeatures("en")).length, 0, "once a letter went out after it, it is not told again");
   await sql`DELETE FROM newsletter_language_sends WHERE report_key = '2999-01-01'`;

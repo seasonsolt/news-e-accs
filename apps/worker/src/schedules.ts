@@ -56,8 +56,9 @@ export const ENGINE_SCHEDULES: EngineScheduled[] = [
   // read as wall time on the report calendar) at the next half hour; a missed or failed one at the next run.
   // Few queries and the writing model of weekly and monthly issues: with the work split it runs where the writing models are.
   { name: "reports.compose", timeZone: config.reportTimeZone, cron: "0,30 * * * *", missed: "once", run: () => composeDueReports(), runsOn: "models" },
-  // Mails today's daily report as soon as it exists (claimed once per day; off unless NEWSLETTER_ENABLED).
-  { name: "newsletter.daily", timeZone: config.reportTimeZone, cron: `*/10 ${dailyHour}-${Math.min(23, dailyHour + 4)} * * *`, run: () => sendDailyIssues() },
+  // Mails today's daily report as soon as each language edition is ready, retrying through the rest of the
+  // report day so a delayed translation still goes out (claimed once per day+language; off unless NEWSLETTER_ENABLED).
+  { name: "newsletter.daily", timeZone: config.reportTimeZone, cron: `*/10 ${dailyHour}-23 * * *`, run: () => sendDailyIssues() },
   // Unsubscribes made through an issue's link, read back from Resend (only with NEWSLETTER_ENABLED).
   { name: "newsletter.unsubscribes", cron: "20 5 * * *", missed: "once", run: () => syncUnsubscribes(), when: () => config.newsletterEnabled },
   // The site's comment on each entry of today's 公众号 column, once its Chinese edition is ready (model calls).

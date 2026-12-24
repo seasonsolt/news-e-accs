@@ -53,7 +53,7 @@ const MAX_FULL_LOADS = 15;
 const LOADS_PER_NAV = 10;
 /** User agents tracked per day. The endpoint is public, so this bounds the memory a script can take. */
 const BROWSERS_PER_DAY = 20_000;
-const BOT_WORDS = /bot|crawl|spider|slurp|headless|preview|fetch|scan|monitor|python|curl|wget|go-http|axios|node|java\/|compatible;/i;
+const BOT_WORDS = /bot|crawl|spider|slurp|headless|lightpanda|workvm|webindexer|phantomjs|playwright|puppeteer|preview|fetch|scan|monitor|python|curl|wget|go-http|axios|node|java\/|compatible;/i;
 
 export type ViewKind = "load" | "nav";
 

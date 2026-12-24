@@ -1,5 +1,6 @@
 // What readers, feeds, the sitemap, llms.txt and the daily letter see of the essays: only live
 // publications (essay_publications), never the desk's working copy. Readers never trigger a model.
+import { distributionUrl } from "@aihot/contracts/distribution";
 import { sql } from "@aihot/backend/db";
 import { siteUrl } from "@aihot/backend/publication/links";
 import type { LetterFeature, SitemapEntry } from "@aihot/backend/modules";
@@ -209,7 +210,7 @@ export async function essaysSince(since: Date, language: EssayLanguage): Promise
     return {
       kicker: r.series ? `${base} · ${r.series[language].title}` : base,
       title: r.editions[language].title, dek: r.editions[language].dek,
-      url: siteUrl(essayPath(r.slug, language)),
+      url: distributionUrl(siteUrl(essayPath(r.slug, language)), "newsletter"),
     };
   });
 }

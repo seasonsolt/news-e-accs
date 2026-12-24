@@ -157,6 +157,10 @@ function apiResponse(req: IncomingMessage, res: ServerResponse) {
     res.statusCode = 308;
     return res.end(JSON.stringify({ mergedInto: "surviving-story" }));
   }
+  if (url.pathname === "/api/site/stories/retired") {
+    res.statusCode = 410;
+    return res.end(JSON.stringify({ code: "gone" }));
+  }
   res.statusCode = url.pathname.startsWith("/api/admin/") ? 401 : 404;
   res.end(JSON.stringify({ code: "not_found" }));
 }
@@ -847,6 +851,10 @@ test("report kind, topic pagination and redirects retain Chinese paths in HTML a
     assert.equal(data.status, 202, path);
     assert.ok((await data.text()).includes(target), path);
   }
+  const goneStory = await fetch(origin + "/story/retired");
+  assert.equal(goneStory.status, 410);
+  assert.equal(goneStory.headers.get("x-robots-tag"), "noindex");
+  assert.match(await goneStory.text(), /No longer available|内容已下线/);
 });
 
 test("native English originals do not carry a pending marker and fallback language is honest", async () => {

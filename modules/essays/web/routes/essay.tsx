@@ -367,7 +367,7 @@ export default function EssayPage() {
           {FEATURES.eaccConcepts && <Link to="/manifesto" className="essay-action-btn">{tx("降临派宣言")} →</Link>}
         </nav>
         <div className="w-full max-w-[640px] text-left">
-          <SubscribeCta source="essay_inline" sample={{ to: "/daily" }} />
+          <SubscribeCta source="essay_inline" sample={{ to: "/daily" }} sticky />
         </div>
       </section>
     </div>

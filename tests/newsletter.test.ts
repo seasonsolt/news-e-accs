@@ -5,7 +5,8 @@
 import { pointModels, Reply, stub, tag } from "./setup.ts";
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { beijingDate, addDays } from "@aihot/contracts/time";
+import { beijingDate, addDays, zonedDateTime } from "@aihot/contracts/time";
+import { EDITION_TIMES } from "@aihot/site";
 import { config } from "@aihot/backend/config";
 import { dailyArtForDate, dailyArtMail } from "@aihot/site/daily-art";
 import { siteUrl } from "@aihot/backend/publication/links";
@@ -13,6 +14,8 @@ import { closeDb, sql } from "@aihot/backend/db";
 import { getBoss, stopBoss } from "@aihot/backend/jobs/queue";
 import { newsletterOverview } from "@aihot/backend/admin/newsletter";
 import { confirm, NewsletterRejected, subscribe, subscribeLanguage } from "@aihot/backend/newsletter/subscribe";
+import { dailyIssueMail } from "@aihot/backend/newsletter/mail";
+import { collectFindings } from "@aihot/backend/operations/alerts";
 import { loadReport } from "@aihot/backend/publication/reports";
 import { localizePublication } from "@aihot/backend/publication/content-language";
 import { publishArticle } from "@aihot/backend/publication/publish";
@@ -1224,4 +1227,87 @@ test("confirmed and re-confirmed subscriptions notify owner only when valve is e
     config.edgeSecret = saved.secret;
     await notifyStub.close();
   }
+});
+
+test("explicit resend lets pending subscribers re-request confirmation after 60s without relaxing confirmed cooldown", async () => {
+  const email = `resend-${T.toLowerCase()}@example.org`;
+  const req = { email, language: "zh" as const, ip: `resend-${T}`, userAgent: `resend-${T}` };
+  const start = since();
+  assert.deepEqual(await subscribe(req), { ok: true });
+  assert.equal(hits.slice(start).filter((h) => h.path === "/emails").length, 1);
+  // Immediately clicking resend still respects the 60s cooldown.
+  assert.deepEqual(await subscribe({ ...req, resend: true }), { ok: true });
+  assert.equal(hits.slice(start).filter((h) => h.path === "/emails").length, 1);
+
+  // Backdate confirm_sent_at by 70s: implicit re-submit still cools (10 min), explicit resend sends with same token.
+  await sql`UPDATE newsletter_subscribers SET confirm_sent_at = now() - interval '70 seconds' WHERE email = ${email}`;
+  const [beforeToken] = await sql<{ token: string }[]>`SELECT token FROM newsletter_subscribers WHERE email = ${email}`;
+  assert.deepEqual(await subscribe(req), { ok: true });
+  assert.equal(hits.slice(start).filter((h) => h.path === "/emails").length, 1, "implicit duplicate still obeys 10-min cooldown");
+  assert.deepEqual(await subscribe({ ...req, resend: true }), { ok: true });
+  assert.equal(hits.slice(start).filter((h) => h.path === "/emails").length, 2, "explicit resend sends after 60s for pending subscriber");
+  const [afterToken] = await sql<{ token: string }[]>`SELECT token FROM newsletter_subscribers WHERE email = ${email}`;
+  assert.equal(afterToken!.token, beforeToken!.token, "same-language resend keeps the earlier confirmation link valid");
+
+  // Once confirmed, even explicit resend respects the 10-minute cooldown.
+  await confirm(afterToken!.token);
+  await sql`UPDATE newsletter_subscribers SET confirm_sent_at = now() - interval '70 seconds' WHERE email = ${email}`;
+  assert.deepEqual(await subscribe({ ...req, resend: true }), { ok: true });
+  assert.equal(hits.slice(start).filter((h) => h.path === "/emails").length, 2);
+});
+
+test("daily issue reading panel links back to Cost of Intelligence, Chronicle, and Essays with via=newsletter", () => {
+  const reading = {
+    axis: {
+      epochs: [
+        { id: "past", title: "History", from: 0, to: 0.7, forecast: false },
+        { id: "agents", title: "Agents", from: 0.7, to: 1, forecast: false },
+      ],
+      u: 0.85,
+    },
+    kardashev: 0.731,
+    cost: { reference: "GPT-4", ratio: 140, since: "2023-03", halvingMonths: 3.1 },
+  };
+  const report = {
+    key: TODAY, kind: "daily", title: "Daily", windowStart: "", windowEnd: "", generatedAt: "",
+    lead: { title: "Lead story", leadParagraph: "Lead summary." }, leadItemId: null, overview: null,
+    highlights: [], sections: [], flashes: [], cover: null, metrics: {}, readingMinutes: 3,
+    prev: null, next: null, mentions: [], issueNumber: 1,
+  };
+  const enMail = dailyIssueMail(report as never, "en", reading as never);
+  assert.match(enMail.html, /\/index\/cost-of-intelligence\?via=newsletter/);
+  assert.match(enMail.html, /\/chronicle\?via=newsletter/);
+  assert.match(enMail.html, /\/essays\?via=newsletter/);
+  assert.match(enMail.text, /\/index\/cost-of-intelligence\?via=newsletter/);
+
+  const zhMail = dailyIssueMail(report as never, "zh", reading as never);
+  assert.match(zhMail.html, /\/zh\/index\/cost-of-intelligence\?via=newsletter/);
+  assert.match(zhMail.html, /\/zh\/chronicle\?via=newsletter/);
+  assert.match(zhMail.html, /\/zh\/essays\?via=newsletter/);
+  assert.match(zhMail.text, /\/zh\/index\/cost-of-intelligence\?via=newsletter/);
+});
+
+test("daily newsletter alert fires when a configured language edition is unsent 3h past edition time or failed, and clears once sent", async () => {
+  await sql`DELETE FROM newsletter_sends WHERE report_key = ${TODAY}`;
+  await sql`DELETE FROM newsletter_language_sends WHERE report_key = ${TODAY}`;
+  const dueAt = zonedDateTime(TODAY, EDITION_TIMES.daily, config.reportTimeZone).getTime();
+
+  // Before +3h: no overdue alert yet.
+  const early = (await collectFindings(dueAt + 2 * 3600_000)).filter((f) => f.key.startsWith("newsletter.daily."));
+  assert.deepEqual(early, []);
+
+  // At +3h with today's report present and confirmed subscribers, both unsent editions alert.
+  const overdue = (await collectFindings(dueAt + 3 * 3600_000)).filter((f) => f.key.startsWith("newsletter.daily."));
+  assert.ok(overdue.some((f) => f.key === `newsletter.daily.zh:${TODAY}` && f.level === "today"));
+
+  // Marking zh failed alerts immediately even before +3h.
+  await sql`INSERT INTO newsletter_language_sends (report_key, language, status, response) VALUES (${TODAY}, 'zh', 'failed', '403 forbidden')`;
+  const failed = (await collectFindings(dueAt + 10 * 60_000)).filter((f) => f.key === `newsletter.daily.zh:${TODAY}`);
+  assert.equal(failed.length, 1);
+  assert.match(failed[0]!.title, /发送失败/);
+
+  // Marking zh sent clears the zh alert immediately.
+  await sql`UPDATE newsletter_language_sends SET status = 'sent', sent_at = now() WHERE report_key = ${TODAY} AND language = 'zh'`;
+  const cleared = (await collectFindings(dueAt + 5 * 3600_000)).filter((f) => f.key === `newsletter.daily.zh:${TODAY}`);
+  assert.deepEqual(cleared, []);
 });

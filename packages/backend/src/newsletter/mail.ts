@@ -180,7 +180,7 @@ const ISSUE = {
     forward: ["Useful? Pass it to a colleague.", "Forward this email as it is. To get it every morning, they can subscribe at"], more: (n: number) => (n === 1 ? "+1 source" : `+${n} sources`), firstParty: "First-party",
     story: "Read the story →", full: "Read the full briefing →", online: "Read online", unsubscribe: "Unsubscribe",
     footer: `You received this email because you subscribed to ${SITE.name} at ${host()}.`,
-    reading: "TODAY’S READING · THE AGENT ERA", now: "NOW", span: "BIG BANG → NOW → FORECASTS · LOG TIME", tagline: ["The arrival is not a date.", "It is a curve."], log: "Every day we log how far the curve has reached.", explore: "Explore the Acceleration →",
+    reading: "TODAY’S READING · THE AGENT ERA", now: "NOW", span: "BIG BANG → NOW → FORECASTS · LOG TIME", tagline: ["The arrival is not a date.", "It is a curve."], log: "Every day we log how far the curve has reached.", explore: "Explore the Acceleration →", costCurve: "Cost of Intelligence →", essays: "Read the Essays →",
   },
   zh: {
     daily: `${SITE.subject} 日报`, issue: (n: number) => `第 ${n} 期`, minutes: (n: number) => `约 ${n} 分钟`,
@@ -188,7 +188,7 @@ const ISSUE = {
     forward: ["有用的话，转给一位同事", "直接转发这封信就行。他们想每天收到，可以在这里订阅："], more: (n: number) => `另有 ${n} 家信源报道`, firstParty: "一手",
     story: "查看详细脉络 →", full: "在网页上阅读完整日报 →", online: "网页版", unsubscribe: "退订",
     footer: `你收到这封邮件，是因为在 ${host()} 订阅了 ${SITE.name} 日报。`,
-    reading: "今日读数 · 智能体时代", now: "现在", span: "大爆炸 → 现在 → 预测 · 对数时间", tagline: ["降临不是一个日期，", "而是一条曲线。"], log: "我们每天记下这条曲线走到了哪里。", explore: "走进加速史 →",
+    reading: "今日读数 · 智能体时代", now: "现在", span: "大爆炸 → 现在 → 预测 · 对数时间", tagline: ["降临不是一个日期，", "而是一条曲线。"], log: "我们每天记下这条曲线走到了哪里。", explore: "走进加速史 →", costCurve: "智能成本曲线 →", essays: "阅读长文 →",
   },
 };
 
@@ -280,17 +280,20 @@ function costFigures(cost: NonNullable<LetterReading["cost"]>, language: Distrib
 
 function readingPanel(reading: LetterReading, language: DistributionLanguage, C: MailColors): string {
   const t = ISSUE[language];
-  const home = siteUrl(editionPath("/", language));
+  const home = distributionUrl(siteUrl(editionPath("/", language)), "newsletter");
+  const costIndex = distributionUrl(siteUrl(editionPath("/index/cost-of-intelligence", language)), "newsletter");
+  const chronicle = distributionUrl(siteUrl(editionPath("/chronicle", language)), "newsletter");
+  const essays = distributionUrl(siteUrl(editionPath("/essays", language)), "newsletter");
   const pill = reading.kardashev === null ? "" : `<a href="${esc(home)}" style="padding:5px 12px;border:1px solid ${C.edge};border-radius:999px;font-family:${MONO};font-size:12px;color:${C.ink};text-decoration:none;white-space:nowrap;">K = ${reading.kardashev.toFixed(3)}</a>`;
   const cost = reading.cost && costFigures(reading.cost, language);
-  const costRow = cost ? `<tr><td style="padding-top:18px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="stack" valign="bottom" style="padding-right:16px;font-family:${NUMERAL};font-size:60px;font-weight:800;line-height:.9;color:${C.brassHi};">${esc(cost.ratio)}×</td><td class="stack" valign="bottom" style="font-family:${SANS};font-size:14px;line-height:1.5;color:${C.body};">${esc(cost.line)}</td></tr></table></td></tr>` : "";
+  const costRow = cost ? `<tr><td style="padding-top:18px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="stack" valign="bottom" style="padding-right:16px;font-family:${NUMERAL};font-size:60px;font-weight:800;line-height:.9;color:${C.brassHi};"><a href="${esc(costIndex)}" style="color:${C.brassHi};text-decoration:none;">${esc(cost.ratio)}×</a></td><td class="stack" valign="bottom" style="font-family:${SANS};font-size:14px;line-height:1.5;color:${C.body};"><a href="${esc(costIndex)}" style="color:${C.body};text-decoration:none;">${esc(cost.line)}</a>&nbsp;&nbsp;<a href="${esc(costIndex)}" style="color:${C.brassHi};text-decoration:none;white-space:nowrap;">${esc(t.costCurve)}</a></td></tr></table></td></tr>` : "";
   return `<tr><td class="pad" bgcolor="${C.panel}" style="padding:26px 32px 28px;border-top:1px solid ${C.edge};background:${C.panel};"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-family:${MONO};font-size:12px;line-height:1.6;letter-spacing:.1em;color:${C.brass};">${esc(t.reading)}</td><td align="right">${pill}</td></tr></table></td></tr>
 ${costRow}
 <tr><td style="padding-top:26px;">${axisRows(reading, language, C)}</td></tr>
 <tr><td style="padding-top:14px;font-family:${MONO};font-size:11px;letter-spacing:.14em;color:${C.faint};">${esc(t.span)}</td></tr>
 <tr><td style="padding-top:22px;${DISPLAY[language]}font-size:25px;line-height:1.3;color:${C.bright};">${t.tagline.map(esc).join("<br>")}</td></tr>
-<tr><td style="padding-top:8px;font-family:${SANS};font-size:14px;line-height:1.6;color:${C.dim};">${esc(t.log)} <a href="${esc(siteUrl(editionPath("/chronicle", language)))}" style="color:${C.brassHi};text-decoration:none;">${esc(t.explore)}</a></td></tr>
+<tr><td style="padding-top:8px;font-family:${SANS};font-size:14px;line-height:1.6;color:${C.dim};">${esc(t.log)} <a href="${esc(chronicle)}" style="color:${C.brassHi};text-decoration:none;">${esc(t.explore)}</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="${esc(essays)}" style="color:${C.brassHi};text-decoration:none;">${esc(t.essays)}</a></td></tr>
 </table></td></tr>`;
 }
 
@@ -336,6 +339,7 @@ export function dailyIssueMail(report: ReportDetail, language: DistributionLangu
     : (([, m, d]) => `${m}月${d}日`)(report.key.split("-").map(Number));
   const name = language === "en" ? `${SITE.name} Daily briefing` : `${SITE.name} 日报`;
   const cost = reading?.cost ? costFigures(reading.cost, language) : null;
+  const costIndexUrl = distributionUrl(siteUrl(editionPath("/index/cost-of-intelligence", language)), "newsletter");
   const text = [
     `${name} · ${date}`,
     "",
@@ -343,7 +347,7 @@ export function dailyIssueMail(report: ReportDetail, language: DistributionLangu
     ...features.flatMap((f) => [`${f.kicker}: ${f.title}`, f.dek, f.url, ""]),
     ...sections.flatMap((s) => [language === "en" ? s.label : `【${s.label}】`, ...s.items.flatMap((i) => [`· ${i.title}`, ...(i.summary ? [`  ${i.summary}`] : []), `  ${i.sourceName} ${citationUrl(i, language)}`]), ""]),
     ...(briefs.length ? [t.briefs, ...briefs.map((i) => `· ${i.title}  ${i.sourceName} ${citationUrl(i, language)}`), ""] : []),
-    ...(cost ? [language === "en" ? `${cost.ratio}× ${cost.line}` : cost.line, ""] : []),
+    ...(cost ? [language === "en" ? `${cost.ratio}× ${cost.line} — ${costIndexUrl}` : `${cost.line}：${costIndexUrl}`, ""] : []),
     `${t.online}: ${web}`,
     `${t.forward[0]} ${t.forward[1]}${language === "en" ? " " : ""}${distributionUrl(siteUrl(editionPath("/subscribe", language)), "newsletter")}`,
     GMAIL_HINT[language],

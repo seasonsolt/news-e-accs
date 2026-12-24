@@ -340,8 +340,10 @@ test("subscription page submits the selected language and preserves attribution,
       assert.deepEqual(bodies, Array(2).fill({ email: 'reader@example.com', language: prefix ? 'zh' : 'en', source: 'concept' }));
       const statusText = await tab.locator('[data-subscribe-page-form] [role=status]').innerText();
       assert.match(statusText, /reader@example\.com/);
+      assert.match(statusText, /daily@e-acc\.ai/);
       assert.match(statusText, /e\/acc/);
       assert.match(statusText, prefix ? /推广.*垃圾邮件/ : /Promotions.*Spam/);
+      assert.equal(await tab.locator('[data-subscribe-page-form] [data-subscribe-resend]').count(), 1);
       await tab.close();
     }
   } finally { await browser.close(); }

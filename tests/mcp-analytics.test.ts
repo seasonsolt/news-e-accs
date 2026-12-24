@@ -314,7 +314,7 @@ test("tools/list serializes every tool schema and normalizes common agent aliase
 
   const missingStory = await call("tools/call", { name: T.story, arguments: { id: "nonexistent-story-id" } });
   assert.equal(missingStory.structuredContent.error.code, "not_found");
-  assert.match(missingStory.structuredContent.error.message, new RegExp(`${T.hot}.*${T.search}`));
+  assert.match(missingStory.structuredContent.error.message, new RegExp(`${T.search}.*${T.hot}`));
 
   // Story URL extraction & alias keys on a real story/item fixture.
   const day = new Date(Date.now() - 42 * 86_400_000);
@@ -333,9 +333,56 @@ test("tools/list serializes every tool schema and normalizes common agent aliase
       { lang: "zh", id: `"/api/v1/items/${id}"` },
       { lang: "zh", story_id: `  'https://e-acc.ai/zh/story/${s!.public_id}'  ` },
       { lang: "zh", url: `https://e-acc.ai/zh/items/${id}` },
+      { lang: "chinese", publicId: `[Story](https://e-acc.ai/story/${s!.public_id})` },
+      { lang: "cn", storyId: s!.public_id },
+      { lang: "zh", item_id: id },
+      { lang: "zh", itemId: id },
+      { lang: "zh", link: `<https://e-acc.ai/items/${id}>` },
     ]) {
       const res = await call("tools/call", { name: T.story, arguments: args });
       assert.equal(res.structuredContent.error?.code, "edition_unavailable", JSON.stringify(args));
+    }
+
+    // Search aliases: keyword / keywords array / topic / natural window + lowercase weekly key.
+    for (const args of [
+      { lang: "english", keyword: "model", window: "14d", category: "llms" },
+      { lang: "en", keywords: ["model", "release"], window: "all", category: "news" },
+      { lang: "zh", topic: "model", window: "48h" },
+    ]) {
+      const res = await call("tools/call", { name: T.search, arguments: args });
+      assert.equal(res.isError, undefined, JSON.stringify(args));
+    }
+    const lowerWeek = await call("tools/call", { name: T.weekly, arguments: { week: "2026-w51" } });
+    assert.equal(lowerWeek.structuredContent.error?.code, "not_found", "lowercase week key normalizes instead of failing invalid_arguments");
+
+    // Item whose story was merged still resolves to the surviving story, and a standalone item gives an actionable hint.
+    const [surviving] = await sql`INSERT INTO stories (public_id,title,first_report_at,latest_at,latest) VALUES (${randomUUID()},'合并后事件',${day},${day},'最新进展') RETURNING id, public_id`;
+    const [mergedStory] = await sql`INSERT INTO stories (public_id,title,first_report_at,latest_at,latest,merged_into) VALUES (${randomUUID()},'旧事件',${day},${day},'旧进展',${surviving!.id}) RETURNING id, public_id`;
+    const [sf] = await sql`INSERT INTO facts (public_id,story_id,title) VALUES (${`f-${randomUUID()}`},${surviving!.id},'合并后事件') RETURNING id`;
+    const mergedItemId = `mcp-merged-${randomUUID()}`;
+    const standaloneId = `mcp-standalone-${randomUUID()}`;
+    await sql`INSERT INTO articles (id,source_id,identity_key,url,title,timeline_at,discovered_at,published_at)
+      VALUES (${mergedItemId},${id},${mergedItemId},${`https://example.org/${mergedItemId}`},'合并报道',${day},${day},${day}),
+             (${standaloneId},${id},${standaloneId},${`https://example.org/${standaloneId}`},'独立报道',${day},${day},${day})`;
+    await sql`INSERT INTO publications (article_id,source_id,title,summary,url,channel,timeline_at,discovered_at,published_at,sort_at,story_id,fact_id,selected,eligible,visible_after,body_mode,score)
+      VALUES (${mergedItemId},${id},'合并报道','合并报道',${`https://example.org/${mergedItemId}`},'news',${day},${day},${day},${day},${mergedStory!.id},${sf!.id},true,true,${day},'full',70),
+             (${standaloneId},${id},'独立报道','独立报道',${`https://example.org/${standaloneId}`},'news',${day},${day},${day},${day},NULL,NULL,true,true,${day},'full',70)`;
+    await sql`INSERT INTO fact_articles (fact_id,article_id,role,evidence) VALUES (${sf!.id},${mergedItemId},'report','合并报道')`;
+    try {
+      const mergedRes = await call("tools/call", { name: T.story, arguments: { lang: "zh", item_id: mergedItemId } });
+      assert.equal(mergedRes.structuredContent.error?.code, "edition_unavailable", "item pointing to merged story resolves through merge chain");
+      const standaloneRes = await call("tools/call", { name: T.story, arguments: { lang: "zh", public_id: standaloneId } });
+      assert.equal(standaloneRes.structuredContent.error?.code, "not_found");
+      assert.match(standaloneRes.structuredContent.error.message, /standalone public report/i);
+      const topicRes = await call("tools/call", { name: T.story, arguments: { lang: "en", public_id: "openai gpt 6" } });
+      assert.equal(topicRes.structuredContent.error?.code, "not_found");
+      assert.match(topicRes.structuredContent.error.message, new RegExp(T.search));
+    } finally {
+      await sql`DELETE FROM fact_articles WHERE article_id IN (${mergedItemId}, ${standaloneId})`;
+      await sql`DELETE FROM publications WHERE article_id IN (${mergedItemId}, ${standaloneId})`;
+      await sql`DELETE FROM articles WHERE id IN (${mergedItemId}, ${standaloneId})`;
+      await sql`DELETE FROM facts WHERE story_id IN (${surviving!.id}, ${mergedStory!.id})`;
+      await sql`DELETE FROM stories WHERE id IN (${mergedStory!.id}, ${surviving!.id})`;
     }
   } finally {
     await sql`DELETE FROM fact_articles WHERE article_id=${id}`;

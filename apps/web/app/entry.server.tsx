@@ -10,6 +10,7 @@ export { handleError };
 export const streamTimeout = 5_000;
 
 export default function handleRequest(request: Request, responseStatusCode: number, responseHeaders: Headers, routerContext: EntryContext): Response | Promise<Response> {
+  if (responseStatusCode === 410 && !responseHeaders.has("X-Robots-Tag")) responseHeaders.set("X-Robots-Tag", "noindex");
   if (request.method.toUpperCase() === "HEAD") return new Response(null, { status: responseStatusCode, headers: responseHeaders });
   return new Promise((resolve, reject) => {
     let shellRendered = false;

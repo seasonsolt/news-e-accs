@@ -30,6 +30,8 @@ export class NewsletterRejected extends Error {
 
 /** A second letter to the same address waits this long (a reader who lost the first can ask again). */
 export const RESEND_COOLDOWN_MS = 10 * 60_000;
+/** Explicit resend click by a pending subscriber is allowed after a shorter cooldown (still bounded by per-IP rate limit and daily cap). */
+export const EXPLICIT_RESEND_COOLDOWN_MS = 60_000;
 /** Confirmation letters per rolling day; Resend's free plan allows 100 one-off letters a day. */
 const DAILY_LETTERS = 90;
 
@@ -77,7 +79,7 @@ export async function checkDailyLetters(additional = 0): Promise<void> {
   if (n + additional >= DAILY_LETTERS) throw new NewsletterRejected(429, "rate_limited", "今天订阅的人太多了，请明天再试。", 3600);
 }
 
-export async function subscribe(input: { email: string; ip: string; userAgent: string; language?: DistributionLanguage; source?: unknown; channel?: unknown }): Promise<{ ok: true }> {
+export async function subscribe(input: { email: string; ip: string; userAgent: string; language?: DistributionLanguage; source?: unknown; channel?: unknown; resend?: boolean }): Promise<{ ok: true }> {
   const email = normalizeEmail(input.email);
   if (!email) throw new NewsletterRejected(400, "invalid_request", "邮箱格式不正确。");
   const language = subscribeLanguage(input.language);
@@ -85,8 +87,8 @@ export async function subscribe(input: { email: string; ip: string; userAgent: s
   const channel = distributionChannel(input.channel);
   const source = await checkSubscribeRequest(input.ip, input.userAgent, language);
 
-  const [previous] = await sql<{ token: string; language: DistributionLanguage; pending_language: DistributionLanguage | null; confirm_sent_at: Date | null; updated_at: Date }[]>`
-    SELECT token, language, pending_language, confirm_sent_at, updated_at FROM newsletter_subscribers WHERE email = ${email}`;
+  const [previous] = await sql<{ status: string; token: string; language: DistributionLanguage; pending_language: DistributionLanguage | null; confirm_sent_at: Date | null; updated_at: Date }[]>`
+    SELECT status, token, language, pending_language, confirm_sent_at, updated_at FROM newsletter_subscribers WHERE email = ${email}`;
   // The letter, and the language confirm() will apply, is this request. The active language and the
   // Resend segments stay as they are until the link is opened.
   const previousRequest = previous ? (previous.pending_language ?? previous.language) : null;
@@ -94,7 +96,8 @@ export async function subscribe(input: { email: string; ip: string; userAgent: s
   // A crash after the pending write and before confirm_sent_at still owes this letter.
   const pendingUnmailed = !!previous?.pending_language && previous.pending_language === language
     && !!previous.confirm_sent_at && previous.confirm_sent_at < previous.updated_at;
-  const cooling = !changed && !pendingUnmailed && !!previous?.confirm_sent_at && Date.now() - previous.confirm_sent_at.getTime() < RESEND_COOLDOWN_MS;
+  const cooldownMs = input.resend && previous?.status === "pending" ? EXPLICIT_RESEND_COOLDOWN_MS : RESEND_COOLDOWN_MS;
+  const cooling = !changed && !pendingUnmailed && !!previous?.confirm_sent_at && Date.now() - previous.confirm_sent_at.getTime() < cooldownMs;
   if (cooling) {
     await sql`UPDATE newsletter_subscribers SET signup_source = coalesce(signup_source, ${signupSource}) WHERE email = ${email}`;
     return { ok: true };
@@ -116,7 +119,7 @@ export async function subscribe(input: { email: string; ip: string; userAgent: s
   const mail = confirmationMail(confirmUrl(row!.token, requested), requested);
   try {
     // One letter per address per cooldown window per language, even if two requests race past the check above.
-    await sendEmail({ to: email, ...mail, idempotencyKey: `newsletter-confirm:${row!.id}:${requested}:${Math.floor(Date.now() / RESEND_COOLDOWN_MS)}` });
+    await sendEmail({ to: email, ...mail, idempotencyKey: `newsletter-confirm:${row!.id}:${requested}:${Math.floor(Date.now() / cooldownMs)}` });
   } catch (error) {
     if (previous) await sql`UPDATE newsletter_subscribers SET pending_language = ${previous.pending_language}, token = ${previous.token}, updated_at = now() WHERE email = ${email}`;
     console.error(JSON.stringify({ level: "error", msg: "newsletter confirmation failed", error: String(error).slice(0, 300) }));

@@ -20,7 +20,7 @@ import { localizePublication } from "@aihot/backend/publication/content-language
 import { editionReady, EditionUnavailableError, type DistributionLanguage } from "@aihot/backend/publication/distribution";
 import { distributionDaily, distributionHot, v1Items } from "@aihot/backend/publication/v1";
 import { SearchBusyError } from "@aihot/backend/publication/pool";
-import { resolveStory, v1HotTopics, v1Story } from "@aihot/backend/publication/stories";
+import { resolveStory, resolveStoryForItem, v1HotTopics, v1Story } from "@aihot/backend/publication/stories";
 import { itemAvailability } from "@aihot/backend/publication/availability";
 import { isPeriodKey, v1Period } from "@aihot/backend/publication/reports";
 import { requestNotice, serverModules, type McpNotice } from "@aihot/backend/modules";
@@ -91,14 +91,22 @@ function safe<A>(tool: string, run: (args: A) => Promise<ReturnType<typeof ok> |
   };
 }
 
-/** A language tag read by its language ("zh-CN", "EN-us"); anything else still fails the call. */
-const lang = z.preprocess((v) => (typeof v === "string" ? /^(en|zh)(?:[-_].*)?$/i.exec(v.trim())?.[1]?.toLowerCase() ?? v : v),
-  z.enum(["en", "zh"]).default("en")).describe("Stored edition language. Defaults to English. Missing editions return edition_unavailable; no live model calls.");
+/** A language tag read by its language ("zh-CN", "EN-us", "chinese", "english"); anything else still fails the call. */
+const lang = z.preprocess((v) => {
+  if (typeof v !== "string") return v;
+  const trimmed = v.trim().toLowerCase();
+  if (!trimmed || trimmed === "all" || trimmed === "any" || trimmed === "default") return undefined;
+  if (trimmed === "english") return "en";
+  if (trimmed === "chinese" || trimmed === "cn") return "zh";
+  return /^(en|zh)(?:[-_].*)?$/i.exec(trimmed)?.[1] ?? v;
+}, z.enum(["en", "zh"]).default("en")).describe("Stored edition language. Defaults to English. Missing editions return edition_unavailable; no live model calls.");
 
 const CATEGORY_ALIASES: Record<string, string> = {
   model: "ai-models",
   models: "ai-models",
   "ai-model": "ai-models",
+  llm: "ai-models",
+  llms: "ai-models",
   product: "ai-products",
   products: "ai-products",
   "ai-product": "ai-products",
@@ -116,7 +124,7 @@ const normalizeCategory = (v: unknown) => {
   const raw = v.trim();
   if (!raw) return undefined;
   const lower = raw.toLowerCase();
-  if (lower === "all" || lower === "any") return undefined;
+  if (lower === "all" || lower === "any" || lower === "*" || lower === "general" || lower === "news") return undefined;
   const slug = lower.replace(/_/g, "-");
   if (VALID_PUBLIC_CATEGORIES.has(slug)) return slug;
   const alias = CATEGORY_ALIASES[slug];
@@ -127,13 +135,13 @@ const category = z.preprocess(normalizeCategory, z.enum(PUBLIC_API_CATEGORY_KEYS
   .describe(`Optional category: ${PUBLIC_API_CATEGORY_KEYS.join(", ")}.`);
 
 const WINDOW_ALIASES: Record<string, "24h" | "7d" | "30d"> = {
-  "24h": "24h", "1d": "24h", "24hr": "24h", "24hrs": "24h", "1day": "24h", day: "24h", today: "24h",
-  "7d": "7d", "1w": "7d", "7days": "7d", "1week": "7d", week: "7d",
-  "30d": "30d", "1m": "30d", "30days": "30d", "1month": "30d", month: "30d",
+  "24h": "24h", "1d": "24h", "24hr": "24h", "24hrs": "24h", "1day": "24h", day: "24h", today: "24h", yesterday: "24h", "past_24h": "24h", "last_24h": "24h", "last 24h": "24h",
+  "7d": "7d", "1w": "7d", "7days": "7d", "1week": "7d", week: "7d", "48h": "7d", "2d": "7d", "3d": "7d", "last_week": "7d", "this_week": "7d", "past_7d": "7d", "last 7 days": "7d",
+  "30d": "30d", "1m": "30d", "30days": "30d", "1month": "30d", month: "30d", "14d": "30d", "2w": "30d", "2weeks": "30d", "last_month": "30d", "this_month": "30d", "past_30d": "30d", "last 30 days": "30d", all: "30d", any: "30d",
 };
 const normalizeWindow = (v: unknown) => {
   if (typeof v !== "string") return v;
-  const key = v.trim().toLowerCase();
+  const key = v.trim().toLowerCase().replace(/\s+/g, " ");
   return key ? (WINDOW_ALIASES[key] ?? key) : undefined;
 };
 const windowField = <E extends z.ZodType<"24h" | "7d" | "30d">>(schema: E, description: string) =>
@@ -151,20 +159,25 @@ const count = (max: number, fallback: number, description: string) =>
 
 /**
  * A story's or item's ID, from the ID itself or from a link the answers print: the story page, an item page
- * (latest and search list items, so agents pass those), their Markdown or /original pages, or the v1 addresses.
+ * (latest and search list items, so agents pass those), their Markdown or /original pages, Markdown links
+ * `[title](url)`, angle brackets `<url>`, or the v1 addresses.
  */
 const storyId = (v: unknown) => {
   if (typeof v !== "string") return v;
-  const cleaned = v.trim().replace(/^['"`]+|['"`]+$/g, "").trim();
+  let cleaned = v.trim().replace(/^['"`<]+|['"`>]+$/g, "").trim();
+  const mdLink = /^\[[^\]]*\]\(([^)\s]+)\)$/.exec(cleaned);
+  if (mdLink) cleaned = mdLink[1]!.trim();
   const id = /(?:^|\/)(?:zh\/)?(?:story|items|api\/v1\/(?:stories|items)|api\/v1\/agent\/stories)\/([^/?#\s]+?)(?:\/original|\.md)?\/?(?:[?#].*)?$/.exec(cleaned)?.[1];
   return id ?? cleaned;
 };
 
-const optionalPeriodKey = (pattern: RegExp, description: string) =>
+const optionalPeriodKey = (pattern: RegExp, description: string, normalize?: (s: string) => string) =>
   z.preprocess((v) => {
     if (typeof v !== "string") return v;
     const trimmed = v.trim();
-    return !trimmed || trimmed.toLowerCase() === "latest" ? undefined : trimmed;
+    const lower = trimmed.toLowerCase();
+    if (!trimmed || lower === "latest" || lower === "current" || lower === "today" || lower === "this_week" || lower === "this_month") return undefined;
+    return normalize ? normalize(trimmed) : trimmed;
   }, z.string().regex(pattern).optional()).describe(description);
 
 const storyArg = (description: string) => z.preprocess(storyId, z.string().max(128).optional()).describe(description);
@@ -193,7 +206,7 @@ const HOT_INPUT = z.object({
 });
 const STORY_INPUT = z.object({
   lang,
-  public_id: z.preprocess(storyId, z.string().max(128)).describe(`Story public ID or story link from ${T.hot}, or an item link from ${T.latest} or ${T.search} (its event is returned); never guess it.`),
+  public_id: z.preprocess(storyId, z.string().max(128)).describe(`Story public ID (UUID) or story link from ${T.hot}, or an item ID / item link from ${T.latest} or ${T.search} (its event is returned); never invent or pass a topic slug.`),
   id: storyArg("Alias for public_id."),
   story_id: storyArg("Alias for public_id."),
   url: z.preprocess(storyId, z.string().max(512).optional()).describe("Alias for public_id when passing a story or item URL."),
@@ -201,13 +214,16 @@ const STORY_INPUT = z.object({
 });
 const DAILY_INPUT = z.object({
   lang,
-  date: optionalPeriodKey(/^\d{4}-\d{2}-\d{2}$/, "Optional real calendar date in YYYY-MM-DD. Omit or pass 'latest' for the latest daily report."),
+  date: optionalPeriodKey(/^\d{4}-\d{2}-\d{2}$/, "Optional real calendar date in YYYY-MM-DD. Omit or pass 'latest' for the latest daily report.", (s) => s.replace(/\//g, "-")),
 });
 const WEEKLY_INPUT = z.object({
-  week: optionalPeriodKey(/^\d{4}-W\d{2}$/, "Optional real ISO week such as 2026-W39. Omit or pass 'latest' for the latest weekly report."),
+  week: optionalPeriodKey(/^\d{4}-W\d{2}$/, "Optional real ISO week such as 2026-W39. Omit or pass 'latest' for the latest weekly report.", (s) => {
+    const m = /^(\d{4})-?[wW](\d{1,2})$/.exec(s);
+    return m ? `${m[1]}-W${m[2]!.padStart(2, "0")}` : s;
+  }),
 });
 const MONTHLY_INPUT = z.object({
-  month: optionalPeriodKey(/^\d{4}-\d{2}$/, "Optional real month in YYYY-MM such as 2026-09. Omit or pass 'latest' for the latest monthly report."),
+  month: optionalPeriodKey(/^\d{4}-\d{2}$/, "Optional real month in YYYY-MM such as 2026-09. Omit or pass 'latest' for the latest monthly report.", (s) => s.replace(/\//g, "-")),
 });
 
 // Agents repeat the same calls. Answers are kept 30 s, within the minute the v1 HTTP answers are
@@ -221,7 +237,7 @@ const recent = <T>(key: string, load: () => Promise<T>) => answers({ key, load }
 
 type ItemList = Awaited<ReturnType<typeof v1Items>>;
 
-function itemsText(heading: string, res: ItemList): string {
+function itemsText(heading: string, res: ItemList, storyIds: Record<string, string> = {}): string {
   const lines = [heading, ""];
   res.items.forEach((it, i) => {
     lines.push(`${i + 1}. ${it.title}`);
@@ -229,11 +245,23 @@ function itemsText(heading: string, res: ItemList): string {
     lines.push(`Time: ${it.publishedAt ?? it.discoveredAt}`);
     if (it.summary) lines.push(`Summary: ${it.summary}`);
     if (it.reason) lines.push(`Why it matters: ${it.reason}`);
+    if (storyIds[it.id]) lines.push(`Story public_id: ${storyIds[it.id]}`);
     lines.push(`${SITE.name}: ${it.links.aihot}`);
     lines.push(`Original: ${it.links.original}`);
     lines.push("");
   });
   return lines.join("\n").trimEnd();
+}
+
+async function storyIdsForItems(items: ItemList["items"]): Promise<Record<string, string>> {
+  if (items.length === 0) return {};
+  const avail = await itemAvailability(items.map((it) => it.id));
+  const out: Record<string, string> = {};
+  for (const it of items) {
+    const sid = avail[it.id]?.story?.id;
+    if (sid) out[it.id] = sid;
+  }
+  return out;
 }
 
 /** The server: every tool, and with a module's reminder for the person behind the request at connect and after every answer. */
@@ -262,7 +290,9 @@ function registerTools(server: McpServer, say: typeof ok) {
       const query = { lang: args.lang, mode: args.mode, window: args.window, by: "timeline", category: args.category ?? null, q: null, limit: args.limit, cursor: null } as const;
       const res = await recent(`items:${JSON.stringify(query)}`, () => v1Items(query));
       requireEditions(res, args.lang);
-      return say(fenced(itemsText(`${SITE.name} Latest news | ${args.window} | ${args.mode === "selected" ? "Editorial picks" : "All public items"} (${res.items.length} items)`, res)), { schemaVersion: 1, query: res.query, items: res.items });
+      const storyIds = await storyIdsForItems(res.items);
+      const items = res.items.map((it) => (storyIds[it.id] ? { ...it, storyPublicId: storyIds[it.id] } : it));
+      return say(fenced(itemsText(`${SITE.name} Latest news | ${args.window} | ${args.mode === "selected" ? "Editorial picks" : "All public items"} (${res.items.length} items)`, res, storyIds)), { schemaVersion: 1, query: res.query, items });
     }),
   );
 
@@ -287,7 +317,9 @@ function registerTools(server: McpServer, say: typeof ok) {
         scope = "All public items (expanded because picks had no matches)";
       }
       requireEditions(res, args.lang);
-      return say(fenced(itemsText(`${SITE.name} Search "${q}" | ${args.window} | ${scope} (${res.items.length} items)`, res)), { schemaVersion: 1, query: res.query, items: res.items });
+      const storyIds = await storyIdsForItems(res.items);
+      const items = res.items.map((it) => (storyIds[it.id] ? { ...it, storyPublicId: storyIds[it.id] } : it));
+      return say(fenced(itemsText(`${SITE.name} Search "${q}" | ${args.window} | ${scope} (${res.items.length} items)`, res, storyIds)), { schemaVersion: 1, query: res.query, items });
     }),
   );
 
@@ -301,11 +333,10 @@ function registerTools(server: McpServer, say: typeof ok) {
     safe(T.hot, async (args) => {
       const all = await recent(`hot:${args.lang}`, async () => distributionHot(await v1HotTopics(), args.lang));
       requireEditions(all, args.lang);
-      const items = all.items.slice(0, args.limit);
+      const items = all.items.slice(0, args.limit).map((t) => ({ ...t, publicId: t.links.story.split("/").pop() ?? t.id }));
       const lines = [`${SITE.name} Hot topics (${items.length})`, ""];
       for (const t of items) {
-        const publicId = t.links.story.split("/").pop();
-        lines.push(`Rank ${t.rank}: ${t.title}`, `Sources: ${t.sourceNames.join(", ")}`, `Latest: ${t.latestAt}`, `${SITE.name}: ${t.links.aihot}`, `Story public_id: ${publicId}`, `Story: ${t.links.story}`, "");
+        lines.push(`Rank ${t.rank}: ${t.title}`, `Sources: ${t.sourceNames.join(", ")}`, `Latest: ${t.latestAt}`, `${SITE.name}: ${t.links.aihot}`, `Story public_id: ${t.publicId}`, `Story: ${t.links.story}`, "");
       }
       return say(fenced(lines.join("\n").trimEnd()), { schemaVersion: 1, count: items.length, items });
     }),
@@ -314,7 +345,7 @@ function registerTools(server: McpServer, say: typeof ok) {
   server.registerTool(
     T.story,
     {
-      description: `Get the evolving timeline, latest development, AI digest, and related events for one public story. Pass the Story public_id or story link that ${T.hot} returned, or an item link that ${T.latest} or ${T.search} returned to get the event it belongs to; never invent or infer IDs.`,
+      description: `Get the evolving timeline, latest development, AI digest, and related events for one public story. Pass the Story public_id (UUID) or story link that ${T.hot} returned, or an item ID / item link that ${T.latest} or ${T.search} returned to get the event it belongs to; never invent IDs or pass topic names.`,
       inputSchema: STORY_INPUT,
       annotations: ANNOTATIONS,
     },
@@ -327,15 +358,25 @@ function registerTools(server: McpServer, say: typeof ok) {
         return fail("invalid_request", `Story identifier is too long (max 128 characters). Pass a public_id or item/story URL from ${T.hot}, ${T.latest}, or ${T.search}.`);
       }
       let found = await resolveStory(id);
-      // Not a story: an item's ID stands for the event it belongs to.
+      let standaloneItem: { itemId: string; title: string; url: string } | null = null;
+      // Not a story UUID: resolve an item ID (including merged stories or fact links) to the event it belongs to.
       if (found.kind === "not_found") {
-        const story = (await itemAvailability([id]))[id]?.story?.id;
-        if (story) found = await resolveStory(story);
+        const fromItem = await resolveStoryForItem(id);
+        if (fromItem.kind === "story") found = await resolveStory(fromItem.publicId);
+        else if (fromItem.kind === "standalone_item") standaloneItem = fromItem;
       }
       if (found.kind === "merged") found = await resolveStory(found.target);
       const source = found.kind === "found" ? await v1Story(found.storyId) : null;
       const body = source ? await localizePublication(source, args.lang) : null;
-      if (!body) return fail("not_found", `No public story exists for this ID. Call ${T.hot} or ${T.search} (or ${T.latest}) first, then pass a returned public_id or item URL.`);
+      if (!body) {
+        if (standaloneItem) {
+          return fail("not_found", `Item ${standaloneItem.itemId} (${standaloneItem.url}) is a standalone public report and is not part of a grouped multi-report story yet. Use its summary from ${T.latest} or ${T.search}, or call ${T.hot} to list grouped story public_ids.`);
+        }
+        const looksLikeTopic = /\s/.test(id) || (!/^[0-9a-f-]{36}$/i.test(id) && !/^[a-z0-9]{20,30}$/i.test(id));
+        return fail("not_found", looksLikeTopic
+          ? `No public story matches this identifier. It does not look like a story UUID or item ID — call ${T.search} to search by topic, or ${T.hot} to get a valid story public_id.`
+          : `No public story exists for this ID. Call ${T.hot} or ${T.search} (or ${T.latest}) first, then pass a returned public_id or item URL.`);
+      }
       requireEditions(body, args.lang);
       const story = { ...body.story, reports: body.story.reports.slice(0, args.report_limit) };
       const lines = [`${SITE.name} Story: ${story.title}`, `Status: ${story.status === "active" ? "Active" : "Historical"} | ${story.reportCount} reports | ${story.sourceCount} sources`, `Latest: ${story.latest}`];
@@ -473,7 +514,8 @@ function corsHeaders(reply: FastifyReply, origin: string | undefined) {
 /**
  * Copies common agent alias arguments onto the canonical required key before the SDK validates
  * the call, so `tools/list` can advertise `q` and `public_id` as required (stopping zero-arg
- * directory probes) without breaking agents that send `query`, `id`, `story_id`, or `url`.
+ * directory probes) without breaking agents that send common aliases (`query`, `keyword`, `topic`,
+ * `publicId`, `storyId`, `item_id`, `id`, `story_id`, `url`, etc.).
  */
 function normalizeToolCallBody(body: unknown): unknown {
   if (!body || typeof body !== "object" || Array.isArray(body)) return body;
@@ -483,12 +525,28 @@ function normalizeToolCallBody(body: unknown): unknown {
   if (!params.arguments || typeof params.arguments !== "object" || Array.isArray(params.arguments)) return body;
   const args = params.arguments as Record<string, unknown>;
   if (params.name === T.search) {
-    if ((typeof args.q !== "string" || args.q.trim() === "") && typeof args.query === "string") {
-      return { ...rpc, params: { ...params, arguments: { ...args, q: args.query } } };
+    if (typeof args.q !== "string" || args.q.trim() === "") {
+      const candidates = [args.query, args.keyword, args.keywords, args.search, args.term, args.topic, args.text, args.subject];
+      let resolved: string | undefined;
+      for (const c of candidates) {
+        if (typeof c === "string" && c.trim().length > 0) { resolved = c; break; }
+        if (Array.isArray(c) && c.every((x) => typeof x === "string")) {
+          const joined = c.map((x) => x.trim()).filter(Boolean).join(" ");
+          if (joined) { resolved = joined; break; }
+        }
+      }
+      if (resolved === undefined) resolved = candidates.find((v): v is string => typeof v === "string");
+      if (resolved !== undefined) {
+        return { ...rpc, params: { ...params, arguments: { ...args, q: resolved } } };
+      }
     }
   } else if (params.name === T.story) {
     if (typeof args.public_id !== "string" || args.public_id.trim() === "") {
-      const aliases = [args.story_id, args.id, args.url];
+      const aliases = [
+        args.publicId, args.story_id, args.storyId, args.id,
+        args.item_id, args.itemId, args.url, args.link,
+        args.story_url, args.item_url, args.story, args.slug,
+      ];
       const alias = aliases.find((v): v is string => typeof v === "string" && v.trim().length > 0)
         ?? aliases.find((v): v is string => typeof v === "string");
       if (alias !== undefined) {
@@ -497,6 +555,21 @@ function normalizeToolCallBody(body: unknown): unknown {
     }
   }
   return body;
+}
+
+/** Coarse shape of a story/search argument for privacy-safe error diagnostics (never logs raw text). */
+function safeArgShape(tool: string, args: unknown): { argKeys: string[]; idKind?: string } {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return { argKeys: [] };
+  const record = args as Record<string, unknown>;
+  const argKeys = Object.keys(record).slice(0, 12);
+  if (tool !== T.story) return { argKeys };
+  const raw = typeof record.public_id === "string" ? record.public_id.trim() : "";
+  const idKind = !raw ? "empty"
+    : /^https?:\/\//i.test(raw) || raw.startsWith("/") ? "url"
+    : /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw) ? "uuid"
+    : /^[a-z0-9]{20,30}$/i.test(raw) ? "item_id"
+    : "other";
+  return { argKeys, idKind };
 }
 
 /** The SDK's answer on the reply: its status and headers, and the body as it comes. */
@@ -515,7 +588,7 @@ function respond(reply: FastifyReply, res: Response) {
 
 // The application supplies the durable recorder; isolated protocol tests can exercise the transport without a database.
 export function registerMcp(app: FastifyInstance, recordUsage?: (event: McpUsage) => Promise<void>) {
-  const observations = new WeakMap<FastifyRequest, { log: FastifyRequest["log"]; outcome?: McpOutcome; event: Omit<McpUsage, "durationMs" | "outcome"> }>();
+  const observations = new WeakMap<FastifyRequest, { log: FastifyRequest["log"]; outcome?: McpOutcome; event: Omit<McpUsage, "durationMs" | "outcome">; diag?: { argKeys: string[]; idKind?: string } }>();
   const knownTools = new Set([...Object.values(T), ...abilities().map((a) => mcpToolName(a.mcp.tool))]);
   const record = async (req: FastifyRequest, reply: FastifyReply) => {
     const observation = observations.get(req);
@@ -524,6 +597,9 @@ export function registerMcp(app: FastifyInstance, recordUsage?: (event: McpUsage
     // A call the tool never ran: the SDK refused its arguments, or the tool does not exist.
     const unrun = observation.event.tool === "__unknown__" ? "unknown_tool" : "invalid_arguments";
     const outcome = reply.statusCode >= 400 ? "rejected" : observation.outcome ?? (observation.event.operation === "tools/call" ? unrun : "success");
+    if (observation.event.operation === "tools/call" && outcome !== "success" && !observation.event.isCheck) {
+      req.log.info({ tool: observation.event.tool, outcome, ...(observation.diag ?? {}) }, "mcp tool error");
+    }
     try {
       await recordUsage({ ...observation.event, outcome, durationMs: Math.max(0, reply.elapsedTime) });
     } catch (err) {
@@ -565,18 +641,22 @@ export function registerMcp(app: FastifyInstance, recordUsage?: (event: McpUsage
       return reply.code(404).type("application/json").send({ jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found" } });
     }
 
-    const rpc = message as { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: { name?: unknown } } | null;
+    const normalized = req.method === "POST" ? normalizeToolCallBody(req.body) : req.body;
+    const rpc = (normalized && typeof normalized === "object" ? normalized : message) as { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: { name?: unknown; arguments?: unknown } } | null;
     if (rpc?.jsonrpc === "2.0" && (typeof rpc.id === "number" || typeof rpc.id === "string") &&
         (rpc.method === "initialize" || rpc.method === "tools/list" || rpc.method === "tools/call")) {
       const tool = rpc.method === "tools/call" ? (typeof rpc.params?.name === "string" && knownTools.has(rpc.params.name) ? rpc.params.name : "__unknown__") : "";
-      observations.set(req, { log: req.log, event: { operation: rpc.method, tool, isCheck: req.headers["x-mcp-usage"] === "check" } });
+      observations.set(req, {
+        log: req.log,
+        event: { operation: rpc.method, tool, isCheck: req.headers["x-mcp-usage"] === "check" },
+        ...(rpc.method === "tools/call" ? { diag: safeArgShape(tool, rpc.params?.arguments) } : {}),
+      });
     }
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) {
       if (v === undefined || k === "content-length" || k === "host") continue;
       headers.set(k, Array.isArray(v) ? v.join(", ") : String(v));
     }
-    const normalized = req.method === "POST" ? normalizeToolCallBody(req.body) : req.body;
     const body = req.method === "POST" ? (typeof normalized === "string" ? normalized : JSON.stringify(normalized ?? null)) : undefined;
     // A client that goes away ends the exchange in the SDK too.
     const gone = new AbortController();
