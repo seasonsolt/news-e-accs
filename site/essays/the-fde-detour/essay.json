@@ -10,7 +10,7 @@
     }
   },
   "publishedAt": "2026-12-20T12:00:00.000Z",
-  "modifiedAt": "2026-12-20T12:00:00.000Z",
+  "modifiedAt": "2026-12-24T05:48:00.000Z",
   "series": {
     "slug": "2026-year-in-review",
     "order": 3,
@@ -76,12 +76,12 @@
   },
   "en": {
     "title": "The FDE Detour: Why AI Coding Belongs to Domain Experts, Not Embedded Programmers",
-    "dek": "In 2026, enterprises raced to hire Forward Deployed Engineers — dispatching programmers armed with coding agents into business teams. That walks backward against what AI coding actually changed. Drawing on arXiv security audits and onboarding our Wish Bar app factory atop Multica, this dispatch lays out how domain experts ship governed production software directly.",
+    "dek": "In 2026, enterprises raced to hire Forward Deployed Engineers — dispatching programmers armed with coding agents into business teams. That walks backward against what AI coding actually changed. Drawing on arXiv security audits and onboarding our Wish Bar app factory on Second Loop (s-loop), this dispatch lays out how domain experts ship governed production software directly.",
     "description": "Why dispatching programmers as FDEs runs backward against AI coding democratization — and how Wish Bar lets domain experts ship governed enterprise apps."
   },
   "zh": {
     "title": "FDE 是一条走反了的弯路：把 AI Coding 还给业务专家",
-    "dek": "2026 年全行业都在高薪抢 FDE，让程序员扛着 AI 工具驻场替业务写系统。但这恰好背着技术演进的方向在走——AI Coding 平掉的是实现门槛，真正该跨过鸿沟的不是去学业务的程序员，而是手握业务真相的一线专家。从我们在 Multica 上落地「许愿吧」的真实踩坑出发，拆解一条不靠人海驻场的企业落地路线。",
-    "description": "为什么派程序员做 FDE 背离了技术平权？结合 arXiv 实证与 Multica 许愿吧实战，拆解让业务专家直接交付生产系统的平台架构。"
+    "dek": "2026 年全行业都在高薪抢 FDE，让程序员扛着 AI 工具驻场替业务写系统。但这恰好背着技术演进的方向在走——AI Coding 平掉的是实现门槛，真正该跨过鸿沟的不是去学业务的程序员，而是手握业务真相的一线专家。从我们在 Second Loop（s-loop）上落地「许愿吧」的真实踩坑出发，拆解一条不靠人海驻场的企业落地路线。",
+    "description": "为什么派程序员做 FDE 背离了技术平权？结合 arXiv 实证与 Second Loop 许愿吧实战，拆解让业务专家直接交付生产系统的平台架构。"
   }
 }

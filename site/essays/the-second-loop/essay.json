@@ -10,7 +10,7 @@
     }
   },
   "publishedAt": "2026-12-15T08:00:00.000Z",
-  "modifiedAt": "2026-12-20T13:04:49.000Z",
+  "modifiedAt": "2026-12-24T05:48:00.000Z",
   "series": {
     "slug": "2026-year-in-review",
     "order": 2,
@@ -34,7 +34,6 @@
       "motion": {"en": "figure-1.motion.en.svg", "zh": "figure-1.motion.zh.svg"},
       "width": 2400,
       "height": 1350,
-      "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
       "caption": {
         "en": "Figure 1 — The 2023–2026 architecture atlas: Phase I pushed super-individuals to their First-Loop limit; Phase II nests a deterministic Control Plane (Hₙ) inside an auto-evolving Second Loop.",
         "zh": "图 1｜2023–2026 工程概念演化与架构分层：左半部把超级个体推到 First Loop 极限，右半部由确定性交付控制面（Hₙ）与自进化 Second Loop 共同支撑超级组织。"
@@ -49,7 +48,6 @@
       "file": {"en": "figure-2.en.svg", "zh": "figure-2.zh.svg"},
       "width": 2400,
       "height": 1350,
-      "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
       "caption": {
         "en": "Figure 2 — 14-day production telemetry (2026-11-19 to 2026-12-03: 91 active roots, 2,087 runs, 990M equivalent tokens) and controlled A/B runs exposing the 97.2% cache mirage and 81.7% rework share.",
         "zh": "图 2｜14 天生产全量遥测（2026-11-19 至 12-03：91 个活跃根需求、2,087 次运行、9.9 亿等效 Token）与控制面同题对照实测：揭示 97.2% 缓存命中率幻觉与 81.7% 返修算力黑洞。"
@@ -65,7 +63,6 @@
       "motion": {"en": "figure-3.motion.en.svg", "zh": "figure-3.motion.zh.svg"},
       "width": 2400,
       "height": 1350,
-      "credit": "https://space.seasonsolt.com/decks/multica-second-loop/",
       "caption": {
         "en": "Figure 3 — The Second Loop auto-evolution flywheel (H, SIM) and L0–L3 gravity pyramid: 22 passive signal definitions, 63 ADRs, 90.2% test-locked historical closures, and 15 tamper-guarded CI eval locks.",
         "zh": "图 3｜Second Loop 自进化飞轮 (H, SIM) 与 L0–L3 验证重力金字塔：22 类被动信号定义、63 份 ADR、历史结案 90.2% 回归锁死，以及 15 项 CI 防篡改评测锁。"

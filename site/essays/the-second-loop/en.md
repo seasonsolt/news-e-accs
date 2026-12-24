@@ -18,7 +18,7 @@ By mid-2025, Andrej Karpathy captured the pivot cleanly: treat the LLM as a new 
 
 Yet the moment you run multi-hour tasks in production, context engineering hands you a deeply counter-intuitive bill.
 
-During our enterprise fork of the open-source workspace [Multica](https://github.com/multica-ai/multica), we audited a 14-day production window (November 19 to December 3, 2026: 91 active root issues, 2,087 runs, 990 million equivalent tokens; across 1,618 cache-billed runs, weighted prompt-cache hit rate sat at **95.59%**). Intuition says a 95%+ hit rate should make input cost disappear. When we broke down the ledger, the result stopped the room: **even discounted tenfold at `0.1×`, `cache_read` still accounted for 51.4% of total spend.**
+Inside our enterprise engineering platform **Second Loop** (`s-loop`), we audited a 14-day production window (November 19 to December 3, 2026: 91 active root issues, 2,087 runs, 990 million equivalent tokens; across 1,618 cache-billed runs, weighted prompt-cache hit rate sat at **95.59%**). Intuition says a 95%+ hit rate should make input cost disappear. When we broke down the ledger, the result stopped the room: **even discounted tenfold at `0.1×`, `cache_read` still accounted for 51.4% of total spend.**
 
 On our 32-turn mixed long-session benchmark (`M0`), the mirage was starker still. The session posted a **97.2%** cache hit rate yet burned **4.425 million equivalent tokens** — **3.23 million (73.0%)** of it pure `0.1×` cache reads. Across 269 requests, the agent was re-hauling a bloated 100K-to-236K prefix over and over, slamming into five hard compaction cliffs along the way.
 
@@ -38,7 +38,7 @@ Many teams stop right here — and walk straight into **scaffolding half-life**.
 
 Rules written to keep last year's models on the rails pile up into tens of kilobytes of permanent system prose. When stronger models arrive, half of that hand-holding stops adding quality while continuing to levy the `0.1×` prefix tax on every turn. In November 2026, researchers from Google Cloud AI, Google DeepMind, and Penn State quantified this cross-model decay in [arXiv:2611.18856](https://arxiv.org/abs/2611.18856): when a harness evolved on **Claude Opus 5.5** was dropped straight onto **Gemini 3.8 Flash**, it scored **below Gemini's unevolved seed harness in all four domains** — losing **5.48 points** in agentic workspace tasks (`68.41` vs. seed `73.89`). Reading bare harness code alone cannot tell you which rule was a temporary crutch for an older model and which is a true domain invariant.
 
-In December 2026, we ran a 72-trial double-blind ablation on our battle-tested internal agent profiles (iterated past `v90`), cutting core profiles by **36% to 56.6%** and deduplicating 87 enterprise repo guides by **72.8%**. Evaluation scores held flat (**84.62 vs. 84.44**). (The funniest obstacle was our own legacy unit tests: roughly ten static checks asserted exact English phrasing inside old prompts, turning red the moment we deleted redundant advice.) Those profiles have since iterated past `v107`, with the same subtraction discipline baked into release hygiene.
+In December 2026, we ran a 72-trial double-blind ablation on our battle-tested `s-loop` internal agent profiles (iterated past `v90`), cutting core profiles by **36% to 56.6%** and deduplicating 87 enterprise repo guides by **72.8%**. Evaluation scores held flat (**84.62 vs. 84.44**). (The funniest obstacle was our own legacy unit tests: roughly ten static checks asserted exact English phrasing inside old prompts, turning red the moment we deleted redundant advice.) Those profiles have since iterated past `v107`, with the same subtraction discipline baked into release hygiene.
 
 A thick folder of skills is not proof of maturity. Any skill library that cannot shrink as models improve turns into expensive sediment.
 
@@ -59,7 +59,7 @@ Whether you run Agy, Claude Code, Codex, or the consumer agent OpenClaw we exami
 
 [[figure-1]]
 
-That very strength is where the solo paradigm stalls. As [Multica](https://github.com/multica-ai/multica) notes in its homage to the 1960s time-sharing operating system Multics, software engineering remained single-threaded for decades: one person, one branch, one private chat window. First-Loop agents amplified each lone node tenfold while leaving everything *between* nodes stuck in the Stone Age. Push those solo agents into a multi-service production team, and they fracture along five hard seams:
+That very strength is where the solo paradigm stalls. For decades, software engineering remained single-threaded by default: one person, one branch, one private chat window. First-Loop agents amplified each lone node tenfold while leaving everything *between* nodes stuck in the Stone Age. Push those solo agents into a multi-service production team, and they fracture along five hard seams:
 
 - **The self-grading sycophancy trap**: For tomorrow's brand-new ticket, there is no hidden benchmark test suite waiting in a container. Left to judge itself, a single agent readily mocks out tenant checks or write paths and reports all green.
 - **Compounding error across stages**: Even an 80% reliable stage chained across five delivery gates — requirement, design, implementation, integration, review — collapses to **32.8%** end-to-end unattended reliability (`0.8` to the fifth power).
@@ -77,7 +77,7 @@ Solo builders fly because `C × E(M)` is high while organizational friction `F�
 
 ## Delivery Control Plane: Welding a deterministic chassis around swappable engines
 
-As of late December 2026, on top of open-source [Multica](https://github.com/multica-ai/multica) (synced through upstream `v0.16.1`), we have accumulated **10,000+ fork commits** and **63 Architecture Decision Records (ADRs)** to build a deterministic chassis around those underlying CLIs — the **[Delivery Control Plane `Hₙ = ⟨Cₙ, Eₙ, Fₙ⟩`](https://space.seasonsolt.com/decks/multica-second-loop/)**.
+As of late December 2026, inside our enterprise engineering platform **Second Loop** (`s-loop`), we have accumulated **10,000+ engineering commits** and **63 Architecture Decision Records (ADRs)** to build a deterministic chassis around those underlying CLIs — the **Delivery Control Plane `Hₙ = ⟨Cₙ, Eₙ, Fₙ⟩`**.
 
 This layer is not the Second Loop yet: it does not rewrite its own rules. It houses swappable First-Loop engines (`Agy`, `Claude Code`, `Codex`, `Pi`) inside deterministic Go and TypeScript to drive `Fₙ` down and enforce `Gate(Rₙ)`, while emitting unresolved friction as structured error signals `Φₙ` for the outer evolution loop.
 
@@ -144,7 +144,7 @@ A super-individual's intuition evaporates when a session resets or an engineer l
 
 [[figure-3]]
 
-Looked at through that lens, the **Second Loop** we built from scratch around Multica's Delivery Control Plane (zero lines in upstream) is a production-scale implementation of **SIM** grounded in multi-service enterprise reality rather than public leaderboards:
+Looked at through that lens, the outer **Second Loop** evolution layer we built around `s-loop`'s Delivery Control Plane is a production-scale implementation of **SIM** grounded in multi-service enterprise reality rather than public leaderboards:
 
 - **22 passive production signal definitions (`Φₙ`)**: capturing live human steers, rework bounces, repeated waits, QA defects, sampled QA overturns, loop stalls, and harness friction (**14** human-correction and friction classes enter triage directly), harvested durably out-of-process rather than via fragile in-process timers reset by every deploy.
 - **Structured SIM ledger with forced downward sinking**: **1,691 historical findings** were logged across **63 ADRs** and **2,600+ recorded runs** before archiving closed history out of Git to keep the active ledger focused on ~35 live high-signal defects. Across **982 closed historical defects**, **886 (90.2%)** were locked by automated regression tests. Every fix must sink to the cheapest reproducing layer — millisecond L0 static/byte ratchets (where **87%** of earlier escaped production defects reproduced), **140** deterministic L1 playbooks (`~2.5 min`, `$0`), or **8 L2 frozen stages** (**30** active curated snapshots; **88** in the full historical catalog) — never closed verbally on a three-hour L3 run.

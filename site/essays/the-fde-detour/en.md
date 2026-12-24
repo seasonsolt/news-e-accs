@@ -8,7 +8,7 @@ Zoom out across the 2026 enterprise AI market and you spot a remarkable inversio
 
 This is the third entry in the 2026 Year in Review trilogy. Part one traced personal agents pulling back into [bounded sandboxes](/essays/autumn-comes-for-openclaw); part two dissected how engineering teams build a [three-loop control plane](/essays/the-second-loop) above swappable models. Part three tackles the blind spot sitting right under everyone's nose: **AI coding democratizes implementation. Sending programmers out as FDEs to translate business intent into code walks backward against the very wave that made this shift possible.**
 
-Inside our enterprise rollout atop open-source [Multica](https://github.com/multica-ai/multica), we bet on the opposite path: onboarding **Wish Bar** (*许愿吧*), a governed internal app factory that assigns no embedded programmer to business teams at all. Instead, it buries authentication, isolated databases, connector gateways, and automated runtime checks inside an invisible platform layer — so domain experts can ship real production systems straight from plain speech.
+Inside our enterprise engineering platform **Second Loop** (`s-loop`), we bet on the opposite path: onboarding **Wish Bar** (*许愿吧*), a governed internal app factory that assigns no embedded programmer to business teams at all. Instead, it buries authentication, isolated databases, connector gateways, and automated runtime checks inside an invisible platform layer — so domain experts can ship real production systems straight from plain speech.
 
 ## Walking Backward: Why FDEs Re-Enact the Old Division of Labor
 
@@ -81,7 +81,7 @@ Read together, those studies rule out bare chat-box vibe coding and point cleanl
 
 ## From V1 Failure to Wish Bar: Stripping Away Every Engineering Ritual
 
-Theory sounds tidy until you build the first version. Our V1 app factory atop [Multica](https://github.com/multica-ai/multica) failed in the most predictable way possible: **we talked about empowering business users while exporting the engineering team's entire ritual book onto their desks.**
+Theory sounds tidy until you build the first version. Our V1 app factory on `s-loop` failed in the most predictable way possible: **we talked about empowering business users while exporting the engineering team's entire ritual book onto their desks.**
 
 To create one modest tool in V1, a non-technical employee had to enter the main R&D workspace, register a Git account, configure personal access tokens, install a desktop client, and wait for a local two-role squad (builder plus QA carrying **8 heavy engineering skill packs**). From there came static prototypes, formal PRD sign-off cards, an external login proxy, shared MySQL table prefixes, and per-app cloud load-balancer Ingress rules eating linearly into a **50-rule hard quota** where core services already occupied **38**. Before we retired V1, the workspace had accumulated **157 zero-reference junk skills** — and business users stalled at the setup screen.
 
