@@ -59,7 +59,7 @@ function playChime(context: AudioContext) {
  */
 const winterSky = (day: boolean) => day
   ? "linear-gradient(180deg, #74a0c3 0%, #b7d2e5 54%, #eef4f8 100%)"
-  : "linear-gradient(180deg, #09152c 0%, #162d55 56%, #314f75 100%)";
+  : "linear-gradient(180deg, #040c1c 0%, #0a1934 56%, #182d4d 100%)";
 
 export function startWalk(root: HTMLElement, { hours, wind: strength, still, snow = false, onStoneTap }: { hours: number; wind: number; still: boolean; snow?: boolean; onStoneTap?: () => void }): WalkHandle {
   const stage = root.querySelector<HTMLElement>("[data-field-stage]")!;
@@ -87,7 +87,7 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
   const goalDepth = () => clamp(window.scrollY / heroHeight) * 0.55;
 
   const pointer = { x: 0, y: 0, lx: 0, ly: 0, moved: false, hit: null as [number, number] | null, slot: 0 };
-  let depth = 0, velocity = 0, clock = 20, previous = 0, frames = 0, pace = 16, skipped = false;
+  let depth = 0, velocity = 0, clock = 20, previous = 0, frames = 0, pace = 16, slowStreak = 0, paused = false, skipped = false;
   const wind = 0.3 + 0.13 * Math.min(6, strength);
 
   const draw = (lean: [number, number], bob: number) => field?.render({ hours: activeHours(), depth, arrival: depth * 0.45, time: clock, wind, lean, bob });
@@ -124,6 +124,11 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
     }
     if (audio && listening) audio.band.frequency.value = 300 + wind * 420 + Math.sin(clock * 0.5) * 90 + Math.sin(clock * 0.17) * 70;
     draw([pointer.lx, pointer.ly], Math.sin(clock * 0.9) * 0.004);
+    if (raw > 250 && raw < 5000) {
+      if (++slowStreak >= 3) { paused = true; run(); }
+    } else {
+      slowStreak = 0;
+    }
     if (frames < 360 && raw < 200) {
       frames++;
       pace = pace * 0.95 + (halved ? raw / 2 : raw) * 0.05;
@@ -132,7 +137,7 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
   };
 
   const run = () => {
-    const wanted = !!field && !still && near && !stopped;
+    const wanted = !!field && !still && !paused && near && !stopped;
     if (wanted && !frame) { previous = performance.now(); frame = requestAnimationFrame(tick); }
     if (!wanted && frame) { cancelAnimationFrame(frame); frame = 0; }
     if (audio) audio.volume.gain.setTargetAtTime(listening && near && !stopped ? 0.5 : 0, audio.context.currentTime, 0.6);

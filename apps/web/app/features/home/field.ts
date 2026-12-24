@@ -148,9 +148,20 @@ export interface Field {
   dispose(): void;
 }
 
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|lavapipe|basic render driver|software/i;
+
 /** Throws where WebGL is missing or would be drawn by the processor. */
 export function createField(canvas: HTMLCanvasElement, { small, still, snow = false }: { small: boolean; still: boolean; snow?: boolean }): Field {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
+  // Chromium's ANGLE/Vulkan SwiftShader can still pass failIfMajorPerformanceCaveat on headless/CPU hosts,
+  // blocking the main thread for seconds per frame and stalling link clicks; fall back to the painted sky.
+  const gl = renderer.getContext();
+  const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+  const gpu = String((debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : "") || gl.getParameter(gl.RENDERER) || "");
+  if (SOFTWARE_RENDERER.test(gpu)) {
+    renderer.dispose();
+    throw new Error(`software renderer: ${gpu}`);
+  }
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, .12, 900);
   const u = {
