@@ -121,16 +121,14 @@ export function tabIsActive(item: NavItem, pathname: string): boolean {
 }
 
 /**
- * The pages that read at night in either theme, as one immersive set with the front page (root.tsx,
- * app.css): those the menus lead to (the top bar, 更多, the phone tab bar and the modules' entries) and the
- * event pages the front page and the trending list open. Other pages opened from them (an item, a report,
- * a topic) keep the reader's theme.
+ * The exhibit pages built on full dark scenes of their own, kept in the evening's light in either theme
+ * (root.tsx, app.css): the chronicle walk, the manifesto and the wallpapers. The front page, chronicle,
+ * and every other page follow the reader's light/dark appearance.
  */
-export function isNightPage(pathname: string): boolean {
-  const path = publicPath(pathname);
-  const modules = webModules().flatMap((m) => [...(m.sidebar?.items ?? []), ...(m.tools ?? [])]);
-  const sections = [...TOPNAV, ...moduleSections()].flatMap((item) => item.also ?? []);
-  return [...TOPNAV, ...MORE_MENU.flatMap((g) => g.items), MORE_TAB, ...modules].some((item) => item.to === path) || sections.includes(path) || path.startsWith("/story/");
+const NIGHT_PAGES = ["/chronicle/walk", "/manifesto", "/products/wallpaper"];
+
+export function isNightPage({ pathname }: { pathname: string; search?: string }): boolean {
+  return NIGHT_PAGES.includes(publicPath(pathname));
 }
 
 /**

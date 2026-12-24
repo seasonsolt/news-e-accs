@@ -1,15 +1,31 @@
 import { Text, useTranslate } from "../../lib/i18n";
-// A page of reports grouped by Beijing day with the same rail and rows as the home timeline
-// (全部动态, topics, search results).
+// A page of reports grouped by Beijing day with lightweight time-of-day dividers (全部动态, topics, search results),
+// keeping the page ground stable so scanning stays fast and never flashes between dark and light backgrounds.
+import { Fragment, useMemo } from "react";
 import { IntentLink } from "../../components/ui/IntentLink";
-import { useMemo } from "react";
 import type { FeedItemSummary } from "@aihot/contracts/site";
 import { IconChevronRight } from "../../components/icons";
 import { beijingDate } from "@aihot/contracts/time";
 import { byBeijingDay } from "../../lib/format";
 import { markRead, useReadSet } from "../../lib/local-state";
+import { LIGHT_LABEL, LIGHT_SWATCH, pageLight, type PageLight } from "../sky/light.ts";
 import { DayHeader, TimelineSlot } from "./Timeline";
 import { FeedItem, isPeakItem, isWarmItem } from "./FeedItem";
+
+function PeriodDivider({ light }: { light: PageLight }) {
+  return (
+    <li aria-hidden="true" className="flex items-center gap-2 pt-3 pb-1 text-[12px] font-medium tracking-[0.06em] text-ink-4 lg:grid lg:grid-cols-[64px_22px_minmax(0,1fr)] lg:gap-0 lg:pt-4 lg:pb-1">
+      <span className="hidden lg:block" />
+      <span className="flex items-center justify-center lg:justify-center">
+        <span className="size-2 rounded-full ring-2 ring-bg" style={{ background: LIGHT_SWATCH[light] }} />
+      </span>
+      <span className="flex items-center gap-2.5 lg:pl-5">
+        <Text value={LIGHT_LABEL[light]} />
+        <span className="h-px flex-1 bg-line-soft" />
+      </span>
+    </li>
+  );
+}
 
 export function DayList({ items, todayCount = null, headerAside }: { items: FeedItemSummary[]; todayCount?: number | null; headerAside?: React.ReactNode }) {
   const readSet = useReadSet();
@@ -17,21 +33,30 @@ export function DayList({ items, todayCount = null, headerAside }: { items: Feed
   const days = useMemo(() => byBeijingDay(items, (it) => it.timelineAt), [items]);
   return (
     <div>
-      {days.map(({ day, entries: list }, i) => (
-        <section key={day} aria-label={day}>
-          <DayHeader day={day} today={today} count={day === today ? todayCount : null} aside={i === 0 ? headerAside : undefined} />
-          <ol className="lg:pt-2">
-            {list.map((it) => {
-              const read = readSet.has(it.id);
-              return (
-                <TimelineSlot key={it.id} at={it.timelineAt} peak={isPeakItem(it, null, read)} warm={isWarmItem(it, read)} read={read}>
-                  <FeedItem item={it} read={read} onOpen={markRead} showTags at={it.timelineAt} foldReason />
-                </TimelineSlot>
-              );
-            })}
-          </ol>
-        </section>
-      ))}
+      {days.map(({ day, entries: list }, i) => {
+        const periods = list.map((it) => pageLight(it.timelineAt));
+        const showPeriods = new Set(periods).size >= 2;
+        return (
+          <section key={day} aria-label={day}>
+            <DayHeader day={day} today={today} count={day === today ? todayCount : null} aside={i === 0 ? headerAside : undefined} />
+            <ol className="lg:pt-2">
+              {list.map((it, idx) => {
+                const read = readSet.has(it.id);
+                const light = periods[idx]!;
+                const periodChanged = showPeriods && (idx === 0 || light !== periods[idx - 1]);
+                return (
+                  <Fragment key={it.id}>
+                    {periodChanged && <PeriodDivider light={light} />}
+                    <TimelineSlot at={it.timelineAt} peak={isPeakItem(it, null, read)} warm={isWarmItem(it, read)} read={read}>
+                      <FeedItem item={it} read={read} onOpen={markRead} showTags at={it.timelineAt} foldReason />
+                    </TimelineSlot>
+                  </Fragment>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
     </div>
   );
 }

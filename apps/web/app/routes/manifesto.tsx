@@ -13,7 +13,7 @@ import { localePath, type Locale } from "../lib/locale";
 import { apiGet, edgeTtl } from "../lib/api.server";
 import { webModules } from "../site-modules";
 import { breadcrumbLd, pageMeta, siteUrl } from "../lib/seo";
-import { Plate } from "../components/shell/Deck";
+import { Plate } from "../features/chrono/Plate";
 import { shareOrCopy } from "../features/item/share";
 import { ReadingGear } from "../features/art/ReadingGear";
 import { useCurrentSection } from "../lib/motion";

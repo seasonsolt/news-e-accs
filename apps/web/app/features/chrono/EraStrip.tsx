@@ -5,23 +5,26 @@ import { Text, useTranslate } from "../../lib/i18n";
 import { useEffect, useRef } from "react";
 
 import { timeLabel, type ChronicleMilestone, type ChronicleEra } from "@aihot/contracts/chronicle";
+import { scrollBehavior } from "../../lib/motion";
 import { timeParam } from "./format";
 import { artSrcSet, artUrl } from "./art";
 
 export function EraStrip({ eras, milestones, current, now }: { eras: ChronicleEra[]; milestones: ChronicleMilestone[]; current: string; now: number }) {
   const tx = useTranslate();
   const strip = useRef<HTMLDivElement>(null);
+  const mounted = useRef(false);
   const index = eras.findIndex((era) => era.id === current);
   const selected = eras[index];
   const until = eras[index + 1]?.from ?? Infinity;
   const scenes = selected ? milestones.filter((m) => m.art && m.t >= selected.from && m.t < until) : [];
-  // Keep the lit frame in view, moving the strip only (never the page).
+  // Keep the lit frame in view, moving the strip only (never the page); jump directly on initial mount.
   useEffect(() => {
     const box = strip.current;
     const frame = box?.querySelector<HTMLElement>('[aria-current="true"]');
     if (!box || !frame) return;
     const target = frame.offsetLeft - (box.clientWidth - frame.offsetWidth) / 2;
-    box.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
+    box.scrollTo({ left: Math.max(0, target), behavior: mounted.current ? scrollBehavior() : "auto" });
+    mounted.current = true;
   }, [current]);
   return (
     <section aria-labelledby="era-strip">

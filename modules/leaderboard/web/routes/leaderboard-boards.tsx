@@ -20,7 +20,7 @@ export default function LeaderboardFrame() {
   const root = useRouteLoaderData<typeof rootLoader>("root");
   return (
     <div className="pb-10">
-      <Deck
+      <Deck light="gold"
         label={tx("模型榜")}
         kicker={tx("{0} 模型榜 · 汇总公开评测的共识排名", SITE.name)}
         title={tx("算力的前沿，此刻在哪")}

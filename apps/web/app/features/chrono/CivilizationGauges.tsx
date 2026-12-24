@@ -74,7 +74,7 @@ export function CivilizationGauges({ metrics, t, now }: { metrics: ChronicleMetr
         <h2 id="civilization-gauges"><Text value="文明读数" /></h2>
         <p><Text value="小曲线是每项指标的全部有据历史，横轴同样按对数时间；圆点是此刻。" /></p>
       </div>
-      <div className="chronicle-gauge-grid grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="chronicle-gauge-grid grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-3">
         <article className="chronicle-gauge is-dial">
           <div className="chronicle-gauge-label"><Text value="卡尔达肖夫指数" /></div>
           <KardashevDial k={k} />

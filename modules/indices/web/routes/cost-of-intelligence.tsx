@@ -12,6 +12,7 @@ import { localeFromMatches, Text, translate, useLocale, useTranslate } from "@ai
 import { localePath } from "@aihot/web/lib/locale";
 import { breadcrumbLd, pageMeta, siteUrl } from "@aihot/web/lib/seo";
 import { CodeBlock, CopyButton } from "@aihot/web/features/agent/CodeBlock";
+import { Deck } from "@aihot/web/components/shell/Deck";
 import { Badge } from "@aihot/web/components/ui/Badge";
 import { IconDownload, IconExternal } from "@aihot/web/components/icons";
 import { SubscribeCta } from "@aihot/web/features/subscribe/SubscribeCta";
@@ -22,8 +23,8 @@ const FM_CSV = `${CSV}?benchmark=frontiermath`;
 /** The chart as an image (backend/chart.ts): English unless ?lang=zh. */
 const CHART = "/index/cost-of-intelligence.png";
 const chartPath = (locale: string) => (locale === "zh" ? `${CHART}?lang=zh` : CHART);
-/** The lines on the night ground, apart in lightness as well as hue: bone, brass, ember, red. The PNG keeps its own on paper. */
-const LINE_COLORS = ["#efe3c8", "#d9a441", "#ef7d3c", "#f0524a"];
+/** The lines, in the inks of the page's light: apart in hue in any of them, and each named beside its line. The PNG keeps its own on paper. */
+const LINE_COLORS = ["var(--ink)", "var(--ok)", "var(--amber)", "var(--hot)"];
 const color = (i: number) => LINE_COLORS[i % LINE_COLORS.length]!;
 /** A step that cut at least this much is named on the chart. */
 const BIG_CUT = 0.85;
@@ -610,7 +611,7 @@ function Steps({ tiers, asOf, benchShort, csvHref, selected, onSelect }: { tiers
               type="button"
               aria-pressed={i === selected}
               onClick={() => onSelect(i)}
-              className={`num min-h-10 min-w-16 rounded-full border px-3.5 text-[13px] transition-colors ${i === selected ? "text-[#2a1f16]" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+              className={`num min-h-10 min-w-16 rounded-full border px-3.5 text-[13px] transition-colors ${i === selected ? "text-accent-contrast" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               style={i === selected ? { background: color(i), borderColor: color(i) } : undefined}
             >
               {`≥ ${pct(t.threshold)}`}
@@ -719,7 +720,7 @@ function CiteAndEmbed({ data, tiers, benchFull, csvHref, url }: { data: CostOfIn
         </ul>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
-        <a href={csvHref} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[linear-gradient(var(--brass-hi),var(--brass))] px-4 text-[14px] font-semibold text-[#2a1f16]"><IconDownload size={14} /><Text value="Download CSV" /></a>
+        <a href={csvHref} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-semibold text-accent-contrast"><IconDownload size={14} /><Text value="Download CSV" /></a>
         {fmReady && (
           <a href={csvHref === FM_CSV ? CSV : FM_CSV} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong px-4 text-[14px] text-ink hover:border-[color:var(--brass)]">
             <IconDownload size={14} />
@@ -784,24 +785,11 @@ function Method({ data }: { data: CostOfIntelligence }) {
 }
 
 /** The headline: how much cheaper the longest-running threshold has become, the figure set large. */
-function Headline({ lead }: { lead: CoiTier | undefined }) {
+function Headline({ ratio }: { ratio: number }) {
   const tx = useTranslate();
-  const first = lead?.points[0];
-  const now = lead?.points.at(-1);
-  if (!lead?.ratio || !first || !now) return <h1 id="coi-title" className="font-display text-[36px] font-bold leading-tight text-ink sm:text-[48px]"><Text value="The cost of intelligence" /></h1>;
   // The figure sits inside a translated sentence: split the sentence where it goes.
   const [before, after] = tx("{0}× cheaper.", "\u0000").split("\u0000") as [string, string];
-  return (
-    <>
-      <h1 id="coi-title" className="font-display text-[36px] font-bold leading-[1.15] text-[#fff7e8] [text-wrap:balance] sm:text-[48px] [&:lang(en)]:font-normal [&:lang(en)]:italic">
-        <Text value="The same intelligence," /><br />
-        {before}<span className="font-display text-[1.3em] font-normal italic text-[color:var(--brass-hi)]">{ratioText(lead.ratio)}</span>{after}
-      </h1>
-      <p className="mt-4 text-[16px] leading-[1.85] text-ink-2 lg:mt-0">
-        {tx("In {0}, {1}-level capability cost {2} per million tokens. Today {3} does as well for {4}.", first.date.slice(0, 7), lead.reference, usd(first.price), now.model.name, usd(now.price))}
-      </p>
-    </>
-  );
+  return <><Text value="The same intelligence," /><br />{before}<span className="text-[1.3em]">{ratioText(ratio)}</span>{after}</>;
 }
 
 export default function CostOfIntelligencePage() {
@@ -819,6 +807,7 @@ export default function CostOfIntelligencePage() {
   const benchFull = isFm ? "FrontierMath v2" : "GPQA Diamond";
   const activeCsv = isFm ? FM_CSV : CSV;
   const lead = leadTier(activeTiers);
+  const first = lead?.points[0], now = lead?.points.at(-1);
   const faq = useMemo(() => buildFaq(tx, data), [tx, data]);
 
   const switchBenchmark = (next: CoiBenchmarkId) => {
@@ -828,22 +817,21 @@ export default function CostOfIntelligencePage() {
 
   return (
     <div className="pb-16">
-      <section aria-labelledby="coi-title" className="pb-7 pt-10 lg:pt-14">
-        <p className="mono text-[12px] tracking-[0.14em] text-[color:var(--brass)]">{`${tx("The cost of intelligence")} · ${tx("Updated {0}", data.asOf)}`}</p>
-        <div className="mt-4 grid items-end gap-x-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] [&>p]:lg:pb-2">
-          <Headline lead={lead} />
+      <Deck light="gold" label={tx("The cost of intelligence")}
+        kicker={`${tx("The cost of intelligence")} · ${tx("Updated {0}", data.asOf)}`}
+        title={lead?.ratio && first && now ? <Headline ratio={lead.ratio} /> : tx("The cost of intelligence")}
+        description={<>
+          {lead?.ratio && first && now && <p>{tx("In {0}, {1}-level capability cost {2} per million tokens. Today {3} does as well for {4}.", first.date.slice(0, 7), lead.reference, usd(first.price), now.model.name, usd(now.price))}</p>}
+          <p className="mt-2 text-[14px]"><Text value={isFm ? "Capability is FrontierMath v2 (Tiers 1–3) accuracy; price is the first-party API list price, input and output blended 3:1." : "Capability is GPQA Diamond accuracy; price is the first-party API list price, input and output blended 3:1."} /></p>
+        </>}
+      />
+      {fmReady && data.frontierMath && (
+        <div className="mt-6">
+          <BenchmarkSwitcher benchmark={benchmark} gpqaCount={data.modelCount} fmCount={data.frontierMath.modelCount} onChange={switchBenchmark} />
         </div>
-        <p className="mt-3 text-[13px] leading-relaxed text-ink-4">
-          <Text value={isFm ? "Capability is FrontierMath v2 (Tiers 1–3) accuracy; price is the first-party API list price, input and output blended 3:1." : "Capability is GPQA Diamond accuracy; price is the first-party API list price, input and output blended 3:1."} />
-        </p>
-        {fmReady && data.frontierMath && (
-          <div className="mt-5">
-            <BenchmarkSwitcher benchmark={benchmark} gpqaCount={data.modelCount} fmCount={data.frontierMath.modelCount} onChange={switchBenchmark} />
-          </div>
-        )}
-      </section>
+      )}
 
-      <section className="rounded-panel border border-line bg-surface px-4 pb-5 pt-5 sm:px-7 sm:pt-6" aria-label={tx("Cheapest price per million tokens by {0} threshold, log scale", benchShort)}>
+      <section className="mt-6 rounded-panel border border-line bg-surface px-4 pb-5 pt-5 sm:px-7 sm:pt-6" aria-label={tx("Cheapest price per million tokens by {0} threshold, log scale", benchShort)}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TierPicker tiers={activeTiers} benchShort={benchShort} selected={selected} onSelect={setSelected} />
           <p className="mono text-[12px] tracking-[0.08em] text-ink-4"><Text value="Cheapest price per million tokens · log scale" /></p>
@@ -855,7 +843,7 @@ export default function CostOfIntelligencePage() {
       </section>
 
       {fallsFastEverywhere(activeTiers) && (
-        <p className="mt-7 rounded-card border border-[color:var(--brass)]/25 bg-[color:var(--brass)]/[.08] px-5 py-4 font-display text-[18px] leading-relaxed text-[#fff3d6] sm:text-[20px]">
+        <p className="mt-7 rounded-card border border-[color:var(--brass)]/25 bg-[color:var(--brass)]/[.08] px-5 py-4 font-display text-[18px] leading-relaxed text-ink sm:text-[20px]">
           <Text value="The pattern: each new level of capability arrives at a high price and loses more than nine tenths of it within a year." />
         </p>
       )}

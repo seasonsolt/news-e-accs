@@ -99,8 +99,8 @@ function Board({ data: { board, entries, run } }: { data: LbBoardResponse }) {
 
       <Podium entries={entries} board={board.key} />
 
-      <section className="card mt-3 overflow-hidden" aria-labelledby="lb-board-title">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-[22px]">
+      <section className="mt-6" aria-labelledby="lb-board-title">
+        <div className="flex items-center justify-between gap-3 pb-3">
           <h2 id="lb-board-title" className="text-[16px] font-bold text-ink">
             {board.key === "overall" ? tx("综合榜") : tx("{0}榜", board.name)}
             <span className="mono ml-2 text-[12px] font-normal tracking-wide text-ink-4">TOP {entries.length}</span>
@@ -108,7 +108,7 @@ function Board({ data: { board, entries, run } }: { data: LbBoardResponse }) {
           <span className="text-right text-[12px] text-ink-4"><Text value="按多项公开评测的共同证据排名" /></span>
         </div>
         <BoardTable entries={entries} board={board.key} viewSwitch={viewSwitch} />
-        <div className="border-t border-line px-4 py-3 text-[12px] leading-relaxed text-ink-4 lg:px-[22px]">
+        <div className="border-t border-line pt-3 text-[12px] leading-relaxed text-ink-4">
           <p><Text value="每个榜单最多展示 30 个模型" /></p>
           <p><Text value="共识指数不是正确率；同分仍按共同证据确定的名次展示。" /></p>
         </div>

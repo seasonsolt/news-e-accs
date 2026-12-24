@@ -93,7 +93,7 @@ export default function LeaderboardSourcePage() {
   const { source } = d;
   return (
     <div className="pb-12">
-      <Deck
+      <Deck light="gold"
         compact
         label={source.fullName}
         kicker={<Link to="/leaderboard/sources" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="评测来源" /></Link>}

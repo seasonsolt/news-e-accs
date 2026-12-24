@@ -10,6 +10,7 @@ import { itemUrl } from "@aihot/backend/publication/links";
 import { distributionLanguage, EditionUnavailableError } from "@aihot/backend/publication/distribution";
 import { loadPool, SearchBusyError } from "@aihot/backend/publication/pool";
 import { loadTimeline } from "@aihot/backend/publication/timeline";
+import { loadEarlierItem } from "@aihot/backend/publication/earlier";
 import { loadStoryFollowups } from "@aihot/backend/publication/followups";
 import { loadGroupReports } from "@aihot/backend/publication/groups";
 import { hotSearchLinks, loadHotStrip } from "@aihot/backend/publication/hot";
@@ -145,6 +146,11 @@ export function registerSite(app: FastifyInstance) {
     const result = await loadItemDetail(id, "original");
     if (result.kind === "not_found") return sendProblem(req, reply, { status: 404, code: "not_found", detail: "item not found", cacheControl: "public, max-age=60" });
     return sendJsonWithEtag(req, reply, withTopicNames(req, result.item), { etagPrefix: "item-original", cacheControl: "public, max-age=60, s-maxage=60" });
+  }));
+
+  app.get("/api/site/items/:id/earlier", siteHandler(async (req, reply) => {
+    const result = await loadEarlierItem((req.params as { id: string }).id);
+    return sendJsonWithEtag(req, reply, await localizePublication(result, looseQuery(req).lang ?? "zh"), { etagPrefix: "item-earlier", cacheControl: "public, max-age=60, s-maxage=60" });
   }));
 
   app.get("/api/site/stories/:publicId/followups", siteHandler(async (req, reply) => {

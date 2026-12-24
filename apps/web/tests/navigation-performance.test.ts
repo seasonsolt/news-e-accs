@@ -14,7 +14,7 @@ import { createServer } from "node:http";
 import { before, after, test } from "node:test";
 import { chromium, webkit, expect, type Browser, type BrowserContextOptions, type Locator } from "@playwright/test";
 import type { FeedItemSummary, SiteItemDetail, ReportDetail } from "@aihot/contracts/site";
-import { startWebServer, type WebServer } from "./web-server.ts";
+import { startWebServer, visit, type WebServer } from "./web-server.ts";
 
 const at = '2026-10-04T08:00:00.000Z';
 const item: FeedItemSummary = {id:'navigation-fixture',title:'性能检查文章',summary:'固定摘要',reason:'固定推荐理由',source:{name:'Fixture'},publishedAt:at,timelineAt:at,category:'ai-models',tags:[],score:80,selected:true,channel:'news',x:null};
@@ -98,8 +98,8 @@ for (const input of ['pointer','touch'] as const) test(`SSR list and visited que
   try{
     await page.goto(origin+'/?channel=firstParty');
     // This exercises client history/cache, so wait for hydration before leaving the SSR page.
-    await hydrated(page.getByRole('link',{name:'性能检查文章',exact:true}));
-    const article=page.getByRole('link',{name:'性能检查文章',exact:true});
+    await hydrated(page.locator("[data-card-key]").getByRole('link',{name:'性能检查文章',exact:true}));
+    const article=page.locator("[data-card-key]").getByRole('link',{name:'性能检查文章',exact:true});
     if(input==='touch') await article.tap();
     else await article.click();
     await expect(page.getByText('固定正文',{exact:true})).toBeVisible();
@@ -107,7 +107,7 @@ for (const input of ['pointer','touch'] as const) test(`SSR list and visited que
     await page.goBack();
     // Offline, a revisit that needed the network would show an error page, so the content appearing is the
     // check; the time limit only has to outlast a slow WebKit runner.
-    await expect(page.getByRole('link',{name:'性能检查文章',exact:true})).toBeVisible({timeout:10_000});
+    await expect(page.locator("[data-card-key]").getByRole('link',{name:'性能检查文章',exact:true})).toBeVisible({timeout:10_000});
     await context.setOffline(false);
     await page.locator('#main').getByRole('link',{name:'Models',exact:true}).click();
     await expect(page.getByRole('link',{name:'分类 ai-models',exact:true})).toBeVisible();
@@ -127,7 +127,7 @@ test('hover preloads modules without data, moving touches do not, and an unavail
   const modules=page.locator('link[rel=modulepreload][href*="/assets/item-"]');
   try{
     await page.goto(origin+'/');
-    const link=page.getByRole('link',{name:'性能检查文章',exact:true});
+    const link=page.locator("[data-card-key]").getByRole('link',{name:'性能检查文章',exact:true});
     await hydrated(link);
     const start=hits.length;
     await link.dispatchEvent('touchstart');await link.dispatchEvent('touchmove');
@@ -140,22 +140,22 @@ test('hover preloads modules without data, moving touches do not, and an unavail
     assert.deepEqual(requests,[],'hover must not request Router data');
     assert.equal(hits.slice(start).filter(x=>x.startsWith('/api/site/items/')).length,0);
     await link.click();await expect(page.getByText('固定正文',{exact:true})).toBeVisible();
-    assert.equal(hits.slice(start).filter(x=>x.startsWith('/api/site/items/')).length,1,'only the actual click reads the article');
+    assert.deepEqual(hits.slice(start).filter(x=>x.startsWith('/api/site/items/')).map(x=>x.split('?')[0]).sort(),['/api/site/items/navigation-fixture','/api/site/items/navigation-fixture/earlier'],'only the actual click reads the article and the news before it');
     assert.equal(requests.length,1);
     const fresh=await readerContext(chrome,desk);const freshPage=await fresh.newPage();
     try{
       await freshPage.goto(origin+'/');failing='/api/site/items/navigation-fixture';
-      await hydrated(freshPage.getByRole('link',{name:'性能检查文章',exact:true}));
+      await hydrated(freshPage.locator("[data-card-key]").getByRole('link',{name:'性能检查文章',exact:true}));
       const start=hits.length;
-      await freshPage.getByRole('link',{name:'性能检查文章',exact:true}).hover();
+      await freshPage.locator("[data-card-key]").getByRole('link',{name:'性能检查文章',exact:true}).hover();
       await expect(freshPage.locator('link[rel=modulepreload][href*="/assets/item-"]').first()).toBeAttached();
       await freshPage.waitForTimeout(250);
       assert.equal(hits.slice(start).filter(x=>x.startsWith('/api/site/items/')).length,0,'even an unavailable target is not read on intent');
       await expect(freshPage.getByRole('heading',{name:'Today’s AI news: editorial picks and emerging stories',exact:true})).toBeVisible();
       await expect(freshPage).toHaveURL(origin+'/');
-      await freshPage.getByRole('link',{name:'性能检查文章',exact:true}).click();
+      await freshPage.locator("[data-card-key]").getByRole('link',{name:'性能检查文章',exact:true}).click();
       await expect(freshPage.getByRole('heading',{name:'Unable to load this page',exact:true})).toBeVisible();
-      assert.equal(hits.slice(start).filter(x=>x.startsWith('/api/site/items/')).length,1);
+      assert.equal(hits.slice(start).filter(x=>x.split('?')[0]==='/api/site/items/navigation-fixture').length,1);
     }finally{await fresh.close();}
   }finally{failing='';await context.close();}
 });
@@ -227,14 +227,14 @@ test('a revisit never renews the original deadline; an expired read shows an err
   try{
     await page.clock.install();ttl=1;
     await page.goto(origin+'/');
-    await page.getByRole('link',{name:'性能检查文章',exact:true}).click();await expect(page.getByText('固定正文',{exact:true})).toBeVisible();
+    await page.locator("[data-card-key]").getByRole('link',{name:'性能检查文章',exact:true}).click();await expect(page.getByText('固定正文',{exact:true})).toBeVisible();
     failing='/api/site/timeline';
     await page.clock.runFor(1500);
     await page.goBack();await expect(page.getByRole('heading',{name:'Unable to load this page',exact:true})).toBeVisible();
     await expect(page.getByText('This page is temporarily unavailable. Please reload and try again.',{exact:true})).toBeVisible();
     await expect(page.getByRole('link',{name:'Reload',exact:true})).toBeVisible();
     failing='';ttl=60;
-    await page.reload();await expect(page.getByRole('link',{name:'性能检查文章',exact:true})).toBeVisible();
+    await page.reload();await expect(page.locator("[data-card-key]").getByRole('link',{name:'性能检查文章',exact:true})).toBeVisible();
   }finally{ttl=60;failing='';await context.close();}
 });
 
@@ -242,9 +242,9 @@ test('SSR freshness spent in an upstream cache is not renewed by HTML hydration'
   const context=await readerContext(chrome);const page=await context.newPage();
   try{
     ttl=0;await page.goto(origin+'/');
-    await page.getByRole('link',{name:'性能检查文章',exact:true}).click();await expect(page.getByText('固定正文',{exact:true})).toBeVisible();
+    await page.locator("[data-card-key]").getByRole('link',{name:'性能检查文章',exact:true}).click();await expect(page.getByText('固定正文',{exact:true})).toBeVisible();
     const start=hits.length;ttl=60;
-    await page.goBack();await expect(page.getByRole('link',{name:'性能检查文章',exact:true})).toBeVisible();
+    await page.goBack();await expect(page.locator("[data-card-key]").getByRole('link',{name:'性能检查文章',exact:true})).toBeVisible();
     assert.equal(hits.slice(start).filter(x=>x.startsWith('/api/site/timeline')).length,1);
   }finally{ttl=60;await context.close();}
 });
@@ -389,7 +389,7 @@ test('a card sends no click sparks with the page and makes them on the first sav
   for(const [browser,viewport] of [[chrome,{width:1280,height:900}],[safari,{width:390,height:844}]] as const){
     const context=await readerContext(browser,{viewport});const page=await context.newPage();
     try{
-      await page.goto(origin+'/');
+      await visit(page,origin+'/');
       const star=page.locator('[data-item-id="navigation-fixture"] button[aria-pressed]');
       const sparks=star.locator('span[aria-hidden=true] > span');
       await expect(sparks).toHaveCount(0);

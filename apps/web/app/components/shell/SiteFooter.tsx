@@ -10,11 +10,11 @@ import { ThemeSwitch } from "./ThemeSwitch";
 import { isNightPage } from "./nav";
 import { MotionSwitch } from "../../features/motion/MotionSwitch";
 
-export function SiteFooter() {
+export function SiteFooter({ christmas = false }: { christmas?: boolean }) {
   const tx = useTranslate();
   const locale = useLocale();
-  // A night page stays dark in either theme, so a theme choice there would change nothing on the page.
-  const night = isNightPage(useLocation().pathname);
+  // A theme choice would change nothing on these pages.
+  const night = isNightPage(useLocation());
   // Phones: links as tall as a fingertip.
   const linkClass = "inline-flex min-h-11 items-center lg:min-h-0 transition-colors duration-150 hover:text-ink";
   const sep = <span aria-hidden="true" className="select-none text-line-strong">·</span>;
@@ -41,6 +41,12 @@ export function SiteFooter() {
           )}
           <span aria-hidden="true" className="mx-1 hidden h-3 w-px bg-line-strong sm:inline-block" />
           <span className="font-display text-[18px] italic tracking-[0.015em] text-ink-3">Accelerate.</span>
+          {christmas && (
+            <span className="festive-greeting">
+              <span className="festive-star" aria-hidden="true">✦</span>
+              <Text value="圣诞快乐 · 愿火常明" />
+            </span>
+          )}
         </div>
         <div className="site-footer-controls flex flex-wrap items-center gap-2">
           <LanguageSwitch />

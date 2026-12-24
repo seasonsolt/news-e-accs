@@ -226,10 +226,10 @@ test("the storage keys readers already have data under keep their names", async 
 });
 
 // The inline script paints the first frame and resolvedTheme every later one: they must agree.
-test("pages are dark until the reader picks a theme; only the system choice follows the system", async () => {
+test("pages follow the system appearance until the reader picks light or dark", async () => {
   const { state, values } = await reader();
   const cases = [
-    [null, "dark", "dark"], ["dark", "dark", "dark"], ["light", "light", "light"], ["system", "light", "dark"],
+    [null, "light", "dark"], ["dark", "dark", "dark"], ["light", "light", "light"], ["system", "light", "dark"],
   ] as const;
   for (const [pref, onLight, onDark] of cases) {
     for (const [systemDark, expected] of [[false, onLight], [true, onDark]] as const) {

@@ -25,6 +25,9 @@ test("a short laptop window keeps several outline entries and can reach the last
       await page.waitForTimeout(100);
       const entry = await nav.locator("a").first().evaluate((a) => a.getBoundingClientRect().height);
       assert.ok((await nav.evaluate((n) => n.clientHeight)) >= entry * 5, `${height}px: the outline shows at least five entries`);
+      // The page opens on its sky; the outline is beside the text below it.
+      await nav.evaluate((n) => n.scrollIntoView());
+      await page.waitForTimeout(300);
       const last = nav.locator("a").last();
       await last.scrollIntoViewIfNeeded();
       const box = await last.evaluate((a) => { const r = a.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });

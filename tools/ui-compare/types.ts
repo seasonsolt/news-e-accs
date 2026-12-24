@@ -11,7 +11,17 @@ export interface Note {
   after?: string;
 }
 
-export interface ReviewPage { slug: string; name: string; path: string; notes: Note[] }
+export interface ReviewPage {
+  slug: string;
+  name: string;
+  path: string;
+  notes: Note[];
+  /** Picture the end of the page rather than its start: for a change at the foot of a long page. */
+  foot?: boolean;
+  /** For a page that changes in place as it scrolls: a selector of its stops, pictured one screen each and stacked.
+      A side without them is pictured whole. */
+  stops?: string;
+}
 
 export interface Review {
   title: string;
@@ -23,4 +33,6 @@ export interface Review {
   files?: Record<string, string>;
   /** A backend change the live api does not have yet, applied to its JSON answers so the new side shows it. */
   respond?: (url: string, body: unknown) => unknown;
+  /** An endpoint the live api does not have yet, answered from the ones it has; null leaves its own answer. */
+  fill?: (url: string, live: (url: string) => Promise<any>) => Promise<unknown> | null;
 }

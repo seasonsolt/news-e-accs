@@ -9,6 +9,7 @@ import { data, redirect } from "react-router";
 import { SITE } from "@aihot/site";
 import { FEATURES } from "@aihot/industry/features";
 import type { TimeMachineBounds } from "@aihot/contracts/chronicle";
+import { beijingDate } from "@aihot/contracts/time";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, useNavigation, useRouteError, useRouteLoaderData, type ShouldRevalidateFunction } from "react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Route } from "./+types/root";
@@ -23,16 +24,14 @@ import { usePageTransition } from "./components/shell/transitions";
 import { LanguageHint } from "./components/shell/LanguageHint";
 import { FirstStarHint } from "./components/shell/FirstStarHint";
 import { buttonClass } from "./components/ui/Controls";
-import { DECK_BLEED_SCRIPT } from "./components/shell/Deck";
+import { Deck, DECK_BLEED_SCRIPT } from "./components/shell/Deck";
 import { rememberPage, noteExistingStars, APPEARANCE_BOOT_SCRIPT, MOTION_BOOT_SCRIPT, THEME_COLOR, useAppearanceSync } from "./lib/local-state";
+import { isChristmasDay } from "./lib/season";
 import { apiGet } from "./lib/api.server";
 import { useHydratedFlag } from "./lib/hydration";
 import { webModules } from "./site-modules";
 import { NotFoundBoard } from "./features/motion/NotFoundBoard";
 import { TimeBar } from "./features/chrono/TimeMachine";
-import { DailyArtProvider } from "./features/art/DailyArt";
-import type { DailyArtClock } from "./features/art/daily-art";
-import { publicDailyArtClock } from "./features/art/daily-art.server";
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.ico", sizes: "any" },
@@ -45,17 +44,17 @@ export const links: Route.LinksFunction = () => [
 ];
 
 interface SiteMeta {
-  dailyArt: DailyArtClock;
   locale: Locale;
   changelogVersion: string | null;
   /** Where the site's own record begins, for the time machine (null when it is off or unreadable). */
   timeBounds: TimeMachineBounds | null;
+  /** Current Beijing calendar date (YYYY-MM-DD) for seasonal edition accents without hydration skew. */
+  today: string;
   /** The release rendering this document: once a newer one is deployed, a render error reloads the page (entry.client). */
   release: string | null;
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const dailyArt = publicDailyArtClock();
   const url = new URL(request.url);
   // Router must encode redirects for .data navigation; HTTP redirects cannot carry route data.
   const rawPath = url.pathname.replace(/\.data$/, "");
@@ -73,7 +72,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     }).catch(() => ({ changelogVersion: null })),
     FEATURES.timeMachine ? apiGet<TimeMachineBounds>("/api/site/chronicle/bounds", { request, signal: request.signal }).catch(() => null) : null,
   ]);
-  return { dailyArt, locale: requestLocale(request), changelogVersion: meta.changelogVersion, timeBounds, release: process.env.AIHOT_RELEASE ?? null } satisfies SiteMeta;
+  return { locale: requestLocale(request), changelogVersion: meta.changelogVersion, timeBounds, today: timeBounds?.today ?? beijingDate(Date.now()), release: process.env.AIHOT_RELEASE ?? null } satisfies SiteMeta;
 }
 
 export const shouldRevalidate: ShouldRevalidateFunction = ({ currentUrl, nextUrl }) => requestLocale(new Request(currentUrl)) !== requestLocale(new Request(nextUrl));
@@ -83,12 +82,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const site = useRouteLoaderData<typeof loader>("root");
   const [documentRelease] = useState(site?.release ?? null);
   return (
-    <html lang={htmlLanguage(locale)} data-theme="dark" suppressHydrationWarning>
+    <html lang={htmlLanguage(locale)} data-theme="light" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         {documentRelease && <meta name="aihot-release" content={documentRelease} />}
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content={THEME_COLOR.dark} />
+        <meta name="theme-color" content={THEME_COLOR.light} />
         <meta name="apple-mobile-web-app-title" content={SITE.name} />
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT_SCRIPT }} />
@@ -99,7 +98,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <script dangerouslySetInnerHTML={{ __html: DECK_BLEED_SCRIPT }} />
-        <DailyArtProvider clock={site?.dailyArt ?? null}>{children}</DailyArtProvider>
+        {children}
         <ScrollRestoration getKey={(location) => location.key} />
         <Scripts />
       </body>
@@ -116,14 +115,18 @@ export function meta({ error, loaderData }: Route.MetaArgs) {
 }
 
 /** The deck's top bar, the page (or an error), the footer and the phone tab bar. */
-function SiteShell({ changelogVersion, timeBounds, children }: { changelogVersion: string | null; timeBounds: TimeMachineBounds | null; children: ReactNode }) {
+function SiteShell({ changelogVersion, timeBounds, today, children }: { changelogVersion: string | null; timeBounds: TimeMachineBounds | null; today: string; children: ReactNode }) {
   const navigation = useNavigation();
-  const night = isNightPage(useLocation().pathname);
+  const location = useLocation();
+  const night = isNightPage(location);
+  const at = new URLSearchParams(location.search).get("at");
+  const christmas = isChristmasDay(at ?? today);
   return (
-    <div id="site-shell-frame" className="flex min-h-dvh flex-col">
+    <div id="site-shell-frame" data-season={christmas ? "christmas" : undefined} className="relative flex min-h-dvh flex-col">
       <NavigationProgress active={navigation.state === "loading"} />
+      {christmas && <div className="festive-snow" aria-hidden="true" />}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-control focus:bg-surface focus:px-3 focus:py-2"><Text value="跳到正文" /></a>
-      <SiteNav changelogVersion={changelogVersion} kardashev={timeBounds?.kardashev ?? null} />
+      <SiteNav changelogVersion={changelogVersion} kardashev={timeBounds?.kardashev ?? null} christmas={christmas} />
       {/* One centred column (640px on phones, the list width on desktop), 16px below the top bar; a
           page's Deck spans the window from inside it and takes up those 16px to sit flush. */}
       <main id="main" data-theme={night ? "dark" : undefined} className={`min-w-0 flex-1 overflow-x-clip pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-12 ${night ? "night-page" : ""}`}>
@@ -133,7 +136,7 @@ function SiteShell({ changelogVersion, timeBounds, children }: { changelogVersio
           {children}
         </div>
       </main>
-      <SiteFooter />
+      <SiteFooter christmas={christmas} />
       <MobileTabBar changelogVersion={changelogVersion} />
       <BackToTop />
       <LanguageHint />
@@ -179,7 +182,7 @@ export default function App() {
   if (pathname === "/admin" || pathname.startsWith("/admin/") || bare) return <Outlet />;
   return (
     <>
-      <SiteShell changelogVersion={meta.changelogVersion} timeBounds={meta.timeBounds}>
+      <SiteShell changelogVersion={meta.changelogVersion} timeBounds={meta.timeBounds} today={meta.today}>
         <Outlet />
       </SiteShell>
       {webModules().map((m) => m.root?.Bottom && <m.root.Bottom key={m.name} />)}
@@ -197,24 +200,28 @@ export function ErrorBoundary() {
   const notFound = status === 404;
   const gone = status === 410;
   const unavailable = notFound || gone;
-  const body = (
-    <div className="flex min-h-[70vh] items-center justify-center px-2 py-16">
-      <div className="max-w-sm text-center">
-        {notFound ? <NotFoundBoard /> : <div className="mono text-[12px] text-ink-4">{status}</div>}
-        <h1 className="mt-1.5 text-[20px] font-bold text-ink">{gone ? tx("内容已下线") : notFound ? tx("这里没有内容") : tx("暂时无法加载")}</h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-ink-3">
-          {gone ? tx("这条事件页已撤下或不再公开。") : notFound ? tx("你访问的页面不存在，或内容已不再公开。") : tx("页面暂时无法显示，请重新加载后再试。")}
-        </p>
-        {notFound && <p data-telegraph-caption="" className="mono mt-3 text-[12px] tracking-wide text-ink-4"><Text value="电报未送达 · 线路上没有这一页" /></p>}
-        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-          {!unavailable && <a href={pathname + search + hash} className={buttonClass("primary")}><Text value="重新加载" /></a>}
-          <Link reloadDocument to="/" className={buttonClass(unavailable ? "primary" : "secondary")}><Text value="回到精选" /></Link>
-          <Link reloadDocument to="/all" className={buttonClass("secondary")}><Text value="浏览全部动态" /></Link>
-        </div>
-      </div>
+  const title = gone ? tx("内容已下线") : notFound ? tx("这里没有内容") : tx("暂时无法加载");
+  const description = gone ? tx("这条事件页已撤下或不再公开。") : notFound ? tx("你访问的页面不存在，或内容已不再公开。") : tx("页面暂时无法显示，请重新加载后再试。");
+  const reload = pathname + search + hash;
+  // Admin errors stay inside the admin's own chrome.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return (
+    <div className="flex min-h-[70vh] flex-col items-center justify-center gap-2 px-2 py-16 text-center">
+      <p className="mono text-[12px] text-ink-4">{status}</p>
+      <h1 className="text-[20px] font-bold text-ink">{title}</h1>
+      <p className="text-[14px] text-ink-3">{description}</p>
+      <a href={reload} className={`mt-4 ${buttonClass("primary")}`}><Text value="重新加载" /></a>
     </div>
   );
-  // Admin errors stay inside the admin's own chrome.
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) return body;
-  return <SiteShell changelogVersion={site?.changelogVersion ?? null} timeBounds={site?.timeBounds ?? null}>{body}</SiteShell>;
+  return (
+    <SiteShell changelogVersion={site?.changelogVersion ?? null} timeBounds={site?.timeBounds ?? null} today={site?.today ?? ""}>
+      <Deck label={title} kicker={notFound ? undefined : status} title={title} description={description} aside={notFound && <NotFoundBoard />}>
+        <div className="flex flex-wrap gap-2.5">
+          {!unavailable && <a href={reload} className="deck-button is-primary"><Text value="重新加载" /></a>}
+          <Link reloadDocument to="/" className={`deck-button ${unavailable ? "is-primary" : ""}`}><Text value="回到精选" /></Link>
+          <Link reloadDocument to="/all" className="deck-button"><Text value="浏览全部动态" /></Link>
+        </div>
+      </Deck>
+      {notFound && <p data-telegraph-caption="" className="mt-8 text-[14px] text-ink-3"><Text value="电报未送达 · 线路上没有这一页" /></p>}
+    </SiteShell>
+  );
 }

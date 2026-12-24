@@ -1,19 +1,22 @@
 // A daily issue as one page worth forwarding: the lead told in the deck with ways to share the issue,
 // one numbered list of the day's events to scan, and a column beside it to subscribe, share the
 // issue's card and reach the other issues. The stories in full follow the list (ReportPaper).
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { distributionUrl } from "@aihot/contracts/distribution";
 import type { ReportCitation, ReportDetail, ReportNavigationEntry } from "@aihot/contracts/site";
+import { beijingTime } from "@aihot/contracts/time";
 import { Badge } from "../../components/ui/Badge";
 import { IntentLink } from "../../components/ui/IntentLink";
 import { IconArrowUpRight, IconCheck, IconChevronRight, IconImage, IconShare } from "../../components/icons";
-import { Link } from "../../lib/navigation";
+import { Link, useNavigate } from "../../lib/navigation";
 import { Text, useLocale, useTranslate } from "../../lib/i18n";
 import { localePath } from "../../lib/locale";
 import { siteUrl } from "../../lib/seo";
 import { outboundLink, recordEngagement } from "../../lib/engagement";
+import { monthDayTime } from "../../lib/format";
 import { shareOrCopy } from "../item/share";
 import { useAt, withAt } from "../chrono/at";
+import { windowStrip } from "../sky/light.ts";
 import { SubscribeCta } from "../subscribe/SubscribeCta";
 import { KindSwitch } from "./ReportNav";
 import { metricItems, reportPath } from "./format";
@@ -61,12 +64,12 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
       {leadStory && (
         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[var(--deck-dim)]">
           <span className="font-medium text-[var(--deck-ink)]">{leadStory.sourceName}</span>
-          {leadStory.firstParty && <span className="rounded-full border border-ok/45 bg-ok-soft px-2 text-[12px] font-medium leading-[18px] text-ok-ink"><Text value="一手" /></span>}
+          {leadStory.firstParty && <span className="rounded-full border border-current/45 px-2 text-[12px] font-medium leading-[18px]"><Text value="一手" /></span>}
           {!!leadStory.otherSources && (
             <>
               <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
               {leadStory.storyId
-                ? <IntentLink viewTransition to={`/story/${leadStory.storyId}`} className="underline decoration-[rgb(244_236_220/.3)] underline-offset-[3px] transition-colors hover:text-[var(--deck-ink)]">{tx("另有 {0} 家信源报道", leadStory.otherSources)}</IntentLink>
+                ? <IntentLink viewTransition to={`/story/${leadStory.storyId}`} className="underline decoration-current/40 underline-offset-[3px] transition-colors hover:text-[var(--deck-ink)]">{tx("另有 {0} 家信源报道", leadStory.otherSources)}</IntentLink>
                 : <span>{tx("另有 {0} 家信源报道", leadStory.otherSources)}</span>}
             </>
           )}
@@ -117,6 +120,97 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
 }
 
 /**
+ * The daily issue's 24-hour light strip: the sky's colours across the issue's window with one luminous mark
+ * per event. Hovering or focusing previews an event; tapping anywhere on the bar picks the nearest mark so
+ * crowded moments stay easy to reach on phones.
+ */
+export function DailyStrip({ report, leadStory }: { report: ReportDetail; leadStory: ReportCitation | null }) {
+  const tx = useTranslate();
+  const navigate = useNavigate();
+  const barRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<number | null>(null);
+  const leadKey = leadStory ? keyOf(leadStory) : null;
+  const marks = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{ key: string; title: string; publishedAt: string; time: string; href: string; isExternal: boolean; lead: boolean }> = [];
+    for (const section of report.sections) {
+      for (const c of section.items) {
+        const k = keyOf(c);
+        if (seen.has(k) || !c.available || !c.publishedAt || Number.isNaN(Date.parse(c.publishedAt))) continue;
+        seen.add(k);
+        const lead = k === leadKey;
+        const href = c.itemId ? (lead ? `/items/${c.itemId}` : `#r-${c.itemId}`) : c.sourceUrl;
+        list.push({ key: k, title: c.title, publishedAt: c.publishedAt, time: beijingTime(c.publishedAt), href, isExternal: !c.itemId, lead });
+      }
+    }
+    return list;
+  }, [report.sections, leadKey]);
+  if (marks.length < 2 || !report.windowStart || !report.windowEnd) return null;
+  const strip = windowStrip(report.windowStart, report.windowEnd, marks.map((m) => m.publishedAt));
+  const current = active !== null ? marks[active] : null;
+  const onBarClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (!e.detail || !barRef.current) return;
+    const links = [...barRef.current.querySelectorAll<HTMLAnchorElement>("a[data-strip-mark]")];
+    if (!links.length) return;
+    e.preventDefault();
+    let best = 0, bestDist = Infinity;
+    for (let i = 0; i < links.length; i++) {
+      const r = links[i]!.getBoundingClientRect();
+      const d = Math.abs(r.left + r.width / 2 - e.clientX);
+      if (d < bestDist) { bestDist = d; best = i; }
+    }
+    setActive(best);
+    const chosen = marks[best]!;
+    if (chosen.href.startsWith("#")) {
+      const target = document.getElementById(chosen.href.slice(1));
+      if (target) target.scrollIntoView({ behavior: "smooth" });
+      else window.location.hash = chosen.href;
+    } else if (!chosen.isExternal) {
+      navigate(chosen.href);
+    } else {
+      window.open(chosen.href, "_blank", "noopener,noreferrer");
+    }
+  };
+  return (
+    <section className="daily-strip" aria-label={tx("这 24 小时的事件分布")}>
+      <div
+        ref={barRef}
+        className="daily-strip-bar"
+        style={{ "--hours": strip.gradient } as CSSProperties}
+        onClick={onBarClick}
+        onPointerLeave={() => setActive(null)}
+      >
+        {marks.map((m, i) => {
+          const label = `${m.time} · ${m.title}`;
+          const common = {
+            "data-strip-mark": i,
+            "data-active": active === i || undefined,
+            "data-lead": m.lead || undefined,
+            style: { left: `${strip.places[i]!.toFixed(2)}%` } as CSSProperties,
+            "aria-label": label,
+            onPointerEnter: () => setActive(i),
+            onFocus: () => setActive(i),
+            onBlur: () => setActive((prev) => (prev === i ? null : prev)),
+          };
+          return m.isExternal ? (
+            <a key={m.key} href={m.href} target="_blank" rel="noopener noreferrer" {...common} />
+          ) : (
+            <Link key={m.key} to={m.href} {...common} />
+          );
+        })}
+      </div>
+      <p className="daily-strip-caption">
+        <span>{tx(monthDayTime(report.windowStart))}</span>
+        <output aria-live="polite">
+          {current ? `${current.time} · ${current.title}` : tx("{0} 件事，落在这 24 小时里", marks.length)}
+        </output>
+        <span>{tx(monthDayTime(report.windowEnd))}</span>
+      </p>
+    </section>
+  );
+}
+
+/**
  * Every event of the day in one numbered list, by the issue's sections, then the briefs. An event in the
  * issue's pages jumps to its story there; the lead, told in the deck, opens its own page.
  */
@@ -145,7 +239,7 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
       </header>
       {groups.map((g, i) => (
         <div key={g.label} className="pt-9">
-          <p className="flex items-center gap-2.5 pb-2.5 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--emotion-ink,var(--accent))]">
+          <p className="flex items-center gap-2.5 pb-2.5 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)]">
             <span className="mono text-[12px] font-bold tracking-normal">{pad(i + 1)}</span>
             <span>{g.label}</span>
           </p>
@@ -161,17 +255,17 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
       ))}
       {report.flashes.length > 0 && (
         <div className="pt-9">
-          <p className="flex items-center gap-2.5 pb-2.5 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--emotion-ink,var(--accent))]">
+          <p className="flex items-center gap-2.5 pb-2.5 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)]">
             <span className="mono text-[12px] font-bold tracking-normal">{pad(groups.length + 1)}</span>
             <Text value="快讯" />
           </p>
           <ul>
             {report.flashes.map((f, i) => (
               <li key={`${keyOf(f)}-${i}`} className="flex gap-3.5 border-b border-line-soft/80 py-3.5 text-[14px] leading-[1.68] transition-colors lg:-mx-2.5 lg:rounded-tile lg:px-2.5 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_46%,transparent)]">
-                <span className="mt-[10px] ml-[22px] size-1.5 shrink-0 rounded-full bg-[var(--emotion,var(--accent))]/80" aria-hidden="true" />
+                <span className="mt-[10px] ml-[22px] size-1.5 shrink-0 rounded-full bg-[var(--accent)]/80" aria-hidden="true" />
                 <span className="min-w-0">
                   {!f.available ? <span className="text-ink-4 line-through">{f.title}</span>
-                    : f.itemId ? <Link viewTransition to={`/items/${f.itemId}`} className="text-ink-2 transition-colors hover:text-[var(--emotion-ink,var(--accent))]">{f.title}</Link>
+                    : f.itemId ? <Link viewTransition to={`/items/${f.itemId}`} className="text-ink-2 transition-colors hover:text-[var(--accent)]">{f.title}</Link>
                     : <span className="text-ink-2">{f.title}</span>}
                   {f.available && <span className="ml-2 text-[12px] text-ink-4">{f.sourceName}</span>}
                   {f.available && f.followUp && <Badge className="ml-2 align-[1px]"><Text value="跟进" /></Badge>}
@@ -188,9 +282,9 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
 function Entry({ c, no, lead }: { c: ReportCitation; no: number; lead: boolean }) {
   const body = (
     <>
-      <span className={`mono w-7 shrink-0 pt-0.5 text-right text-[20px] font-black leading-[1.1] tracking-[-0.04em] ${c.available ? "text-[var(--emotion,var(--accent))]" : "text-ink-4"}`}>{no}</span>
+      <span className={`mono w-7 shrink-0 pt-0.5 text-right text-[20px] font-black leading-[1.1] tracking-[-0.04em] ${c.available ? "text-[var(--accent)]" : "text-ink-4"}`}>{no}</span>
       <span className="min-w-0 flex-1">
-        <span className={`block text-[16px] font-[620] leading-[1.48] tracking-[-0.01em] [overflow-wrap:anywhere] ${c.available ? "text-ink transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-[var(--emotion-ink,var(--accent))]" : "text-ink-4 line-through"}`}>{c.title}</span>
+        <span className={`block text-[16px] font-[620] leading-[1.48] tracking-[-0.01em] [overflow-wrap:anywhere] ${c.available ? "text-ink transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" : "text-ink-4 line-through"}`}>{c.title}</span>
         {c.available && (
           <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-4">
             {lead && <Badge tone="accent"><Text value="头条" /></Badge>}

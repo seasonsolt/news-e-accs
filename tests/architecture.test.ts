@@ -246,7 +246,6 @@ const SITE_RADII: Record<string, readonly string[]> = {
   "apps/web/app/app.css": ["999px", "50%", "8px", "16px", "6px", "10px", "4px", "2px", "var(--radius-panel) var(--radius-panel) 0 0", "0 0 var(--radius-panel) var(--radius-panel)"],
   "apps/web/app/routes/products.tsx": ["rounded-[10px]", "rounded-xl"],
   "apps/web/app/routes/starred.tsx": ["rounded-[calc(var(--radius-control)-2px)]", "rounded-[5px]"],
-  "apps/web/app/features/item/FactCard.tsx": ["rounded-[5px]"],
   "apps/web/app/features/onboarding/Onboarding.tsx": ["rounded-[32px]", "rounded-[48px]", "rounded-[20px]"],
   "apps/web/app/routes/admin/wechat.tsx": ["rounded-[9px]", "rounded-[7px]", "rounded-[18px]", "rounded", "rounded-[6px]", "rounded-[8px]"],
   "apps/web/app/features/motion/react-bits/GlareHover.tsx": ["rounded-[inherit]"],

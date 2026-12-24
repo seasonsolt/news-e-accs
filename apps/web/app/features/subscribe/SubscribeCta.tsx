@@ -23,7 +23,7 @@ const DEFAULT_INLINE_COPY = {
 };
 
 const INLINE_COPY: Record<InlineSource, { title: string; body: string }> = {
-  home_button: DEFAULT_INLINE_COPY,
+  home_button: { ...DEFAULT_INLINE_COPY, title: "明天日出时，再来一份。" },
   chronicle_inline: DEFAULT_INLINE_COPY,
   story_inline: DEFAULT_INLINE_COPY,
   daily_inline: {
@@ -48,7 +48,7 @@ const INLINE_COPY: Record<InlineSource, { title: string; body: string }> = {
   },
 };
 
-const FIELD = "h-12 w-full rounded-full border border-line bg-bg px-4 text-[16px] text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-[var(--emotion,var(--accent))]";
+const FIELD = "h-12 w-full rounded-full border border-line bg-bg px-4 text-[16px] text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-[var(--accent)]";
 const BUTTON = "inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-ink px-5 text-[16px] font-semibold text-bg transition-[opacity,transform] duration-150 ease-[var(--spring-snappy)] hover:opacity-92 active:scale-[0.98] disabled:opacity-60";
 
 export function SubscribeCta({ source, sample, sticky = false, place, title, body }: {

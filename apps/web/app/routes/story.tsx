@@ -32,6 +32,7 @@ import { Select } from "../components/ui/Controls";
 import { IconArrowLeft, IconCalendar, IconChevronDown, IconChevronRight, IconClock, IconDoc, IconUsers } from "../components/icons";
 import { inNav } from "../components/shell/nav";
 import { Deck } from "../components/shell/Deck";
+import { pageLight } from "../features/sky/light";
 import { loadParts } from "../site-modules";
 
 const STORY_PARTS = await loadParts((m) => m.storyPage);
@@ -316,8 +317,10 @@ export default function StoryPage() {
   return (
     <div className="mx-auto max-w-[var(--page-max-reading)] pb-10">
       <Deck
+        wheat
         headline
         compact
+        light={story.latestAt ? pageLight(story.latestAt) : "day"}
         label={tx("事件详情")}
         kicker={
           <nav aria-label={tx("位置")} className="flex flex-wrap items-center gap-2">
@@ -325,7 +328,7 @@ export default function StoryPage() {
               <IconArrowLeft size={14} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:-translate-x-0.5" />{tx(inNav("/hot") ? "热点榜" : "精选")}
             </Link>
             <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(227_112_74/.28)] bg-[rgb(227_112_74/.12)] px-2.5 py-0.5 text-[12px] font-medium tracking-[0.04em] text-[var(--heat-hi)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-current/35 px-2.5 py-0.5 text-[12px] font-medium tracking-[0.04em] text-[var(--heat-hi)]">
               <span className={`size-1.5 rounded-full ${status.dot}`} aria-hidden="true" />
               {tx(status.label)}
             </span>

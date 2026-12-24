@@ -55,7 +55,7 @@ export default function MorePage() {
   const changelogDot = useChangelogDot(root?.changelogVersion ?? null);
   return (
     <div className="mx-auto max-w-[var(--page-max-reading)] pb-8">
-      <Deck compact label={tx("更多")} title={tx("更多")} description={tx("阅读、了解 e/acc、创作、收藏与偏好设置。")} />
+      <Deck compact light="dawn" label={tx("更多")} title={tx("更多")} description={tx("阅读、了解 e/acc、创作、收藏与偏好设置。")} />
       <Link to="/subscribe" onClick={() => recordEngagement("subscribe_click")} className="card mt-5 flex items-center justify-between gap-3 p-4">
         <span className="flex flex-col gap-0.5">
           <span className="text-[16px] font-semibold text-ink"><Text value="订阅每日日报" /></span>

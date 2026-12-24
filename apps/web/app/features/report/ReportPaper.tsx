@@ -1,5 +1,5 @@
 import { Picture } from "../../components/ui/Picture";
-import { DailyAside, DailyDeckFoot, TodayList } from "./DailyIssue";
+import { DailyAside, DailyDeckFoot, DailyStrip, TodayList } from "./DailyIssue";
 import { contentHtmlLanguage } from "../../lib/content-language";
 import { Link } from "../../lib/navigation";
 import { ContentLanguage } from "../../components/ContentLanguage";
@@ -35,8 +35,8 @@ const keyOf = (c: ReportCitation) => c.itemId ?? c.title;
 const anchorOf = (c: ReportCitation) => (c.itemId ? `r-${c.itemId}` : null);
 const LINK = "inline-flex min-h-7 items-center gap-0.5 font-medium transition-colors hover:text-accent";
 
-/** The issue's deck: the press it comes off, its date and number, the headline and its figures. */
-export function ReportDeck({ report, index, aside, editionDate }: { report: ReportDetail; index: ReportNavigationEntry[]; aside?: ReactNode; editionDate?: string }) {
+/** The issue's deck: the morning it is read in, its date and number, the headline and its figures. */
+export function ReportDeck({ report, index, aside }: { report: ReportDetail; index: ReportNavigationEntry[]; aside?: ReactNode }) {
   const tx = useTranslate();
   // The issue's own number: an issue older than the navigation index still has one.
   const issue = report.issueNumber ?? issueNumber(index, report.key);
@@ -50,8 +50,9 @@ export function ReportDeck({ report, index, aside, editionDate }: { report: Repo
   const lead = daily ? (report.lead?.title ?? leadStory?.title ?? null) : null;
   return (
     <Deck
+      wheat
       headline={!!lead}
-      edition={editionDate ?? true}
+      light="dawn"
       label={`AI ${tx(KIND_LABEL[report.kind])}`}
       kicker={
         <>
@@ -65,7 +66,7 @@ export function ReportDeck({ report, index, aside, editionDate }: { report: Repo
       compact={!!lead}
     >
       {daily ? <DailyDeckFoot report={report} leadStory={leadStory} /> : !quiet && (
-        <div className="flex flex-wrap gap-x-10 gap-y-3 border-y border-[rgb(217_164_65/.35)] py-4">
+        <div className="flex flex-wrap gap-x-10 gap-y-3 border-y border-current/30 py-4">
           {metricItems(report.metrics).map((m) => (
             <span key={m.unit} className="flex flex-col">
               <span className="deck-figure text-[48px]">{m.value}</span>
@@ -593,6 +594,7 @@ function DailyPaper({ report, index, leadStory, pages, quiet, linked }: {
       <ReadingGear />
       <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-12 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-16">
         <div className="min-w-0">
+          {!quiet && <DailyStrip report={report} leadStory={leadStory} />}
           {!quiet && <TodayList report={report} leadStory={leadStory} leadRelated={leadStory?.related?.length ? <Related items={leadStory.related} className="mb-3 ml-[42px]" /> : undefined} />}
         </div>
         <DailyAside report={report} index={index} leadStory={leadStory} className="lg:col-start-2 lg:row-span-2 lg:row-start-1" />

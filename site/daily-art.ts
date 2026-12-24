@@ -1,4 +1,4 @@
-// Edition artwork for both the public site and the daily letter. Colors are sRGB hex values.
+// Edition artwork for the daily letter. Colors are sRGB hex values.
 export interface DailyArtTheme {
   readonly id: string;
   readonly name: string;

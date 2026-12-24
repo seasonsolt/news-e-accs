@@ -30,7 +30,7 @@ export default function Subscribe() {
   const [params] = useSearchParams();
   const token = params.get("token");
   return (
-    <div className="pt-3 lg:pt-0">
+    <div className={token ? "pt-3 lg:pt-0" : undefined}>
       {token ? <Onboarding token={token} /> : <SubscribePage report={report} source={subscribeSource(params.get("from")) ?? "subscribe_page"} />}
       {SITE.contactEmail && !token && (
         <div className="mx-auto max-w-6xl border-t border-line-soft pb-10 pt-6 text-center text-[13px] text-ink-4">

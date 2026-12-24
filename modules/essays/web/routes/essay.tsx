@@ -168,7 +168,8 @@ export default function EssayPage() {
   return (
     <div className="essay-page" lang={htmlLanguage(locale)}>
       <ReadingGear />
-      <section className="essay-hero" aria-labelledby="essay-title">
+      {/* The essay's own picture is its sky, read in the evening's light in either appearance. */}
+      <section className="essay-hero" data-light="evening" aria-labelledby="essay-title">
         <img
           src={essay.cover.src}
           width={essay.cover.width}
@@ -266,7 +267,7 @@ export default function EssayPage() {
                           e.preventDefault();
                           goSection(h.id);
                         }}
-                        className={`-ml-px block rounded-r-mark border-l-2 py-1 pl-3 pr-2 transition-[color,border-color,background-color] duration-200 ${active ? "border-[var(--brass)] bg-[rgb(212_162_76/.10)] font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:text-ink"}`}
+                        className={`-ml-px block rounded-r-mark border-l-2 py-1 pl-3 pr-2 transition-[color,border-color,background-color] duration-200 ${active ? "border-[var(--brass)] bg-accent-soft font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:text-ink"}`}
                       >
                         <span className="mono mr-1.5 text-[12px]">{h.numeral}</span>
                         {h.label}

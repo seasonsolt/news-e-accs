@@ -15,7 +15,7 @@ import { PillTabs } from "../components/ui/Tabs";
 import { DayList, Pagination } from "../features/feed/DayList";
 import { EmptyState } from "../components/ui/Page";
 import { Deck } from "../components/shell/Deck";
-import { TodayLabel } from "../features/feed/HomeHero";
+import { TodayLabel } from "../features/feed/TodayLabel";
 import { HotTopics } from "../features/feed/HotTopics";
 import { inNav } from "../components/shell/nav";
 
@@ -92,7 +92,7 @@ export default function AllPage() {
   const updated = beijingTime(data.freshness);
 
   return (
-    <div className={`pb-6 ${f.q ? "" : "home-page"}`}>
+    <div className="pb-6">
       {f.q ? (
         <Deck compact label={tx("全部动态")} kicker={tx("搜索")} title={tx("搜索“{0}”", f.q)} />
       ) : (

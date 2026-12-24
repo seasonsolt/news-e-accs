@@ -90,7 +90,7 @@ function MoreMenu({ dot }: { dot: boolean }) {
   );
 }
 
-export function SiteNav({ changelogVersion, kardashev }: { changelogVersion: string | null; kardashev: number | null }) {
+export function SiteNav({ changelogVersion, kardashev, christmas = false }: { changelogVersion: string | null; kardashev: number | null; christmas?: boolean }) {
   const tx = useTranslate();
   const { pathname } = useLocation();
   const at = useAt();
@@ -100,6 +100,11 @@ export function SiteNav({ changelogVersion, kardashev }: { changelogVersion: str
       <div className="site-nav-inner">
         <Link to={withAt("/", at)} className="site-nav-brand" aria-label={tx("{0} 首页", SITE.name)}>
           <Wordmark size={24} />
+          {christmas && (
+            <svg className="festive-brand-star" width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0.5L9.45 5.45L14.5 4.5L10.55 8L14.5 11.5L9.45 10.55L8 15.5L6.55 10.55L1.5 11.5L5.45 8L1.5 4.5L6.55 5.45Z" />
+            </svg>
+          )}
         </Link>
         <nav aria-label={tx("主导航")} className="site-nav-links">
           {[...TOPNAV, ...moduleSections()].map((item) => (

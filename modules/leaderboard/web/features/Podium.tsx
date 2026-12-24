@@ -6,19 +6,11 @@ import { BrandMark } from "@aihot/web/components/BrandMark";
 import { EvidenceBadge } from "./Evidence";
 import { modelHref } from "./format";
 import { useAt, withAt } from "@aihot/web/features/chrono/at";
-import { GlareHover } from "@aihot/web/features/motion/react-bits/GlareHover";
 
-// A faint wash of the rank colour from the card's top corner; the number itself carries the rank.
-const WASH = [
-  "bg-[radial-gradient(130%_100%_at_0%_0%,color-mix(in_srgb,var(--rank-1)_11%,transparent),transparent_62%)]",
-  "bg-[radial-gradient(130%_100%_at_0%_0%,color-mix(in_srgb,var(--rank-2)_11%,transparent),transparent_62%)]",
-  "bg-[radial-gradient(130%_100%_at_0%_0%,color-mix(in_srgb,var(--rank-3)_12%,transparent),transparent_62%)]",
-];
 const RANK_TEXT = ["text-rank-1", "text-rank-2", "text-rank-3"];
 
 /**
- * The top three above the full table, kept short so the table starts high. Two rows: the rank with its
- * evidence, then who the model is beside the consensus index.
+ * The top three above the full table as an open hairline strip—no boxed cards—keeping the table high.
  */
 export function Podium({ entries, board }: { entries: LbBoardEntry[]; board: string }) {
   const tx = useTranslate();
@@ -26,11 +18,12 @@ export function Podium({ entries, board }: { entries: LbBoardEntry[]; board: str
   const top = entries.filter((e) => e.rank <= 3).slice(0, 3);
   if (top.length < 3) return null;
   return (
-    <ol className="mt-3 hidden gap-3 md:grid md:grid-cols-3" aria-label={tx("前三名")}>
-      {top.map((e, i) => (
-        <li key={e.model.slug}>
-          <Link to={withAt(modelHref(e.model.slug, board), at)} prefetch="intent" className={`card card-hover group relative flex h-full flex-col px-4 py-3.5 ${WASH[i]}`}>
-            <GlareHover />
+    <ol className="mt-5 hidden border-y border-line md:grid md:grid-cols-3 md:divide-x md:divide-line" aria-label={tx("前三名")}>
+      {top.map((e, i) => {
+        const pad = i === 0 ? "pl-0 pr-6" : i === top.length - 1 ? "pl-6 pr-0" : "px-6";
+        return (
+        <li key={e.model.slug} className="min-w-0">
+          <Link to={withAt(modelHref(e.model.slug, board), at)} prefetch="intent" className={`group flex h-full flex-col py-4 transition-colors hover:bg-accent-softer/60 ${pad}`}>
             <span className="flex items-center justify-between gap-3">
               <span className={`mono text-[12px] font-bold tracking-[0.16em] ${RANK_TEXT[i]}`}>NO.{String(e.rank).padStart(2, "0")}</span>
               <span className="flex items-center gap-2 text-[12px] text-ink-4">
@@ -51,7 +44,8 @@ export function Podium({ entries, board }: { entries: LbBoardEntry[]; board: str
             </span>
           </Link>
         </li>
-      ))}
+        );
+      })}
     </ol>
   );
 }

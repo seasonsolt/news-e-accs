@@ -1,0 +1,227 @@
+// The front page's opening field: one screen of wheat, sky and the 1:4:9 monolith. Scrolling gently drifts the
+// camera forward as the reader enters the picks below; once the hero leaves view, rendering stops completely
+// so reading the feed costs zero GPU. Loaded with three.js on demand; without it, the painted sky stays.
+import { watchAppearance } from "../../lib/local-state";
+import type { Field } from "./field.ts";
+import { isDaylight, skyGradient } from "../sky/sky.ts";
+
+export interface WalkHandle {
+  /** The sound of the wind; only ever turned on by the reader. */
+  listen(on: boolean): void;
+  /** Call Santa to swoop over the 1:4:9 monolith and drop a gift. */
+  greet(): void;
+  stop(): void;
+}
+
+const EVENING_HOUR = 21.4;
+const clamp = (x: number, low = 0, high = 1) => Math.min(high, Math.max(low, x));
+
+/** Band-passed noise that rises and falls with the gusts. */
+function createWind() {
+  const context = new AudioContext();
+  const buffer = context.createBuffer(2, context.sampleRate * 6, context.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = buffer.getChannelData(channel);
+    let last = 0;
+    for (let i = 0; i < data.length; i++) {
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+      data[i] = last * 2.4 + (Math.random() - 0.5) * 0.05;
+    }
+  }
+  const noise = context.createBufferSource(), band = context.createBiquadFilter(), volume = context.createGain();
+  noise.buffer = buffer; noise.loop = true;
+  band.type = "bandpass"; band.frequency.value = 420; band.Q.value = 0.5; volume.gain.value = 0;
+  noise.connect(band).connect(volume).connect(context.destination);
+  noise.start();
+  return { context, band, volume };
+}
+
+/** Soft crystalline three-note winter chime played only when the reader has enabled wind audio. */
+function playChime(context: AudioContext) {
+  const now = context.currentTime;
+  for (const [index, freq] of [659.25, 830.61, 987.77].entries()) {
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now + index * 0.09);
+    gain.gain.setValueAtTime(0.0001, now + index * 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.05, now + index * 0.09 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.09 + 0.9);
+    osc.connect(gain).connect(context.destination);
+    osc.start(now + index * 0.09);
+    osc.stop(now + index * 0.09 + 0.95);
+  }
+}
+
+/**
+ * `root` holds a [data-field-stage] for the canvas. In dark appearance the field stands in evening light so
+ * dark-mode readers never hit a bright noon flash; otherwise it follows the Beijing hour.
+ */
+const winterSky = (day: boolean) => day
+  ? "linear-gradient(180deg, #74a0c3 0%, #b7d2e5 54%, #eef4f8 100%)"
+  : "linear-gradient(180deg, #09152c 0%, #162d55 56%, #314f75 100%)";
+
+export function startWalk(root: HTMLElement, { hours, wind: strength, still, snow = false, onStoneTap }: { hours: number; wind: number; still: boolean; snow?: boolean; onStoneTap?: () => void }): WalkHandle {
+  const stage = root.querySelector<HTMLElement>("[data-field-stage]")!;
+  const small = window.matchMedia("(max-width: 760px)").matches;
+
+  let field: Field | null = null;
+  let canvas: HTMLCanvasElement | null = null;
+  let audio: ReturnType<typeof createWind> | null = null;
+  let listening = false;
+  let stopped = false;
+  let near = true;
+  let frame = 0;
+
+  const activeHours = () => (document.documentElement.getAttribute("data-theme") === "dark" ? EVENING_HOUR : hours);
+  const syncSky = () => {
+    const h = activeHours();
+    const day = isDaylight(h);
+    root.dataset.sky = day ? "day" : "night";
+    root.style.setProperty("--sky", snow ? winterSky(day) : skyGradient(h));
+    return h;
+  };
+
+  let heroHeight = 800;
+  const measure = () => { heroHeight = Math.max(320, root.getBoundingClientRect().height); };
+  const goalDepth = () => clamp(window.scrollY / heroHeight) * 0.55;
+
+  const pointer = { x: 0, y: 0, lx: 0, ly: 0, moved: false, hit: null as [number, number] | null, slot: 0 };
+  let depth = 0, velocity = 0, clock = 20, previous = 0, frames = 0, pace = 16, skipped = false;
+  const wind = 0.3 + 0.13 * Math.min(6, strength);
+
+  const draw = (lean: [number, number], bob: number) => field?.render({ hours: activeHours(), depth, arrival: depth * 0.45, time: clock, wind, lean, bob });
+
+  const paint = () => {
+    syncSky();
+    depth = goalDepth();
+    if (field && near) draw([0, 0], 0);
+  };
+
+  const tick = (now: number) => {
+    frame = requestAnimationFrame(tick);
+    const raw = now - previous;
+    if (small && !skipped && Math.abs(velocity) < 0.002 && raw < 30) { skipped = true; return; }
+    const halved = skipped;
+    skipped = false;
+    previous = now;
+    const dt = Math.min(0.05, raw / 1000), goal = goalDepth(), stiffness = 24;
+    velocity += (stiffness * (goal - depth) - 2 * Math.sqrt(stiffness) * velocity) * dt;
+    depth = clamp(depth + velocity * dt, 0, 0.65);
+    clock += dt;
+    pointer.lx += (pointer.x - pointer.lx) * dt * 2.2;
+    pointer.ly += (pointer.y - pointer.ly) * dt * 2.2;
+    for (const mark of field!.trail) if (mark.z > 0 && (mark.w += dt) > 3) mark.z = 0;
+    if (pointer.moved) {
+      pointer.moved = false;
+      const hit = field!.pick(pointer.x, pointer.y);
+      const far = hit && (pointer.hit ? Math.hypot(hit[0] - pointer.hit[0], hit[1] - pointer.hit[1]) : 9);
+      if (hit && far! > 0.28) {
+        field!.trail[pointer.slot]!.set(hit[0], hit[1], clamp(0.55 + far! * 0.35, 0.5, 1.3), 0);
+        pointer.slot = (pointer.slot + 1) % field!.trail.length;
+        pointer.hit = hit;
+      }
+    }
+    if (audio && listening) audio.band.frequency.value = 300 + wind * 420 + Math.sin(clock * 0.5) * 90 + Math.sin(clock * 0.17) * 70;
+    draw([pointer.lx, pointer.ly], Math.sin(clock * 0.9) * 0.004);
+    if (frames < 360 && raw < 200) {
+      frames++;
+      pace = pace * 0.95 + (halved ? raw / 2 : raw) * 0.05;
+      if (frames % 90 === 0 && pace > 24) field!.soften(0.8);
+    }
+  };
+
+  const run = () => {
+    const wanted = !!field && !still && near && !stopped;
+    if (wanted && !frame) { previous = performance.now(); frame = requestAnimationFrame(tick); }
+    if (!wanted && frame) { cancelAnimationFrame(frame); frame = 0; }
+    if (audio) audio.volume.gain.setTargetAtTime(listening && near && !stopped ? 0.5 : 0, audio.context.currentTime, 0.6);
+  };
+
+  const ndcOf = (event: { clientX: number; clientY: number }): [number, number] | null => {
+    const box = root.getBoundingClientRect();
+    if (event.clientY < box.top || event.clientY > box.bottom) return null;
+    return [((event.clientX - box.left) / Math.max(1, box.width)) * 2 - 1, 1 - ((event.clientY - box.top) / Math.max(1, box.height)) * 2];
+  };
+  const onScroll = () => { if (!frame) paint(); };
+  const onPointer = (event: PointerEvent) => {
+    const pos = ndcOf(event);
+    if (!pos) return;
+    pointer.x = pos[0];
+    pointer.y = pos[1];
+    pointer.moved = true;
+    if (snow && field) {
+      const target = event.target as Element | null;
+      const onStone = !target?.closest("a, button") && field.hitStone(pos[0], pos[1]);
+      if (onStone) root.dataset.stoneHover = "";
+      else delete root.dataset.stoneHover;
+    }
+  };
+  const triggerGreet = () => {
+    field?.greetSanta();
+    if (audio && listening) playChime(audio.context);
+    if (!frame) paint();
+  };
+  const onClick = (event: MouseEvent) => {
+    if (!snow || !field) return;
+    const target = event.target as Element | null;
+    if (target?.closest("a, button")) return;
+    const pos = ndcOf(event);
+    if (!pos || !field.hitStone(pos[0], pos[1])) return;
+    triggerGreet();
+    onStoneTap?.();
+  };
+  const resized = new ResizeObserver(() => { measure(); field?.resize(); if (!frame) paint(); });
+  const seen = new IntersectionObserver((entries) => { near = entries.at(-1)!.isIntersecting; run(); if (near && !frame) paint(); });
+  const unwatch = watchAppearance((change) => { if (change === "theme") paint(); });
+  measure();
+  paint();
+  resized.observe(root);
+  resized.observe(stage);
+  seen.observe(root);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  if (!still) window.addEventListener("pointermove", onPointer, { passive: true });
+  if (snow) root.addEventListener("click", onClick);
+
+  const fold = () => {
+    field?.dispose();
+    field = null;
+    canvas?.remove();
+    canvas = null;
+    delete root.dataset.live;
+    run();
+  };
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (!saveData) void import("./field.ts").then(({ createField }) => {
+    if (stopped) return;
+    canvas = document.createElement("canvas");
+    canvas.addEventListener("webglcontextlost", () => { if (!stopped) { fold(); paint(); } });
+    stage.append(canvas);
+    field = createField(canvas, { small, still, snow });
+    paint();
+    root.dataset.live = "";
+    run();
+  }).catch(() => { if (!stopped) { fold(); paint(); } });
+
+  return {
+    listen(on) {
+      listening = on;
+      if (on) { audio ??= createWind(); void audio.context.resume(); }
+      run();
+    },
+    greet: triggerGreet,
+    stop() {
+      stopped = true;
+      run();
+      unwatch();
+      resized.disconnect();
+      seen.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onPointer);
+      root.removeEventListener("click", onClick);
+      delete root.dataset.stoneHover;
+      fold();
+      void audio?.context.close();
+    },
+  };
+}

@@ -16,7 +16,6 @@ import { proxyToApi } from "./app/lib/api-proxy.server.ts";
 import { compressResponse } from "./app/lib/compress.server.ts";
 import { logError } from "./app/lib/errors.server.ts";
 import { serverTiming, withTiming } from "./app/lib/timing.server.ts";
-import { publicDailyArtClock } from "./app/features/art/daily-art.server.ts";
 
 const PORT = Number(process.env.WEB_PORT || 3000);
 const HOST = process.env.WEB_HOST || "127.0.0.1";
@@ -146,7 +145,6 @@ const server = createServer((req, res) => {
  * Public navigation returns all matched loaders, so `_routes` never changes a cached answer.
  */
 function pageResponse(req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) {
-  const artDeadline = publicDailyArtClock().until / 1000;
   const target = req.url ?? "/";
   // An origin-form target is a path even when it starts with //, not a new URL authority.
   const url = new URL(target.startsWith("/") ? `http://web.local${target}` : target, "http://web.local");
@@ -183,7 +181,7 @@ function pageResponse(req: import("node:http").IncomingMessage, res: import("nod
       const nowSeconds = Math.floor(now.getTime() / 1000);
       const sharedSeconds = Number(cc.match(/(?:^|,)\s*s-maxage=(\d+)/i)?.[1] ?? 0);
       const expires = String(res.getHeader("X-Accel-Expires") ?? `@${nowSeconds + sharedSeconds}`);
-      const deadline = Math.min(Number(expires.slice(1)), artDeadline);
+      const deadline = Number(expires.slice(1));
       // A sibling loader may have delayed this response after the selected loader set its TTL.
       const seconds = /(?:^|,)\s*no-cache(?:,|$)/i.test(cc) || expires === "0" ? 0
         : Math.max(0, Math.min(sharedSeconds, deadline - nowSeconds));

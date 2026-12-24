@@ -1,0 +1,57 @@
+/* The six lights of the field. A page stands in one of them (data-page-light, set by its head) and takes every
+   colour from it: the ground it grows out of, its ink, one mark, and the ink that is read on its sky.
+   In light appearance, night and evening stories keep their dark sky header (with --on-sky / --zenith) while
+   their reading body stays on serene cool-twilight paper so navigating from daylight pages never flashes black.
+   Scoped dark sections ([data-light="night"], [data-light="evening"], e.g. essay covers and footers) keep their
+   own dark canvas. Readers in dark appearance stay in evening across the entire site.
+   Shades are written out: WebKit crashes on a color-mix of two tokens that are color-mixes themselves. */
+:root:not([data-theme="dark"]):has([data-page-light="night"]) {
+  --ground: #edf1f5; --pen: #17212c; --soft: #4a5a6c; --mark: #1f4f78; --on-sky: #f7efe0; --on-sky-bg: #112233; --zenith: #28475e; --ink-2: #2c3a49;
+  --bg-sunk: #e1e8ef; --bg-muted: #d6dfe8; --surface: #f5f8fb; --surface-2: #eff4f9; --raised: #fafcfe; --tabbar-bg: #edf1f5e6;
+  --line: #17212c24; --line-soft: #17212c16; --line-strong: #17212c4d; --accent-soft: #1f4f781c; --accent-softer: #1f4f7810; --selection: #1f4f7836;
+}
+:root:not([data-theme="dark"]):has([data-page-light="evening"]) {
+  --ground: #eef0f6; --pen: #182032; --soft: #4c5770; --mark: #2f4680; --on-sky: #f7efe0; --on-sky-bg: #111d36; --zenith: #22354e; --ink-2: #2d374e;
+  --bg-sunk: #e3e6f0; --bg-muted: #d8dce9; --surface: #f6f7fb; --surface-2: #f0f2f8; --raised: #fbfcfe; --tabbar-bg: #eef0f6e6;
+  --line: #18203224; --line-soft: #18203216; --line-strong: #1820324d; --accent-soft: #2f46801c; --accent-softer: #2f468010; --selection: #2f468036;
+}
+:root:not([data-theme="dark"]) [data-light="night"] {
+  --ground: #0e222f; --pen: #f0e9da; --soft: #a9b8ba; --mark: #f0c67c; --on-sky: #f7efe0; --on-sky-bg: #0e222f; --zenith: #28475e; --ink-2: #d5d1c5;
+  --bg-sunk: #1c2e39; --bg-muted: #273842; --surface: #1f313e; --surface-2: #263844; --raised: #30414c; --tabbar-bg: #0e222fe6;
+  --line: #f0e9da2b; --line-soft: #f0e9da1c; --line-strong: #f0e9da57; --accent-soft: #f0c67c21; --accent-softer: #f0c67c12; --selection: #f0c67c42;
+}
+:root:not([data-theme="dark"]):has([data-page-light="dawn"]), :root:not([data-theme="dark"]) [data-light="dawn"] {
+  --ground: #f8e5d8; --pen: #2b1915; --soft: #694a40; --mark: #a3361d; --on-sky: #21130f; --on-sky-bg: #f8e5d8; --zenith: #ddafb2; --ink-2: #44312c;
+  --bg-sunk: #ecd9cc; --bg-muted: #e1cfc3; --surface: #fbf1ea; --surface-2: #faede4; --raised: #fdf7f3; --tabbar-bg: #f8e5d8e6;
+  --line: #2b19152b; --line-soft: #2b19151c; --line-strong: #2b191557; --accent-soft: #a3361d21; --accent-softer: #a3361d12; --selection: #a3361d42;
+}
+:root:not([data-theme="dark"]):has([data-page-light="day"]), :root:not([data-theme="dark"]) [data-light="day"] {
+  --ground: #f3ecd4; --pen: #22200f; --soft: #5c563a; --mark: #87500a; --on-sky: #14211f; --on-sky-bg: #f3ecd4; --zenith: #b8d0d9; --ink-2: #3b3827;
+  --bg-sunk: #e6e0c8; --bg-muted: #dcd6be; --surface: #f9f5e8; --surface-2: #f7f2e1; --raised: #fbf9f2; --tabbar-bg: #f3ecd4e6;
+  --line: #22200f2b; --line-soft: #22200f1c; --line-strong: #22200f57; --accent-soft: #87500a21; --accent-softer: #87500a12; --selection: #87500a42;
+}
+:root:not([data-theme="dark"]):has([data-page-light="gold"]), :root:not([data-theme="dark"]) [data-light="gold"] {
+  --ground: #f9ead0; --pen: #2a1d0e; --soft: #67513a; --mark: #97480a; --on-sky: #241a10; --on-sky-bg: #f9ead0; --zenith: #ccc4b7; --ink-2: #433625;
+  --bg-sunk: #eddec4; --bg-muted: #e2d3bb; --surface: #fcf4e6; --surface-2: #fbf0de; --raised: #fdf9f1; --tabbar-bg: #f9ead0e6;
+  --line: #2a1d0e2b; --line-soft: #2a1d0e1c; --line-strong: #2a1d0e57; --accent-soft: #97480a21; --accent-softer: #97480a12; --selection: #97480a42;
+}
+:root:not([data-theme="dark"]):has([data-page-light="dusk"]), :root:not([data-theme="dark"]) [data-light="dusk"] {
+  --ground: #f1dfe2; --pen: #2a1a22; --soft: #664a56; --mark: #98303c; --on-sky: #24141c; --on-sky-bg: #f1dfe2; --zenith: #d2afb7; --ink-2: #423239;
+  --bg-sunk: #e5d3d6; --bg-muted: #dbc9cd; --surface: #f7eeef; --surface-2: #f5e9eb; --raised: #fbf5f6; --tabbar-bg: #f1dfe2e6;
+  --line: #2a1a222b; --line-soft: #2a1a221c; --line-strong: #2a1a2257; --accent-soft: #98303c21; --accent-softer: #98303c12; --selection: #98303c42;
+}
+:root:not([data-theme="dark"]) [data-light="evening"] {
+  --ground: #111d36; --pen: #eee9df; --soft: #a9b3c6; --mark: #f0c67c; --on-sky: #f7efe0; --on-sky-bg: #111d36; --zenith: #22354e; --ink-2: #d3d1cb;
+  --bg-sunk: #1e2940; --bg-muted: #293349; --surface: #222d44; --surface-2: #29344a; --raised: #323d52; --tabbar-bg: #111d36e6;
+  --line: #eee9df2b; --line-soft: #eee9df1c; --line-strong: #eee9df57; --accent-soft: #f0c67c21; --accent-softer: #f0c67c12; --selection: #f0c67c42;
+}
+/* Scoped dark elements on a light appearance (e.g. essay hero covers and night footers). */
+:root:not([data-theme="dark"]) :is([data-light="night"], [data-light="evening"]) {
+  color-scheme: dark;
+  --hot: #ee8b69; --hot-soft: #ee8b691c; --amber: #d9a955; --amber-ink: #f0c67c; --amber-soft: #d9a95526; --ok: #84ccb2; --ok-ink: #98dcc4; --ok-soft: #68b89b29;
+  --cal-confirmed: #98dcc429; --cal-announced: #f0c67c29; --cal-key-confirmed: #98dcc459; --cal-key-announced: #f0c67c59;
+  --code-keyword: #e8b85a; --code-string: #a8c97a; --code-number: #d4a24c; --code-title: #c4a8e0; --code-variable: #e0956a; --code-meta: #ec8a92;
+}
+
+/* The still of a light (SkyPlate.tsx): the reader's evening replaces it in the dark appearance. */
+:root:not([data-theme="dark"]) .sky-plate.is-kept-evening, [data-theme="dark"] .sky-plate.is-of-page { display: none; }

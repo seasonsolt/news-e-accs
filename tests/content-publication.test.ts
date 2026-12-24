@@ -11,6 +11,7 @@ import { selectChartCandidateImages } from "@aihot/backend/events/chart-extract"
 import { imageCacheFile } from "@aihot/backend/media/cache";
 import { pickRepresentative, representativePriority } from "@aihot/backend/publication/representative";
 import { loadTimeline } from "@aihot/backend/publication/timeline";
+import { loadEarlierItem } from "@aihot/backend/publication/earlier";
 import { loadStoryFollowups } from "@aihot/backend/publication/followups";
 import { loadGroupReports } from "@aihot/backend/publication/groups";
 import { loadItemDetail, shortQuote } from "@aihot/backend/publication/detail";
@@ -165,6 +166,22 @@ test("availability brings the category and the first times of the event's other 
   const into = await story("合并目标");
   await sql`UPDATE stories SET merged_into = ${into.storyId} WHERE id = ${g.storyId}`;
   assert.equal((await itemAvailability([saved], now))[saved]!.story, undefined, "a merged event has no page to send readers to");
+});
+
+// A story page leads on to the news before it: another event's, as the lists would show it.
+test("an article leads back to the selected news before it, past its own event and what is not public", async () => {
+  const media = await source("earlier", "T2");
+  const [mine, before, older] = [await story("本事件"), await story("更早的事件"), await story("再早的事件")];
+  const here = await report(media, mine, { title: "本条", hours: 30 });
+  const previous = await report(media, before, { title: "上一条", hours: 34 });
+  const last = await report(media, older, { title: "再上一条", hours: 36 });
+  await report(media, await story("未入选"), { title: "未入选", hours: 31, selected: false });
+  const [f] = await sql`INSERT INTO facts (public_id,story_id,title) VALUES (${`f-${randomUUID()}`},${mine.storyId},'同事件') RETURNING id`;
+  await report(media, { ...mine, factId: Number(f!.id) }, { title: "同一事件的前情", hours: 32 });
+  await sql`UPDATE publications SET seat = true WHERE article_id IN (${here}, ${previous}, ${last})`;
+  assert.deepEqual((await loadEarlierItem(here, now)).item, { id: previous, title: "上一条", timelineAt: at(34).toISOString() });
+  assert.equal((await loadEarlierItem(previous, now)).item?.id, last);
+  assert.deepEqual(await loadEarlierItem("missing-id", now), { item: null });
 });
 
 // The page shows what analysis already stored: the fact, who the author is, an X post's counts.

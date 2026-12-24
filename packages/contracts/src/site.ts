@@ -595,6 +595,9 @@ export interface StoryFollowup {
 }
 export interface StoryFollowupsResponse { items: StoryFollowup[]; more: boolean }
 
+/** The news just before an article: what its page leads on to. */
+export interface EarlierItemResponse { item: Pick<GroupReport, "id" | "title" | "timelineAt" | "editorialLanguage" | "contentLanguage"> | null }
+
 /**
  * A starred item as the site can show it now (/api/site/items/availability, keyed by id). Stars keep the
  * source name of the day they were saved; a public item also brings the name shown today.

@@ -175,7 +175,7 @@ export default function AgentPage() {
 
   return (
     <>
-    <Deck compact label={tx("Agent 接入")} title={tx("把 {0} 接进你的 Agent", SITE.name)} description={tx("{0}{1}种方式读的是同一份数据：精选、热点、日报、周报和月报，按你用的工具选一种就行。全部匿名只读，不用注册，也不用 API Key。", ...(locale === "en" ? [TRACKS.map((t) => t.short).join(", "), TRACKS.length] : [`${TRACKS.map((t) => t.short).join("、")} `, WAYS]))} />
+    <Deck compact light="dawn" label={tx("Agent 接入")} title={tx("把 {0} 接进你的 Agent", SITE.name)} description={tx("{0}{1}种方式读的是同一份数据：精选、热点、日报、周报和月报，按你用的工具选一种就行。全部匿名只读，不用注册，也不用 API Key。", ...(locale === "en" ? [TRACKS.map((t) => t.short).join(", "), TRACKS.length] : [`${TRACKS.map((t) => t.short).join("、")} `, WAYS]))} />
     <div className="h-6" />
     <ReadingLayout aside={aside}>
       <header>

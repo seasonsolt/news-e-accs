@@ -38,7 +38,8 @@ export async function startPreview({ port = 3100, live = SITE.defaultUrl, siteUr
       const type = r.headers.get("content-type") ?? "application/octet-stream";
       let body = Buffer.from(await r.arrayBuffer());
       if (r.ok && REVIEW.respond && type.includes("json")) body = Buffer.from(JSON.stringify(REVIEW.respond(url, JSON.parse(body.toString()))));
-      got = { at: Date.now(), status: r.status, type, body };
+      const filled = r.status === 404 ? await REVIEW.fill?.(url, async (other) => JSON.parse((await read(other)).body.toString())) : null;
+      got = filled ? { at: Date.now(), status: 200, type: TYPES.json!, body: Buffer.from(JSON.stringify(filled)) } : { at: Date.now(), status: r.status, type, body };
     }
     if (got.status === 200 || got.status === 404) kept.set(url, got);
     return got;

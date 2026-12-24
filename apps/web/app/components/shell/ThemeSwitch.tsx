@@ -13,10 +13,10 @@ const OPTIONS: Array<{ key: Choice; label: string; icon: ReactNode }> = [
   { key: "light", label: "浅色", icon: <IconSun size={14} /> },
 ];
 
-/** Three-way appearance switch (dark / follow the system / light) with a sliding thumb. */
+/** Three-way appearance switch with a sliding thumb: light gives each page its own light, dark keeps every page in the evening. */
 export function ThemeSwitch({ className = "" }: { className?: string }) {
   const tx = useTranslate();
-  const current: Choice = useThemePreference() ?? "dark";
+  const current: Choice = useThemePreference() ?? "system";
   const motionAllowed = useMotionAllowed();
   const index = OPTIONS.findIndex((o) => o.key === current);
 

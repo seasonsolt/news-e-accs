@@ -52,7 +52,7 @@ export function DayHeader({ day, today, count, collapsed, onToggle, aside, aside
     <div className="sticky top-0 z-20 -mx-4 border-b border-line-soft/80 bg-daybar/92 px-4 backdrop-blur-md lg:mx-0 lg:border-line-soft/65 lg:bg-bg/92 lg:px-0">
       {/* Phones: a full-width day bar, hosting the first day's compact action inline to reclaim above-the-fold height. */}
       <div className={`flex items-center gap-2 lg:hidden ${hasPhoneAside ? "h-11" : "h-9"}`}>
-        {day === today && <span className="size-1.5 shrink-0 rounded-full bg-[var(--emotion,var(--accent))]" aria-hidden="true" />}
+        {day === today && <span className="size-1.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden="true" />}
         <span className="text-[14px] font-bold tracking-[-0.01em] text-ink">{day === today ? tx("今天") : date}</span>
         {day === today && <span className="num text-[13px] text-ink-4">{date}</span>}
         <span className="text-[13px] text-ink-4"><Text value={short} /></span>
@@ -64,8 +64,8 @@ export function DayHeader({ day, today, count, collapsed, onToggle, aside, aside
       </div>
       {/* Desktop: the date ends where the times end, the fold toggle sits on the rail. */}
       <div className="hidden h-11 grid-cols-[64px_22px_minmax(0,1fr)] items-center lg:grid">
-        <button type="button" onClick={onToggle} disabled={!onToggle} className="inline-flex items-center gap-1.5 justify-self-end whitespace-nowrap text-right text-[16px] font-semibold leading-6 tracking-[-0.015em] tabular-nums text-ink transition-colors enabled:hover:text-[var(--emotion-ink,var(--accent))]">
-          {day === today && <span className="size-1.5 shrink-0 rounded-full bg-[var(--emotion,var(--accent))]" aria-hidden="true" />}
+        <button type="button" onClick={onToggle} disabled={!onToggle} className="inline-flex items-center gap-1.5 justify-self-end whitespace-nowrap text-right text-[16px] font-semibold leading-6 tracking-[-0.015em] tabular-nums text-ink transition-colors enabled:hover:text-[var(--accent)]">
+          {day === today && <span className="size-1.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden="true" />}
           {date}
         </button>
         {onToggle ? (
@@ -118,7 +118,7 @@ export function TimelineSlot({ at, children, fresh = false, arrived = false, del
         </time>
         <span aria-hidden="true" className="relative hidden lg:block">
           <span className="absolute -bottom-[46px] left-[10.5px] top-[38px] w-px bg-line-soft/75 group-last/slot:hidden" />
-          <span className={`absolute rounded-full transition-[transform,background-color,border-color] duration-200 ease-[var(--spring-snappy)] ${peak ? `left-[7px] top-[45px] size-[8px] group-hover/slot:scale-[1.18] ${warm ? "bg-hot shadow-[0_0_0_3px_var(--bg),0_0_0_6px_var(--hot-soft)]" : "bg-[var(--emotion,var(--accent))] shadow-[0_0_0_3px_var(--bg),0_0_0_6px_var(--emotion-soft,var(--accent-soft))]"}` : warm ? "left-[7.5px] top-[33.5px] size-[7px] bg-hot shadow-[0_0_0_4px_var(--bg)] group-hover/slot:scale-[1.2]" : read ? "left-[8px] top-[34px] size-[6px] bg-line-strong/45 shadow-[0_0_0_4px_var(--bg)]" : "left-[7.5px] top-[33.5px] size-[7px] border-[1.5px] border-line-strong/70 bg-bg shadow-[0_0_0_4px_var(--bg)] group-hover/slot:scale-[1.2] group-hover/slot:border-[var(--emotion,var(--accent))] group-hover/slot:bg-[var(--emotion,var(--accent))]"}`} />
+          <span className={`absolute rounded-full transition-[transform,background-color,border-color] duration-200 ease-[var(--spring-snappy)] ${peak ? `left-[7px] top-[45px] size-[8px] group-hover/slot:scale-[1.18] ${warm ? "bg-hot shadow-[0_0_0_3px_var(--bg),0_0_0_6px_var(--hot-soft)]" : "bg-[var(--accent)] shadow-[0_0_0_3px_var(--bg),0_0_0_6px_var(--accent-soft)]"}` : warm ? "left-[7.5px] top-[33.5px] size-[7px] bg-hot shadow-[0_0_0_4px_var(--bg)] group-hover/slot:scale-[1.2]" : read ? "left-[8px] top-[34px] size-[6px] bg-line-strong/45 shadow-[0_0_0_4px_var(--bg)]" : "left-[7.5px] top-[33.5px] size-[7px] border-[1.5px] border-line-strong/70 bg-bg shadow-[0_0_0_4px_var(--bg)] group-hover/slot:scale-[1.2] group-hover/slot:border-[var(--accent)] group-hover/slot:bg-[var(--accent)]"}`} />
         </span>
         {children}
       </div>

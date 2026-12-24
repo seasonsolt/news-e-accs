@@ -209,7 +209,7 @@ export default function FeedbackPage() {
   const canSend = draft.content.trim().length >= 2 && state.kind !== "sending";
   return (
     <>
-    <Deck compact label={tx("反馈")} title={tx(guide?.title ?? "说说你的想法")} description={tx(guide?.lead ?? SITE.feedbackLead)} />
+    <Deck compact light="dawn" label={tx("反馈")} title={tx(guide?.title ?? "说说你的想法")} description={tx(guide?.lead ?? SITE.feedbackLead)} />
     <div className="h-6" />
     <ReadingLayout aside={<FeedbackAside tips={guide?.tips ?? TIPS} />}>
 

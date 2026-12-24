@@ -1,6 +1,27 @@
 {
-  "latestVersion": "2026-11-18T12:02",
+  "latestVersion": "2026-12-24T12:00",
   "releases": [
+    {
+      "date": "2026-12-24",
+      "time": "12:00",
+      "kind": "更新",
+      "title": "圣诞特别版：一屏冬日麦田、全站报刊重塑、加速史新排与日报 24 小时光带",
+      "body": [
+        "首页收敛为一屏三维麦田与 1:4:9 石碑：首屏直给今日日报头条、精选快跳、加速史/宣言入口与智能成本读数，一屏之下立即展开双栏精选流、最新长文与订阅。圣诞期间（12 月 24—27 日），麦田穗尖覆上轻霜、三维细雪缓缓飘落，夜间石碑上空升起星芒；驯鹿雪橇会掠过石碑上空，点击石碑或右下角「呼唤圣诞老人」即可唤起石碑金光共鸣并空投圣诞礼物，全站天光页首也同步飘起柔和微雪。",
+        "全站完成天光与去卡片化收口：日报、周报、月报、事件脉络与订阅保留清晨麦田页首；全部动态、热点榜、前沿、模型榜、评测来源、主题与长文改用紧凑纯天光页首，去除内页 WebGL 负载与重边框套盒。日报新增 24 小时光带，按真实发生时刻标出当日要闻，悬浮预览、轻点直达；模型榜分数下新增 0—100 等比细条。",
+        "加速史（/chronicle）从暗色驾驶舱全面融入全站日光报刊体系：采用天光页首、左文右图 3:2 装裱时代画框、纸面发丝线实时读数与吸顶纸面刻度轴，桌面与手机端统一顺流展开文明读数、此刻附近、能力进度与时代画卷。",
+        "外观改为默认跟随系统深浅设置，浅色模式下阅读凌晨/夜间报道保留深蓝夜空页首、正文平滑过渡为冷色纸面，跨页不再整屏闪黑。祝圣诞快乐，愿火常明。"
+      ],
+      "en": {
+        "title": "Christmas Edition: One-Screen Winter Field, Unified Broadsheet, Chronicle Redesign & Daily 24h Light Strip",
+        "body": [
+          "The front page now opens with a single-screen 3D wheat field and 1:4:9 monolith—putting today’s daily briefing, picks jump, Chronicle/Manifesto links and intelligence cost reading immediately in view, with the picks timeline, latest essays and subscribe rail directly below. Through Christmas (Dec 24–27), soft 3D snow drifts across frost-kissed wheat, starlight glints above the monolith at night, Santa’s reindeer sleigh glides overhead (click the monolith or ‘Call Santa’ for a golden pulse and parachute gift drop), and subtle snowfall graces every sky header.",
+          "Across the site, page headers are now tiered and de-boxed with zero inner-page WebGL overhead: daily/weekly/monthly reports, story timelines and subscribe keep the morning wheat header, while All, Trending, Frontier, Leaderboard, Sources, Topics and Essays use compact sky gradients and open broadsheet hairlines. AI Daily adds an interactive 24-hour light strip plotting each event by the hour it broke, and Leaderboard rows gain proportional 0–100 score rules.",
+          "Acceleration (/chronicle) joins the same daylight broadsheet language: a sky header pairing moment typography with a framed 3:2 era plate, inline hairline live readouts, a sticky paper chronometer, and open Civilization Metrics, Nearby Milestones, Capabilities and Era Scenes below.",
+          "Appearance now follows your system light/dark setting by default; in light mode, night stories keep their dark sky header while transitioning smoothly into calm cool-twilight reading paper with no full-screen flash. Merry Christmas—keep the fire lit."
+        ]
+      }
+    },
     {
       "date": "2026-11-18",
       "time": "12:02",

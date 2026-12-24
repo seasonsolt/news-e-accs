@@ -111,7 +111,7 @@ export default function Concept() {
     : { id: b.id ?? anchorOf(b.heading), text: b.heading });
   return (
     <>
-      <Deck compact night art="concepts/horizon" label={page.h1} kicker="e/acc" title={<span lang={t.htmlLang}>{page.h1}</span>} />
+      <Deck compact label={page.h1} kicker="e/acc" title={<span lang={t.htmlLang}>{page.h1}</span>} />
       <div className="h-6" />
       <ArticleLayout
         right={

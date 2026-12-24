@@ -7,7 +7,7 @@ import type { loader as rootLoader } from "@aihot/web/root";
 import type { LbBoardEntry, LbBoardResponse, LbFx } from "@aihot/leaderboard/contracts";
 import { apiGet } from "@aihot/web/lib/api.server";
 import { pageMeta } from "@aihot/web/lib/seo";
-import { Deck, Plate } from "@aihot/web/components/shell/Deck";
+import { Deck } from "@aihot/web/components/shell/Deck";
 import { BrandMark } from "@aihot/web/components/BrandMark";
 import { KardashevMeter } from "@aihot/web/features/chrono/KardashevMeter";
 import { webModules } from "@aihot/web/site-modules";
@@ -81,7 +81,7 @@ function More({ children }: { children: ReactNode }) {
 
 function Figure({ label, value, note }: { label: string; value: ReactNode; note: ReactNode }) {
   return (
-    <div className="min-w-0 border-t border-[rgb(244_236_220/0.14)] pt-5">
+    <div className="min-w-0 border-t border-current/30 pt-5">
       <p className="truncate font-mono text-[12px] uppercase tracking-[0.12em] text-[color:var(--deck-faint)]">{label}</p>
       <p className="num mt-3 truncate font-mono text-[24px] leading-none text-[color:var(--deck-ink)] sm:text-[36px]">{value}</p>
       <p className="mt-2 line-clamp-2 text-[13px] leading-snug text-[color:var(--deck-dim)] sm:text-[14px]">{note}</p>
@@ -89,14 +89,14 @@ function Figure({ label, value, note }: { label: string; value: ReactNode; note:
   );
 }
 
-const CARD = "card group flex min-w-0 flex-col gap-6 p-6 transition-colors hover:border-[color:var(--brass)] sm:p-8";
+const BAND = "group flex min-w-0 flex-col gap-6 border-t border-line pt-6 pb-2 transition-colors hover:border-line-strong";
 
 function Leaders({ top, sources }: { top: LbBoardEntry[]; sources: { benchmarks: number; operators: number } | null }) {
   const tx = useTranslate();
   // Bars run from the decade below the fifth score to 100, so the gaps between the leaders show.
   const floor = Math.floor(Math.min(...top.map((e) => e.score)) / 10) * 10;
   return (
-    <Link to="/leaderboard" prefetch="intent" className={`${CARD} flex-[7_1_520px]`}>
+    <Link to="/leaderboard" prefetch="intent" className={`${BAND} lg:col-span-7`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div>
           <Kicker index="01">{tx("模型")}</Kicker>
@@ -116,7 +116,7 @@ function Leaders({ top, sources }: { top: LbBoardEntry[]; sources: { benchmarks:
                   {e.model.provider && <span className="ml-2 hidden text-[13px] text-ink-4 sm:inline">{e.model.provider}</span>}
                 </span>
               </span>
-              <span className="hidden h-[3px] overflow-hidden rounded-full bg-[rgb(255_222_170/0.08)] sm:block" aria-hidden="true">
+              <span className="hidden h-[3px] overflow-hidden rounded-full bg-bg-muted sm:block" aria-hidden="true">
                 <span className="block h-full bg-[color:var(--brass)]" style={{ width: `${Math.max(2, ((e.score - floor) / (100 - floor)) * 100)}%`, opacity: i === 0 ? 1 : 0.6 }} />
               </span>
               <span className="num text-right font-mono text-[16px] text-ink">{e.score.toFixed(1)}</span>
@@ -147,7 +147,7 @@ function Prices({ top, fx }: { top: LbBoardEntry[]; fx: LbFx | null }) {
   }).sort((a, b) => a.price.output - b.price.output || a.price.input - b.price.input);
   const axis = rows.length ? decades(rows.flatMap((r) => [r.price.input, r.price.output])) : null;
   return (
-    <Link to="/pricing" prefetch="intent" className={`${CARD} flex-[5_1_380px]`}>
+    <Link to="/pricing" prefetch="intent" className={`${BAND} lg:col-span-5`}>
       <div>
         <Kicker index="02">{tx("价格")}</Kicker>
         <h2 className="mt-2 font-display text-[36px] leading-tight text-ink">{tx("前沿的价格")}</h2>
@@ -165,7 +165,7 @@ function Prices({ top, fx }: { top: LbBoardEntry[]; fx: LbFx | null }) {
                   <span className="truncate">{entry.model.name}</span>
                 </span>
                 <span className="relative block h-3" role="img" aria-label={tx("输入 {0}，输出 {1}", usd(price.input), usd(price.output))}>
-                  <span className="absolute top-[5px] h-[2px] bg-[rgb(217_164_65/0.4)]" style={{ left: `${axis.at(price.input)}%`, width: `${axis.at(price.output) - axis.at(price.input)}%` }} />
+                  <span className="absolute top-[5px] h-[2px] bg-accent/40" style={{ left: `${axis.at(price.input)}%`, width: `${axis.at(price.output) - axis.at(price.input)}%` }} />
                   <span className="absolute top-0.5 h-2 w-2 -translate-x-1/2 rounded-full border-[1.5px] border-[color:var(--brass)] bg-surface" style={{ left: `${axis.at(price.input)}%` }} />
                   <span className="absolute top-0.5 h-2 w-2 -translate-x-1/2 rounded-full bg-[color:var(--brass)]" style={{ left: `${axis.at(price.output)}%` }} />
                 </span>
@@ -226,7 +226,7 @@ function CostChart({ tiers, lead, asOf }: { tiers: CostTier[]; lead: CostTier; a
           </svg>
           <span className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--brass)]" style={{ left: `${x(first.date)}%`, top: `${y(first.price)}%` }} />
           <span className="absolute whitespace-nowrap pl-2 pt-2 text-ink-2" style={{ left: `${x(first.date)}%`, top: `${y(first.price)}%` }}>{first.model.name} · {dollars(first.price)}</span>
-          <span className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--brass)] shadow-[0_0_0_5px_rgb(217_164_65/0.18)]" style={{ left: `${x(asOf)}%`, top: `${y(last.price)}%` }} />
+          <span className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--brass)] shadow-[0_0_0_5px_var(--accent-soft)]" style={{ left: `${x(asOf)}%`, top: `${y(last.price)}%` }} />
           <span className="absolute right-0 -translate-y-full whitespace-nowrap pb-2 text-ink-2" style={{ top: `${y(last.price)}%` }}>{last.model.name} · {dollars(last.price)}</span>
         </div>
       </div>
@@ -247,7 +247,7 @@ function Cost({ cost }: { cost: { asOf: string; modelCount: number; tiers: CostT
   const first = lead?.points[0];
   const last = lead?.points.at(-1);
   return (
-    <Link to="/index/cost-of-intelligence" prefetch="intent" className={`${CARD} flex-[1_1_100%] lg:flex-row lg:flex-wrap lg:gap-x-14`}>
+    <Link to="/index/cost-of-intelligence" prefetch="intent" className={`${BAND} lg:col-span-12 lg:flex-row lg:flex-wrap lg:gap-x-14`}>
       <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
         <div>
           <Kicker index="03">{tx("指数")} · {tx("智能成本")}</Kicker>
@@ -301,9 +301,7 @@ export default function Frontier() {
   const lead = cost && leadTier(cost.tiers);
   return (
     <div className="pb-10">
-      <Deck label={tx("前沿")}
-        aside={<Plate src="/media/art/frontier-test-bench" sizes="(min-width: 961px) 39vw, 100vw"
-          className="block aspect-[5/2] w-[min(calc(100vw-48px),32rem)] rounded-panel object-cover object-right lg:w-[min(39vw,38rem)]" />}
+      <Deck light="gold" label={tx("前沿")}
         kicker={updatedAt ? `${tx("前沿")} · ${beijingDate(updatedAt)}` : tx("前沿")}
         title={<span className={`font-display ${locale === "en" ? "font-normal italic" : "font-bold"}`}>{tx("能力曲线，此刻在哪")}</span>}
         description={tx("最强的模型、它们的价格，以及同样的能力变便宜得有多快。")}>
@@ -314,12 +312,12 @@ export default function Frontier() {
           {FEATURES.timeMachine && kardashev !== null && <Figure label={`04 · ${tx("文明")}`} value={`K ${kardashev.toFixed(3)}`} note={tx("在卡尔达肖夫指数上")} />}
         </div>
       </Deck>
-      <div className="mt-8 flex flex-wrap gap-4 lg:gap-5">
+      <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-12">
         <Leaders top={top} sources={sources} />
         <Prices top={top} fx={fx} />
         {indices && <Cost cost={cost} />}
         {FEATURES.timeMachine && kardashev !== null && (
-          <section className="card flex min-w-0 flex-[1_1_100%] flex-wrap items-center gap-x-14 gap-y-2 p-6 sm:px-8" aria-label={tx("文明")}>
+          <section className="flex min-w-0 flex-wrap items-center gap-x-14 gap-y-2 border-t border-line pt-6 pb-2 lg:col-span-12" aria-label={tx("文明")}>
             <div className="min-w-0 flex-[1_1_260px]">
               <Kicker index="04">{tx("文明")}</Kicker>
               <p className="num mt-3 font-mono text-[36px] leading-none text-ink">K = {kardashev.toFixed(3)}</p>

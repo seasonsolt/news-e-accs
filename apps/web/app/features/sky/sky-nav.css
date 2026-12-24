@@ -1,0 +1,9 @@
+/* The site's top bar over a sky: the front page's field, a story's, and the head of any page. It floats on the
+   sky and scrolls away cleanly with the document; on a past day it stays above the time machine bar. */
+:root:has(:is(.home-field, .sky-head):not([data-at])) .site-nav { position: absolute; inset: 0 0 auto; transition: color .5s; }
+:root:has(.sky-head:not([data-at])) .site-nav { --deck: var(--on-sky-bg, var(--ground)); --deck-ink: var(--on-sky); --deck-dim: color-mix(in srgb, var(--on-sky) 88%, transparent); }
+:root:has(.item-sky:not([data-at])) .site-nav-inner { max-width: none; padding-inline: max(5vw, 20px); }
+
+/* The front page's top bar follows the opening field's daylight vs night sky. */
+:root:has(.home-field:not([data-at])) .site-nav { --deck: #1b1613; --deck-ink: #fbf3e6; --deck-dim: rgb(251 243 230 / .86); }
+:root:has(.home-field[data-sky="day"]:not([data-at])) .site-nav { --deck: #fbf3e6; --deck-ink: #1b1613; --deck-dim: rgb(27 22 19 / .86); }

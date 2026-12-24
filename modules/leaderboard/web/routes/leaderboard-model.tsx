@@ -304,7 +304,7 @@ export default function LeaderboardModelPage() {
   const withScores = d.categories.filter((c) => c.score !== null).length;
   return (
     <div className="pb-12">
-      <Deck
+      <Deck light="gold"
         compact
         label={model.name}
         kicker={<Link to={withAt(boardHref(from), d.at)} className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="返回" />{tx(LEADERBOARD_BOARD_LABELS[from as keyof typeof LEADERBOARD_BOARD_LABELS])}<Text value="榜" /></Link>}

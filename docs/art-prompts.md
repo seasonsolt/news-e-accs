@@ -28,29 +28,9 @@
 
 画好放进 `~/Desktop/eacc-arteacc-art/` 以后，告诉我一声即可。
 
-# 每日横幅与邮件
+# 日报邮件的画面
 
-首页和日报、周报、月报按刊期日历轮换原创视觉风格；其他页面没有自己的画面就只放标题，不借用当天的头图。提示词、全景原画、网页和邮件的导出方法见[每日素材包](../tools/art/daily-editions/README.md)，可在[工作页](../tools/art/daily-editions/review.html)中逐组查看。下方的近未来栏目图保存在原素材包，前沿的测试台和内容详情仍有独立配图。
-
-# 近未来栏目横幅（原版）
-
-前沿首页使用 `frontier-test-bench`。测试台独立陈列在标题旁，手机上排在标题和实时指标之间。产品目录和产品分类使用 `product-prototype-lab`，标题在左侧，镜头插接动作位于右侧。两张原画使用内置 imagegen 生成，按下列文件名保存后，运行 `bash tools/make-art.sh <原图目录>` 输出 800 和 1600 像素宽的 WebP。
-
-论文分类使用翻开的实验图版 `papers-research-plate`，教程分类使用带拆装图的维修手册 `tips-assembly-guide`。这四张栏目图与本轮六张历史插画的[原图、提示词和核查依据](../tools/art/chronicle-2026-11-28/README.md)保存在同一素材包中。
-
-行业分类使用 `industry-campus`，画面是智能工作和它背后的机房、电力。
-
-### industry-campus.png
-
-> Wide cinematic contemporary night photograph linking useful machine intelligence with the energy that powers it. A glass-fronted computer workroom in a vast data-centre campus at dusk. Right of centre, a desk with two luminous monitors showing abstract code blocks, research documents and a small progress graph; a seated silhouette reviews the screens. Beyond the glass, long low data-centre halls with restrained amber lights, distant electrical pylons, indigo mountains and cold blue sky. Copper amber practical lighting, deep shadows, subtle film grain. Keep the left 40 percent dark for the headline and far-right 20 percent subdued for a stats card. Keep the desk and monitors recognizable in a wide banner crop. Landscape 3:2. No cooling towers, chimneys, flames, smoke, humanoid robots, holograms, floating UI, logos, watermarks, recognizable faces or legible text. Standalone photograph, no website headings, buttons or cards.
-
-### frontier-test-bench.png
-
-> Ultra-wide panoramic landscape image (compose in 3:1). A finished cinematic editorial photograph from a believable near-future scientific observatory, for the header of an independent science publication. The subject is a physical comparison of three AI model outputs to the same test, immediately legible in miniature: on the right half of ONE long, brushed graphite precision measurement bench, three beautiful upright smoked-glass instrument tiles sit side by side on one horizontal copper calibration rail. Each tile shows the same simple asymmetrical amber reference waveform as a fine dotted trace and one clearly distinguishable solid pale blue measured trace: one overshoots, one lags, one follows closely. Give each tile just these two large clean curves, use identical scales; let the different outcomes read without lettering or legends. The three displays and their physical copper base are the one strong focal group. Camera near front-on, slightly above the rail; tactile materials, understated wear, luminous ivory/amber curves against deep petrol-blue glass. Restrained warm copper edge lights and a broad soft cool window reflection, ample midtone separation. Leftmost 38 percent is quiet dim charcoal lab wall for editorial copy. Keep all three traces and the rail around x=52–84%, y=35–63%, including clear breathing room far right for a narrow-screen crop. The entire action should survive a shallow crop across the middle. Real physical instruments, simple silhouettes, cinematic magazine art direction with subtle lens grain. No people, gears, steam, fantasy holograms, city, robots, lettering, numbers, logos, watermarks or built-in headings. Edge to edge artwork.
-
-### product-prototype-lab.png
-
-> Ultra-wide panoramic landscape editorial photograph, compose in 3:1. A quiet near-future hardware prototyping studio, a companion plate to a graphite-and-brushed-copper observatory instrument series. One compelling close-up physical action: at the right-hand side, a single technician's hand holding a palm-sized, brushed aluminum camera/sensor cartridge with a distinctive circular glass lens, guiding it along a pair of fine copper rails into the precisely matching open socket of a compact field instrument. The insertion is half complete, show the small gap and aligned edges clearly so the assembly motion reads immediately. Instrument rests on a grounded dark graphite worktop, one small amber status light and a subtle teal reflection. High-end industrial design, believable machining and materials, warm skin and practical side light, a little wear on metal, optical editorial photograph with gentle grain; shallow focus but BOTH the cartridge and the socket are sharp. Let the hand enter from the right without obscuring the fit. Place the hand-cartridge-socket contact point around 71% of image width and 45% height; keep enough of the hand and object inside the middle horizontal third for a shallow header crop. The leftmost 40% is a softly lit quiet dark petrol-grey studio wall, ready for website copy. Broad, readable silhouettes and beautiful highlights. No other featured machines, no tiny scattered tools, no gears, steam, robot figures, wireframe HUDs, neon decoration, text, logos, watermark or built-in UI. Standalone full-bleed artwork.
+日报邮件按刊期轮换原创视觉风格，提示词、全景原画和导出方法见[每日素材包](../tools/art/daily-editions/README.md)，可在[工作页](../tools/art/daily-editions/review.html)中逐组查看。网站各页不再使用这些画面：页首统一是麦田在这一页天光下的样子（`apps/web/app/features/sky/`）。
 
 # 时代画卷（四维视角 /chronicle）
 
@@ -290,7 +270,19 @@
 
 > An homage to the monolith in Stanley Kubrick's 2001: A Space Odyssey (1968), but original — no characters, no apes, no film stills. THE SLAB: seen dead-on from the front, camera at a low height looking straight at its broad face, symmetrical, NO visible top face, NO perspective tilt. Its broad face is exactly 4 wide by 9 tall, perfectly rectangular, razor-sharp edges, uniform deep jet black with a very slight glossy sheen, no texture. It stands perfectly vertical, its center about 62% from the left, its height about 55% of the frame, its base on the horizon at about 74% down. Kubrick-style composition: stark, formal, symmetrical stillness, lots of empty sky. Setting: a vast flat field of ripe golden wheat to a dead-flat horizon, foreground ears softly out of focus. Light: the sun has just set exactly behind the slab: a thin amber-orange glow (#ff6a1a into brass #d9a441) along the horizon, brightest behind the slab so both vertical edges get a hairline warm rim. The sky darkens quickly to warm brown-black (#120e0a), a few faint stars, a faint thin crescent of a huge planet high in the upper left. The left 40% and the top third nearly empty dark #120e0a for text; all edges fade into #120e0a. Photoreal, cinematic 70mm film look, subtle grain. No people, no text, no logos, no watermark, no lens-flare rings.
 
-# 首页首屏（/，2026-11-05）
+# 新闻详情页的天光（/items/:id，2026-12-22）
+
+`apps/web/public/media/art/story-sky/` 的六张底图（night、dawn、day、gold、dusk、evening，各三种宽度）不是生成模型画的，是首页那片三维麦田去掉石碑后拍下的静帧。改了首页的麦田或天色（`apps/web/app/features/home/field.ts`、`sky.ts`）后重新导出：
+
+```bash
+node tools/art/story-sky/render.ts
+```
+
+页面按新闻发生的北京时间选其中一张，文字颜色见 `features/item/item-page.css`。
+
+# 首页首屏（/，2026-11-05 至 2026-12-22）
+
+2026-12-22 起首页是代码生成的三维麦田（`apps/web/app/features/home/`），不再使用这里的画；下面的记录留给仍引用 `home-wheat-monolith` 的地方。
 
 用 codex CLI 的图片生成画（1536×1024），以旧的首页主图作风格参考。原图存为 `~/Desktop/eacc-art/home-wheat-monolith.png`，按加速史图版的同一条流程放大（`tools/art/chronicle-upscale-2026-10-27/README.md`）：
 

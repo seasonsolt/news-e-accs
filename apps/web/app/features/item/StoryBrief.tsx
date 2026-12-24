@@ -59,13 +59,13 @@ export function RichInline({ text }: { text: string }) {
   return <>{parts.map((node, index) => <Fragment key={index}>{node}</Fragment>)}</>;
 }
 
-function formatScore(value: number, unit?: string | null): string {
+export function formatScore(value: number, unit?: string | null): string {
   const n = Number.isInteger(value) ? String(value) : String(Number(value.toFixed(2)));
   if (!unit) return n;
   return unit === "%" || unit === "×" ? `${n}${unit}` : `${n} ${unit}`;
 }
 
-function benchmarkScaleMax(bench: StoryBenchmark): number {
+export function benchmarkScaleMax(bench: StoryBenchmark): number {
   const maxVal = Math.max(...bench.entries.map((e) => Math.max(0, e.value)), 0);
   if (bench.scaleMax && bench.scaleMax >= maxVal) return bench.scaleMax;
   if (bench.unit === "%" && maxVal <= 100) return 100;

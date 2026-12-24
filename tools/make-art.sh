@@ -14,11 +14,6 @@ mkdir -p "$OUT"
 
 # output name | source file
 ART=(
-  "product-prototype-lab|product-prototype-lab.png"
-  "frontier-test-bench|frontier-test-bench.png"
-  "industry-campus|industry-campus.png"
-  "papers-research-plate|papers-research-plate.png"
-  "tips-assembly-guide|tips-assembly-guide.png"
   "manifesto-monolith|manifesto-monolith.png"
 )
 

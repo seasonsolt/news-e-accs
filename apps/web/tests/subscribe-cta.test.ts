@@ -197,7 +197,7 @@ test("the front page leads with the latest daily's headline and opens the issue,
   try {
     const fallback = parseHTML((await page("/zh")).html).document;
     assert.equal(fallback.querySelector("[data-home-daily]"), null);
-    assert.ok(fallback.querySelector(`a.home-lead[href="/zh/items/${item.id}"]`));
+    assert.ok(fallback.querySelector(`a[data-home-lead][href="/zh/items/${item.id}"]`));
   } finally { dailyMissing = false; }
 });
 

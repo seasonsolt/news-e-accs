@@ -136,7 +136,7 @@ test("in WeChat, 复制 Markdown copies the article without the async clipboard"
   }
 });
 
-test("summary-only item page renders KPI metrics, benchmark bars, matrix table, spec table, official figures, and clickable links", async () => {
+test("summary-only item page renders its figures, benchmark bars, spec table, official figures, and clickable links", async () => {
   const api = fakeApi((url) => {
     if (url.pathname === "/api/site/items/brief-demo") return itemDetail({
       id: "brief-demo",
@@ -196,11 +196,10 @@ test("summary-only item page renders KPI metrics, benchmark bars, matrix table, 
     web = await startWebServer(api);
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await visit(page, web.origin + "/zh/items/brief-demo");
-    await expect(page.locator("[data-story-brief]")).toBeVisible();
     await expect(page.getByText("763B / 510GB")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Benchmark 对比" })).toBeVisible();
-    // Both comparison matrix table and specs table render cleanly.
-    await expect(page.locator("[data-story-brief] table")).toHaveCount(2);
+    for (const name of ["OSWorld", "研究级数学"]) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "GPT-6.2 Sol" })).toHaveText(["GPT-6.2 Sol75.5%", "GPT-6.2 Sol86.2%"]);
+    await expect(page.getByRole("table")).toHaveCount(1);
     await expect(page.getByRole("heading", { name: "官方图表" })).toBeVisible();
     await expect(page.locator("code", { hasText: "ollama run deepseek-v4.1-flash" }).first()).toBeVisible();
     await expect(page.locator('a[href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"]').first()).toBeVisible();

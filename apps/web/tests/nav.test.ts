@@ -19,10 +19,9 @@ test("the deck has picks, daily, acceleration, the frontier and the essays; ever
   assert.equal(tabs[1]!.label, "日报");
   const frontier = tabs.find((item) => item.to === "/frontier")!;
   for (const path of ["/frontier", "/zh/leaderboard/category/coding", "/pricing/compare/a-vs-b", "/index/cost-of-intelligence"]) assert.equal(tabIsActive(frontier, path), true, path);
-  assert.equal(isNightPage("/zh/pricing"), true);
-  assert.equal(isNightPage("/index/cost-of-intelligence"), true);
-  assert.equal(isNightPage("/zh/story/447297b4"), true);
-  assert.equal(isNightPage("/items/447297b4"), false);
+  for (const path of ["/chronicle/walk", "/zh/manifesto", "/products/wallpaper"]) assert.equal(isNightPage({ pathname: path, search: "" }), true, path);
+  for (const path of ["/", "/zh", "/zh/chronicle", "/zh/pricing", "/daily", "/zh/story/447297b4", "/items/447297b4", "/products"]) assert.equal(isNightPage({ pathname: path, search: "" }), false, path);
+  assert.equal(isNightPage({ pathname: "/zh", search: "?category=ai-models" }), false, "a filtered front page is a list by day");
   const essays = tabs.find((item) => item.to === "/essays")!;
   for (const path of ["/essays", "/zh/essays/machines-that-learn"]) assert.equal(tabIsActive(essays, path), true, path);
   const more = tabs.at(-1)!;

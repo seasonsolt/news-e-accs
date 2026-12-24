@@ -84,11 +84,11 @@ test("an all-read page keeps paging, then hides the read cards and shows the unr
   const page = await context.newPage();
   try {
     await page.goto(`${origin}/zh`);
-    await expect(page.getByRole("link", { name: "第一页文章甲", exact: true })).toBeVisible();
+    await expect(page.locator("[data-card-key]").getByRole("link", { name: "第一页文章甲", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "只看未读" }).click();
     // Both loaded cards are read: the list pages on by itself and lands on the unread report.
     await expect(page.getByRole("link", { name: "第二页文章甲", exact: true })).toBeVisible();
-    assert.equal(await page.getByRole("link", { name: "第一页文章甲", exact: true }).count(), 0, "a read card is hidden");
+    assert.equal(await page.locator("[data-card-key]").getByRole("link", { name: "第一页文章甲", exact: true }).count(), 0, "a read card is hidden");
     assert.equal(await page.getByRole("button", { name: "只看未读" }).getAttribute("aria-pressed"), "true");
   } finally {
     await context.close();
@@ -101,7 +101,7 @@ test("a page that fails to load offers a retry that keeps the filter", async () 
   failNextPage = true;
   try {
     await page.goto(`${origin}/zh`);
-    await expect(page.getByRole("link", { name: "第一页文章甲", exact: true })).toBeVisible();
+    await expect(page.locator("[data-card-key]").getByRole("link", { name: "第一页文章甲", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "只看未读" }).click();
     const retry = page.getByRole("button", { name: "加载失败，点此重试" });
     await expect(retry).toBeVisible();
@@ -120,7 +120,7 @@ test("returning to the list keeps the filter and finds the unread report again",
   const page = await context.newPage();
   try {
     await page.goto(`${origin}/zh`);
-    await expect(page.getByRole("link", { name: "第一页文章甲", exact: true })).toBeVisible();
+    await expect(page.locator("[data-card-key]").getByRole("link", { name: "第一页文章甲", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "只看未读" }).click();
     const opened = page.getByRole("link", { name: "第二页文章甲", exact: true });
     await expect(opened).toBeVisible();
@@ -141,9 +141,9 @@ test("a group stays while any selected report in it is unread, and goes once all
   const page = await context.newPage();
   try {
     await page.goto(`${origin}/zh?tag=group`);
-    await expect(page.getByRole("link", { name: "代表文章", exact: true })).toBeVisible();
+    await expect(page.locator("[data-card-key]").getByRole("link", { name: "代表文章", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "只看未读" }).click();
-    await expect(page.getByRole("link", { name: "代表文章", exact: true })).toBeVisible();
+    await expect(page.locator("[data-card-key]").getByRole("link", { name: "代表文章", exact: true })).toBeVisible();
     assert.equal(await page.getByRole("link", { name: "已读完的组", exact: true }).count(), 0, "a fully read group is hidden");
   } finally {
     await context.close();
@@ -185,7 +185,7 @@ test("with everything read and no more pages, the filter says so instead of look
   const page = await context.newPage();
   try {
     await page.goto(`${origin}/zh?tag=read`);
-    await expect(page.getByRole("link", { name: "第一页文章甲", exact: true })).toBeVisible();
+    await expect(page.locator("[data-card-key]").getByRole("link", { name: "第一页文章甲", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "只看未读" }).click();
     await expect(page.getByText("没有未读的精选内容", { exact: true })).toBeVisible();
   } finally {

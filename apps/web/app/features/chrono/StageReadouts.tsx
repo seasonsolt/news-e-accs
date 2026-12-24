@@ -1,21 +1,18 @@
 import { Text, useTranslate } from "../../lib/i18n";
-// The desktop deck's three readouts, beside the moment: how many people, how much power and how long a
-// message takes, each against today as a short bar. They move as the axis is dragged, so the acceleration
-// is felt while scrubbing; the full set with their histories is in the layer (CivilizationGauges). Over
-// them, the plate's art style as a caption.
+// Three live readouts along the foot of the sky header: population, primary power and message latency,
+// each scaled against today as a clean editorial hairline bar.
 import { interpolateMetric, timeLabel, type ChronicleMetric } from "@aihot/contracts/chronicle";
 import { versusToday } from "./CivilizationGauges";
 import { metricValue } from "./format";
 
 const READOUTS: Array<[key: string, label: string]> = [["population", "世界人口"], ["energy", "一次能源功率"], ["messaging", "伦敦→纽约消息"]];
 
-export function StageReadouts({ metrics, t, now, caption }: { metrics: ChronicleMetric[]; t: number; now: number; caption: string }) {
+export function StageReadouts({ metrics, t, now }: { metrics: ChronicleMetric[]; t: number; now: number }) {
   const tx = useTranslate();
   return (
     <section className="chronicle-readouts" aria-label={tx("文明读数")}>
-      <p className="chronicle-readouts-caption"><Text value="画风 ·" />{caption}</p>
       <div className="chronicle-readouts-row">
-        {READOUTS.map(([key, label]) => {
+        {READOUTS.map(([key, label], index) => {
           const metric = metrics.find((m) => m.key === key);
           if (!metric) return null;
           const v = interpolateMetric(metric.points, t, now, metric.forecastFrom);
@@ -27,7 +24,11 @@ export function StageReadouts({ metrics, t, now, caption }: { metrics: Chronicle
           const share = v === null || !today ? null : Math.min(1, metric.key === "messaging" ? today / v : v / today);
           return (
             <div key={key} className={`chronicle-readout ${v === null ? "is-empty" : ""}`} title={metric.label}>
-              <div className="chronicle-readout-label"><Text value={label} /></div>
+              <div className="chronicle-readout-head">
+                <span className="mono">{String(index + 1).padStart(2, "0")}</span>
+                <span aria-hidden="true">·</span>
+                <span className="chronicle-readout-label"><Text value={label} /></span>
+              </div>
               <div className="chronicle-readout-value">
                 <span className="num"><Text value={shown?.value ?? "—"} /></span>
                 {shown?.unit && <span className="chronicle-readout-unit"><Text value={shown.unit} /></span>}

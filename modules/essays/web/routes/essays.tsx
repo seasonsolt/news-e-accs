@@ -96,7 +96,7 @@ export default function EssaysPage() {
           <Link
             to={ESSAYS_PATH}
             aria-current={!seriesFilter && !kindFilter ? "page" : undefined}
-            className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-medium transition-colors ${!seriesFilter && !kindFilter ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+            className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-medium transition-colors ${!seriesFilter && !kindFilter ? "border-[color:var(--brass)] bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
           >
             {tx("全部长文")}
           </Link>
@@ -105,7 +105,7 @@ export default function EssaysPage() {
               <Link
                 to={`${ESSAYS_PATH}?kind=essay`}
                 aria-current={kindFilter === "essay" && !seriesFilter ? "page" : undefined}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "essay" && !seriesFilter ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "essay" && !seriesFilter ? "border-[color:var(--brass)] bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{tx("主线长文")}</span>
                 <span className="font-mono text-[12px]">{kindCounts.essay}</span>
@@ -113,7 +113,7 @@ export default function EssaysPage() {
               <Link
                 to={`${ESSAYS_PATH}?kind=contributed`}
                 aria-current={kindFilter === "contributed" && !seriesFilter ? "page" : undefined}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "contributed" && !seriesFilter ? "border-accent bg-[rgb(125_166_212/.14)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "contributed" && !seriesFilter ? "border-accent bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{tx("笔者来稿")}</span>
                 <span className="font-mono text-[12px]">{kindCounts.contributed}</span>
@@ -127,7 +127,7 @@ export default function EssaysPage() {
                 key={s.slug}
                 to={`${ESSAYS_PATH}?series=${encodeURIComponent(s.slug)}`}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${active ? "border-[color:var(--brass)] bg-[rgb(212_162_76/.12)] text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${active ? "border-[color:var(--brass)] bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{s.title}</span>
                 <span className="font-mono text-[12px]">{s.count}</span>
@@ -164,12 +164,12 @@ export default function EssaysPage() {
                   <span className="flex flex-wrap items-center gap-2 font-mono text-[12px] tracking-[0.12em] text-[color:var(--brass)]">
                     <time dateTime={e.publishedAt}>{essayDate(e.publishedAt, locale)}</time>
                     {e.kind === "contributed" && (
-                      <span className="rounded-full border border-[rgb(125_166_212/.45)] bg-[rgb(125_166_212/.12)] px-2.5 py-0.5 text-[12px] tracking-[0.08em] text-accent">
+                      <span className="rounded-full border border-line-strong bg-accent-soft px-2.5 py-0.5 text-[12px] tracking-[0.08em] text-accent">
                         {tx("笔者来稿")} · {e.author.name}
                       </span>
                     )}
                     {e.series && (
-                      <span className="rounded-full border border-[rgb(212_162_76/.4)] bg-[rgb(212_162_76/.1)] px-2.5 py-0.5 text-[12px] tracking-[0.08em] text-[color:var(--brass)]">
+                      <span className="rounded-full border border-line-strong bg-accent-soft px-2.5 py-0.5 text-[12px] tracking-[0.08em] text-[color:var(--brass)]">
                         {e.series.title}{e.series.order !== undefined ? ` · #${String(e.series.order).padStart(2, "0")}` : ""}
                       </span>
                     )}

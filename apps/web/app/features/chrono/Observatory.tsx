@@ -1,13 +1,12 @@
 import { featuredProduct } from "@aihot/industry/products";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Link } from "../../lib/navigation";
 import { Text, useTranslate } from "../../lib/i18n";
-// The observation deck: the era's plate fills a dark stage and the moment is read out large over it; the
-// chronometer docks along its foot. Standing on a milestone that has its own plate (drawn in the look of
-// that very year), the deck shows that plate and that event instead. Dark in either theme: an instrument.
-// On a desktop the plate is the tunnel's (DepthTunnel.tsx) once it is drawn; elsewhere DepthLayer moves the plate.
+// The observation head: the selected moment set in the site's broadsheet sky beside its framed era plate.
+// On a desktop with motion allowed, the frame runs the depth tunnel (DepthTunnel.tsx); elsewhere it keeps
+// the plate and subtle depth parallax (DepthLayer).
 import type { ChronicleEra, ChronicleMilestone } from "@aihot/contracts/chronicle";
-import { Plate } from "../../components/shell/Deck";
+import { Plate } from "./Plate";
 import { DepthLayer } from "./DepthLayer";
 import { plateOf } from "./format";
 
@@ -17,7 +16,7 @@ function splitLabel(label: string): [string, string, string] {
   return m ? [m[1]!, m[2]!, m[3]!] : ["", label, ""];
 }
 
-export function Observatory({ era, focus, nearby, label, distance, flat, tools, action }: {
+export function Observatory({ era, focus, nearby, label, distance, flat, tunnelReady, stageRef, caption, action, readouts }: {
   era: ChronicleEra;
   focus: ChronicleMilestone | null;
   nearby: string[];
@@ -25,42 +24,60 @@ export function Observatory({ era, focus, nearby, label, distance, flat, tools, 
   distance: string;
   /** The tunnel draws the plate instead: no DepthLayer. */
   flat: boolean;
-  /** Buttons in the deck's top corner, before the featured product's. */
-  tools?: ReactNode;
+  /** True once the tunnel canvas has drawn its first plate. */
+  tunnelReady: boolean;
+  /** Mount target for the desktop depth tunnel inside the framed plate. */
+  stageRef: RefObject<HTMLDivElement | null>;
+  /** Art style caption shown beneath the plate. */
+  caption: string;
   /** The deck's call to action, under the moment it reads out. */
   action?: ReactNode;
+  /** Live civilization readouts strip rendered along the foot of the sky header. */
+  readouts?: ReactNode;
 }) {
   const tx = useTranslate();
   const [lead, figure, tail] = splitLabel(label);
   const moment = focus?.art ? focus : null;
   const plate = plateOf(era, focus);
+  const wallpaper = featuredProduct()?.url;
   return (
-    <section id="observatory" className={`observatory ${era.forecast ? "is-forecast" : ""}`} aria-label={tx("观测舱")}>
-      <Plate key={plate.key} src={plate.src} alt={plate.alt} className="observatory-plate" highResolution />
-      {/* Kept mounted across plates: it flies from one to the next. */}
-      {!flat && <DepthLayer src={plate.src} at={plate.at} nearby={nearby} />}
-      <div className="observatory-shade" aria-hidden="true" />
-      <div className="observatory-tools">
-        {tools}
-        {featuredProduct()?.url && <Link to={featuredProduct()!.url!} className="observatory-wallpaper"><Text value="设为 4K 壁纸 →" /></Link>}
-      </div>
-      <header className="observatory-readout">
-        <div key={plate.key} className="observatory-readout-copy">
-          <p className="observatory-kicker">
-            <span className="observatory-distance">{distance}</span>
-            {moment && <span className="observatory-chip">{era.title}</span>}
-            {era.forecast && <span className="observatory-forecast"><Text value="推测" /></span>}
-          </p>
-          <h1 className="observatory-time">
-            {lead && <span className="observatory-time-unit">{lead}</span>}
-            <span className="observatory-time-figure">{figure}</span>
-            {tail && <span className="observatory-time-unit">{tail}</span>}
-          </h1>
-          <h2 className="observatory-era">{moment ? moment.title : era.title}</h2>
-          <p className="observatory-summary">{moment ? moment.detail : era.summary}</p>
+    <section id="observatory" className={`observatory sky-head ${era.forecast ? "is-forecast" : ""}`} aria-label={tx("观测舱")}>
+      <div className="observatory-inner">
+        <div className="observatory-grid">
+          <header className="observatory-readout">
+            <div key={plate.key} className="observatory-readout-copy">
+              <p className="observatory-kicker">
+                <span><Text value="加速史" /></span>
+                <span aria-hidden="true">·</span>
+                <span className="observatory-distance">{distance}</span>
+                {moment && <span className="observatory-chip">{era.title}</span>}
+                {era.forecast && <span className="observatory-forecast"><Text value="推测" /></span>}
+              </p>
+              <h1 className="observatory-time">
+                {lead && <span className="observatory-time-unit">{lead}</span>}
+                <span className="observatory-time-figure">{figure}</span>
+                {tail && <span className="observatory-time-unit">{tail}</span>}
+              </h1>
+              <h2 className="observatory-era">{moment ? moment.title : era.title}</h2>
+              <p className="observatory-summary">{moment ? moment.detail : era.summary}</p>
+            </div>
+            {action}
+          </header>
+
+          <figure className="observatory-media">
+            <div ref={stageRef} className={`observatory-frame ${tunnelReady ? "has-tunnel" : ""}`}>
+              <Plate key={plate.key} src={plate.src} alt={plate.alt} className="observatory-plate" highResolution />
+              {/* Kept mounted across plates: it flies from one to the next. */}
+              {!flat && <DepthLayer src={plate.src} at={plate.at} nearby={nearby} />}
+            </div>
+            <figcaption className="observatory-caption">
+              <span><Text value="画风 ·" /> {caption}</span>
+              {wallpaper && <Link to={wallpaper} className="observatory-wallpaper"><Text value="设为 4K 壁纸 →" /></Link>}
+            </figcaption>
+          </figure>
         </div>
-        {action}
-      </header>
+        {readouts}
+      </div>
     </section>
   );
 }

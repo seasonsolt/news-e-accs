@@ -15,7 +15,7 @@ function TrendMark({ trend }: { trend: HotStripEntry["trend"] }) {
   const tx = useTranslate();
   if (trend === "up") return <IconTrendUp size={14} strokeWidth={2.2} className="text-[var(--heat)]" aria-label={tx("热度上升")} />;
   if (trend === "down") return <IconTrendDown size={14} strokeWidth={2.2} className="text-[var(--deck-faint)]" aria-label={tx("热度回落")} />;
-  if (trend === "new") return <span className="rounded-full bg-[var(--heat)] px-1.5 text-[12px] font-semibold leading-4 text-[#140a03]"><Text value="新" /></span>;
+  if (trend === "new") return <span className="rounded-full bg-[var(--heat)] px-1.5 text-[12px] font-semibold leading-4 text-[color:var(--accent-contrast)]"><Text value="新" /></span>;
   if (trend === "unknown") return null; // sources behind on collection: no comparison to show
   return <IconMinus size={14} strokeWidth={2.2} className="text-[var(--deck-faint)]" aria-label={tx("热度持平")} />;
 }

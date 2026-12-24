@@ -329,7 +329,7 @@ export function setFontPreference(pref: FontPreference) {
   emit(KEYS.font);
 }
 
-/** What the reader picked for the pages; null until they pick, which reads dark like the rest of the site. */
+/** What the reader picked for the pages; null until they pick, following the system's light/dark setting. */
 export type ThemePreference = "light" | "dark" | "system" | null;
 
 export function getThemePreference(): ThemePreference {
@@ -343,16 +343,16 @@ export function setThemePreference(pref: ThemePreference) {
 }
 
 export function resolvedTheme(pref: ThemePreference = getThemePreference()): "light" | "dark" {
-  if (pref !== "system") return pref ?? "dark";
+  if (pref === "light" || pref === "dark") return pref;
   try {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   } catch {
-    return "dark";
+    return "light";
   }
 }
 
 /** The browser's own bars take the page's background (--bg in app.css). */
-export const THEME_COLOR = { light: "#f4ecdc", dark: "#0c1017" } as const;
+export const THEME_COLOR = { light: "#f3ecd4", dark: "#111d36" } as const;
 
 // --- motion (same storage and pre-paint mechanism as theme) ---
 export function setReduceMotion(reduced: boolean) {
@@ -393,7 +393,7 @@ export function useAppearanceSync() {
     // Read the stored choice itself: during hydration the hook still reports the server's "none".
     const current = getThemePreference();
     applyTheme(resolvedTheme(current));
-    if (current !== "system") return;
+    if (current === "light" || current === "dark") return;
     let query: MediaQueryList;
     try {
       query = window.matchMedia("(prefers-color-scheme: dark)");
@@ -420,7 +420,7 @@ export function watchAppearance(onChange: (change: "theme" | "font") => void): (
 }
 
 /** Inline script run before paint so the first frame already has the reader's appearance. */
-export const APPEARANCE_BOOT_SCRIPT = `(function(){var d=document.documentElement,f='system',t='dark';try{if(localStorage.getItem('${KEYS.font}')==='browser')f='browser';var p=localStorage.getItem('${KEYS.theme}');if(p==='light'||(p==='system'&&!window.matchMedia('(prefers-color-scheme: dark)').matches))t='light'}catch(e){}d.setAttribute('data-font',f);d.setAttribute('data-theme',t);document.querySelector('meta[name="theme-color"]').content=t==='dark'?'${THEME_COLOR.dark}':'${THEME_COLOR.light}'})();`;
+export const APPEARANCE_BOOT_SCRIPT = `(function(){var d=document.documentElement,f='system',t='light';try{if(localStorage.getItem('${KEYS.font}')==='browser')f='browser';var p=localStorage.getItem('${KEYS.theme}');if(p==='dark'||((!p||p==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches))t='dark'}catch(e){}d.setAttribute('data-font',f);d.setAttribute('data-theme',t);document.querySelector('meta[name="theme-color"]').content=t==='dark'?'${THEME_COLOR.dark}':'${THEME_COLOR.light}'})();`;
 
 // changelog red dot
 function getChangelogSeen(): string | null {

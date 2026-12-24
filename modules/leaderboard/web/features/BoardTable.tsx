@@ -174,6 +174,9 @@ export function BoardTable({ entries, board, viewSwitch = false }: { entries: Lb
               <strong className={`mono inline-block text-[20px] font-semibold leading-7 tracking-[-0.02em] ${e.rank <= 3 ? "text-accent" : "text-ink"}`} aria-label={tx("{0} 共识指数 {1}", e.model.name, e.score.toFixed(1))}>
                 <CountUp value={e.score} viewSwitch={viewSwitch && i < 30} delay={Math.min(i, 10) * 18} />
               </strong>
+              <span aria-hidden="true" className="ml-auto mt-1 block h-[3px] w-[68px] overflow-hidden rounded-full bg-line-soft">
+                <span className={`block h-full origin-left ${e.rank <= 3 ? "bg-accent" : "bg-line-strong"}`} style={{ transform: `scaleX(${Math.min(1, Math.max(0, e.score / 100)).toFixed(3)})` }} />
+              </span>
             </td>
           </tr>
         ))}

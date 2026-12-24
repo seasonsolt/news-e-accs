@@ -23,7 +23,6 @@ import { Faces } from "../features/hot/Faces";
 import { Delta } from "../features/hot/Delta";
 import { HotHeat, HotMotion, HotRank } from "../features/hot/HotMotion";
 import { TelegraphTape } from "../features/motion/react-bits/TelegraphTape";
-import { GlareHover } from "../features/motion/react-bits/GlareHover";
 
 export { pageHeaders as headers } from "../lib/api.server";
 export const { clientLoader, shouldRevalidate } = pageReuse<typeof loader>();
@@ -114,7 +113,7 @@ function HeatPanel({ e }: { e: HotEntryView }) {
   const peak = Math.max(...seen);
   const peakAt = e.spark.findIndex((v) => v === peak);
   return (
-    <div className="order-first flex aspect-[2/1] flex-col rounded-panel bg-well/85 p-4 ring-1 ring-inset ring-line-soft xl:order-none xl:aspect-[16/10]">
+    <div className="order-first flex aspect-[2/1] flex-col border-l border-line pl-4 py-1 xl:order-none xl:aspect-[16/10]">
       <div className="flex items-baseline justify-between gap-2 text-[12px] text-ink-4">
         <span className="font-semibold tracking-[0.02em] text-ink-3"><Text value="24 小时热度" /></span>
         <span className="whitespace-nowrap">
@@ -139,12 +138,11 @@ function HeatPanel({ e }: { e: HotEntryView }) {
   );
 }
 
-/** No. 1: the event people are talking about most, with its picture, digest, latest turn and day of heat. */
+/** No. 1: the event people are talking about most, set as an open broadsheet lead without a card box. */
 function Lead({ e }: { e: HotEntryView }) {
   const panel = !e.cover && e.spark.filter((v) => v !== null).length >= 3;
   return (
-    <article className="card card-hover group relative flex flex-col overflow-hidden p-5 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-gradient-to-r before:from-rank-1/85 before:via-amber/55 before:to-transparent sm:p-6">
-      <GlareHover />
+    <article className="group relative flex flex-col border-t-2 border-t-rank-1/85 py-5 lg:pr-8 lg:py-6">
       <div className="flex items-center gap-2.5">
         <span className={`mono text-[12px] font-bold tracking-[0.16em] ${rankColor(e.rank)}`}><HotRank entry={e} prefix="NO." /></span>
         {e.badges.length > 0 && <span className="h-3 w-px bg-line-strong/80" aria-hidden="true" />}
@@ -153,21 +151,19 @@ function Lead({ e }: { e: HotEntryView }) {
       </div>
       <div className={`mt-4 grid gap-5 ${e.cover || panel ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,0.74fr)] xl:gap-7" : ""}`}>
         <div className="min-w-0">
-          <h2 className="text-[24px] font-bold leading-[1.36] tracking-[-0.02em] text-ink lg:leading-[1.32]">
+          <h2 className="text-[24px] font-bold leading-[1.34] tracking-[-0.02em] text-ink lg:text-[28px] lg:leading-[1.28]">
             <StoryLink e={e} className="group-hover:text-accent" />
           </h2>
           {e.summary && <p className="mt-3 line-clamp-3 text-[14px] leading-[1.75] text-ink-3">{shortAddresses(e.summary)}</p>}
         </div>
         {e.cover ? (
-          <div className="order-first overflow-hidden well rounded-panel ring-1 ring-inset ring-line-soft xl:order-none">
+          <div className="order-first overflow-hidden well rounded-tile ring-1 ring-inset ring-line-soft xl:order-none">
             <Picture src={e.cover.url} srcSet={e.cover.srcSet} sizes="(min-width: 1280px) calc(28vw - 96px), (min-width: 1024px) calc(58vw - 180px), (min-width: 640px) 568px, calc(100vw - 74px)" width={e.cover.width ?? undefined} height={e.cover.height ?? undefined} alt="" loading="eager" fetchPriority="high" decoding="async" className="aspect-[16/9] size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover:scale-[1.025] xl:aspect-[16/10]" />
           </div>
         ) : (
           panel && <HeatPanel e={e} />
         )}
       </div>
-      {/* Side by side while the card is wide enough; on a narrow card the day of heat and the index
-          move under the voices, to the right, instead of squeezing them into a column. */}
       <div className="mt-auto pt-5">
         <div className="flex flex-wrap items-end gap-x-6 gap-y-4 border-t border-line-soft/75 pt-4">
           <div className="min-w-0 flex-[1_1_18rem] space-y-2.5">
@@ -177,7 +173,6 @@ function Lead({ e }: { e: HotEntryView }) {
                 {e.latest}
               </p>
             )}
-            {/* The voices drop under the faces when the card is too narrow for both (small phones). */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               {e.participants.length > 0 && <Faces participants={e.participants} total={e.participantCount} size={24} />}
               <Voices e={e} />
@@ -196,23 +191,22 @@ function Lead({ e }: { e: HotEntryView }) {
   );
 }
 
-/** No. 2 and 3: the same card, smaller, without the picture. */
+/** No. 2 and 3: open editorial columns separated by hairlines beside the lead. */
 function Runner({ e }: { e: HotEntryView }) {
-  const rim = e.rank === 2 ? "before:from-rank-2/80" : "before:from-rank-3/80";
+  const topRule = e.rank === 2 ? "border-t border-line lg:border-t-2 lg:border-t-rank-2/75" : "border-t border-line";
   return (
-    <article className={`card card-hover group relative flex flex-col overflow-hidden px-5 py-4 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[2px] before:bg-gradient-to-r before:to-transparent ${rim}`}>
-      <GlareHover />
+    <article className={`group relative flex flex-col py-5 lg:border-l lg:border-l-line lg:pl-7 ${topRule}`}>
       <div className="flex items-center gap-2.5">
         <span className={`mono text-[12px] font-bold tracking-[0.16em] ${rankColor(e.rank)}`}><HotRank entry={e} prefix="NO." /></span>
         <Badges e={e} />
         <Delta trend={e.trend} pct={e.trendPct} className="ml-auto" />
       </div>
-      <h2 className="mt-2.5 line-clamp-2 text-[16px] font-[650] leading-[1.46] tracking-[-0.012em] text-ink">
+      <h2 className="mt-2.5 line-clamp-2 text-[17px] font-[650] leading-[1.44] tracking-[-0.012em] text-ink">
         <StoryLink e={e} className="group-hover:text-accent" />
       </h2>
       {e.summary && <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.68] text-ink-3 lg:line-clamp-1">{shortAddresses(e.summary)}</p>}
       <div className="mt-auto pt-3.5">
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-t border-line-soft/65 pt-3">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pt-2">
           <div className="flex min-w-0 flex-col gap-1.5">
             {e.participants.length > 0 && <Faces participants={e.participants} total={e.participantCount} size={20} />}
             <span className="text-[12px] text-ink-4">
@@ -301,7 +295,7 @@ export default function HotPage() {
         </div>
       ) : (
         <>
-          <section aria-label={tx("热度前三")} className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-4">
+          <section aria-label={tx("热度前三")} className="grid grid-cols-1 border-b border-line lg:grid-cols-12">
             <div data-hot-id={lead.story.publicId} className="grid grid-cols-1 lg:col-span-7 lg:row-span-2 xl:col-span-8">
               <Lead e={lead} />
             </div>

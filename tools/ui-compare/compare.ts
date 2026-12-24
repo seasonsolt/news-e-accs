@@ -55,20 +55,31 @@ async function open(browser: Browser, origin: string, page: ReviewPage, form: Fo
 }
 
 /** Scroll through once so lazy pictures load, wait for them, settle at the top. Returns how many never arrived. */
-async function settle(tab: Page, max: number) {
-  return tab.evaluate(async (limit) => {
+async function settle(tab: Page, top: number, bottom: number) {
+  return tab.evaluate(async ([top, limit]) => {
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    for (let y = 0; y < Math.min(limit, document.body.scrollHeight); y += 600) { scrollTo(0, y); await wait(130); }
+    for (let y = top; y < Math.min(limit, document.body.scrollHeight); y += 600) { scrollTo(0, y); await wait(130); }
     scrollTo(0, 0);
     await document.fonts.ready;
     const missing = () => [...document.images].filter((img) => {
       const box = img.getBoundingClientRect();
-      return box.width > 8 && box.top < limit && !(img.complete && img.naturalWidth);
+      return box.width > 8 && box.right > 0 && box.left < innerWidth && box.bottom > top && box.top < limit && !(img.complete && img.naturalWidth);
     }).length;
     for (let i = 0; missing() && i < 60; i++) await wait(250);
     await wait(600);
     return missing();
-  }, max);
+  }, [top, bottom] as const);
+}
+
+/** One screen at each stop, joined top to bottom. */
+async function stacked(tab: Page, stops: number[]) {
+  const screens: Buffer[] = [];
+  for (const y of stops) {
+    await tab.evaluate((to) => scrollTo(0, to), y);
+    await tab.waitForTimeout(1_500);
+    screens.push(await tab.screenshot());
+  }
+  return sharp(screens, { join: { across: 1 } }).png().toBuffer();
 }
 
 async function capture(browser: Browser, origin: string, side: Side, page: ReviewPage, form: Form) {
@@ -77,27 +88,34 @@ async function capture(browser: Browser, origin: string, side: Side, page: Revie
   if (!tab) return void problems.push(`${where}: the page did not load`);
   try {
     const { max, viewport } = FORMS[form];
+    const total = () => tab.evaluate(() => document.documentElement.scrollHeight);
+    let top = page.foot ? Math.max(0, await total() - max) : 0;
     if (args.check) await tab.waitForTimeout(700);
     else {
-      const missing = await settle(tab, max);
+      const missing = await settle(tab, top, top + max);
       if (missing) problems.push(`${where}: ${missing} pictures did not load`);
     }
     // The phone's tab bar is pinned to the screen; in a full-length picture it would lie across the middle of the page.
     await tab.addStyleTag({ content: ".mobile-tab-bar { visibility: hidden !important }" });
-    const height = Math.min(max, await tab.evaluate(() => document.documentElement.scrollHeight));
+    // Pictures that arrived may have changed the page's length.
+    if (page.foot) top = Math.max(0, await total() - max);
+    let height = Math.min(max, await total());
     const marks: Mark[] = [];
     for (const [i, note] of notesFor(page, form).entries()) {
       const selector = selectorOf(note, side);
       if (!selector) continue;
-      const box = await tab.locator(selector).first().boundingBox({ timeout: 1_500 }).catch(() => null);
+      const found = await tab.locator(selector).first().boundingBox({ timeout: 1_500 }).catch(() => null);
+      const box = found && { ...found, y: found.y - top };
       if (!box || box.width < 8 || box.height < 8) problems.push(`${where}: note ${i + 1} finds nothing at ${selector}`);
-      else if (box.y > height) problems.push(`${where}: note ${i + 1} sits below the captured ${height}px`);
+      else if (box.y > height || box.y + box.height < 0) problems.push(`${where}: note ${i + 1} sits outside the captured ${height}px`);
       else marks.push([i + 1, Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(Math.min(box.height, height - box.y))]);
     }
     const entry = results.get(page.slug)!;
+    const stops = page.stops ? (await tab.locator(page.stops).evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top + scrollY))).slice(0, Math.floor(max / viewport.height)) : [];
+    if (stops.length) height = stops.length * viewport.height;
     const shot: Shot = { src: `shots/${page.slug}-${form}-${side}.webp`, width: viewport.width, height, marks };
     if (!args.check) {
-      const png = await tab.screenshot({ fullPage: true, clip: { x: 0, y: 0, width: viewport.width, height } });
+      const png = stops.length ? await stacked(tab, stops) : await tab.screenshot({ fullPage: true, clip: { x: 0, y: top, width: viewport.width, height } });
       await sharp(png).webp({ quality: 80 }).toFile(path.join(out, shot.src));
     }
     entry.forms[form]![side] = shot;

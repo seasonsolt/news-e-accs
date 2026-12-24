@@ -5,15 +5,23 @@ import { inNav } from "./shell/nav";
 import { IconChevronRight } from "./icons";
 import { readingLinks, type ReadingLink } from "./next-reads";
 
-export function NextReads({ reads, related = [], currentStory = null, className = "mt-7" }: {
+export function NextReads({ reads, related = [], currentStory = null, className = "mt-7", plain = false }: {
   reads: Reads | null;
   related?: ReadingLink[];
   currentStory?: string | null;
   className?: string;
+  /** One list without the framed first link, for a page whose way on is elsewhere (a story's next sky). */
+  plain?: boolean;
 }) {
   const links = readingLinks(reads ? { daily: inNav("/daily") ? reads.daily : null, hot: inNav("/hot") ? reads.hot : [] } : null, related, currentStory);
+  if (!links[0]) return null;
+  if (plain) return (
+    <section aria-labelledby="next-reads" className="next-plain">
+      <h2 id="next-reads"><Text value="接下来读什么" /></h2>
+      <ul>{links.map((link) => <li key={link.to}><Link viewTransition to={link.to}><span><Text value={link.label} /></span>{link.title}</Link></li>)}</ul>
+    </section>
+  );
   const [primary, ...more] = links;
-  if (!primary) return null;
   return (
     <section aria-labelledby="next-reads" className={className}>
       <h2 id="next-reads" className="mb-2 text-[13px] font-semibold text-ink-3"><Text value="接下来读什么" /></h2>

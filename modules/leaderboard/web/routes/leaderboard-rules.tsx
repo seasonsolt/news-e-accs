@@ -173,7 +173,7 @@ export default function LeaderboardRulesPage() {
   );
   return (
     <>
-      <Deck
+      <Deck light="gold"
         compact
         label={tx("排名怎么算")}
         kicker={<Link to="/leaderboard" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="返回模型榜" /></Link>}

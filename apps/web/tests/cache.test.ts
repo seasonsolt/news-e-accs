@@ -17,8 +17,6 @@ import type { LbBoardResponse } from "@aihot/leaderboard/contracts";
 import { chronicle } from "./chrono-fixture.ts";
 import { fakeApi, startWebServer } from "./web-server.ts";
 import { chromium } from "@playwright/test";
-import { dailyArtBanner, dailyArtForDate, dailyArtSrcSet } from "@aihot/site/daily-art";
-import { dailyArtClock } from "../app/features/art/daily-art.ts";
 
 const seoSource = { id: "src", name: "示例媒体", kind: "rss", firstParty: false, iconUrl: null };
 const seoItem = {
@@ -320,16 +318,16 @@ test("URL editions isolate HTML and Router data while preferences cannot change 
   assert.match(englishHtml, /<html lang="en"/);
   assert.match(englishHtml, /This time,/);
   assert.match(englishHtml, /<a[^>]*href="\/chronicle"[^>]*>Explore the Acceleration →<\/a>/);
-  assert.match(englishHtml.replaceAll("<!-- -->", ""), /GPT-4-level intelligence: <\/span><b>715× cheaper<\/b> since <span[^>]*>March <\/span>2023, halving every 3\.8 months/);
+  assert.match(englishHtml.replaceAll("<!-- -->", ""), /The same intelligence, 715× cheaper since GPT-4 in March 2023 · halves every 3\.8 months →/);
   assert.doesNotMatch(englishHtml, /English editions appear when available/);
   const chinese = await fetch(`${origin}/zh`, { headers: { "Accept-Language": "zh-TW,en;q=0.8" } });
   const chineseHtml = await chinese.text();
   assert.match(chineseHtml, /<html lang="zh-CN"/);
-  assert.match(chineseHtml.replaceAll("<!-- -->", ""), /GPT-4 级智能自 2023 年<b>便宜了 715 倍<\/b>，每 3\.8 个月减半/);
+  assert.match(chineseHtml.replaceAll("<!-- -->", ""), /同样的智能，自 2023 年 3 月的 GPT-4 便宜了 715 倍 · 每 3\.8 个月减半 →/);
   // The front page's h1 is what readers search for; the line under it is display copy.
-  assert.match(chineseHtml, /<h1 class="deck-heading">今日 AI 新闻：精选与新兴事件<\/h1>/);
+  assert.match(chineseHtml, /<h1 class="sr-only">今日 AI 新闻：精选与新兴事件<\/h1>/);
   assert.match(chineseHtml, /<p class="[^"]*">这一次，/);
-  assert.match(englishHtml, /<h1 class="deck-heading">Today’s AI news: editorial picks and emerging stories<\/h1>/);
+  assert.match(englishHtml, /<h1 class="sr-only">Today’s AI news: editorial picks and emerging stories<\/h1>/);
   assert.match(chineseHtml, /"@type":"WebSite"/);
   // The acceleration (/chronicle) is the signature view: second in the top bar and a tab on phones.
   assert.match(chineseHtml, /aria-label="底部导航"[\s\S]*?href="\/zh\/chronicle"[^>]*>[\s\S]*?<span>加速史<\/span>/);
@@ -1039,142 +1037,5 @@ test("a signed-in admin is sent past the sign-in page", async () => {
     await anonymous.text();
   } finally {
     await signedIn.stop();
-  }
-});
-
-// Daily artwork owns the public calendar, including DST and cached documents hydrated after midnight.
-test("daily artwork uses the configured calendar and stops HTML/data reuse at its next midnight", async () => {
-  const now = Date.parse("2026-11-28T04:59:57Z");
-  const timeZone = "America/New_York";
-  const clock = dailyArtClock(now, timeZone);
-  assert.equal(clock.date, "2026-11-27");
-  assert.equal(clock.until, Date.parse("2026-11-28T05:00:00Z"));
-  assert.equal(dailyArtClock(Date.parse("2026-03-08T05:00:00Z"), timeZone).until - Date.parse("2026-03-08T05:00:00Z"), 23 * 3_600_000);
-  const missingMidnight = dailyArtClock(Date.parse("2026-09-06T03:30:00Z"), "America/Santiago");
-  assert.equal(missingMidnight.date, "2026-09-05");
-  assert.equal(missingMidnight.until, Date.parse("2026-09-06T04:00:00Z"));
-  assert.equal(dailyArtClock(missingMidnight.until, "America/Santiago").date, "2026-09-06");
-  const frozen = `import { mock } from "node:test"; mock.timers.enable({ apis: ["Date"], now: ${now} });`;
-  const api = fakeApi((url) => {
-    if (url.pathname === "/api/site/essays") return { essays: [] };
-    if (url.pathname === "/api/site/chronicle") return chronicle;
-    if (url.pathname === "/api/site/timeline") return {
-      filters: { channel: "all", category: url.searchParams.get("category"), tag: null, topic: null },
-      cards: [], nextCursor: null, dayCounts: {},
-    };
-    if (url.pathname === "/api/site/reports/daily/latest-page") return { index: [], report: null };
-    if (url.pathname === "/api/site/items/daily-art-item") return { ...seoItem, id: "daily-art-item", category: "paper" };
-  });
-  const fixture = await startWebServer(api, {
-    REPORT_TIME_ZONE: timeZone,
-    NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=data:text/javascript,${encodeURIComponent(frozen)}`,
-  });
-  const theme = dailyArtForDate(clock.date);
-  try {
-    // The home page is the day's issue; other sections are plain titles with no artwork that says nothing about them.
-    for (const [path, issue] of [["/", true], ["/zh", true], ["/essays", false], ["/zh/essays", false], ["/products", false], ["/frontier", false], ["/zh?category=paper", false]] as const) {
-      const response = await fetch(fixture.origin + path);
-      assert.equal(response.status, 200, path);
-      const document = parseHTML(await response.text()).document;
-      const banners = [...document.querySelectorAll("[data-daily-art]")];
-      assert.equal(banners.length > 0, issue, path);
-      assert.equal(document.querySelectorAll("h1").length, 1, path);
-      for (const banner of banners) {
-        assert.equal(banner.getAttribute("data-daily-art"), theme.id, path);
-        assert.equal(banner.getAttribute("data-daily-art-date"), clock.date, path);
-        assert.equal(banner.querySelector("img")!.getAttribute("src"), dailyArtBanner(theme, 1600), path);
-        const image = banner.querySelector("img")!;
-        const srcSet = image.getAttribute("srcSet") ?? image.getAttribute("srcset");
-        assert.equal(srcSet, dailyArtSrcSet(theme), path);
-        const hints = [...document.querySelectorAll('link[rel="preload"][as="image"]')].filter(link =>
-          (link.getAttribute("imageSrcSet") ?? link.getAttribute("imagesrcset")) === srcSet &&
-          (link.getAttribute("imageSizes") ?? link.getAttribute("imagesizes")) === image.getAttribute("sizes"));
-        assert.equal(hints.length, 1, `${path} has one matching responsive preload`);
-      }
-      if (path === "/products") assert.match(response.headers.get("Cache-Control")!, /no-store/, path);
-      else {
-        assert.equal(response.headers.get("X-Accel-Expires"), `@${clock.until / 1000}`, path);
-        assert.match(response.headers.get("Cache-Control")!, /s-maxage=3(?:,|$)/, path);
-      }
-    }
-    const dataResponse = await fetch(fixture.origin + "/essays.data");
-    const decoded = await UNSAFE_decodeViaTurboStream(dataResponse.body!, globalThis);
-    const values = decoded.value as Record<string, { data: { dailyArt?: typeof clock; expiresAt?: number } }>;
-    assert.deepEqual(values.root!.data.dailyArt, clock);
-    assert.equal(Object.values(values).find(value => value.data?.expiresAt)?.data.expiresAt, clock.until);
-    const item = parseHTML(await (await fetch(fixture.origin + "/zh/items/daily-art-item")).text()).document;
-    assert.equal(item.querySelector(".item-deck [data-daily-art]"), null);
-    assert.equal(item.querySelector(".item-deck img")?.getAttribute("src"), "/media/art/papers-research-plate-1600.webp");
-    const manifesto = parseHTML(await (await fetch(fixture.origin + "/manifesto")).text()).document;
-    assert.equal(manifesto.querySelector(".manifesto-plate")?.getAttribute("src"), "/media/art/walk-odyssey-hd-1600.webp");
-
-    const browser = await chromium.launch();
-    try {
-      const page = await browser.newPage({ timezoneId: "Asia/Tokyo", viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
-      const errors: string[] = [];
-      page.on("pageerror", error => errors.push(error.message));
-      await page.clock.install({ time: now });
-      await page.goto(fixture.origin + "/daily");
-      await page.waitForFunction(() => (globalThis as { __reactRouterDataRouter?: { state: { initialized: boolean } } }).__reactRouterDataRouter?.state.initialized);
-      assert.equal(await page.locator("[data-daily-art]").getAttribute("data-daily-art"), theme.id);
-      await page.clock.fastForward(4_000);
-      const next = dailyArtForDate("2026-11-28");
-      await page.waitForFunction(id => document.querySelector("[data-daily-art]")?.getAttribute("data-daily-art") === id, next.id);
-      assert.equal(await page.locator("[data-daily-art]").getAttribute("data-daily-art-date"), "2026-11-28");
-      await page.waitForFunction(focus => {
-        const image = document.querySelector("[data-daily-art] img");
-        return image && getComputedStyle(image).objectPosition === `${focus}% 50%`;
-      }, next.focus);
-      const focus = await page.locator("[data-daily-art] img").evaluate(image => getComputedStyle(image).objectPosition);
-      assert.equal(focus, `${next.focus}% 50%`);
-      assert.deepEqual(errors, []);
-      for (const scenario of [
-        { width: 390, ratio: 3, imageWidth: 1600 },
-        { width: 1440, ratio: 1, imageWidth: 1600 },
-        { width: 1920, ratio: 2, imageWidth: 3840 },
-      ] as const) {
-        const context = await browser.newContext({ viewport: { width: scenario.width, height: 900 }, deviceScaleFactor: scenario.ratio, isMobile: scenario.width === 390 });
-        try {
-          const responsive = await context.newPage();
-          await responsive.clock.setFixedTime(now);
-          const imageRequests: string[] = [];
-          responsive.on("request", request => {
-            if (request.url().includes(`/daily-editions/${theme.id}-`) && request.url().endsWith(".webp")) imageRequests.push(request.url());
-          });
-          await responsive.goto(fixture.origin + "/");
-          const source = await responsive.locator("[data-daily-art] img").first().evaluate(async image => {
-            await (image as HTMLImageElement).decode();
-            return (image as HTMLImageElement).currentSrc;
-          });
-          assert.equal(new URL(source).pathname, dailyArtBanner(theme, scenario.imageWidth));
-          assert.deepEqual(imageRequests, [source], "the preload and rendered hero share one network request");
-        } finally { await context.close(); }
-      }
-    } finally { await browser.close(); }
-  } finally { await fixture.stop(); }
-});
-
-test("dated daily art stays with its issue in both editions while report overviews follow the visit day", async () => {
-  const issueDate = "2026-09-01";
-  for (const visitDate of ["2026-11-28", "2026-11-29", "2026-12-01"]) {
-    const now = Date.parse(`${visitDate}T12:00:00+08:00`);
-    const frozen = `import { mock } from "node:test"; mock.timers.enable({ apis: ["Date"], now: ${now} });`;
-    const fixture = await startWebServer(createServer(apiResponse), {
-      REPORT_TIME_ZONE: "Asia/Shanghai",
-      NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=data:text/javascript,${encodeURIComponent(frozen)}`,
-    });
-    try {
-      for (const prefix of ["", "/zh"]) {
-        for (const [path, date] of [[`/daily/${issueDate}`, issueDate], ["/daily", visitDate], ["/weekly/2026-W39", visitDate]]) {
-          const response = await fetch(fixture.origin + prefix + path);
-          assert.equal(response.status, 200);
-          const banner = parseHTML(await response.text()).document.querySelector("[data-daily-art]")!;
-          const theme = dailyArtForDate(date!);
-          assert.equal(banner.getAttribute("data-daily-art-date"), date);
-          assert.equal(banner.getAttribute("data-daily-art"), theme.id);
-          assert.equal(banner.querySelector("img")?.getAttribute("src"), dailyArtBanner(theme, 1600));
-        }
-      }
-    } finally { await fixture.stop(); }
   }
 });

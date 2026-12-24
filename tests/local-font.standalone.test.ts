@@ -24,7 +24,7 @@ test("appearance startup applies a saved browser font before rendering and safel
       document: { documentElement: { setAttribute: (key: string, value: string) => { attributes[key] = value; } }, querySelector: () => ({ content: "" }) },
     });
     assert.equal(attributes["data-font"], font === "browser" ? "browser" : "system");
-    assert.equal(attributes["data-theme"], "dark", "a reader who picked nothing, or whose storage is blocked, gets the dark site");
+    assert.equal(attributes["data-theme"], font === "denied" ? "light" : "dark", "a kept choice holds; when storage is blocked each page has its own light");
   }
 });
 

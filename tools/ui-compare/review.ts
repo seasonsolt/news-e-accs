@@ -4,104 +4,115 @@ import { providerName } from "@aihot/leaderboard/backend/registry";
 import type { Note, Review } from "./types.ts";
 
 const section = (heading: string) => `xpath=(//h2[normalize-space()="${heading}"]/ancestor::section[1])[1]`;
-const art: Note = { text: "大图只留给首页和日报，这里换成干净的标题", at: "section.deck" };
-const rail: Note = { text: "右栏的小卡片变成一列短节", on: "desktop", at: "main aside >> nth=0" };
+const wheatHead = (text: string): Note => ({ text, before: "section.deck", after: ".deck.is-wheat" });
+const plainHead = (text: string): Note => ({ text, before: "section.deck", after: ".deck.is-plain" });
 
 export const REVIEW: Review = {
-  title: "全站界面修整",
+  title: "2026 圣诞特别版：一屏冬日麦田、全站报刊重塑、加速史新排与日报光带",
   figures: [
-    { label: "对比度不达标的文字", before: "3,979 处", after: "0 处" },
-    { label: "小于 12px 的文字", before: "1,342 处", after: "54 处" },
-    { label: "字号种类", before: "53 种", after: "26 种" },
+    { label: "首页开场高度", before: "约 10 屏漫步", after: "1 屏冬日麦田飘雪" },
+    { label: "内页 WebGL 上下文", before: "27 页常驻", after: "0 个（仅首页）" },
+    { label: "默认外观", before: "强锁浅色", after: "跟随系统 · 全站报刊化" },
   ],
-  figuresNote: "30 种页面实测。对比度按电脑和手机、深浅两种系统设置累计；剩下的 54 处里，48 处是图标里的首字母，其余是角标数字和行内代码。",
+  figuresNote: "保留首页 3D 麦田石碑并在圣诞期间（12/24–27）覆轻霜飘细雪、夜间石碑升星芒，全站顶边增 2px 圣诞丝带、天光页首轻飘纯 CSS 微雪与页脚暖心落款；加速史整体重构为日光报刊风格；日报新增 24 小时光带。",
   files: { "/leaderboard-sources/": "modules/leaderboard/assets/leaderboard-sources", "/model-providers/": "modules/leaderboard/assets/model-providers" },
   respond: (url, body) => url.includes("/leaderboard")
     ? JSON.parse(JSON.stringify(body), (key, value) => key === "provider" && typeof value === "string" ? providerName(value) : value)
     : body,
+  // The news before a news page, which that page ends on (publication/earlier.ts): from another event.
+  fill: (url, live) => {
+    const id = /^\/api\/site\/items\/([^/]+)\/earlier/.exec(url)?.[1];
+    return id ? (async () => {
+      const [here, { cards }] = await Promise.all([live(`/api/site/items/${id}?lang=zh`), live("/api/site/timeline?limit=60&lang=zh")]);
+      const event = here.story && JSON.stringify(await live(`/api/site/stories/${here.story.publicId}?lang=zh`));
+      const before = cards.map((card: any) => card.item).filter((item: any) => item.timelineAt < here.timelineAt && !event?.includes(item.id))
+        .sort((a: any, b: any) => b.timelineAt.localeCompare(a.timelineAt))[0];
+      return { item: before ? { id: before.id, title: before.title, timelineAt: before.timelineAt } : null };
+    })() : null;
+  },
   pages: [
     { slug: "home", name: "首页", path: "/zh", notes: [
-      { text: "来源、时间、分数从半透明灰改成实色，看得清了", at: "article footer >> nth=1" },
-      { text: "收藏按钮留在来源那一行，每条少一行空白", on: "phone", at: "article footer >> nth=2" },
+      { text: "收口为一屏麦田与黑石碑，首屏直给今日日报、精选快跳与智能成本，不再强迫滚十屏", before: "main >> nth=0", after: ".home-field" },
+      { text: "一屏之下直接进入今日精选与侧栏长文，顶栏不再消失，底色跟随深浅主题", before: "main ol >> nth=0", after: 'section[aria-labelledby="home-picks-title"]' },
     ] },
-    { slug: "item", name: "新闻详情", path: "/zh/items/ug7c377zieasp5lnuzysa1c40", notes: [
-      { text: "默认深色：不再从深色页眉突然跳到米白正文", at: 'main p:has-text("Baoyu 详细介绍了") >> nth=0' },
-      { text: "表格、数据块、订阅框跟着统一成一套颜色", at: "main table >> nth=0" },
+    { slug: "item", name: "新闻详情", path: "/zh/items/ftsp96bdf4yl9u8kvvg6wt4xt", notes: [
+      { text: "页首保留新闻发生时刻的夜空，浅色模式下正文用冷色纸面，跨页不再整屏闪黑", before: "main h1", after: ".item-sky" },
+      { text: "先一句话说清发生了什么，只突出最关键的数字和首组对比", before: "main article section >> nth=0", after: ".item-lede" },
     ] },
-    { slug: "hot", name: "热点榜", path: "/zh/hot", notes: [
-      art,
-      { text: "第 4–10 条去掉大外框，改成细线分隔的列表", on: "desktop", at: 'section[aria-label="其余热点"]' },
-      { text: "「最新进展」不再露出被切掉的半行字", on: "phone", at: 'p:has-text("最新进展") >> nth=0' },
-    ] },
-    { slug: "story", name: "事件页", path: "/zh/story/8189ef7d-a409-429b-a0c9-787baf05034c", notes: [
-      { text: "综述走出卡片，像文章一样直接读", at: section("先了解这件事") },
-      rail,
-      { text: "长标题按词断行", on: "phone", at: "section.deck h1" },
+    { slug: "item-foot", name: "新闻页尾", path: "/zh/items/ftsp96bdf4yl9u8kvvg6wt4xt", foot: true, notes: [
+      { text: "读完以后，页尾衔接再往前一条新闻的天空，点它继续往回走", after: ".item-next" },
     ] },
     { slug: "daily", name: "日报", path: "/zh/daily", notes: [
-      { text: "「Asia/Shanghai」写成「北京时间」", at: ".deck-kicker" },
-      { text: "条目里的来源小字加深加大", at: "#today ol >> nth=0" },
+      wheatHead("日报保留清晨麦田页首并收紧高度，让正文更早出现"),
+      { text: "新增 24 小时光带，按真实发生时间标出当日要闻，悬浮/轻点直达对应条目", after: ".daily-strip" },
+      { text: "正文使用晨光纸色与朱红序号，去掉深色底板", at: "#today ol >> nth=0" },
+    ] },
+    { slug: "weekly", name: "周报", path: "/zh/weekly", notes: [
+      wheatHead("周报与日报同立清晨麦田，无内页 WebGL 负载"),
     ] },
     { slug: "archive", name: "日报合订本", path: "/zh/daily/archive", notes: [
-      { text: "默认深色，和日报、首页连成一套", at: "section.deck" },
-      { text: "左侧目录去掉白色卡片", on: "desktop", at: "main aside >> nth=0" },
+      wheatHead("合订本保持清晨麦田页首"),
+    ] },
+    { slug: "all", name: "全部动态", path: "/zh/all", notes: [
+      plainHead("列表页改为紧凑纯天光渐变页首（去掉重复麦田条），首屏多露出动态"),
+      { text: "精选高亮去掉浮动白卡片，改用左侧强调细线与轻量时辰分隔", at: 'main a[href="/zh/hot"] >> nth=0' },
+    ] },
+    { slug: "category", name: "分类", path: "/zh?category=ai-models", notes: [
+      plainHead("分类页采用紧凑纯天光页首，不再被麦田横幅压低内容"),
+    ] },
+    { slug: "hot", name: "热点榜", path: "/zh/hot", notes: [
+      plainHead("紧凑白天纯天光页首，时光机直接落在天空里"),
+      { text: "电报条与热度前三全部去卡片框，改为出版物细线分栏排版", at: 'section[aria-label="热度前三"]' },
+      { text: "第 4–10 条保持干净细线列表", on: "desktop", at: 'section[aria-label="其余热点"]' },
+    ] },
+    { slug: "story", name: "事件页", path: "/zh/story/8189ef7d-a409-429b-a0c9-787baf05034c", notes: [
+      wheatHead("事件页保留最近一篇报道时刻的麦田天色"),
+      { text: "综述走出卡片，像文章一样直接读", at: section("先了解这件事") },
     ] },
     { slug: "topics", name: "主题", path: "/zh/topics", notes: [
-      art,
-      { text: "38 张卡片变成三列清单", on: "desktop", at: section("公司与模型") },
-      { text: "清单去掉外框，焦点新闻从一行放宽到两行", on: "phone", at: section("公司与模型") },
+      plainHead("紧凑纯天光页首，去掉多余麦田横幅"),
+      { text: "38 张卡片变成清单", at: section("公司与模型") },
+    ] },
+    { slug: "essays", name: "长文", path: "/zh/essays", notes: [
+      plainHead("紧凑纯天光页首，让长文封面更快进入首屏"),
     ] },
     { slug: "frontier", name: "前沿", path: "/zh/frontier", notes: [
-      art,
-      { text: "补上缺失的第 02 项：前沿的价格", at: 'xpath=(//*[contains(text(),"01 · 第一名")]/../..)[1]' },
+      plainHead("金色午后纯天光页首，四个关键指标直接立在天色上"),
+      { text: "模型榜、价格、智能成本、文明四块去掉重边框大卡片，改为细线章节", at: 'main a[href="/zh/leaderboard"]' },
     ] },
     { slug: "board", name: "模型榜", path: "/zh/leaderboard", notes: [
-      art,
-      { text: "公司名统一写法：google → Google", at: 'tr:has-text("Gemini 4 Carbon")' },
-      { text: "没有的数据直接不写，不再是一串横杠", on: "phone", at: 'tr:has-text("Claude Opus 5.6")' },
+      plainHead("金色纯天光页首，首屏更高露出榜单"),
+      { text: "前三名与整张榜单去掉卡片外框，分数下方新增 0–100 等比细条", at: 'section[aria-labelledby="lb-board-title"]' },
     ] },
     { slug: "model", name: "模型详情", path: "/zh/leaderboard/gemini-4-carbon", notes: [
-      { text: "默认深色，总分不再压在图片上看不清", at: "section.deck" },
-      { text: "去掉中文标题上方的英文小标", before: 'text="CAPABILITY PROFILE"', after: 'h2:text-is("各有所长，看得更清楚。")' },
+      plainHead("总分立在金色天空里，去掉多余麦田横幅"),
       { text: "18 张成绩卡变成一份清单", at: section("每一项成绩，都有来处。") },
     ] },
     { slug: "cost", name: "智能成本", path: "/zh/index/cost-of-intelligence", notes: [
-      { text: "标题收到统一的最大一档", on: "desktop", at: "main h1" },
-      { text: "四档购买力去掉卡片，数字自己说话", at: section("一美元能买多少思考") },
-    ] },
-    { slug: "wallpaper", name: "壁纸", path: "/zh/products/wallpaper", notes: [
-      { text: "邮箱输入框有了边界，看得出能填", at: "main form" },
-      { text: "往期图库去掉每张图外面的卡片", at: "main article >> nth=0" },
+      { text: "黑底大标题换成紧凑金色纯天光页首", before: "main h1", after: ".deck.is-plain" },
+      { text: "曲线换成浅底上的深色线", at: "main svg[preserveAspectRatio=none] >> nth=0" },
     ] },
     { slug: "subscribe", name: "订阅", path: "/zh/subscribe", notes: [
-      { text: "表单和按钮不再被屏幕右边切掉", on: "phone", at: "[data-subscribe-page-form]" },
-      { text: "说明小字加深", on: "desktop", at: "[data-subscribe-page-form] p >> nth=-1" },
+      { text: "保留清晨麦田，一句话加输入框直给转化", at: "[data-subscribe-page-form]" },
+      { text: "你会收到的那封信立在麦田前", at: 'section[aria-labelledby="sample-title"]' },
+    ] },
+    { slug: "chronicle", name: "加速史", path: "/zh/chronicle", notes: [
+      { text: "从暗黑科幻驾驶舱重构为全站统一的日光报刊风格：纯天光页首 + 装裱 3:2 时代画框 + 纸面发丝线读数与刻度轴", before: "#observatory", after: "#observatory" },
+      { text: "桌面与手机端统一直接向下展开文明读数、此刻附近、能力进度与时代画卷，去掉隐藏暗色抽屉与卡片框", after: "#chronicle-layer" },
     ] },
     { slug: "about", name: "关于", path: "/zh/about", notes: [
-      art,
-      { text: "版权说明去掉灰底框", at: 'main p:has-text("商务合作")' },
-      { text: "去掉和页脚重复的一行链接", before: "main footer", after: "footer.site-footer" },
+      plainHead("紧凑白天纯天光页首"),
     ] },
     { slug: "more", name: "更多", path: "/zh/more", notes: [
-      art,
-      { text: "六张卡片变成一份清单，电脑上三列", at: "main div:has(> section:nth-of-type(5))" },
-      { text: "底部重复的链接只留页脚一份", before: 'main a:text-is("隐私说明")', after: "footer.site-footer" },
+      plainHead("紧凑清晨纯天光页首"),
+      { text: "六张卡片变成一份清单", at: "main div:has(> section:nth-of-type(5))" },
     ] },
     { slug: "agent", name: "Agent 接入", path: "/zh/agent", notes: [
-      art,
-      { text: "三种接入方式排成一行，第三个不再单独掉下来", on: "desktop", at: "[role=tablist] >> nth=0" },
-      rail,
-      { text: "工具表去掉外框", on: "desktop", at: "main table >> nth=0" },
-    ] },
-    { slug: "feedback", name: "反馈", path: "/zh/feedback", notes: [
-      art,
-      { text: "表单去掉外层卡片，只留输入框本身", at: "main form" },
-      rail,
+      plainHead("紧凑清晨纯天光页首，接口文档更早露头"),
     ] },
     { slug: "changelog", name: "更新日志", path: "/zh/changelog", notes: [
-      art,
+      plainHead("紧凑白天纯天光页首"),
       { text: "每天一张卡变成连续的清单", at: 'xpath=(//h2[contains(normalize-space(),"2026 年 11 月 18 日")]/ancestor::section[1])[1]' },
-      rail,
     ] },
   ],
 };

@@ -39,7 +39,7 @@ export default function LeaderboardSourcesPage() {
   const { groups, rankedCount, totalCount } = useLoaderData<typeof loader>();
   return (
     <div className="pb-12">
-      <Deck
+      <Deck light="gold"
         compact
         label={tx("评测来源")}
         kicker={<Link to="/leaderboard" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="返回模型榜" /></Link>}
@@ -77,28 +77,30 @@ export default function LeaderboardSourcesPage() {
 
       {groups.map((g) => (
         <section key={g.key} id={g.key} className="scroll-mt-6 pt-10">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="text-[18px] font-bold text-ink">{g.name}</h2>
-            <span className="mono text-[12px] text-ink-4">{g.sources.length}</span>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line pb-2.5">
+            <h2 className="text-[18px] font-bold tracking-[-0.01em] text-ink">{g.name}</h2>
             <p className="text-[13px] text-ink-4">{g.blurb}</p>
+            <span className="mono ml-auto text-[12px] text-ink-4">{g.sources.length}</span>
           </div>
           {g.lineage.length > 0 && (
             <Lineage group={g} />
           )}
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-3 lg:gap-x-10">
             {g.sources.map((s) => (
-              <li key={s.key}>
-                <Link to={`/leaderboard/sources/${s.key}`} className="card card-hover group flex h-full flex-col p-5">
-                  <span className="flex items-start justify-between gap-3">
-                    <BrandMark brand={s.brand} size={30} />
+              <li key={s.key} className="border-b border-line-soft">
+                <Link to={`/leaderboard/sources/${s.key}`} className="group flex h-full flex-col rounded-tile py-4 transition-colors active:bg-bg-sunk lg:-mx-3 lg:px-3 lg:hover:bg-bg-sunk">
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <BrandMark brand={s.brand} size={24} />
+                      <span className="truncate text-[16px] font-bold leading-snug text-ink transition-colors group-hover:text-accent">{s.name}</span>
+                    </span>
                     <span className="flex shrink-0 items-center gap-1.5">
                       {s.saturated && <SaturatedChip spreadPp={s.spreadPp} />}
                       <StatusChip status={s.status} />
                     </span>
                   </span>
-                  <span className="mt-3.5 text-[16px] font-bold leading-snug text-ink transition-colors group-hover:text-accent">{s.name}</span>
-                  <span className="mt-1.5 line-clamp-3 flex-1 text-[13px] leading-[1.7] text-ink-3">{s.description}</span>
-                  <span className="mt-4 flex items-center justify-between gap-3 text-[12px] text-ink-4">
+                  <span className="mt-2 line-clamp-3 flex-1 text-[13px] leading-[1.65] text-ink-3">{s.description}</span>
+                  <span className="mt-3 flex items-center justify-between gap-3 text-[12px] text-ink-4">
                     <span className="min-w-0 truncate">{s.operator}</span>
                     <span className="flex shrink-0 items-center gap-2.5">
                       {s.budget !== null && <span className="num"><Text value="证据预算" />{pct(s.budget)}</span>}

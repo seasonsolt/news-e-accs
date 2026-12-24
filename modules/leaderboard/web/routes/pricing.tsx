@@ -222,7 +222,7 @@ export default function PricingPage() {
   const { rows, verifiedOn, run, featured } = useLoaderData<typeof loader>();
   return (
     <div className="pb-12">
-      <Deck
+      <Deck light="gold"
         compact
         label={tx("API 价格")}
         kicker={<Link to="/frontier" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="返回前沿" /></Link>}

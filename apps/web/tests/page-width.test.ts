@@ -55,7 +55,7 @@ const PAGES: Array<{ path: string; ready: (page: Page, width: number) => Promise
     path: "/",
     ready: async (page: Page, width: number) => {
       // Desktop opens the group in place; phones open it in a sheet.
-      if (width < 961) return expect(page.getByRole("link", { name: "代表文章", exact: true })).toBeVisible();
+      if (width < 961) return expect(page.locator("[data-card-key]").getByRole("link", { name: "代表文章", exact: true })).toBeVisible();
       await page.getByRole("button", { name: "另有 1 家信源报道" }).filter({ visible: true }).click();
       await expect(page.getByRole("link", { name: longTitle })).toBeVisible();
     },

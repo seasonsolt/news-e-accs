@@ -8,6 +8,7 @@ import { CATEGORY_LABELS } from "@aihot/contracts/taxonomy";
 import { shortAddresses } from "@aihot/contracts/addresses";
 import { SITE } from "@aihot/site";
 import { Presence } from "../components/ui/Presence";
+import { Deck } from "../components/shell/Deck";
 import { Menu, MenuItem } from "../components/ui/Menu";
 import { edgeTtl } from "../lib/api.server";
 import { pageMeta } from "../lib/seo";
@@ -163,17 +164,20 @@ export default function StarredPage() {
 
   return (
     <div className="pb-12">
-      <div className="page-band" aria-hidden="true" />
-      <header className="flex items-end justify-between gap-3 pt-6">
-        <div className="min-w-0">
-          <h1 className="text-[28px] font-[900] leading-[1.15] tracking-[-0.01em] text-ink lg:text-[36px]"><Text value="收藏" /></h1>
-          {mounted && starred.length > 0 && (
-            <p className="num mt-1 text-[13px] text-ink-3">
-              {[tx("{0} 条", starred.length), tx("{0} 条未读", unread), withDevelopments > 0 ? tx("{0} 件有新进展", withDevelopments) : null].filter(Boolean).join(" · ")}
-            </p>
-          )}
-        </div>
-        <Menu labeled label={tx("备份")} trigger={<><Text value="备份" /><IconChevronDown size={14} /></>}>
+      <Deck compact light="dawn" label={tx("收藏")} title={tx("收藏")}
+        description={mounted && <>
+          {starred.length > 0 && <span className="num block">{[tx("{0} 条", starred.length), tx("{0} 条未读", unread), withDevelopments > 0 ? tx("{0} 件有新进展", withDevelopments) : null].filter(Boolean).join(" · ")}</span>}
+          <span className="block text-[14px]">
+            <Text value="只存在这台设备" />
+            {" · "}
+            {lastBackup ? tx("上次备份 {0}", tx(relativeTime(lastBackup))) : <Text value="还没备份过" />}
+            {due && <>{" · "}<button type="button" onClick={doExport} className="font-semibold underline underline-offset-2"><Text value="现在导出一份" /></button></>}
+            {due && <span className="block"><Text value="清除浏览器数据会删掉收藏，Safari 在 7 天没打开本站后也可能自动清除。" /></span>}
+          </span>
+        </>}
+      />
+      <div className="mt-6 flex justify-end">
+          <Menu labeled label={tx("备份")} trigger={<><Text value="备份" /><IconChevronDown size={14} /></>}>
           {(close) => (
             <>
               {starred.length > 0 && (
@@ -187,16 +191,7 @@ export default function StarredPage() {
           )}
         </Menu>
         <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={(e) => doImport(e.target.files?.[0])} />
-      </header>
-      {mounted && (
-        <p className={`mt-2 text-[13px] ${due ? "font-medium text-hot" : "text-ink-4"}`}>
-          <Text value="只存在这台设备" />
-          {" · "}
-          {lastBackup ? tx("上次备份 {0}", tx(relativeTime(lastBackup))) : <Text value="还没备份过" />}
-          {due && <>{" · "}<button type="button" onClick={doExport} className="underline underline-offset-2 hover:text-ink"><Text value="现在导出一份" /></button></>}
-          {due && <span className="block font-normal text-ink-4"><Text value="清除浏览器数据会删掉收藏，Safari 在 7 天没打开本站后也可能自动清除。" /></span>}
-        </p>
-      )}
+      </div>
       <Presence show={!!notice} enter="anim-notice-in" exit="anim-fade-out" duration={160}>
         <div
           role="status"
