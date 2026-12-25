@@ -659,13 +659,13 @@
   /* Airy native mobile card surfaces: soft elevated canvas below lg, flat broadsheet on desktop.
      --surface is a solid hex in every light, avoiding nested color-mix() on WebKit. */
   .mobile-card {
-    border-radius: 16px;
+    border-radius: var(--radius-sheet);
     background: color-mix(in srgb, var(--surface) 88%, transparent);
     border: 1px solid var(--line-soft);
     padding: 18px 16px;
   }
   .mobile-card-tight {
-    border-radius: 16px;
+    border-radius: var(--radius-sheet);
     background: color-mix(in srgb, var(--surface) 88%, transparent);
     border: 1px solid var(--line-soft);
     padding: 14px 16px;
@@ -2007,7 +2007,7 @@ html { scrollbar-gutter: stable; }
   .chronicle-section-head { margin-bottom: 16px; }
   .chronicle-section-head h2 { font-size: 24px; }
   .chronicle-gauge {
-    border-radius: 14px;
+    border-radius: var(--radius-panel);
     background: color-mix(in srgb, var(--surface) 88%, transparent);
     border: 1px solid var(--line-soft);
     padding: 14px;
