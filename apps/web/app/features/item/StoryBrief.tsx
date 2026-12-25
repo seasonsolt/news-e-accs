@@ -146,13 +146,13 @@ function BenchmarkMatrix({ benchmarks }: { benchmarks: StoryBenchmark[] }) {
     b.lowerIsBetter ? Math.min(...b.entries.map((e) => e.value)) : Math.max(...b.entries.map((e) => e.value)),
   );
   return (
-    <div className="mt-4 overflow-x-auto rounded-card border border-line-soft bg-surface">
+    <div className="table-scroll mt-4 overflow-x-auto overscroll-x-contain rounded-card border border-line-soft bg-surface">
       <table className="w-full border-collapse text-left text-[13px]">
         <thead>
           <tr className="border-b border-line-soft bg-bg-sunk/55 text-[12px] font-semibold text-ink-3">
-            <th scope="col" className="px-3.5 py-2.5"><Text value="模型 / 方案" /></th>
+            <th scope="col" className="px-2.5 py-2.5 lg:px-3.5"><Text value="模型 / 方案" /></th>
             {benchmarks.map((b, idx) => (
-              <th key={idx} scope="col" className="whitespace-nowrap px-3.5 py-2.5 text-right">
+              <th key={idx} scope="col" className="whitespace-nowrap px-2.5 py-2.5 text-right lg:px-3.5">
                 {b.name}
                 {b.lowerIsBetter ? <span className="ml-1 font-normal text-ink-4">↓</span> : null}
               </th>
@@ -162,7 +162,7 @@ function BenchmarkMatrix({ benchmarks }: { benchmarks: StoryBenchmark[] }) {
         <tbody className="divide-y divide-line-soft">
           {rows.map((row) => (
             <tr key={row.model} className={row.highlight ? "bg-accent-softer/35" : undefined}>
-              <th scope="row" className={`whitespace-nowrap px-3.5 py-2.5 font-medium ${row.highlight ? "text-ink font-semibold" : "text-ink-2"}`}>
+              <th scope="row" className={`whitespace-nowrap px-2.5 py-2.5 font-medium lg:px-3.5 ${row.highlight ? "text-ink font-semibold" : "text-ink-2"}`}>
                 <span className="inline-flex items-center gap-1.5">
                   {row.highlight && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
                   {row.model}
@@ -174,7 +174,7 @@ function BenchmarkMatrix({ benchmarks }: { benchmarks: StoryBenchmark[] }) {
                 return (
                   <td
                     key={bIdx}
-                    className={`mono num whitespace-nowrap px-3.5 py-2.5 text-right ${
+                    className={`mono num whitespace-nowrap px-2.5 py-2.5 text-right lg:px-3.5 ${
                       !cell ? "text-ink-4" : row.highlight ? "font-bold text-accent" : isBest ? "font-semibold text-ink" : "text-ink-2"
                     }`}
                   >
@@ -236,12 +236,12 @@ export function StoryBriefPanel({ brief, lang, className = "mt-8" }: { brief: St
       {table && (
         <section aria-label={table.title}>
           <h2 className="text-[12px] font-semibold tracking-[0.1em] uppercase text-ink-3">{table.title}</h2>
-          <div className="mt-2.5 overflow-x-auto rounded-card border border-line-soft bg-surface">
+          <div className="table-scroll mt-2.5 overflow-x-auto overscroll-x-contain rounded-card border border-line-soft bg-surface">
             <table className="w-full border-collapse text-left text-[14px] leading-[1.6]">
               <thead>
                 <tr className="border-b border-line-soft bg-bg-sunk/55 text-[12px] font-semibold text-ink-3">
                   {table.columns.map((col, idx) => (
-                    <th key={idx} scope="col" className="whitespace-nowrap px-3.5 py-2.5">{col}</th>
+                    <th key={idx} scope="col" className="whitespace-nowrap px-2.5 py-2.5 lg:px-3.5">{col}</th>
                   ))}
                 </tr>
               </thead>
@@ -250,11 +250,11 @@ export function StoryBriefPanel({ brief, lang, className = "mt-8" }: { brief: St
                   <tr key={rIdx}>
                     {row.map((cell, cIdx) =>
                       cIdx === 0 ? (
-                        <th key={cIdx} scope="row" className="whitespace-nowrap px-3.5 py-2.5 font-medium text-ink align-top">
+                        <th key={cIdx} scope="row" className="whitespace-nowrap px-2.5 py-2.5 align-top font-medium text-ink lg:px-3.5">
                           <RichInline text={cell} />
                         </th>
                       ) : (
-                        <td key={cIdx} className="px-3.5 py-2.5 text-ink-2 align-top">
+                        <td key={cIdx} className="px-2.5 py-2.5 align-top text-ink-2 lg:px-3.5">
                           <RichInline text={cell} />
                         </td>
                       ),

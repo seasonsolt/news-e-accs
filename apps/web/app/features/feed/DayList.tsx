@@ -69,7 +69,7 @@ export function Pagination({ page, pageCount, href }: { page: number; pageCount:
   const tx = useTranslate();
   if (pageCount <= 1) return null;
   const pages = [...new Set([1, pageCount, page - 2, page - 1, page, page + 1, page + 2].filter((p) => p >= 1 && p <= pageCount))].sort((a, b) => a - b);
-  const btn = "inline-flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-[13px] transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.96]";
+  const btn = "inline-flex min-w-9 items-center justify-center rounded-full px-2.5 text-[13px] transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.96]";
   return (
     <nav aria-label={tx("分页")} className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:gap-1">
       {page > 1 && (
@@ -86,7 +86,7 @@ export function Pagination({ page, pageCount, href }: { page: number; pageCount:
           <IntentLink
             to={href(p)}
             aria-current={p === page ? "page" : undefined}
-            className={`num ${btn} ${p === page ? "bg-ink font-semibold text-bg shadow-[var(--shadow-thumb)]" : "text-ink-3 hover:bg-bg-sunk hover:text-ink"}`}
+            className={`num ${btn} h-9 ${p === page ? "bg-ink font-semibold text-bg shadow-[var(--shadow-thumb)]" : "text-ink-3 hover:bg-bg-sunk hover:text-ink"}`}
           >
             {p}
           </IntentLink>

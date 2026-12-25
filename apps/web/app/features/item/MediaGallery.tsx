@@ -9,7 +9,7 @@ import { outboundLink } from "../../lib/engagement";
 function PlayMark() {
   return (
     <span className="absolute inset-0 grid place-items-center bg-black/10 transition-colors duration-200 group-hover:bg-black/20" aria-hidden="true">
-      <span className="grid size-12 place-items-center rounded-full bg-black/60 text-white shadow-[0_8px_24px_rgba(0,0,0,0.38)] ring-1 ring-white/35 backdrop-blur-md transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:scale-[1.08] group-active:scale-95">
+      <span className="grid size-12 place-items-center rounded-full bg-black/65 text-white shadow-sm ring-1 ring-white/35 transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:scale-[1.08] group-active:scale-95 lg:bg-black/60 lg:shadow-[0_8px_24px_rgba(0,0,0,0.38)] lg:backdrop-blur-md">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="ml-0.5">
           <path d="M7 4.5v15a1 1 0 001.5.87l13-7.5a1 1 0 000-1.74l-13-7.5A1 1 0 007 4.5z" />
         </svg>

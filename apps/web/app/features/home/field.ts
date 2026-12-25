@@ -462,8 +462,8 @@ export function createField(canvas: HTMLCanvasElement, { small, still, snow = fa
       });
       u.uT.value = time; u.uWind.value = wind; u.uStars.value = at("star"); u.uSunI.value = sun; u.uMoonI.value = moon;
       direction(el, az, u.uSun.value);
-      // At the end of the walk the moon stands over the slab, as in the film; on a phone the words are there, so it keeps to the side.
-      direction(portrait ? 9.2 : 15.5 + arrival * 6, portrait ? -7 - arrival * 2 : -6.4 + arrival * 6.4, u.uMoon.value);
+      // At the end of the walk the moon stands over the slab, as in the film; on a phone it sits lower-left beside the stone so it never sits behind the hero copy.
+      direction(portrait ? 4.8 : 15.5 + arrival * 6, portrait ? -9.5 - arrival * 2 : -6.4 + arrival * 6.4, u.uMoon.value);
       // The key light passes from the sun to the moon through a moment without either, so shadows never jump.
       const key = Math.max(sun, moon) * Math.min(1, Math.abs(sun - moon) / 0.12);
       if (sun > moon) {
@@ -480,7 +480,7 @@ export function createField(canvas: HTMLCanvasElement, { small, still, snow = fa
       // A shifted lens keeps the stone's edges upright and leaves the upper sky clear for the words.
       const e = camera.projectionMatrix.elements;
       e[8] = -(portrait ? mix(0.42, 0.25, ease) : aspect < 1.15 ? 0.5 : mix(0.44, 0.4, ease)) + lean[0] * 0.01;
-      e[9] = portrait ? 0.67 : mix(0.46, 0.54, ease);
+      e[9] = portrait ? 0.73 : mix(0.46, 0.54, ease);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); camera.updateMatrixWorld();
       sky.position.copy(camera.position); L.uInv.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
       L.uFocus.value = Math.max(6, z - STONE.z);

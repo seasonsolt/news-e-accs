@@ -37,7 +37,7 @@ export function NextReads({ reads, related = [], currentStory = null, className 
       </Link>
       {more.length > 0 && <ul className="mt-2 divide-y divide-line-soft">
         {more.map((link) => <li key={link.to}>
-          <Link viewTransition to={link.to} className="group flex items-baseline gap-3 py-2.5 text-[14px]">
+          <Link viewTransition to={link.to} className="group tap-row -mx-2 flex min-h-11 items-center gap-3 rounded-tile px-2 py-2.5 text-[14px] lg:mx-0 lg:min-h-0 lg:items-baseline lg:px-0">
             <span className="shrink-0 text-[12px] text-ink-4"><Text value={link.label} /></span>
             <span className="min-w-0 text-ink-2 group-hover:text-accent">{link.title}</span>
           </Link>
@@ -86,12 +86,12 @@ export function EditionGuide({ reads, variant, className = "" }: {
       <ul className="mt-3 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
         {links.map((link) => (
           <li key={link.to} className="min-w-0 border-t border-line-soft pt-3 sm:border-t-0 sm:pt-0">
-            <Link viewTransition to={link.to} className="group block">
+            <Link viewTransition to={link.to} className="group tap-row -mx-2 flex min-h-11 flex-col justify-center rounded-tile px-2 py-1.5 lg:mx-0 lg:block lg:min-h-0 lg:p-0">
               <span className="inline-flex items-center gap-1 text-[12px] font-medium text-ink-4">
                 <Text value={link.kicker} />
                 <IconArrowUpRight size={12} className="opacity-60 transition-transform duration-150 group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-accent group-hover:opacity-100" />
               </span>
-              <span className="mt-0.5 block text-[15px] font-[620] leading-snug text-ink transition-colors group-hover:text-accent">
+              <span className="mt-0.5 block text-[16px] font-[620] leading-snug text-ink transition-colors group-hover:text-accent lg:text-[15px]">
                 {link.literal ? link.title : tx(link.title)}
               </span>
             </Link>

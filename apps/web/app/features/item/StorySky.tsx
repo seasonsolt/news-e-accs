@@ -29,8 +29,8 @@ export function SkyTime({ at }: { at: string }) {
   return <time dateTime={at}>{tx(`${year}年${month}月${day}日`)} {beijingTime(at)}{locale === "en" && " Beijing"}</time>;
 }
 
-// The plate is cropped to the window's height, so a phone shows a slice of a picture about 1.5 windows tall.
-const SIZES = "max(100vw, 150vh)";
+// Phones pick the 800w plate instead of downloading the 2400w desktop crop; desktop keeps its taller sky slice.
+const SIZES = "(max-width: 960px) 100vw, max(100vw, 150vh)";
 
 export function StorySky({ at, onLeave, children }: { at: string; onLeave: (left: boolean) => void; children: ReactNode }) {
   const root = useRef<HTMLElement>(null);

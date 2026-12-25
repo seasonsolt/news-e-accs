@@ -87,18 +87,18 @@ function FrontPage() {
   return (
     <div className="home-page pb-6">
       <HomeField heading={useTranslate()(SITE.homeHeading)} day={day} now={now} at={filters.at} cards={data.cards} daily={daily} cost={cost} />
-      <div className="pt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-12 lg:pt-10 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-16">
+      <div className="pt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-12 lg:pt-10 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-16">
         <section className="min-w-0" aria-labelledby="home-picks-title">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 lg:mb-4">
             <div className="flex items-center gap-3">
               <h2 id="home-picks-title" className="scroll-mt-6 sr-only"><Text value="全部精选" /></h2>
               <FeedSwitch base="/" layoutId="home-feed" />
             </div>
-            <IntentLink to={withAt("/all", filters.at)} className="text-[13px] font-medium text-ink-3 transition-colors hover:text-accent"><Text value="搜索和分类" /> →</IntentLink>
+            <IntentLink to={withAt("/all", filters.at)} className="inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-medium text-ink-3 transition-colors hover:text-accent active:text-accent lg:min-h-0"><Text value="搜索和分类" /> →</IntentLink>
           </div>
           <Timeline initial={data} filters={data.filters} foldReasons />
         </section>
-        <aside className="mt-10 flex flex-col gap-8 lg:sticky lg:top-6 lg:mt-0">
+        <aside className="mt-8 flex flex-col gap-8 lg:sticky lg:top-6 lg:mt-0">
           {!!essays?.length && <HomeEssays essays={essays} />}
           <SubscribeCta source="home_button" place="aside" />
         </aside>
@@ -121,7 +121,7 @@ function NarrowedPicks() {
         </div>
         <SearchField variant="track" keep={{ category: filters.category }} />
       </div>
-      <div className="-mx-4 mt-3 flex items-center gap-2 pl-4 pr-2 lg:hidden">
+      <div className="bleed mt-3 flex items-center gap-2 border-b border-line-soft pb-3 lg:hidden">
         <FeedSwitch base="/" layoutId="home-feed-mobile" />
         <CategoryTabs base="/" category={filters.category} channel={filters.channel} layoutId="home-cat-mobile" size="sm" className="min-w-0 flex-1" />
         <SearchIconLink />

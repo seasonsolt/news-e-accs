@@ -102,7 +102,7 @@ export default function TopicRoute() {
   const last = first + items.length - 1;
   return (
     <div className="pb-6">
-      <Deck compact label={topic.name} kicker={<Link to="/topics" className="hover:text-[var(--heat-hi)]"><Text value="← 全部主题" /></Link>} title={<span className="inline-flex items-center gap-3">{topic.brand && <BrandMark brand={topic.brand} size={34} />}{topic.name}</span>} description={topic.definition} />
+      <Deck compact label={topic.name} kicker={<Link to="/topics" className="-my-2.5 inline-flex min-h-11 items-center hover:text-[var(--heat-hi)] lg:my-0 lg:min-h-0"><Text value="← 全部主题" /></Link>} title={<span className="inline-flex items-center gap-3">{topic.brand && <BrandMark brand={topic.brand} size={34} />}{topic.name}</span>} description={topic.definition} />
       <header className="mb-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-line-soft/80 pb-4 pt-5">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-4">
           <span>
@@ -119,7 +119,7 @@ export default function TopicRoute() {
         </p>
         {topic.latest && (
           <span className="text-[12px] text-ink-4">
-            <time dateTime={topic.latest.at} className="num">{tx(monthDayTime(topic.latest.at))}</time> <Text value="更新" />
+            <time dateTime={topic.latest.at} className="num">{tx("{0}更新", tx(monthDayTime(topic.latest.at)))}</time>
           </span>
         )}
       </header>

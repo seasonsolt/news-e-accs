@@ -186,7 +186,7 @@ function SourceAnchor({ name, url, title, className = "" }: { name: string; url?
   }
   if (!href) return <span className={`min-w-0 truncate ${className}`}>{name}</span>;
   return (
-    <a href={href} target="_blank" rel="noopener" {...outboundLink(href)} aria-label={tx("阅读{0}原文：{1}（新标签页）", name, title ?? href)} className={`min-w-0 truncate hover:text-accent ${className}`}>
+    <a href={href} target="_blank" rel="noopener" {...outboundLink(href)} aria-label={tx("阅读{0}原文：{1}（新标签页）", name, title ?? href)} className={`-my-2.5 inline-flex min-h-11 min-w-0 items-center truncate hover:text-accent lg:my-0 lg:inline lg:min-h-0 ${className}`}>
       {name}
     </a>
   );
@@ -222,7 +222,7 @@ function TimelineRow({ r }: { r: StoryReportView }) {
           {r.source.firstParty && <Badge tone="ok"><Text value="一手" /></Badge>}
           {r.selected && <SelectedBadge />}
         </div>
-        <IntentLink viewTransition to={`/items/${r.id}`} className="mt-1 block text-[16px] font-[650] leading-[1.55] tracking-[-0.005em] text-ink transition-colors hover:text-accent">
+        <IntentLink viewTransition to={`/items/${r.id}`} className="relative z-10 mt-1.5 block text-[16px] font-[650] leading-[1.55] tracking-[-0.005em] text-ink transition-colors hover:text-accent lg:mt-1">
           {r.title}
         </IntentLink>
         {r.summary && (
@@ -231,7 +231,7 @@ function TimelineRow({ r }: { r: StoryReportView }) {
               <MentionText runs={addressRuns(r.summary)} />
             </p>
             {(clamped || open) && (
-              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-medium text-note transition-colors hover:text-accent">
+              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="-my-2 -ml-1 mt-1 inline-flex min-h-11 items-center gap-1 px-1 text-[13px] font-medium text-note transition-colors hover:text-accent lg:my-0 lg:ml-0 lg:mt-1.5 lg:min-h-0 lg:px-0">
                 {open ? tx("收起摘要") : tx("展开摘要")}
                 <IconChevronDown size={13} className={`transition-transform duration-200 ease-[var(--spring-snappy)] ${open ? "rotate-180" : ""}`} />
               </button>
@@ -324,7 +324,7 @@ export default function StoryPage() {
         label={tx("事件详情")}
         kicker={
           <nav aria-label={tx("位置")} className="flex flex-wrap items-center gap-2">
-            <Link to={inNav("/hot") ? "/hot" : "/"} className="group inline-flex items-center gap-1 transition-colors hover:text-[var(--heat-hi)]">
+            <Link to={inNav("/hot") ? "/hot" : "/"} className="group -my-2.5 inline-flex min-h-11 items-center gap-1 transition-colors hover:text-[var(--heat-hi)] lg:my-0 lg:min-h-0">
               <IconArrowLeft size={14} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:-translate-x-0.5" />{tx(inNav("/hot") ? "热点榜" : "精选")}
             </Link>
             <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
@@ -354,7 +354,7 @@ export default function StoryPage() {
       />
       <ContentLanguage content={story} />
 
-      <div className="sticky top-[var(--bar-h)] z-20 -mx-4 mt-5 border-b border-line-soft/75 bg-bg/92 px-4 py-2 backdrop-blur-md lg:mx-0 lg:px-0">
+      <div className="mobile-glass sticky top-[var(--bar-h)] z-20 bleed mt-3 border-b border-line-soft/75 bg-bg/92 py-2 lg:mx-0 lg:mt-5 lg:px-0">
         <PillTabs
           size="sm"
           layoutId="story-sections"
@@ -397,7 +397,7 @@ export default function StoryPage() {
                 </div>
                 {newest ? (
                   <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                    <Link viewTransition to={`/items/${newest.id}`} className="group inline text-[14px] font-medium leading-[1.7] text-ink transition-colors hover:text-accent">
+                    <Link viewTransition to={`/items/${newest.id}`} className="group -my-1.5 inline-block py-2 text-[14px] font-medium leading-[1.7] text-ink transition-colors hover:text-accent lg:my-0 lg:inline lg:py-0">
                       {story.latest}
                       <IconChevronRight size={14} className="ml-0.5 inline -translate-y-px text-accent transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
                     </Link>
@@ -431,7 +431,7 @@ export default function StoryPage() {
                       <div className="mono text-[12px] text-ink-4">
                         {tx(monthDayTime(d.firstReportAt))} · {d.reportCount}<Text value="篇报道" />
                       </div>
-                      <Link viewTransition to={`/items/${d.representative.id}`} className="mt-0.5 block text-[16px] font-[650] leading-[1.45] text-ink transition-colors hover:text-accent">
+                      <Link viewTransition to={`/items/${d.representative.id}`} className="relative z-10 mt-0.5 block py-1 text-[16px] font-[650] leading-[1.5] text-ink transition-colors hover:text-accent lg:py-0 lg:leading-[1.45]">
                         {d.title}
                       </Link>
                       <div className="mt-1 flex min-w-0 items-baseline gap-1 text-[13px] text-ink-4">
@@ -499,7 +499,7 @@ export default function StoryPage() {
             )}
             {story.roundups.length > 0 && (
               <details className="disclosure group mt-4 border-t border-line">
-                <summary className="flex items-center justify-between gap-3 py-3 text-[13px] text-ink-4 transition-colors hover:text-ink-2">
+                <summary className="flex min-h-11 items-center justify-between gap-3 py-3 text-[13px] text-ink-4 transition-colors hover:text-ink-2 lg:min-h-0">
                   {tx("另有 {0} 篇汇总提到这件事", story.roundups.length)}
                   <IconChevronDown size={14} className="shrink-0 transition-transform duration-200 ease-[var(--spring-snappy)] group-open:rotate-180" />
                 </summary>
@@ -544,7 +544,7 @@ export default function StoryPage() {
                   <>
                     <span className="text-line-strong" aria-hidden="true">·</span>
                     {inNav("/hot") ? (
-                      <Link to="/hot" className="font-medium text-accent transition-colors hover:text-accent-ink hover:underline">
+                      <Link to="/hot" className="-my-2.5 inline-flex min-h-11 items-center font-medium text-accent transition-colors hover:text-accent-ink hover:underline lg:my-0 lg:inline lg:min-h-0">
                         <Text value="热点榜第" /> {story.whyHot.rank} <Text value="名" />
                       </Link>
                     ) : (
@@ -565,7 +565,7 @@ export default function StoryPage() {
                 {story.officialReports.slice(0, 5).map((r) => (
                   <li key={r.id} className="py-2.5 transition-colors lg:-mx-2 lg:rounded-tile lg:px-2 lg:hover:bg-bg-sunk/55">
                     <div className="truncate text-[12px] font-medium text-ok-ink"><SourceAnchor name={r.source.name} url={r.originalUrl} title={r.title} /></div>
-                    <Link viewTransition to={`/items/${r.id}`} className="group mt-0.5 block text-[14px] font-semibold leading-[1.55] text-ink transition-colors hover:text-accent">
+                    <Link viewTransition to={`/items/${r.id}`} className="group relative z-10 mt-1 block py-0.5 text-[14px] font-semibold leading-[1.55] text-ink transition-colors hover:text-accent lg:mt-0.5 lg:py-0">
                       {r.title}
                       <IconChevronRight size={13} className="ml-0.5 inline -translate-y-px text-ink-4 transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-accent" />
                     </Link>
@@ -573,7 +573,7 @@ export default function StoryPage() {
                 ))}
               </ul>
               {counts.official > 0 && (
-                <button type="button" onClick={showOfficial} className="group mt-2 inline-flex items-center gap-0.5 text-[12px] font-medium text-accent transition-colors hover:text-accent-ink">
+                <button type="button" onClick={showOfficial} className="group -my-2 mt-1 inline-flex min-h-11 items-center gap-0.5 text-[13px] font-medium text-accent transition-colors hover:text-accent-ink lg:my-0 lg:mt-2 lg:min-h-0 lg:text-[12px]">
                   <Text value="在时间线筛选全部官方报道" />
                   <IconChevronRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
                 </button>
@@ -582,9 +582,9 @@ export default function StoryPage() {
           )}
           {story.topics.length > 0 && (
             <RailBlock title={tx("相关主题")}>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2 lg:gap-1.5">
                 {story.topics.map((t) => (
-                  <Link viewTransition key={t.slug} to={`/topics/${t.slug}`} className="chip">
+                  <Link viewTransition key={t.slug} to={`/topics/${t.slug}`} className="chip min-h-11 px-3.5 text-[13px] lg:h-[26px] lg:min-h-0 lg:px-2.5 lg:text-[12px]">
                     {t.name}
                   </Link>
                 ))}

@@ -46,7 +46,7 @@ function LeadEssay({ essay }: { essay: EssayCard }) {
   const label = [essay.kind === "contributed" ? tx("笔者来稿") : null, essay.series ? `${essay.series.title}${essay.series.order !== undefined ? ` #${essay.series.order}` : ""}` : null].filter(Boolean).join(" · ");
   return (
     <li>
-      <IntentLink viewTransition to={`/essays/${essay.slug}`} className="group block pb-4">
+      <IntentLink viewTransition to={`/essays/${essay.slug}`} className="tap-scale group block pb-4">
         <span ref={cover} className="essay-print"><img src={essay.cover.src} width={essay.cover.width} height={essay.cover.height} alt={essay.cover.alt} loading="lazy" decoding="async" /></span>
         {label && <p className="mt-3 text-[12px] font-medium text-accent">{label}</p>}
         <h3 className="mt-1.5 text-[18px] font-bold leading-[1.42] tracking-[-0.014em] text-ink transition-colors group-hover:text-accent">{essay.title}</h3>
@@ -60,7 +60,7 @@ function OtherEssay({ essay }: { essay: EssayCard }) {
   const label = [essay.kind === "contributed" ? tx("笔者来稿") : null, essay.series ? `${essay.series.title}${essay.series.order !== undefined ? ` #${essay.series.order}` : ""}` : null].filter(Boolean).join(" · ");
   return (
     <li className="border-t border-line-soft">
-      <IntentLink viewTransition to={`/essays/${essay.slug}`} className="group grid grid-cols-[72px_minmax(0,1fr)] items-start gap-3 py-3.5">
+      <IntentLink viewTransition to={`/essays/${essay.slug}`} className="tap-row -mx-2 grid grid-cols-[72px_minmax(0,1fr)] items-start gap-3 rounded-tile px-2 py-3.5 lg:mx-0 lg:px-0 group">
         <img src={essay.cover.src} width={essay.cover.width} height={essay.cover.height} alt={essay.cover.alt} loading="lazy" decoding="async" className="aspect-[16/10] w-full rounded-mark object-cover" />
         <span className="min-w-0">
           {label && <span className="block text-[12px] text-ink-4">{label}</span>}
@@ -79,7 +79,7 @@ export function HomeEssays({ essays }: { essays: EssayCard[] }) {
     <section className="home-essays" aria-labelledby="home-essays-title">
       <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2.5">
         <h2 id="home-essays-title" className="text-[14px] font-semibold tracking-[0.04em] text-ink">{tx("最新长文")}</h2>
-        <IntentLink to="/essays" className="text-[13px] text-ink-3 transition-colors hover:text-accent">{tx("全部长文")} →</IntentLink>
+        <IntentLink to="/essays" className="-my-2.5 inline-flex min-h-11 items-center whitespace-nowrap text-[13px] text-ink-3 transition-colors hover:text-accent lg:my-0 lg:min-h-0">{tx("全部长文")} →</IntentLink>
       </div>
       <ul className="mt-4">
         <LeadEssay essay={first} />

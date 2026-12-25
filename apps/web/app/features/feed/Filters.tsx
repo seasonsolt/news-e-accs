@@ -100,11 +100,11 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
             maxLength={200}
             autoComplete="off"
             enterKeyHint="search"
-            className="h-11 w-full rounded-full border border-line-strong bg-surface pl-10 pr-9 text-[16px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-4 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+            className="h-11 w-full rounded-full border border-line-strong bg-surface pl-10 pr-11 text-[16px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-4 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
           />
           {value && (
-            <button type="button" aria-label={tx("清空")} onClick={() => { setValue(""); inputRef.current?.focus(); }} className="absolute right-2.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-ink-4">
-              <IconClose size={15} />
+            <button type="button" aria-label={tx("清空")} onClick={() => { setValue(""); inputRef.current?.focus(); }} className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-ink-4 active:bg-bg-sunk">
+              <IconClose size={16} />
             </button>
           )}
         </label>
@@ -127,7 +127,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
         placeholder={tx("搜索标题、摘要…")}
         maxLength={200}
         autoComplete="off"
-        className="h-[42px] w-full rounded-full bg-bg-sunk pl-10 pr-10 text-[14px] text-ink shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] outline-none ring-1 ring-inset ring-line-soft transition-[background-color,box-shadow] duration-200 placeholder:text-ink-4 hover:ring-line-strong focus:bg-surface focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:ring-accent dark:bg-bg-muted/65 dark:focus:bg-surface"
+        className="h-[42px] w-full rounded-full bg-bg-sunk pl-10 pr-10 text-[16px] text-ink shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] outline-none ring-1 ring-inset ring-line-soft transition-[background-color,box-shadow] duration-200 placeholder:text-ink-4 hover:ring-line-strong focus:bg-surface focus:shadow-[0_0_0_3px_var(--accent-soft)] focus:ring-accent dark:bg-bg-muted/65 dark:focus:bg-surface lg:text-[14px]"
       />
       {value ? (
         <button
@@ -152,7 +152,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
 export function SearchIconLink() {
   const tx = useTranslate();
   return (
-    <Link to="/all?search=1" aria-label={tx("搜索")} className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink-3 transition-[color,background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-bg-sunk hover:text-ink active:scale-95">
+    <Link to="/all?search=1" aria-label={tx("搜索")} className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-3 transition-[color,background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-bg-sunk hover:text-ink active:scale-95">
       <IconSearch size={19} />
     </Link>
   );

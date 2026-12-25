@@ -111,9 +111,9 @@ export default function AllPage() {
 
       {/* Phones: title with today's count, the search bar, then the same filter row as 精选. */}
       <div className="lg:hidden">
-        <div className="h-4" />
+        <div className="h-3" />
         <SearchField variant="bar" defaultValue={f.q ?? ""} keep={keep} autoFocus={params.get("search") === "1"} />
-        <div className="-mx-4 mt-3 flex items-center gap-2 border-b border-line-soft px-4 pb-3">
+        <div className="bleed mt-3 flex items-center gap-2 border-b border-line-soft pb-3">
           <FeedSwitch base="/all" layoutId="all-feed-mobile" />
           <CategoryTabs base="/all" category={f.category} channel={f.channel} layoutId="all-cat-mobile" size="sm" className="min-w-0 flex-1" />
         </div>
@@ -142,7 +142,7 @@ export default function AllPage() {
               title={tx("没有找到相关内容")}
               action={
                 f.q && f.tab === "time" ? (
-                  <Link to={searchTabHref("relevance")} className="text-[13px] font-medium text-accent hover:underline"><Text value="试试“全文相关”，连正文一起搜" /></Link>
+                  <Link to={searchTabHref("relevance")} className="inline-flex min-h-11 items-center text-[14px] font-medium text-accent hover:underline lg:min-h-0 lg:text-[13px]"><Text value="试试“全文相关”，连正文一起搜" /></Link>
                 ) : undefined
               }
             >

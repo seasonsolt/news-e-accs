@@ -113,7 +113,7 @@ function HeatPanel({ e }: { e: HotEntryView }) {
   const peak = Math.max(...seen);
   const peakAt = e.spark.findIndex((v) => v === peak);
   return (
-    <div className="order-first flex aspect-[2/1] flex-col border-l border-line pl-4 py-1 xl:order-none xl:aspect-[16/10]">
+    <div className="flex aspect-[2/1] flex-col rounded-tile bg-well/60 p-3 xl:aspect-[16/10] xl:rounded-none xl:border-l xl:border-line xl:bg-transparent xl:p-0 xl:py-1 xl:pl-4">
       <div className="flex items-baseline justify-between gap-2 text-[12px] text-ink-4">
         <span className="font-semibold tracking-[0.02em] text-ink-3"><Text value="24 小时热度" /></span>
         <span className="whitespace-nowrap">
@@ -157,7 +157,7 @@ function Lead({ e }: { e: HotEntryView }) {
           {e.summary && <p className="mt-3 line-clamp-3 text-[14px] leading-[1.75] text-ink-3">{shortAddresses(e.summary)}</p>}
         </div>
         {e.cover ? (
-          <div className="order-first overflow-hidden well rounded-tile ring-1 ring-inset ring-line-soft xl:order-none">
+          <div className="overflow-hidden well rounded-tile ring-1 ring-inset ring-line-soft">
             <Picture src={e.cover.url} srcSet={e.cover.srcSet} sizes="(min-width: 1280px) calc(28vw - 96px), (min-width: 1024px) calc(58vw - 180px), (min-width: 640px) 568px, calc(100vw - 74px)" width={e.cover.width ?? undefined} height={e.cover.height ?? undefined} alt="" loading="eager" fetchPriority="high" decoding="async" className="aspect-[16/9] size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover:scale-[1.025] xl:aspect-[16/10]" />
           </div>
         ) : (
@@ -229,11 +229,11 @@ function Runner({ e }: { e: HotEntryView }) {
 function Row({ e }: { e: HotEntryView }) {
   const tx = useTranslate();
   return (
-    <li data-hot-id={e.story.publicId} className="group relative grid grid-cols-[30px_minmax(0,1fr)] items-start gap-x-3 px-4 py-3.5 transition-colors duration-150 before:pointer-events-none before:absolute before:inset-y-2.5 before:left-0 before:w-[2px] before:rounded-full before:bg-accent before:opacity-0 before:transition-opacity hover:bg-bg-sunk/70 hover:before:opacity-100 sm:px-5 lg:grid-cols-[44px_minmax(0,1fr)_auto_104px_84px] lg:items-center lg:gap-x-6 lg:px-6 lg:py-3.5 dark:hover:bg-raised/45">
+    <li data-hot-id={e.story.publicId} className="group tap-row relative grid grid-cols-[30px_minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-3.5 transition-colors duration-150 before:pointer-events-none before:absolute before:inset-y-2.5 before:left-0 before:w-[2px] before:rounded-full before:bg-accent before:opacity-0 before:transition-opacity hover:bg-bg-sunk/70 hover:before:opacity-100 sm:px-5 lg:grid-cols-[44px_minmax(0,1fr)_auto_104px_84px] lg:items-center lg:gap-x-6 lg:px-6 lg:py-3.5 dark:hover:bg-raised/45">
       <span className={`mono text-[16px] font-semibold leading-[24px] lg:text-[18px] ${rankColor(e.rank)}`} aria-label={tx("热度排名第 {0} 位", e.rank)}>
         <HotRank entry={e} />
       </span>
-      <div className="min-w-0">
+      <div className="col-span-2 min-w-0 lg:col-span-1">
         <h3 className="text-[16px] font-[640] leading-[1.52] tracking-[-0.008em] text-ink">
           <StoryLink e={e} className="group-hover:text-accent" />
           {e.badges.length > 0 && (
@@ -243,17 +243,15 @@ function Row({ e }: { e: HotEntryView }) {
           )}
         </h3>
         {e.summary && <p className="mt-0.5 line-clamp-2 text-[13px] leading-[1.65] text-ink-4 lg:line-clamp-1">{shortAddresses(e.summary)}</p>}
-        <div className="mt-2 flex items-center gap-2.5 pr-24 lg:hidden">
-          {e.participants.length > 0 && <Faces participants={e.participants} total={e.participantCount} size={20} />}
-          <span className="text-[12px] text-ink-4">
-            <span className="num">{e.sourceCount}</span><Text value="个来源" /></span>
-        </div>
       </div>
-      <div className="hidden items-center gap-2.5 lg:flex">
+      <div className="col-start-2 row-start-2 mt-2 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 self-center lg:col-auto lg:row-auto lg:mt-0">
         {e.participants.length > 0 && <Faces participants={e.participants} total={e.participantCount} size={20} />}
+        <span className="whitespace-nowrap text-[12px] text-ink-4 lg:hidden">
+          <span className="num">{e.sourceCount}</span><Text value="个来源" />
+        </span>
       </div>
       <Sparkline values={e.spark} className="hidden h-7 w-[104px] text-accent lg:block" />
-      <div className="absolute bottom-3.5 right-4 flex items-center gap-2 sm:right-5 lg:static lg:flex-col lg:items-end lg:gap-1">
+      <div className="col-start-3 row-start-2 mt-2 flex shrink-0 items-center justify-end gap-2 self-center lg:col-auto lg:row-auto lg:mt-0 lg:flex-col lg:items-end lg:gap-1">
         <span className="mono text-[18px] font-semibold leading-none tracking-[-0.02em] text-ink lg:text-[20px]"><HotHeat entry={e} /></span>
         <Delta trend={e.trend} pct={e.trendPct} />
       </div>
@@ -274,7 +272,7 @@ export default function HotPage() {
         label={tx("热点榜")}
         kicker={
           <><Text value="热点榜 ·" />{at ? tx("截至 {0}", atLabel(at)) : tx("过去 {0} 小时", hot.windowHours)}
-            {hot.computedAt && <> · <span className="num">{tx(monthDayTime(hot.computedAt))}</span><Text value="更新" /></>}
+            {hot.computedAt && <> · <span className="num">{tx("{0}更新", tx(monthDayTime(hot.computedAt)))}</span></>}
           </>
         }
         title={tx("此刻温度最高")}
@@ -326,7 +324,7 @@ export default function HotPage() {
       )}
 
       <details id="hot-method" className="disclosure group/method mt-8 scroll-mt-[calc(var(--bar-h)+16px)] text-[12px] text-ink-4">
-        <summary className="flex items-center gap-1.5 py-1 transition-colors hover:text-ink-2">
+        <summary className="flex min-h-11 items-center gap-1.5 py-2 transition-colors hover:text-ink-2 lg:min-h-0 lg:py-1">
           <IconInfo size={15} /><Text value="热度是怎么算的？" /><span className="ml-auto inline-flex items-center gap-0.5">
             <span className="group-open/method:hidden"><Text value="了解榜单" /></span>
             <span className="hidden group-open/method:inline"><Text value="收起" /></span>

@@ -29,7 +29,7 @@ export function QuotedPost({ quoted, original = false }: { quoted: QuotedPostVie
       <blockquote className="prose prose-quote mt-2.5" dangerouslySetInnerHTML={{ __html: zh ?? quoted.html }} />
       {zh && (
         <details className="disclosure group mt-3 border-t border-line-soft pt-2.5 text-[13px] text-ink-4">
-          <summary className="inline-flex items-center gap-1 select-none font-medium text-ink-3 transition-colors hover:text-ink">
+          <summary className="-my-2.5 inline-flex min-h-11 select-none items-center gap-1 font-medium text-ink-3 transition-colors hover:text-ink lg:my-0 lg:min-h-0">
             <Text value="原文" />
             <IconChevronDown size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-open:rotate-180" />
           </summary>
@@ -38,7 +38,7 @@ export function QuotedPost({ quoted, original = false }: { quoted: QuotedPostVie
       )}
       {quoted.url && (
         <div className="mt-3 border-t border-line-soft pt-2.5">
-          <a href={quoted.url} target="_blank" rel="noopener noreferrer" {...outboundLink(quoted.url)} className="group inline-flex items-center gap-1 text-[13px] font-medium text-accent transition-colors hover:text-accent-ink">
+          <a href={quoted.url} target="_blank" rel="noopener noreferrer" {...outboundLink(quoted.url)} className="group -my-2.5 inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent transition-colors hover:text-accent-ink lg:my-0 lg:min-h-0">
             <Text value="在 X 查看被引用的帖子" />
             <IconArrowUpRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>

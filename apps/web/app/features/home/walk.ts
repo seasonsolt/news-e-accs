@@ -71,7 +71,9 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
   let listening = false;
   let stopped = false;
   let near = true;
+  let visible = typeof document === "undefined" ? true : !document.hidden;
   let frame = 0;
+  let timer = 0;
 
   const activeHours = () => (document.documentElement.getAttribute("data-theme") === "dark" ? EVENING_HOUR : hours);
   const syncSky = () => {
@@ -87,7 +89,7 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
   const goalDepth = () => clamp(window.scrollY / heroHeight) * 0.55;
 
   const pointer = { x: 0, y: 0, lx: 0, ly: 0, moved: false, hit: null as [number, number] | null, slot: 0 };
-  let depth = 0, velocity = 0, clock = 20, previous = 0, frames = 0, pace = 16, slowStreak = 0, paused = false, skipped = false;
+  let depth = 0, velocity = 0, clock = 20, previous = 0, frames = 0, pace = 16, slowStreak = 0, paused = false;
   const wind = 0.3 + 0.13 * Math.min(6, strength);
 
   const draw = (lean: [number, number], bob: number) => field?.render({ hours: activeHours(), depth, arrival: depth * 0.45, time: clock, wind, lean, bob });
@@ -95,15 +97,25 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
   const paint = () => {
     syncSky();
     depth = goalDepth();
-    if (field && near) draw([0, 0], 0);
+    if (field && near && visible) draw([0, 0], 0);
+  };
+
+  const scheduleNext = () => {
+    if (small) {
+      // Pace mobile WebGL via a ~30fps timer instead of firing rAF on every 60/120Hz vsync.
+      timer = window.setTimeout(() => {
+        timer = 0;
+        tick(performance.now());
+      }, 33);
+    } else {
+      frame = requestAnimationFrame(tick);
+    }
   };
 
   const tick = (now: number) => {
-    frame = requestAnimationFrame(tick);
-    const raw = now - previous;
-    if (small && !skipped && Math.abs(velocity) < 0.002 && raw < 30) { skipped = true; return; }
-    const halved = skipped;
-    skipped = false;
+    frame = 0;
+    if (!field || still || paused || !near || !visible || stopped) return;
+    const raw = Math.max(0, now - previous);
     previous = now;
     const dt = Math.min(0.05, raw / 1000), goal = goalDepth(), stiffness = 24;
     velocity += (stiffness * (goal - depth) - 2 * Math.sqrt(stiffness) * velocity) * dt;
@@ -111,36 +123,41 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
     clock += dt;
     pointer.lx += (pointer.x - pointer.lx) * dt * 2.2;
     pointer.ly += (pointer.y - pointer.ly) * dt * 2.2;
-    for (const mark of field!.trail) if (mark.z > 0 && (mark.w += dt) > 3) mark.z = 0;
+    for (const mark of field.trail) if (mark.z > 0 && (mark.w += dt) > 3) mark.z = 0;
     if (pointer.moved) {
       pointer.moved = false;
-      const hit = field!.pick(pointer.x, pointer.y);
+      const hit = field.pick(pointer.x, pointer.y);
       const far = hit && (pointer.hit ? Math.hypot(hit[0] - pointer.hit[0], hit[1] - pointer.hit[1]) : 9);
       if (hit && far! > 0.28) {
-        field!.trail[pointer.slot]!.set(hit[0], hit[1], clamp(0.55 + far! * 0.35, 0.5, 1.3), 0);
-        pointer.slot = (pointer.slot + 1) % field!.trail.length;
+        field.trail[pointer.slot]!.set(hit[0], hit[1], clamp(0.55 + far! * 0.35, 0.5, 1.3), 0);
+        pointer.slot = (pointer.slot + 1) % field.trail.length;
         pointer.hit = hit;
       }
     }
     if (audio && listening) audio.band.frequency.value = 300 + wind * 420 + Math.sin(clock * 0.5) * 90 + Math.sin(clock * 0.17) * 70;
     draw([pointer.lx, pointer.ly], Math.sin(clock * 0.9) * 0.004);
     if (raw > 250 && raw < 5000) {
-      if (++slowStreak >= 3) { paused = true; run(); }
+      if (++slowStreak >= 3) { paused = true; run(); return; }
     } else {
       slowStreak = 0;
     }
     if (frames < 360 && raw < 200) {
       frames++;
-      pace = pace * 0.95 + (halved ? raw / 2 : raw) * 0.05;
-      if (frames % 90 === 0 && pace > 24) field!.soften(0.8);
+      pace = pace * 0.95 + (small ? raw / 2 : raw) * 0.05;
+      if (frames % 90 === 0 && pace > 24) field.soften(0.8);
     }
+    scheduleNext();
   };
 
   const run = () => {
-    const wanted = !!field && !still && !paused && near && !stopped;
-    if (wanted && !frame) { previous = performance.now(); frame = requestAnimationFrame(tick); }
-    if (!wanted && frame) { cancelAnimationFrame(frame); frame = 0; }
-    if (audio) audio.volume.gain.setTargetAtTime(listening && near && !stopped ? 0.5 : 0, audio.context.currentTime, 0.6);
+    const wanted = !!field && !still && !paused && near && visible && !stopped;
+    const running = !!(frame || timer);
+    if (wanted && !running) { previous = performance.now(); scheduleNext(); }
+    if (!wanted && running) {
+      if (frame) { cancelAnimationFrame(frame); frame = 0; }
+      if (timer) { window.clearTimeout(timer); timer = 0; }
+    }
+    if (audio) audio.volume.gain.setTargetAtTime(listening && near && visible && !stopped ? 0.5 : 0, audio.context.currentTime, 0.6);
   };
 
   const ndcOf = (event: { clientX: number; clientY: number }): [number, number] | null => {
@@ -148,14 +165,19 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
     if (event.clientY < box.top || event.clientY > box.bottom) return null;
     return [((event.clientX - box.left) / Math.max(1, box.width)) * 2 - 1, 1 - ((event.clientY - box.top) / Math.max(1, box.height)) * 2];
   };
-  const onScroll = () => { if (!frame) paint(); };
+  const onScroll = () => { if (!frame && !timer) paint(); };
+  const onVisibility = () => {
+    visible = !document.hidden;
+    run();
+    if (visible && near && !frame && !timer) paint();
+  };
   const onPointer = (event: PointerEvent) => {
     const pos = ndcOf(event);
     if (!pos) return;
     pointer.x = pos[0];
     pointer.y = pos[1];
     pointer.moved = true;
-    if (snow && field) {
+    if (snow && field && event.pointerType === "mouse") {
       const target = event.target as Element | null;
       const onStone = !target?.closest("a, button") && field.hitStone(pos[0], pos[1]);
       if (onStone) root.dataset.stoneHover = "";
@@ -165,7 +187,7 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
   const triggerGreet = () => {
     field?.greetSanta();
     if (audio && listening) playChime(audio.context);
-    if (!frame) paint();
+    if (!frame && !timer) paint();
   };
   const onClick = (event: MouseEvent) => {
     if (!snow || !field) return;
@@ -176,8 +198,8 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
     triggerGreet();
     onStoneTap?.();
   };
-  const resized = new ResizeObserver(() => { measure(); field?.resize(); if (!frame) paint(); });
-  const seen = new IntersectionObserver((entries) => { near = entries.at(-1)!.isIntersecting; run(); if (near && !frame) paint(); });
+  const resized = new ResizeObserver(() => { measure(); field?.resize(); if (!frame && !timer) paint(); });
+  const seen = new IntersectionObserver((entries) => { near = entries.at(-1)!.isIntersecting; run(); if (near && !frame && !timer) paint(); });
   const unwatch = watchAppearance((change) => { if (change === "theme") paint(); });
   measure();
   paint();
@@ -185,6 +207,7 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
   resized.observe(stage);
   seen.observe(root);
   window.addEventListener("scroll", onScroll, { passive: true });
+  document.addEventListener("visibilitychange", onVisibility);
   if (!still) window.addEventListener("pointermove", onPointer, { passive: true });
   if (snow) root.addEventListener("click", onClick);
 
@@ -222,6 +245,7 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
       resized.disconnect();
       seen.disconnect();
       window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointermove", onPointer);
       root.removeEventListener("click", onClick);
       delete root.dataset.stoneHover;

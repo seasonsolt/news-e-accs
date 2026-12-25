@@ -38,7 +38,9 @@ import { EarlierSky, Headline, SkyTime, StorySky } from "../features/item/StoryS
 import { AuthorRole, firstSentence, StoryDigest, XCountsLine } from "../features/item/StoryText";
 import { MediaGallery } from "../features/item/MediaGallery";
 import { QuotedPost } from "../features/item/QuotedPost";
-import { IconArrowLeft, IconArrowUpRight, IconCheck, IconCopy, IconDownload, IconExternal, IconImage, IconMenu, IconShare } from "../components/icons";
+import { IconArrowLeft, IconArrowUpRight, IconCheck, IconCopy, IconDownload, IconExternal, IconImage, IconList, IconMenu, IconShare } from "../components/icons";
+import { OutlineSheet } from "../components/ui/OutlineSheet";
+import { ActionsSheet, type ActionRow } from "../features/item/ReaderTools";
 import { ReadingGear } from "../features/art/ReadingGear";
 import { CATEGORIES } from "@aihot/industry/taxonomy";
 import type { CategoryKey } from "@aihot/contracts/taxonomy";
@@ -139,6 +141,8 @@ export default function ItemPage() {
   const lang = item.bodyLanguage;
   const [posterRequested, setPosterRequested] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   /** The sky, with its own way back, has scrolled away. */
   const [reading, setReading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -210,38 +214,62 @@ export default function ItemPage() {
   );
   const score = shownScore(item.score);
   const moreMenu = (
-    <Menu label={tx("更多操作")} trigger={<IconMenu size={17} />}>
-      {(close) => (
-        <>
-          {score !== null && (
-            <div className="border-b border-line-soft px-3 pb-2 pt-1.5 text-[12px] text-ink-4">
-              <Text value="AI 评分" /> <span className="num text-ink-2">{Math.round(score)}</span>
-            </div>
-          )}
-          <MenuItem icon={<IconShare size={15} />} onSelect={() => { close(); void share(); }}><Text value="分享链接" /></MenuItem>
-          <MenuItem icon={<IconImage size={15} />} onSelect={() => { close(); openPoster(); }}><Text value="生成分享海报" /></MenuItem>
-          <MenuItem
-            icon={<IconCopy size={15} />}
-            onSelect={async () => {
-              close();
-              try {
-                await copyText(`${siteUrl()}${localePath(`/items/${item.id}`, locale)}`);
-                setToast(tx("链接已复制"));
-              } catch {
-                // clipboard unavailable
-              }
-            }}
-          ><Text value="复制链接" /></MenuItem>
-          {item.markdownAvailable &&
-            (inWeChat() ? (
-              <MenuItem icon={<IconDownload size={15} />} onSelect={() => { close(); void copyMarkdown(); }}><Text value="复制 Markdown" /></MenuItem>
-            ) : (
-              <MenuItem icon={<IconDownload size={15} />} href={`/items/${item.id}/markdown?lang=${locale}`} download onSelect={close}><Text value="导出 Markdown" /></MenuItem>
-            ))}
-        </>
-      )}
-    </Menu>
+    <div className="hidden lg:block">
+      <Menu label={tx("更多操作")} trigger={<IconMenu size={17} />}>
+        {(close) => (
+          <>
+            {score !== null && (
+              <div className="border-b border-line-soft px-3 pb-2 pt-1.5 text-[12px] text-ink-4">
+                <Text value="AI 评分" /> <span className="num text-ink-2">{Math.round(score)}</span>
+              </div>
+            )}
+            <MenuItem icon={<IconShare size={15} />} onSelect={() => { close(); void share(); }}><Text value="分享链接" /></MenuItem>
+            <MenuItem icon={<IconImage size={15} />} onSelect={() => { close(); openPoster(); }}><Text value="生成分享海报" /></MenuItem>
+            <MenuItem
+              icon={<IconCopy size={15} />}
+              onSelect={async () => {
+                close();
+                try {
+                  await copyText(`${siteUrl()}${localePath(`/items/${item.id}`, locale)}`);
+                  setToast(tx("链接已复制"));
+                } catch {
+                  // clipboard unavailable
+                }
+              }}
+            ><Text value="复制链接" /></MenuItem>
+            {item.markdownAvailable &&
+              (inWeChat() ? (
+                <MenuItem icon={<IconDownload size={15} />} onSelect={() => { close(); void copyMarkdown(); }}><Text value="复制 Markdown" /></MenuItem>
+              ) : (
+                <MenuItem icon={<IconDownload size={15} />} href={`/items/${item.id}/markdown?lang=${locale}`} download onSelect={close}><Text value="导出 Markdown" /></MenuItem>
+              ))}
+          </>
+        )}
+      </Menu>
+    </div>
   );
+  const mobileActionRows: ActionRow[] = [
+    { key: "share", label: "分享链接", icon: <IconShare size={17} />, onSelect: () => { void share(); } },
+    { key: "poster", label: "生成分享海报", icon: <IconImage size={17} />, onSelect: openPoster },
+    {
+      key: "copy",
+      label: "复制链接",
+      icon: <IconCopy size={17} />,
+      onSelect: async () => {
+        try {
+          await copyText(`${siteUrl()}${localePath(`/items/${item.id}`, locale)}`);
+          setToast(tx("链接已复制"));
+        } catch {
+          // clipboard unavailable
+        }
+      },
+    },
+    ...(item.markdownAvailable
+      ? [inWeChat()
+        ? { key: "md-copy", label: "复制 Markdown", icon: <IconDownload size={17} />, onSelect: () => { void copyMarkdown(); } }
+        : { key: "md-download", label: "导出 Markdown", icon: <IconDownload size={17} />, href: `/items/${item.id}/markdown?lang=${locale}`, download: true }]
+      : []),
+  ];
   const category = item.category ? CATEGORIES.find((c) => c.key === item.category) : null;
   // An X post's source name already ends in "· X"; its author is the account's handle.
   const byline = isX ? `@${item.x!.handle}` : fromX && item.author ? `@${item.author.replace(/^@/, "")}` : bylineOf(item.author, item.source.name);
@@ -333,11 +361,38 @@ export default function ItemPage() {
         {reading && backButton}
         <span className="flex-1" />
         <StarPill item={item} />
-        <button type="button" onClick={share} aria-label={tx("分享")}>
+        {showOutline && (
+          <button
+            type="button"
+            onClick={() => setOutlineOpen(true)}
+            aria-label={tx("本文目录")}
+            aria-haspopup="dialog"
+            aria-expanded={outlineOpen}
+            className="item-bar-icon item-bar-mobile"
+          >
+            <IconList size={17} />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={share}
+          aria-label={tx("分享")}
+          className={`item-bar-icon ${showOutline ? "item-bar-wide-only" : ""}`}
+        >
           <span key={sharedCopied ? "ok" : "share"} className={`flex ${sharedCopied ? "anim-swap-in" : ""}`}>{sharedCopied ? <IconCheck size={16} /> : <IconShare size={16} />}</span>
         </button>
         <a {...originalLink}><Text value="原文" /><IconExternal size={13} /></a>
         {moreMenu}
+        <button
+          type="button"
+          onClick={() => setActionsOpen(true)}
+          aria-label={tx("更多操作")}
+          aria-haspopup="dialog"
+          aria-expanded={actionsOpen}
+          className="item-bar-icon item-bar-mobile"
+        >
+          <IconMenu size={17} />
+        </button>
       </div>
 
       <article lang={contentHtmlLanguage(item, locale)}>
@@ -393,7 +448,19 @@ export default function ItemPage() {
                 )}
               </div>
               {hasTranslation && lang === "zh" && !item.body.complete && <p className="item-note mb-6"><Text value="译文尚不完整，完整内容请切换到原文。" /></p>}
-              {outline && <div className="mb-8 lg:hidden">{outline}</div>}
+              {showOutline && (
+                <button
+                  type="button"
+                  onClick={() => setOutlineOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-expanded={outlineOpen}
+                  className="tap-scale mb-6 inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-[14px] font-medium text-ink-2 transition-colors active:bg-bg-sunk lg:hidden"
+                >
+                  <IconList size={16} className="text-ink-3" />
+                  <span><Text value="本文目录" /></span>
+                  <span className="num text-[12px] text-ink-4">{item.outline.length}</span>
+                </button>
+              )}
               <ArticleBody html={bodyHtml} lang={actualBodyLocale ?? "und"} />
               {postMedia}
             </section>
@@ -440,13 +507,15 @@ export default function ItemPage() {
 
       {earlier && <EarlierSky {...earlier} />}
 
+      {showOutline && <OutlineSheet open={outlineOpen} onClose={() => setOutlineOpen(false)} outline={item.outline} />}
+      <ActionsSheet open={actionsOpen} onClose={() => setActionsOpen(false)} rows={mobileActionRows} />
       {posterRequested && (
         <Suspense fallback={null}>
           <PosterSheet path={`/og/posters/${item.id}.png`} name={item.id} title={item.title} open={posterOpen} onClose={closePoster} />
         </Suspense>
       )}
       {toast && (
-        <div role="status" className="anim-notice-in fixed bottom-[calc(80px+env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-bg shadow-[var(--shadow-pop)] lg:bottom-8">
+        <div role="status" className="mobile-toast anim-notice-in fixed bottom-[calc(var(--bottom-offset,54px+env(safe-area-inset-bottom,0px))+16px)] left-1/2 z-50 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-bg shadow-[var(--shadow-pop)] lg:bottom-8">
           <IconCheck size={14} className="shrink-0 text-ok" />
           {toast}
         </div>

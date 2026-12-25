@@ -64,8 +64,8 @@ function timeTicks(t0: number, t1: number): Array<{ t: number; label: string; wi
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[12px] text-ink-4">{label}</dt>
-      <dd className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">{children}</dd>
+      <dt className="text-[12px] leading-snug text-ink-4">{label}</dt>
+      <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:mt-1.5">{children}</dd>
     </div>
   );
 }
@@ -139,17 +139,17 @@ export function HeatChart({ points: all }: { points: HeatPoint[] }) {
 
   return (
     <div>
-      <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <dl className="grid grid-cols-3 gap-x-5 sm:flex sm:gap-x-10">
+      <div className="flex flex-col-reverse gap-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <dl className="grid grid-cols-3 gap-x-3 sm:flex sm:gap-x-10">
           <Stat label={tx("可比范围当前")}>
-            <span className="mono text-[24px] font-semibold leading-none tracking-[-0.02em] text-ink">{Math.round(last.p!.heat)}</span>
+            <span className="mono text-[20px] font-semibold leading-none tracking-[-0.02em] text-ink sm:text-[24px]">{Math.round(last.p!.heat)}</span>
           </Stat>
           <Stat label={tx("可比范围峰值")}>
-            <span className="mono text-[24px] font-semibold leading-none tracking-[-0.02em] text-ink">{Math.round(peak.p!.heat)}</span>
-            <span className="num text-[12px] text-ink-4">{tx(monthDayTime(new Date(peak.t).toISOString()))}</span>
+            <span className="mono text-[20px] font-semibold leading-none tracking-[-0.02em] text-ink sm:text-[24px]">{Math.round(peak.p!.heat)}</span>
+            <span className="num block w-full text-[12px] text-ink-4 sm:inline sm:w-auto">{tx(monthDayTime(new Date(peak.t).toISOString()))}</span>
           </Stat>
           <Stat label={tx("近 24 小时变化")}>
-            <span className={`mono text-[24px] font-semibold leading-none tracking-[-0.02em] ${change === null ? "text-ink-4" : change > 0 ? "text-hot" : "text-ink"}`}>
+            <span className={`mono text-[20px] font-semibold leading-none tracking-[-0.02em] sm:text-[24px] ${change === null ? "text-ink-4" : change > 0 ? "text-hot" : "text-ink"}`}>
               {change === null ? "–" : `${change > 0 ? "+" : ""}${change}%`}
             </span>
           </Stat>
@@ -170,9 +170,19 @@ export function HeatChart({ points: all }: { points: HeatPoint[] }) {
         )}
       </div>
 
-      <div className="relative mt-6 h-[176px] pl-9 sm:h-[216px] lg:h-[236px]">
+      {/* Phones: live inline scrub readout above the plot (never clips off-screen or hides under the user's thumb). */}
+      <div className="mt-4 flex min-h-8 items-center justify-between gap-2 rounded-control bg-well px-3 py-1.5 text-[12px] sm:hidden" aria-live="polite">
+        <span className="num text-ink-4">{tx(monthDayTime(new Date((cur ?? last).t).toISOString()))}</span>
+        <span className="text-ink-2">
+          <Text value="热度" /> <b className="num font-semibold text-ink">{(cur ?? last).p!.heat.toFixed(1)}</b>
+          <span className="mx-1 text-ink-4">·</span>
+          <span className="num">{(cur ?? last).p!.participants}</span><Text value="位参与者" />
+        </span>
+      </div>
+
+      <div className="relative mt-4 h-[176px] pl-10 sm:mt-6 sm:h-[216px] lg:h-[236px]">
         {ticks.map((v) => (
-          <span key={v} className="num absolute left-0 w-7 -translate-y-1/2 text-right text-[12px] leading-none text-ink-4" style={{ top: `${y(v)}%` }} aria-hidden="true">
+          <span key={v} className="num absolute left-0 w-8 -translate-y-1/2 text-right text-[12px] leading-none text-ink-4" style={{ top: `${y(v)}%` }} aria-hidden="true">
             {v}
           </span>
         ))}
@@ -220,12 +230,12 @@ export function HeatChart({ points: all }: { points: HeatPoint[] }) {
           )}
           {cur && (
             <div
-              className="pointer-events-none absolute top-0 z-10 whitespace-nowrap rounded-control border border-line bg-raised px-2.5 py-1.5 text-[12px] shadow-[var(--shadow-pop)]"
+              className="pointer-events-none absolute top-0 z-10 hidden whitespace-nowrap rounded-control border border-line bg-raised px-2.5 py-1.5 text-[12px] shadow-[var(--shadow-pop)] sm:block"
               style={x(cur.t) > 55 ? { right: `calc(${100 - x(cur.t)}% + 10px)` } : { left: `calc(${x(cur.t)}% + 10px)` }}
             >
               <div className="num text-ink-4">{tx(monthDayTime(new Date(cur.t).toISOString()))}</div>
               <div className="text-ink-2">
-                <Text value="热度" /><b className="num font-semibold text-ink">{cur.p!.heat.toFixed(1)}</b>
+                <Text value="热度" /> <b className="num font-semibold text-ink">{cur.p!.heat.toFixed(1)}</b>
                 <span className="mx-1 text-ink-4">·</span>
                 <span className="num">{cur.p!.participants}</span><Text value="位参与者" />
               </div>
@@ -233,7 +243,7 @@ export function HeatChart({ points: all }: { points: HeatPoint[] }) {
           )}
         </div>
       </div>
-      <div className="relative ml-9 mt-2.5 h-4" aria-hidden="true">
+      <div className="relative ml-10 mt-2.5 h-4" aria-hidden="true">
         {labels.map(({ t, label, wide }) => {
           const left = x(t);
           return (

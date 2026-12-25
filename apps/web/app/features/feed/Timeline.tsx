@@ -49,9 +49,9 @@ export function DayHeader({ day, today, count, collapsed, onToggle, aside, aside
   const short = weekdayShort(day);
   const hasPhoneAside = !!aside && asideOnPhone;
   return (
-    <div className="sticky top-0 z-20 -mx-4 border-b border-line-soft/80 bg-daybar/92 px-4 backdrop-blur-md lg:mx-0 lg:border-line-soft/65 lg:bg-bg/92 lg:px-0">
+    <div className="mobile-glass sticky top-0 z-20 bleed border-b border-line-soft/80 bg-daybar/92 lg:mx-0 lg:border-line-soft/65 lg:bg-bg/92 lg:px-0">
       {/* Phones: a full-width day bar, hosting the first day's compact action inline to reclaim above-the-fold height. */}
-      <div className={`flex items-center gap-2 lg:hidden ${hasPhoneAside ? "h-11" : "h-9"}`}>
+      <div className={`flex items-center gap-2 lg:hidden ${hasPhoneAside ? "min-h-12 py-0.5" : "h-10"}`}>
         {day === today && <span className="size-1.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden="true" />}
         <span className="text-[14px] font-bold tracking-[-0.01em] text-ink">{day === today ? tx("今天") : date}</span>
         {day === today && <span className="num text-[13px] text-ink-4">{date}</span>}
@@ -108,7 +108,7 @@ export function TimelineSlot({ at, children, fresh = false, arrived = false, del
     <li
       ref={ref}
       data-card-key={dataKey}
-      className={`group/slot feed-slot bleed touch:has-[a:active]:bg-bg-sunk/70 lg:mx-0 lg:px-0 lg:touch:has-[a:active]:bg-transparent ${fresh ? "animate-fade-up" : ""}`}
+      className={`group/slot feed-slot bleed tap-row lg:mx-0 lg:px-0 ${fresh ? "animate-fade-up" : ""}`}
       style={fresh ? { animationDelay: `${delay}ms` } : undefined}
     >
       {/* Phones: the row without the rail (the item shows its time); a hairline between rows. */}
@@ -364,10 +364,10 @@ function FeedEnd({ loading, error, hasMore, manual, empty, onMore }: { loading: 
         <span className="inline-flex items-center gap-2 rounded-full border border-line-soft bg-surface/85 px-4 py-1.5 text-[13px] text-ink-3 shadow-[var(--shadow-card)]">
           <RingMark className="size-4 text-accent" spinning /><Text value="正在加载" /></span>
       ) : error ? (
-        <button type="button" onClick={onMore} className="h-9 rounded-full border border-hot/35 bg-hot-soft/60 px-4 text-[13px] font-medium text-hot transition-[background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-hot/55 hover:bg-hot-soft active:scale-[0.97]"><Text value="加载失败，点此重试" /></button>
+        <button type="button" onClick={onMore} className="h-11 rounded-full border border-hot/35 bg-hot-soft/60 px-5 text-[14px] font-medium text-hot transition-[background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-hot/55 hover:bg-hot-soft active:scale-[0.97] lg:h-9 lg:px-4 lg:text-[13px]"><Text value="加载失败，点此重试" /></button>
       ) : hasMore ? (
         manual && (
-          <button type="button" onClick={onMore} className="h-9 rounded-full border border-line-strong bg-surface px-5 text-[13px] font-medium text-ink-2 shadow-[var(--shadow-card)] transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-[var(--spring-snappy)] hover:border-ink-4 hover:bg-raised hover:text-ink hover:shadow-[var(--shadow-card-hover)] active:translate-y-px active:scale-[0.97]"><Text value="加载更多" /></button>
+          <button type="button" onClick={onMore} className="h-11 rounded-full border border-line-strong bg-surface px-6 text-[14px] font-medium text-ink-2 shadow-[var(--shadow-card)] transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-[var(--spring-snappy)] hover:border-ink-4 hover:bg-raised hover:text-ink hover:shadow-[var(--shadow-card-hover)] active:translate-y-px active:scale-[0.97] lg:h-9 lg:px-5 lg:text-[13px]"><Text value="加载更多" /></button>
         )
       ) : (
         !empty && (

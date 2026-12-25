@@ -171,7 +171,7 @@ export default function StarredPage() {
             <Text value="只存在这台设备" />
             {" · "}
             {lastBackup ? tx("上次备份 {0}", tx(relativeTime(lastBackup))) : <Text value="还没备份过" />}
-            {due && <>{" · "}<button type="button" onClick={doExport} className="font-semibold underline underline-offset-2"><Text value="现在导出一份" /></button></>}
+            {due && <>{" · "}<button type="button" onClick={doExport} className="-my-2.5 inline-flex min-h-11 items-center font-semibold underline underline-offset-2 lg:my-0 lg:inline lg:min-h-0"><Text value="现在导出一份" /></button></>}
             {due && <span className="block"><Text value="清除浏览器数据会删掉收藏，Safari 在 7 天没打开本站后也可能自动清除。" /></span>}
           </span>
         </>}
@@ -198,7 +198,7 @@ export default function StarredPage() {
           className={`mt-3 flex items-start justify-between gap-3 rounded-tile px-4 py-2.5 text-[13px] ${notice?.kind === "ok" ? "bg-accent-soft text-accent-ink dark:text-accent" : "bg-hot-soft text-hot"}`}
         >
           {notice?.text}
-          <button type="button" aria-label={tx("关闭")} onClick={() => setNotice(null)} className="shrink-0 opacity-70 hover:opacity-100">
+          <button type="button" aria-label={tx("关闭")} onClick={() => setNotice(null)} className="-my-2.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-full opacity-70 hover:opacity-100 lg:my-0 lg:mr-0 lg:size-6">
             <IconClose size={14} />
           </button>
         </div>
@@ -207,20 +207,20 @@ export default function StarredPage() {
         <div className="mt-5 flex flex-col items-center rounded-card border border-dashed border-line-strong px-6 py-12 text-center">
           <IconBookmark size={20} className="text-ink-4" />
           <p className="mt-3 text-[13px] text-ink-3"><Text value="还没有收藏内容。点任意卡片或详情页上的收藏图标即可添加。" /></p>
-          <Link to="/" className="mt-4 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="去看精选 →" /></Link>
+          <Link to="/" className="mt-4 inline-flex min-h-11 items-center text-[14px] font-medium text-accent hover:text-accent-ink lg:min-h-0 lg:text-[13px]"><Text value="去看精选 →" /></Link>
         </div>
       ) : (
         <>
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control border border-line bg-surface px-3 text-ink-4 focus-within:border-accent">
-              <IconSearch size={14} />
+            <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-control border border-line bg-surface px-3 text-ink-4 focus-within:border-accent lg:h-9">
+              <IconSearch size={15} />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={tx("搜索收藏")}
                 aria-label={tx("搜索收藏")}
-                className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-4"
+                className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-4 lg:text-[14px]"
               />
             </label>
             <div role="group" aria-label={tx("筛选")} className="flex shrink-0 rounded-control bg-bg-sunk p-0.5">
@@ -230,7 +230,7 @@ export default function StarredPage() {
                   type="button"
                   aria-pressed={filter === f.key}
                   onClick={() => setFilter(f.key)}
-                  className={`flex-1 rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-[13px] transition-colors sm:flex-none ${filter === f.key ? "bg-raised font-medium text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`}
+                  className={`min-h-11 flex-1 rounded-[calc(var(--radius-control)-2px)] px-3 py-2 text-[13px] transition-colors sm:flex-none lg:min-h-0 lg:py-1.5 ${filter === f.key ? "bg-raised font-medium text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`}
                 >
                   {tx(f.label)}{f.count ? <span className="num ml-1 text-ink-4">{f.count}</span> : null}
                 </button>
@@ -256,18 +256,18 @@ export default function StarredPage() {
             <section className="mt-6 rounded-card border border-dashed border-line-strong px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
                 <span className="text-ink-3">{tx("{0} 条已不再公开", gone.length)}</span>
-                <button type="button" onClick={() => setShowGone(!showGone)} aria-expanded={showGone} className="text-ink-3 hover:text-accent">
+                <button type="button" onClick={() => setShowGone(!showGone)} aria-expanded={showGone} className="-my-2 inline-flex min-h-11 items-center text-ink-3 hover:text-accent lg:my-0 lg:min-h-0">
                   <Text value={showGone ? "收起" : "查看"} />
                 </button>
-                <button type="button" onClick={() => remove(gone.map((s) => s.id))} className="text-hot hover:underline"><Text value="全部移除" /></button>
+                <button type="button" onClick={() => remove(gone.map((s) => s.id))} className="-my-2 inline-flex min-h-11 items-center text-hot hover:underline lg:my-0 lg:min-h-0"><Text value="全部移除" /></button>
               </div>
               {showGone && (
                 <ul className="mt-2 space-y-1.5">
                   {gone.map((s) => (
                     <li key={s.id} className="flex items-center gap-2 text-[13px] text-ink-4">
                       <span className="min-w-0 flex-1 truncate">{s.title}</span>
-                      <button type="button" aria-label={tx("取消收藏")} title={tx("取消收藏")} onClick={() => remove([s.id])} className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-bg-sunk hover:text-ink">
-                        <IconClose size={12} />
+                      <button type="button" aria-label={tx("取消收藏")} title={tx("取消收藏")} onClick={() => remove([s.id])} className="-my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-bg-sunk hover:text-ink lg:my-0 lg:mr-0 lg:size-6">
+                        <IconClose size={14} />
                       </button>
                     </li>
                   ))}
@@ -279,11 +279,11 @@ export default function StarredPage() {
       )}
 
       <Presence show={!!undo} enter="anim-notice-in" exit="anim-fade-out" duration={160}>
-        <div role="status" className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+76px)] z-50 mx-auto flex max-w-[420px] items-center gap-3 rounded-tile bg-ink px-4 py-2.5 text-[13px] text-bg shadow-[var(--shadow-pop)] lg:bottom-6">
+        <div role="status" className="mobile-toast fixed inset-x-4 bottom-[calc(var(--bottom-offset,54px+env(safe-area-inset-bottom,0px))+16px)] z-50 mx-auto flex max-w-[420px] items-center gap-3 rounded-tile bg-ink px-4 py-2.5 text-[13px] text-bg shadow-[var(--shadow-pop)] lg:bottom-6">
           <span className="min-w-0 flex-1 truncate">
             {undo && (undo.items.length === 1 ? tx("已移除“{0}”", undo.items[0]!.title) : tx("已移除 {0} 条收藏", undo.items.length))}
           </span>
-          <button type="button" onClick={() => { if (undo) restoreStars(undo.items); setUndo(null); }} className="shrink-0 font-semibold underline underline-offset-2 hover:opacity-80">
+          <button type="button" onClick={() => { if (undo) restoreStars(undo.items); setUndo(null); }} className="-my-2 -mr-2 inline-flex min-h-11 shrink-0 items-center px-2 font-semibold underline underline-offset-2 hover:opacity-80 lg:my-0 lg:mr-0 lg:min-h-0 lg:px-0">
             <Text value="撤销" />
           </button>
         </div>
@@ -297,16 +297,16 @@ function SavedRow({ item: s, availability, read, onRemove }: { item: LocalStarre
   const fresh = developmentsSince(s.savedAt, availability?.story?.developments);
   const category = availability?.category;
   return (
-    <li data-card-key={s.id} className="relative border-b border-line-soft py-4 lg:py-5">
+    <li data-card-key={s.id} className="tap-row relative border-b border-line-soft py-4 lg:py-5">
       <div className="flex items-center gap-2 text-[13px] text-ink-4">
         {category && (
-          <Link to={`/all?category=${category}`} className="relative z-10 shrink-0 rounded-[5px] bg-bg-sunk px-1.5 py-px text-[12px] text-ink-3 hover:text-accent">
-            {tx(CATEGORY_LABELS[category])}
+          <Link to={`/all?category=${category}`} className="relative z-10 -my-2.5 inline-flex min-h-11 shrink-0 items-center lg:my-0 lg:min-h-0">
+            <span className="rounded-[5px] bg-bg-sunk px-1.5 py-px text-[12px] text-ink-3 transition-colors hover:text-accent">{tx(CATEGORY_LABELS[category])}</span>
           </Link>
         )}
         <span className="min-w-0 truncate text-ink-3">{availability?.sourceName ?? s.sourceName}</span>
         {s.publishedAt && <time dateTime={s.publishedAt} className="num shrink-0">· {tx(relativeTime(s.publishedAt))}</time>}
-        <button type="button" aria-label={tx("取消收藏")} title={tx("取消收藏")} onClick={onRemove} className="relative z-10 -my-1 ml-auto grid size-7 shrink-0 place-items-center rounded-full text-ink-4 transition-colors hover:bg-bg-sunk hover:text-ink">
+        <button type="button" aria-label={tx("取消收藏")} title={tx("取消收藏")} onClick={onRemove} className="relative z-10 -my-3 -mr-2.5 ml-auto grid size-11 shrink-0 place-items-center rounded-full text-ink-4 transition-colors hover:bg-bg-sunk hover:text-ink lg:-my-1 lg:mr-0 lg:size-7">
           <IconClose size={14} />
         </button>
       </div>
@@ -318,7 +318,7 @@ function SavedRow({ item: s, availability, read, onRemove }: { item: LocalStarre
       </h3>
       {s.summary && <p className="mt-1.5 line-clamp-2 text-[14px] leading-[1.75] text-ink-3">{shortAddresses(s.summary)}</p>}
       {fresh > 0 && availability?.story && (
-        <Link to={`/story/${availability.story.id}`} className="relative z-10 mt-2 inline-flex text-[13px] font-medium text-accent hover:text-accent-ink">
+        <Link to={`/story/${availability.story.id}`} className="relative z-10 -my-2 mt-1 inline-flex min-h-11 items-center text-[13px] font-medium text-accent hover:text-accent-ink lg:my-0 lg:mt-2 lg:min-h-0">
           {tx("这件事有 {0} 条新进展 →", fresh)}
         </Link>
       )}

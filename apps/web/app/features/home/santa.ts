@@ -276,7 +276,7 @@ export function createSanta(scene: THREE.Scene, small = false): SantaController 
     new THREE.Vector3(2.60, 0.52, -0.10),
   ];
   rig.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(reinPts), reinMat));
-  rig.scale.setScalar(small ? 0.96 : 1.24);
+  rig.scale.setScalar(small ? 0.85 : 1.24);
   scene.add(rig);
 
   // Golden stardust wake behind the sleigh.
@@ -360,12 +360,12 @@ export function createSanta(scene: THREE.Scene, small = false): SantaController 
   };
 
   const ambientPath = (t: number, out: THREE.Vector3) => {
-    // Graceful arc centered around the monolith's sky theatre so Santa never crosses the left-hand copy.
+    // Graceful arc centered around the monolith's sky theatre so Santa never crosses the hero copy on desktop or phones.
     const phase = (t + clockOffset) * 0.38 + 0.45;
-    const x = (small ? -0.4 : 2.2) + Math.sin(phase) * (small ? 4.4 : 6.2);
+    const x = (small ? -0.2 : 2.2) + Math.sin(phase) * (small ? 4.0 : 6.2);
     const z = STONE_Z + 2.4 + Math.cos(phase) * 4.6;
-    const baseH = small ? STONE_TOP_Y + 0.95 : STONE_TOP_Y + 1.85;
-    const y = baseH + Math.sin(phase * 2) * (small ? 0.35 : 0.75) + Math.max(0, -Math.cos(phase)) * (small ? 0.55 : 1.15);
+    const baseH = small ? STONE_TOP_Y - 0.55 : STONE_TOP_Y + 1.85;
+    const y = baseH + Math.sin(phase * 2) * (small ? 0.22 : 0.75) + Math.max(0, -Math.cos(phase)) * (small ? 0.32 : 1.15);
     return out.set(x, y, z);
   };
 
@@ -374,11 +374,11 @@ export function createSanta(scene: THREE.Scene, small = false): SantaController 
     const u = Math.min(1, vt / 3.8);
     const s = u * u * (3 - 2 * u);
     const x = small
-      ? THREE.MathUtils.lerp(6.5, -5.2, s)
+      ? THREE.MathUtils.lerp(6.0, -4.8, s)
       : THREE.MathUtils.lerp(11.0, -3.6, s);
     const arch = Math.sin(s * Math.PI);
     const y = small
-      ? STONE_TOP_Y + 1.35 - arch * 0.55 + Math.sin(vt * 2.2) * 0.1
+      ? STONE_TOP_Y + 0.35 - arch * 0.45 + Math.sin(vt * 2.2) * 0.08
       : STONE_TOP_Y + 2.85 - arch * 1.65 + Math.sin(vt * 2.2) * 0.14;
     const z = STONE_Z + 3.4 - arch * 1.0 - s * s * 4.5;
     return out.set(x, y, z);
@@ -402,7 +402,7 @@ export function createSanta(scene: THREE.Scene, small = false): SantaController 
 
       if (still) {
         // Reduced motion: poised serenely right beside the monolith's crown, clear of hero text.
-        rig.position.set(small ? -1.4 : 2.1, STONE_TOP_Y + (small ? 1.05 : 1.75), STONE_Z + 3.0);
+        rig.position.set(small ? -1.4 : 2.1, STONE_TOP_Y + (small ? -0.35 : 1.75), STONE_Z + 3.0);
         rig.rotation.set(0, small ? -0.15 : Math.PI - 0.18, 0.06);
         sleigh.arm.rotation.z = -0.35;
         rig.updateMatrixWorld();

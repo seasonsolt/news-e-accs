@@ -7,7 +7,6 @@ import { apiGet, cachedPage } from "../lib/api.server";
 import { pageReuse } from "../lib/page-reuse";
 import { breadcrumbLd, pageMeta, siteUrl } from "../lib/seo";
 import { relativeTime } from "../lib/format";
-import { IconChevronRight } from "../components/icons";
 import { IntentLink } from "../components/ui/IntentLink";
 import { BrandMark } from "../components/BrandMark";
 import { Deck } from "../components/shell/Deck";
@@ -60,7 +59,7 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
 function TopicRow({ t }: { t: TopicSummary }) {
   const tx = useTranslate();
   return (
-    <IntentLink viewTransition to={`/topics/${t.slug}`} className="group block rounded-tile py-3.5 transition-colors active:bg-bg-sunk lg:-mx-3 lg:px-3 lg:hover:bg-bg-sunk">
+    <IntentLink viewTransition to={`/topics/${t.slug}`} className="group tap-row -mx-2 block rounded-tile px-2 py-3.5 transition-colors active:bg-bg-sunk lg:-mx-3 lg:px-3 lg:hover:bg-bg-sunk">
       <span className="flex items-center gap-2.5">
         {t.brand && <BrandMark brand={t.brand} size={22} />}
         <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-ink transition-colors group-hover:text-accent">{t.name}</span>
@@ -94,7 +93,7 @@ export default function TopicsPage() {
       {groups.map((g) => {
         const list = topics.filter((t) => t.group === g.key);
         return (
-          <section key={g.key} aria-labelledby={`topics-${g.key}`} className="pt-10">
+          <section key={g.key} aria-labelledby={`topics-${g.key}`} className="pt-7 lg:pt-10">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line pb-2.5">
               <h2 id={`topics-${g.key}`} className="text-[18px] font-bold tracking-[-0.01em] text-ink">
                 {g.name}

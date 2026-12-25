@@ -68,7 +68,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
     <article
       className={`relative min-w-0 ${
         isPeak
-          ? "lg:border-l-2 lg:border-l-accent lg:pl-5 lg:pr-4 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,translate] lg:duration-200 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:group-last/slot:shadow-none"
+          ? "border-l-2 border-l-accent pl-3 lg:pl-5 lg:pr-4 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,translate] lg:duration-200 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:group-last/slot:shadow-none"
           : "lg:rounded-card lg:px-5 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,box-shadow,translate] lg:duration-300 lg:ease-[var(--spring-snappy)] lg:group-hover/slot:translate-x-[3px] lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:hover:shadow-none lg:group-last/slot:shadow-none"
       }`}
       data-item-id={item.id}
@@ -90,8 +90,8 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
             )
           ) : (
             <>
-              <h3 lang={language} className={`line-clamp-2 text-[16px] leading-[1.44] tracking-[-0.014em] lg:line-clamp-none ${isPeak ? "font-bold lg:text-[20px] lg:leading-[1.36] lg:tracking-[-0.02em]" : "font-[610] lg:text-[18px] lg:leading-[1.42] lg:tracking-[-0.016em]"} ${readTone(read, "text-ink")}`}>
-                <IntentLink to={`/items/${item.id}`} onClick={open} className="transition-colors duration-150 group-hover/slot:text-[var(--accent)] after:absolute after:inset-0 after:content-['']">
+              <h3 lang={language} className={`line-clamp-2 text-[16px] leading-[1.48] tracking-[-0.014em] lg:line-clamp-none ${isPeak ? "font-bold lg:text-[20px] lg:leading-[1.36] lg:tracking-[-0.02em]" : "font-[610] lg:text-[18px] lg:leading-[1.42] lg:tracking-[-0.016em]"} ${readTone(read, "text-ink")}`}>
+                <IntentLink to={`/items/${item.id}`} onClick={open} className="block transition-colors duration-150 group-hover/slot:text-[var(--accent)] after:absolute after:inset-0 after:content-['']">
                   {item.title}
                 </IntentLink>
               </h3>
@@ -145,7 +145,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
                   e.stopPropagation();
                   setReasonOpen((v) => !v);
                 }}
-                className={`relative z-10 inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-[12px] font-medium transition-[opacity,color,background-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.98] lg:min-h-6 ${
+                className={`relative z-10 -my-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium transition-[opacity,color,background-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.98] lg:my-0 lg:min-h-6 lg:px-2 ${
                   reasonOpen
                     ? "bg-accent-softer text-accent-ink opacity-100"
                     : isPeak
@@ -180,7 +180,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
           {item.sameEvent && (
             <p className="relative z-10 mt-2 line-clamp-1 text-[13px] text-ink-4">
               {tx("同一新闻，精选展示")}
-              <Link viewTransition to={`/items/${item.sameEvent.id}`} className="text-ink-3 transition-colors hover:text-[var(--accent)]">
+              <Link viewTransition to={`/items/${item.sameEvent.id}`} className="-my-2 inline-flex min-h-11 max-w-full items-center truncate align-middle text-ink-3 transition-colors hover:text-[var(--accent)] lg:my-0 lg:inline lg:min-h-0">
                 {locale === "en" ? `"${item.sameEvent.title}"` : `《${item.sameEvent.title}》`}
               </Link>
             </p>

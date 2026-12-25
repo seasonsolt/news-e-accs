@@ -35,11 +35,11 @@ export function MediaThumbs({ media, className = "" }: { media: MediaView[]; cla
   if (shown.length === 0) return null;
   return (
     <>
-    <div className={`flex gap-1.5 overflow-hidden ${className}`}>
+    <div className={`h-scroll-strip scrollbar-none flex snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain sm:overflow-hidden ${className}`}>
       {shown.map((m) => {
         const Wrapper = m.kind === "image" ? "button" : "span";
         return (
-        <Wrapper key={m.url} {...(m.kind === "image" ? { type: "button" as const, "aria-label": tx("查看图片{0}", m.alt ? `：${m.alt}` : ""), onClick: (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); setIndex(images.findIndex((image) => image.src === (m.fullUrl ?? m.url))); } } : {})} className={`group/thumb relative ${m.kind === "image" ? "z-10 cursor-zoom-in" : ""} shrink-0 overflow-hidden rounded-control bg-bg-sunk ring-1 ring-inset ring-line-soft ${shown.length === 1 ? "max-w-[240px]" : "w-[112px]"}`}>
+        <Wrapper key={m.url} {...(m.kind === "image" ? { type: "button" as const, "aria-label": tx("查看图片{0}", m.alt ? `：${m.alt}` : ""), onClick: (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); setIndex(images.findIndex((image) => image.src === (m.fullUrl ?? m.url))); } } : {})} className={`group/thumb relative snap-start ${m.kind === "image" ? "z-10 cursor-zoom-in" : ""} shrink-0 overflow-hidden rounded-control bg-bg-sunk ring-1 ring-inset ring-line-soft ${shown.length === 1 ? "max-w-[240px]" : "w-[112px]"}`}>
           {m.kind === "video" && !m.poster ? (
             <span className={`block h-[112px] bg-gradient-to-br from-bg-sunk to-line-soft ${shown.length === 1 ? "" : "w-[112px]"}`}
               style={shown.length === 1 ? { width: m.width && m.height ? Math.min(240, Math.ceil(112 * m.width / m.height)) : 200 } : undefined} />
@@ -116,8 +116,8 @@ export function StarPill({ item, className = "", deck = false }: { item: Starrab
       aria-pressed={on}
       onClick={toggle}
       className={deck
-        ? `deck-button min-h-10 shrink-0 gap-2 px-4 text-[14px] ${on ? "text-[var(--brass-hi)]" : ""} ${className}`
-        : `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-[color,background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.97] ${on ? "border-accent/40 bg-accent-soft text-accent" : "border-line-strong bg-surface text-ink-2 shadow-[var(--shadow-card)] hover:border-ink-4 hover:bg-raised hover:text-ink"} ${className}`}
+        ? `deck-button min-h-11 shrink-0 gap-2 px-4 text-[14px] lg:min-h-10 ${on ? "text-[var(--brass-hi)]" : ""} ${className}`
+        : `inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-[color,background-color,border-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.97] lg:h-8 lg:px-3 ${on ? "border-accent/40 bg-accent-soft text-accent" : "border-line-strong bg-surface text-ink-2 shadow-[var(--shadow-card)] hover:border-ink-4 hover:bg-raised hover:text-ink"} ${className}`}
     >
       <ClickSpark trigger={pulse} className="flex">
         <span key={pulse} className={`flex ${pulse ? "anim-bump" : ""}`}>

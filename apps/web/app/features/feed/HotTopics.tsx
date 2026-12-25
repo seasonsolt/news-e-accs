@@ -33,20 +33,20 @@ export function HotTopics({ entries }: { entries: HotStripEntry[] }) {
   if (entries.length === 0) return null;
   return (
     <section aria-labelledby="hot-topics" className="hot-gauge mb-6 px-4 pb-2.5 pt-4 lg:px-6">
-      <div className="mb-1.5 flex items-center justify-between">
-        <h2 id="hot-topics" className="flex items-center gap-2 font-mono text-[12px] font-medium tracking-[0.12em] text-[var(--brass)]">
-          <span className="inline-flex size-2 rounded-full bg-[var(--heat)] shadow-[0_0_8px_var(--heat)]" aria-hidden="true" />
-          <Text value="压力表 · 此刻最热" />
+      <div className="mb-1.5 flex items-center justify-between gap-3">
+        <h2 id="hot-topics" className="flex min-w-0 items-center gap-2 font-mono text-[12px] font-medium tracking-[0.04em] text-[var(--brass)] lg:tracking-[0.12em]">
+          <span className="inline-flex size-2 shrink-0 rounded-full bg-[var(--heat)] shadow-[0_0_8px_var(--heat)]" aria-hidden="true" />
+          <span className="truncate"><Text value="压力表 · 此刻最热" /></span>
         </h2>
-        <Link to={withAt("/hot", at)} className="group inline-flex items-center gap-1 text-[13px] text-[var(--deck-dim)] transition-colors hover:text-[var(--brass-hi)]"><Text value="完整热点榜" /><IconArrowRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
+        <Link to={withAt("/hot", at)} className="group -my-2.5 inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap text-[13px] text-[var(--deck-dim)] transition-colors hover:text-[var(--brass-hi)] lg:my-0 lg:min-h-0"><Text value="完整热点榜" /><IconArrowRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
         </Link>
       </div>
-      <ol className="divide-y divide-white/[0.06]">
+      <ol className="divide-y divide-line-soft">
         {entries.slice(0, 5).map((e) => (
           <li key={e.rank}>
             <Link
               to={withAt(hrefOf(e), at)}
-              className="group -mx-2 grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-tile px-2 py-2.5 transition-colors hover:bg-white/[0.05] sm:grid-cols-[28px_minmax(0,1fr)_120px_72px_20px] sm:gap-x-4"
+              className="group tap-row -mx-2 grid min-h-11 grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-tile px-2 py-2.5 transition-colors hover:bg-bg-sunk/60 sm:grid-cols-[28px_minmax(0,1fr)_120px_72px_20px] sm:gap-x-4"
             >
               <span className={`font-display text-[24px] italic leading-none ${GAUGE_RANK[e.rank - 1] ?? "text-[var(--deck-dim)]"}`}>{e.rank}</span>
               <span className="line-clamp-2 min-w-0 text-[16px] font-medium leading-[1.5] text-[var(--deck-ink)] transition-colors group-hover:text-[var(--brass-hi)] lg:line-clamp-1">{e.title}</span>

@@ -96,18 +96,25 @@
 .field-toast .festive-star { flex: none; color: var(--festive-gold); }
 
 @media (max-width: 760px) {
-  .home-field { min-height: clamp(640px, 84svh, 760px); }
-  .field-hero { padding: 64px 16px 256px; }
-  .home-field[data-season="christmas"] .field-hero { padding: 58px 16px 248px; }
+  .home-field { min-height: clamp(600px, 82svh, 720px); }
+  .field-hero { padding: calc(var(--nav-h, 52px) + var(--safe-top, env(safe-area-inset-top, 0px)) + 16px) var(--gutter-l, 16px) 244px; }
+  .home-field[data-season="christmas"] .field-hero { padding: calc(var(--nav-h, 52px) + var(--safe-top, env(safe-area-inset-top, 0px)) + 16px) var(--gutter-l, 16px) 252px; }
+  .home-field[data-at] .field-hero { padding-top: 28px; }
+  .home-field[data-season="christmas"] .field-words { text-shadow: 0 1px 14px rgb(4 12 28 / .62); }
+  .home-field[data-season="christmas"][data-sky="day"] .field-words { text-shadow: 0 1px 10px rgb(238 244 248 / .68); }
   .field-season { margin-bottom: 6px; }
   .field-words { max-width: none; }
   .field-title { font-size: clamp(28px, 8vw, 42px); }
   .home-field:lang(en) .field-title { font-size: clamp(32px, 9.4vw, 46px); }
-  .field-sub { margin-top: 10px; }
-  .field-go { margin-top: 16px; }
-  .field-ways { margin-top: 14px; gap: 4px 16px; }
-  .field-link { min-height: 36px; }
-  .field-cost { margin-top: 12px; }
+  .field-sub { margin-top: 8px; }
+  .field-go { margin-top: 12px; padding-bottom: 8px; }
+  .field-ways { margin-top: 12px; gap: 4px 16px; }
+  .field-link { min-height: 44px; }
+  .field-cost { margin-top: 6px; }
+  .field-cost a { display: inline-block; padding-block: 6px; line-height: 1.5; }
+  .field-controls { right: var(--gutter-r, 16px); bottom: 20px; }
+  .field-wind, .field-santa { min-height: 44px; padding: 0 16px; }
+  .field-toast { right: var(--gutter-r, 16px); bottom: 76px; max-width: calc(100vw - var(--gutter-l, 16px) - var(--gutter-r, 16px)); }
 }
 
 /* Home essays in the editorial rail beside the picks: compact print-tilt covers on native site surfaces. */

@@ -49,7 +49,7 @@ function Timeline({ items, story, current }: { items: StoryFollowup[]; story: St
                 </span>
               </p>
             ) : (
-              <Link viewTransition to={`/items/${r.id}`} className="group mt-0.5 block rounded-tile transition-colors lg:-mx-2 lg:px-2 lg:py-0.5 lg:hover:bg-bg-sunk/55">
+              <Link viewTransition to={`/items/${r.id}`} className="group tap-row -mx-2 mt-0.5 block min-h-11 rounded-tile px-2 py-1.5 transition-colors lg:min-h-0 lg:py-0.5 lg:hover:bg-bg-sunk/55">
                 <span className="text-[16px] leading-[1.55] text-ink-2 transition-colors group-hover:text-accent">{r.title}</span>
                 <span className="ml-2 whitespace-nowrap text-[14px] text-ink-4">{r.source}</span>
               </Link>
