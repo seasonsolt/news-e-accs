@@ -154,7 +154,7 @@ export default function AgentPage() {
       <RailSection title={tx("接入资源")}>
         <nav aria-label={tx("接入资源")} className="-mx-2 -mb-1">
           {RESOURCES.map(([l, h, note, ...values]) => (
-            <a key={h} href={h} target={h.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="group flex items-start gap-2 rounded-control px-2 py-2 transition-colors hover:bg-bg-sunk">
+            <a key={h} href={h} target={h.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="group tap-row flex min-h-11 items-start gap-2 rounded-control px-2 py-2.5 transition-colors hover:bg-bg-sunk lg:min-h-0 lg:py-2">
               <span className="min-w-0 flex-1">
                 <span className="block text-[14px] text-ink-2 group-hover:text-ink">{tx(l)}</span>
                 <span className="mt-0.5 block text-[12px] text-ink-4">{tx(note, ...values)}</span>
@@ -166,7 +166,7 @@ export default function AgentPage() {
       </RailSection>
       <RailSection title={tx("没接上？")}>
         <p className="text-[13px] leading-[1.75] text-ink-3"><Text value="把平台、版本和报错写在反馈页，别发 token 或本地文件。" /></p>
-        <IntentLink viewTransition to="/feedback" className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:underline">
+        <IntentLink viewTransition to="/feedback" className="mt-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent hover:underline lg:mt-3 lg:min-h-0">
           <Text value="去反馈" /> <IconChevronRight size={14} />
         </IntentLink>
       </RailSection>
@@ -191,7 +191,7 @@ export default function AgentPage() {
 
       {BANNERS.map((Banner, i) => <Banner key={i} base={base} tag={tag} now={now} href={anchorHref} open={open} />)}
 
-      <div role="tablist" aria-label={tx("接入方式")} className="mt-8 grid auto-cols-fr grid-cols-1 gap-2.5 sm:grid-flow-col sm:grid-cols-none sm:gap-3">
+      <div role="tablist" aria-label={tx("接入方式")} className="mt-6 grid auto-cols-fr grid-cols-2 gap-2.5 sm:mt-8 sm:grid-flow-col sm:grid-cols-none sm:gap-3">
         {TRACKS.map((t) => {
           const on = t.key === tab;
           return (
@@ -206,16 +206,16 @@ export default function AgentPage() {
                 e.preventDefault();
                 select(t.key);
               }}
-              className={`group flex flex-col rounded-card border p-3.5 transition-[border-color,background-color,box-shadow] duration-200 sm:p-4 ${on ? "border-accent/50 bg-accent-softer shadow-[inset_0_0_0_1px_var(--accent)]" : "border-line bg-surface shadow-[var(--shadow-card)] hover:border-line-strong hover:shadow-[var(--shadow-card-hover)]"}`}
+              className={`group tap-scale flex flex-col rounded-card border p-3 transition-[border-color,background-color,box-shadow] duration-200 sm:p-4 ${on ? "border-accent/50 bg-accent-softer shadow-[inset_0_0_0_1px_var(--accent)]" : "border-line bg-surface shadow-[var(--shadow-card)] hover:border-line-strong hover:shadow-[var(--shadow-card-hover)]"}`}
             >
               <span className="flex items-center justify-between gap-2">
-                <span className={`grid size-9 place-items-center rounded-control transition-colors ${on ? "bg-accent text-accent-contrast" : "bg-bg-sunk text-ink-3 group-hover:text-ink"}`}>
+                <span className={`grid size-8 place-items-center rounded-control transition-colors sm:size-9 ${on ? "bg-accent text-accent-contrast" : "bg-bg-sunk text-ink-3 group-hover:text-ink"}`}>
                   <t.icon size={18} />
                 </span>
                 {t.badge && <span className="inline-flex h-[18px] items-center rounded-full bg-accent-soft px-2 text-[12px] font-medium text-accent">{tx(t.badge)}</span>}
               </span>
-              <span className="mt-3 text-[16px] font-semibold text-ink">{tx(t.name)}</span>
-              <span className="mt-1 text-[13px] leading-snug text-ink-2">{tx(t.pitch, mcpToolCount())}</span>
+              <span className="mt-2.5 text-[16px] font-semibold text-ink sm:mt-3">{tx(t.name)}</span>
+              <span className="mt-1 line-clamp-2 text-[12px] leading-snug text-ink-2 sm:line-clamp-none sm:text-[13px]">{tx(t.pitch, mcpToolCount())}</span>
               <span className="mt-2 hidden text-[12px] leading-snug text-ink-4 sm:block">{tx(t.fit)}</span>
             </a>
           );

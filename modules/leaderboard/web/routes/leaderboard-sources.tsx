@@ -42,7 +42,7 @@ export default function LeaderboardSourcesPage() {
       <Deck light="gold"
         compact
         label={tx("评测来源")}
-        kicker={<Link to="/leaderboard" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="返回模型榜" /></Link>}
+        kicker={<Link to="/leaderboard" className="inline-flex min-h-11 -my-2.5 items-center gap-1 hover:text-[var(--heat-hi)] lg:my-0 lg:min-h-0"><IconArrowLeft size={14} /><Text value="返回模型榜" /></Link>}
         title={tx("评测来源")}
         description={tx("每个来源测什么、怎样更新、是否进入排名，都可以在这里找到。")}
       />
@@ -58,17 +58,17 @@ export default function LeaderboardSourcesPage() {
               <span className="text-[12px] text-ink-4"><Text value="已审查来源与专项" /></span>
             </span>
           </div>
-          <Link to="/leaderboard/rules" className="inline-flex items-center gap-1.5 text-[13px] text-ink-3 transition-colors hover:text-accent"><Text value="排名怎么算" /><IconArrowUpRight size={14} />
+          <Link to="/leaderboard/rules" className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-ink-3 transition-colors hover:text-accent lg:min-h-0"><Text value="排名怎么算" /><IconArrowUpRight size={14} />
           </Link>
         </div>
       </header>
 
-      <nav aria-label={tx("来源分组")} className="scrollbar-none -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+      <nav aria-label={tx("来源分组")} className="h-scroll-bleed scroll-fade-x scrollbar-none mt-3 flex gap-2 overflow-x-auto overscroll-x-contain pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
         {groups.map((g) => (
           <a
             key={g.key}
             href={`#${g.key}`}
-            className="inline-flex h-8 shrink-0 items-center rounded-full border border-line bg-surface px-3 text-[13px] text-ink-3 transition-colors hover:border-line-strong hover:text-accent"
+            className="tap-scale inline-flex h-11 shrink-0 items-center rounded-full border border-line bg-surface px-4 text-[13px] text-ink-3 transition-colors hover:border-line-strong hover:text-accent lg:h-8 lg:px-3"
           >
             {g.name}
           </a>
@@ -88,7 +88,7 @@ export default function LeaderboardSourcesPage() {
           <ul className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-3 lg:gap-x-10">
             {g.sources.map((s) => (
               <li key={s.key} className="border-b border-line-soft">
-                <Link to={`/leaderboard/sources/${s.key}`} className="group flex h-full flex-col rounded-tile py-4 transition-colors active:bg-bg-sunk lg:-mx-3 lg:px-3 lg:hover:bg-bg-sunk">
+                <Link to={`/leaderboard/sources/${s.key}`} className="group tap-row flex h-full flex-col rounded-tile py-4 transition-colors active:bg-bg-sunk lg:-mx-3 lg:px-3 lg:hover:bg-bg-sunk">
                   <span className="flex items-center justify-between gap-3">
                     <span className="flex min-w-0 items-center gap-2.5">
                       <BrandMark brand={s.brand} size={24} />

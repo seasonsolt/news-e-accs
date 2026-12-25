@@ -10,12 +10,12 @@ export function meta({ matches }: { matches?: Array<{ id: string; data?: unknown
 }
 export default function Products() {
   const locale = useLocale();
-  return <div className="product-directory">
+  return <div className="product-directory pb-10">
     <Deck compact label={locale === "en" ? "Products" : "产品目录"}
       title={locale === "en" ? "Built to accelerate." : "为加速而创造。"}
       description={locale === "en" ? "Upcoming products and projects from e/acc." : "e/acc 即将发布的产品与项目。"} />
     <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {PRODUCTS.map((product) => <article key={product.slug} className="card relative flex flex-col p-5">
+      {PRODUCTS.map((product) => <article key={product.slug} className={`card relative flex flex-col p-5 ${product.status === "live" && product.url ? "tap-scale" : ""}`}>
         <div className="flex items-center gap-3">
           {product.logo
             ? <img src={product.logo} alt="" width={44} height={44} loading="lazy" decoding="async" className="size-11 shrink-0 rounded-[10px]" />

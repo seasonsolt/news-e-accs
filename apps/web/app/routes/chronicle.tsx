@@ -153,7 +153,7 @@ export default function ChroniclePage() {
               <p>{present ? tx("时光机落在此刻：这就是现在的站点。") : tx("回到 {0}，看本站当天的样子。", atLabel(date!))}</p>
               <div className="chronicle-slice-links">
                 {links.map((link) => (
-                  <Link key={link.to} to={withAt(link.to, recorded ? date : null)}>
+                  <Link key={link.to} to={withAt(link.to, recorded ? date : null)} className="tap-scale min-h-11 lg:min-h-0">
                     {link.label}
                     <IconArrowRight size={13} />
                   </Link>
@@ -180,7 +180,7 @@ export default function ChroniclePage() {
         stageRef={stage}
         caption={caption}
         action={WALK && (
-          <Link to="/chronicle/walk" className="chronicle-walk">
+          <Link to="/chronicle/walk" className="chronicle-walk tap-scale">
             <span className="chronicle-walk-label">{tx("走进去")}<span aria-hidden="true"> →</span></span>
             <span className="chronicle-walk-note">{tx("守火、种麦，走到今天的 AI 机房 · 约两分钟")}</span>
           </Link>
@@ -190,17 +190,17 @@ export default function ChroniclePage() {
 
       {/* The log chronometer docks directly beneath the sky header and stays within reach while reading. */}
       <section aria-label={tx("时间导航")} className="chronometer">
-        <button type="button" className="chronometer-step is-previous" disabled={previous === at} onClick={() => commit(previous)} title={stopTitle(previous)} aria-label={tx("上一个里程碑")}>
+        <button type="button" className="chronometer-step is-previous tap-scale size-11 lg:size-[34px]" disabled={previous === at} onClick={() => commit(previous)} title={stopTitle(previous)} aria-label={tx("上一个里程碑")}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3 5 8l5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <ChronicleAxis eras={chronicle.eras} milestones={chronicle.milestones} now={now} t={t} picture={at} onMove={move} onCommit={commit} />
-        <button type="button" className="chronometer-step is-next" disabled={following === at} onClick={() => commit(following)} title={stopTitle(following)} aria-label={tx("下一个里程碑")}>
+        <button type="button" className="chronometer-step is-next tap-scale size-11 lg:size-[34px]" disabled={following === at} onClick={() => commit(following)} title={stopTitle(following)} aria-label={tx("下一个里程碑")}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <div className="chronometer-controls">
           <div className="chronometer-jumps">
             {PANELS.map(([key, label, targetId]) => (
-              <button key={key} type="button" onClick={() => scrollToSection(targetId)}>
+              <button key={key} type="button" className="min-h-11 lg:min-h-0" onClick={() => scrollToSection(targetId)}>
                 <Text value={label} />
               </button>
             ))}
@@ -208,7 +208,7 @@ export default function ChroniclePage() {
           <p className={`chronometer-hint ${interacted ? "is-quiet" : ""}`} aria-hidden="true">
             <Text value="滚轮穿越 · 拖动定位 · ← → 逐幕切换" />
           </p>
-          <button type="button" className="chronometer-now" data-at-now={atNow || undefined} tabIndex={atNow ? -1 : 0} onClick={() => commit(now)}>
+          <button type="button" className="chronometer-now min-h-11 lg:min-h-0" data-at-now={atNow || undefined} tabIndex={atNow ? -1 : 0} onClick={() => commit(now)}>
             <Text value="回到现在" />
           </button>
         </div>

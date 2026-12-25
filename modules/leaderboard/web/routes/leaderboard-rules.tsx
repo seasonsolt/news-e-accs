@@ -115,7 +115,7 @@ const SECTIONS = [
 function Disclosure({ summary, children, defaultOpen = false }: { summary: React.ReactNode; children: React.ReactNode; defaultOpen?: boolean }) {
   return (
     <details className="disclosure group border-b border-line" open={defaultOpen}>
-      <summary className="flex items-center justify-between gap-3 py-4 text-[14px] font-semibold text-ink transition-colors hover:text-accent">
+      <summary className="flex min-h-11 items-center justify-between gap-3 py-4 text-[14px] font-semibold text-ink transition-colors hover:text-accent">
         {summary}
         <span className="shrink-0 text-[18px] font-normal leading-none text-ink-4 transition-transform duration-200 group-open:rotate-45" aria-hidden="true">
           +
@@ -162,7 +162,7 @@ export default function LeaderboardRulesPage() {
             ["/leaderboard", tx("模型榜")],
             ["/leaderboard/sources", tx("每一份评测证据")],
           ].map(([to, label]) => (
-            <Link key={to} to={to!} prefetch="intent" className="flex items-center justify-between rounded-control px-2 py-2 text-[14px] text-ink-2 transition-colors hover:bg-bg-sunk hover:text-ink">
+            <Link key={to} to={to!} prefetch="intent" className="tap-row flex min-h-11 items-center justify-between rounded-control px-2 py-2 text-[14px] text-ink-2 transition-colors hover:bg-bg-sunk hover:text-ink lg:min-h-0">
               {label}
               <IconChevronRight size={14} className="text-ink-4" />
             </Link>
@@ -176,12 +176,19 @@ export default function LeaderboardRulesPage() {
       <Deck light="gold"
         compact
         label={tx("排名怎么算")}
-        kicker={<Link to="/leaderboard" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="返回模型榜" /></Link>}
+        kicker={<Link to="/leaderboard" className="inline-flex min-h-11 -my-2.5 items-center gap-1 hover:text-[var(--heat-hi)] lg:my-0 lg:min-h-0"><IconArrowLeft size={14} /><Text value="返回模型榜" /></Link>}
         title={tx("排名怎么算")}
         description={tx("综合多家公开评测，了解排名背后的证据与方法。")}
       />
       <ReadingLayout aside={aside}>
-        <section className="mt-6 grid items-center gap-5 rounded-panel border border-line-soft bg-bg-sunk px-6 py-7 dark:bg-bg-muted/40 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:px-10 md:py-9 lg:grid-cols-1 xl:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
+        <nav aria-label={tx("本页内容")} className="h-scroll-bleed scroll-fade-x scrollbar-none mb-5 flex gap-2 overflow-x-auto overscroll-x-contain pb-1 lg:hidden">
+          {SECTIONS.map(([href, label]) => (
+            <a key={href} href={href} className="tap-scale inline-flex h-11 shrink-0 items-center rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-ink-2">
+              {tx(label)}
+            </a>
+          ))}
+        </nav>
+        <section className="mt-2 grid items-center gap-5 rounded-panel border border-line-soft bg-bg-sunk px-4 py-5 dark:bg-bg-muted/40 sm:px-6 sm:py-7 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)] md:px-10 md:py-9 lg:mt-6 lg:grid-cols-1 xl:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
           <p className="mono text-[48px] font-medium leading-none tracking-[-0.04em] text-accent md:text-center">0—100</p>
           <div>
             <h2 className="text-[18px] font-bold text-ink"><Text value="共同的证据，清楚的顺序。" /></h2>
@@ -251,7 +258,7 @@ export default function LeaderboardRulesPage() {
           </Disclosure>
         </section>
 
-        <Link to="/leaderboard/sources" className="mt-8 inline-flex items-center gap-1 text-[14px] font-medium text-accent hover:text-accent-ink"><Text value="查看每一份评测证据 →" /></Link>
+        <Link to="/leaderboard/sources" className="mt-6 inline-flex min-h-11 items-center gap-1 text-[14px] font-medium text-accent hover:text-accent-ink lg:mt-8 lg:min-h-0"><Text value="查看每一份评测证据 →" /></Link>
       </ReadingLayout>
     </>
   );

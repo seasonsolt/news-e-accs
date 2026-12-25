@@ -68,25 +68,25 @@ export function TimeDial({ bounds, className = "" }: { bounds: TimeMachineBounds
     <div className={`time-dial ${at ? "is-away" : ""} ${className}`}>
       <div className="time-dial-head">
         <span className="flex items-center gap-1"><IconHourglass size={12} /><Text value="时光机" /></span>
-        <Link to={chronicleHref(at)} className="time-dial-link"><Text value="加速史" /><IconChevronRight size={12} /></Link>
+        <Link to={chronicleHref(at)} className="time-dial-link min-h-11 -my-2.5 lg:my-0 lg:min-h-0"><Text value="加速史" /><IconChevronRight size={12} /></Link>
       </div>
       <div className="mt-1.5 flex items-center gap-1.5">
-        <button type="button" className="time-knob" aria-label={tx("前一天")} disabled={!!earliest && !!at && at <= earliest} onClick={() => travel(stepAt(at, -1, today))}>
+        <button type="button" className="time-knob tap-scale" aria-label={tx("前一天")} disabled={!!earliest && !!at && at <= earliest} onClick={() => travel(stepAt(at, -1, today))}>
           ‹
         </button>
-        <label className="time-dial-face relative flex h-8 min-w-0 flex-1 cursor-pointer items-center justify-center">
+        <label className="time-dial-face relative flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-center lg:h-8 lg:min-h-0">
           <SplitFlapText text={shown} trigger={flips} />
           <input
             type="date"
             aria-label={tx("选择日期")}
-            className="absolute inset-0 cursor-pointer opacity-0"
+            className="absolute inset-0 cursor-pointer text-[16px] opacity-0"
             min={earliest ?? undefined}
             max={addDays(today, -1)}
             value={at ?? ""}
             onChange={(e) => e.target.value && travel(e.target.value)}
           />
         </label>
-        <button type="button" className="time-knob" aria-label={tx("后一天")} disabled={!at} onClick={() => travel(stepAt(at, 1, today))}>
+        <button type="button" className="time-knob tap-scale" aria-label={tx("后一天")} disabled={!at} onClick={() => travel(stepAt(at, 1, today))}>
           ›
         </button>
       </div>
@@ -100,9 +100,10 @@ export function TimeDial({ bounds, className = "" }: { bounds: TimeMachineBounds
   );
 }
 
-/** The dial in a page's deck, while the site is on today; on a past day the bar over the page does its work. */
+/** The dial in a page's deck, while the site is on today; on a past day the bar over the page does its work.
+ * Phones reach the dial from 更多, keeping mobile report and leaderboard decks compact above the fold. */
 export function DeckDial({ bounds }: { bounds: TimeMachineBounds | null }) {
-  return useAt() ? null : <TimeDial bounds={bounds} className="w-[300px] max-w-full" />;
+  return useAt() ? null : <TimeDial bounds={bounds} className="hidden w-[300px] max-w-full lg:block" />;
 }
 
 /** Over a page showing a past day: which day (pick another on it), a step either way (none before the records begin), and the way back. */
@@ -120,17 +121,17 @@ export function TimeBar({ bounds }: { bounds: TimeMachineBounds | null }) {
   const atStart = !!bounds?.earliest && at <= bounds.earliest;
   const note = beforeRecord ? tx("本站那时还没有记录") : null;
   return (
-    <div role="region" aria-label={tx("时光机")} className="time-bar sticky top-0 z-30 -mx-4 mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 lg:mx-0 lg:px-3">
+    <div role="region" aria-label={tx("时光机")} className="time-bar bleed sticky top-0 z-30 mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 lg:mx-0 lg:px-3">
       <span className="flex min-w-0 items-center gap-2.5">
         <span className="time-bar-badge" aria-hidden="true"><IconHourglass size={14} /></span>
         <span className="flex min-w-0 flex-col leading-tight">
           <span className="time-bar-label"><Text value="时光机停在" />{note && <span className="time-bar-note"> · {note}</span>}</span>
-          <label className="time-bar-pick relative cursor-pointer">
+          <label className="time-bar-pick relative inline-flex min-h-11 cursor-pointer items-center lg:min-h-0">
             <strong className="time-bar-date">{atLabel(at)}</strong>
             <input
               type="date"
               aria-label={tx("选择日期")}
-              className="absolute inset-0 cursor-pointer opacity-0"
+              className="absolute inset-0 cursor-pointer text-[16px] opacity-0"
               min={bounds?.earliest ?? undefined}
               max={addDays(today, -1)}
               value={at}
@@ -140,10 +141,10 @@ export function TimeBar({ bounds }: { bounds: TimeMachineBounds | null }) {
         </span>
       </span>
       <span className="ml-auto flex flex-wrap items-center gap-1.5">
-        {!atStart && <Link to={withAt(here, prev)} className="time-bar-button" aria-label={tx("前一天")}><Text value="‹ 前一天" /></Link>}
-        <Link to={withAt(here, next)} className="time-bar-button" aria-label={tx("后一天")}><Text value="后一天 ›" /></Link>
-        <Link to={chronicleHref(at)} className="time-bar-button"><Text value="加速史" /></Link>
-        <Link to={withAt(here, null)} className="time-bar-button is-primary"><Text value="回到现在" /></Link>
+        {!atStart && <Link to={withAt(here, prev)} className="time-bar-button tap-scale" aria-label={tx("前一天")}><Text value="‹ 前一天" /></Link>}
+        <Link to={withAt(here, next)} className="time-bar-button tap-scale" aria-label={tx("后一天")}><Text value="后一天 ›" /></Link>
+        <Link to={chronicleHref(at)} className="time-bar-button tap-scale"><Text value="加速史" /></Link>
+        <Link to={withAt(here, null)} className="time-bar-button is-primary tap-scale"><Text value="回到现在" /></Link>
       </span>
     </div>
   );

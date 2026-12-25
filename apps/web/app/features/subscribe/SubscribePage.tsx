@@ -42,15 +42,15 @@ export function SubscribePage({ report, source }: { report: ReportDetail | null;
         <div className="max-w-[540px]" data-subscribe-page-form>
           {phase.kind === "sent" ? <Sent email={phase.email} source={source} /> : <>
             <EmailForm id="subscribe-page-email" source={source} email={email} setEmail={setEmail} phase={phase} formRef={formRef} onPhase={setPhase} buttonLabel="免费订阅日报" />
-            <p className="mt-3 text-[13px]"><Text value={locale === "en" ? "你将收到英文日报" : "你将收到中文日报"} />{" · "}
-              <a href={`${localePath("/subscribe", locale === "en" ? "zh" : "en")}?from=${source}`} className="underline underline-offset-4">{locale === "en" ? "Read in Chinese" : "改为英文日报"}</a></p>
+            <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-[13px]"><Text value={locale === "en" ? "你将收到英文日报" : "你将收到中文日报"} /><span aria-hidden="true">·</span>
+              <a href={`${localePath("/subscribe", locale === "en" ? "zh" : "en")}?from=${source}`} className="inline-flex min-h-11 -my-2.5 items-center underline underline-offset-4 lg:my-0 lg:min-h-0">{locale === "en" ? "Read in Chinese" : "改为英文日报"}</a></p>
           </>}
         </div>
       </Deck>
       {/* Desktop: the letter stands in front of the field, its head up in the sky. */}
       <div className="mt-8 grid grid-cols-1 items-start gap-10 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-16">
         <div>
-          <dl className="grid grid-cols-3 gap-4 border-y border-line py-5">
+          <dl className="grid grid-cols-1 gap-3.5 border-y border-line py-5 sm:grid-cols-3 sm:gap-4">
             {facts.map(([term, value]) => <div key={term}>
               <dt className="text-[13px] font-semibold text-accent">{term}</dt>
               <dd className="mt-1.5 text-[14px] leading-snug text-ink-2">{value}</dd>
@@ -87,7 +87,7 @@ export function SubscribePage({ report, source }: { report: ReportDetail | null;
               </div>
             </div>
           ) : <p className="rounded-card border border-line bg-surface p-6 text-[14px] leading-relaxed text-ink-3"><Text value="首份日报准备中。你可以先浏览精选新闻，了解我们关注的内容。" /><Link to="/" className="mt-4 block text-accent"><Text value="浏览精选新闻" /> →</Link></p>}
-          {report && <Link to={`/daily/${report.key}`} className="mt-4 inline-block text-[14px] font-semibold text-accent underline underline-offset-4"><Text value="阅读这期完整日报" /> →</Link>}
+          {report && <Link to={`/daily/${report.key}`} className="mt-3 inline-flex min-h-11 items-center text-[14px] font-semibold text-accent underline underline-offset-4 lg:mt-4 lg:min-h-0"><Text value="阅读这期完整日报" /> →</Link>}
         </section>
       </div>
     </div>

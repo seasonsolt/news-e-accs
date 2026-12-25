@@ -165,7 +165,10 @@ export function DepthLayer({ src, at, nearby }: { src: string; at: number; nearb
   useEffect(() => {
     const layer = ref.current;
     const stage = layer?.parentElement;
-    if (!allowed || !layer || !stage) return;
+    // Touch/coarse-pointer devices keep the crisp static <Plate> underneath without creating a WebGL
+    // context or running a continuous 24-step raymarch fragment shader loop at idle.
+    const fine = hasFinePointer();
+    if (!allowed || !fine || !layer || !stage) return;
     // A fresh canvas per run: its context is released on cleanup and a released one cannot come back
     // (StrictMode runs this twice on the same element).
     const canvas = document.createElement("canvas");
@@ -224,7 +227,6 @@ export function DepthLayer({ src, at, nearby }: { src: string; at: number; nearb
     let flight: { start: number; from: number; to: number } | null = null;
     const target = { x: 0, y: 0 };
     const pointer = { x: 0, y: 0 };
-    const fine = hasFinePointer();
 
     const drop = (slot: Slot | null) => {
       if (!slot) return;
@@ -301,19 +303,21 @@ export function DepthLayer({ src, at, nearby }: { src: string; at: number; nearb
       if (!front) return;
       const ease = 1 - (1 - EASE) ** Math.min(4, previous ? (now - previous) / (1000 / 60) : 1);
       previous = now;
-      if (!fine) {
-        target.x = 0.5 * Math.sin(now * 0.00021);
-        target.y = 0.5 * Math.sin(now * 0.00013 + 1);
-      }
       pointer.x += (target.x - pointer.x) * ease;
       pointer.y += (target.y - pointer.y) * ease;
+      const settled = !flight && Math.hypot(target.x - pointer.x, target.y - pointer.y) < 0.0005;
+      if (settled) {
+        pointer.x = target.x;
+        pointer.y = target.y;
+      }
       // Screen y runs down, texture y up: moving the pointer down lifts what is near.
       gl.uniform2f(uPointer, pointer.x, -pointer.y);
       const u = flight ? Math.min(1, (now - flight.start) / FLIGHT_MS) : 0;
       if (flight) gl.uniform1f(uWarp, flight.from + (flight.to - flight.from) * u);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (u === 1) land();
-      if (visible) frame = requestAnimationFrame(draw);
+      if (visible && (!settled || flight)) frame = requestAnimationFrame(draw);
+      else previous = 0;
     };
     const start = () => { if (!frame && front && visible) frame = requestAnimationFrame(draw); };
 
@@ -366,8 +370,13 @@ export function DepthLayer({ src, at, nearby }: { src: string; at: number; nearb
       const box = stage.getBoundingClientRect();
       target.x = ((event.clientX - box.left) / box.width) * 2 - 1;
       target.y = ((event.clientY - box.top) / box.height) * 2 - 1;
+      start();
     };
-    const onLeave = () => { target.x = 0; target.y = 0; };
+    const onLeave = () => {
+      target.x = 0;
+      target.y = 0;
+      start();
+    };
     const onLost = () => { cancelled = true; highRequest?.abort(); highRequest = null; cancelAnimationFrame(frame); setFailed(true); };
     let resizeFrame = 0;
     const scheduleResize = () => {
@@ -413,7 +422,7 @@ export function DepthLayer({ src, at, nearby }: { src: string; at: number; nearb
   // Only while the layer is drawing: the static plate needs none of this.
   const ahead = nearby.join("\n");
   useEffect(() => {
-    if (!allowed || !ahead) return;
+    if (!allowed || !hasFinePointer() || !ahead) return;
     const timer = setTimeout(() => { for (const next of ahead.split("\n")) fetchPlate(cache.current, next, prefetchWidth.current); }, NEARBY_DELAY_MS);
     return () => clearTimeout(timer);
   }, [allowed, ahead]);

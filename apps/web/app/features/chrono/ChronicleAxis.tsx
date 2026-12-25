@@ -98,8 +98,9 @@ export function ChronicleAxis({ eras, milestones, now, t, picture, onMove, onCom
     const time = nearest
       ? tx(timeLabel(nearest.m.t, now, nearest.m.precision, nearest.m.date))
       : tx(timeLabel(targetT, now));
+    const margin = pos.width < 480 ? 22 : 8;
     return {
-      pct: Math.min(92, Math.max(8, pos.position * 100)),
+      pct: Math.min(100 - margin, Math.max(margin, pos.position * 100)),
       time,
       title: nearest ? nearest.m.title : era?.title ?? "",
       forecast: !!(nearest?.m.forecast || era?.forecast),
@@ -241,7 +242,7 @@ export function ChronicleAxis({ eras, milestones, now, t, picture, onMove, onCom
       {zoomed && (
         <div className="chronicle-zoom">
           <span>×{Number((1 / span).toFixed(1))}</span>
-          <button type="button" onClick={resetZoom}><Text value="重置缩放" /></button>
+          <button type="button" className="min-h-11 px-3.5 lg:min-h-0" onClick={resetZoom}><Text value="重置缩放" /></button>
         </div>
       )}
     </div>

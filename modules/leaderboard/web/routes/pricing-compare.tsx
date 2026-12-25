@@ -180,9 +180,9 @@ export function headers() {
 function ModelHead({ side }: { side: LbCompareSide }) {
   const { model, hasPage } = side.row;
   return (
-    <span className="inline-flex items-center justify-end gap-2">
-      <BrandMark brand={model.brand} size={22} />
-      {hasPage ? <Link to={`/leaderboard/${model.slug}`} className="font-semibold text-ink hover:text-accent">{model.name}</Link> : <span className="font-semibold text-ink">{model.name}</span>}
+    <span className="inline-flex max-w-full items-center justify-end gap-1.5 sm:gap-2">
+      <BrandMark brand={model.brand} size={20} className="shrink-0 max-sm:hidden" />
+      {hasPage ? <Link to={`/leaderboard/${model.slug}`} className="inline-flex min-h-11 items-center text-right font-semibold text-ink hover:text-accent lg:min-h-0">{model.name}</Link> : <span className="font-semibold text-ink">{model.name}</span>}
     </span>
   );
 }
@@ -211,34 +211,34 @@ function SpecTable({ sides }: { sides: LbCompareResponse["sides"] }) {
   const tx = useTranslate();
   const rank = (r: number | null) => (r !== null ? `#${r}` : "—");
   return (
-    <div className="mt-4 overflow-x-auto">
-      <table className="w-full min-w-[480px] text-[13px]">
+    <div className="mt-4 overflow-x-auto overscroll-x-contain">
+      <table className="w-full table-fixed text-[13px] sm:table-auto">
         <thead className="text-[12px] text-ink-4">
           <tr className="border-b border-line">
-            <th className="py-2 text-left font-medium"><Text value="美元 / 每百万 Token" /></th>
-            {sides.map((s) => <th key={s.row.model.slug} className="py-2 pl-3 text-right font-medium"><ModelHead side={s} /></th>)}
+            <th className="w-[34%] py-2 text-left font-medium sm:w-auto"><Text value="美元 / 每百万 Token" /></th>
+            {sides.map((s) => <th key={s.row.model.slug} className="w-[33%] py-2 pl-2 text-right font-medium sm:w-auto sm:pl-3"><ModelHead side={s} /></th>)}
           </tr>
         </thead>
         <tbody>
           <Row label="输入">{sides.map((s) => <PriceCell key={s.row.model.slug} side={s} field="input" />)}</Row>
           <Row label="输出">{sides.map((s) => <PriceCell key={s.row.model.slug} side={s} field="output" />)}</Row>
           <Row label="缓存输入">{sides.map((s) => <PriceCell key={s.row.model.slug} side={s} field="cached" />)}</Row>
-          <Row label="厂商">{sides.map((s) => <td key={s.row.model.slug} className="py-2.5 pl-3 text-right text-ink-2">{s.row.model.provider ?? "—"}</td>)}</Row>
-          {sides.some((s) => s.contextWindowTokens) && <Row label="上下文窗口">{sides.map((s) => <td key={s.row.model.slug} className="num py-2.5 pl-3 text-right text-ink-2">{s.contextWindowTokens ? tx(tokensWan(s.contextWindowTokens)) : "—"}</td>)}</Row>}
-          <Row label="上线日期">{sides.map((s) => <td key={s.row.model.slug} className="num py-2.5 pl-3 text-right text-ink-2">{s.row.model.releasedAt ?? "—"}</td>)}</Row>
+          <Row label="厂商">{sides.map((s) => <td key={s.row.model.slug} className="py-2.5 pl-2 text-right text-ink-2 sm:pl-3">{s.row.model.provider ?? "—"}</td>)}</Row>
+          {sides.some((s) => s.contextWindowTokens) && <Row label="上下文窗口">{sides.map((s) => <td key={s.row.model.slug} className="num py-2.5 pl-2 text-right text-ink-2 sm:pl-3">{s.contextWindowTokens ? tx(tokensWan(s.contextWindowTokens)) : "—"}</td>)}</Row>}
+          <Row label="上线日期">{sides.map((s) => <td key={s.row.model.slug} className="num py-2.5 pl-2 text-right text-ink-2 sm:pl-3">{s.row.model.releasedAt ?? "—"}</td>)}</Row>
           {sides[0].boards.map((board, i) => (
             <tr key={board.key} className="border-b border-line-soft last:border-0">
               <th scope="row" className="py-2.5 text-left align-top font-normal text-ink-3">
-                <Link to={board.href} className="hover:text-accent">{tx("{0}排名", board.name)}</Link>
+                <Link to={board.href} className="inline-flex min-h-11 -my-2 items-center hover:text-accent lg:my-0 lg:min-h-0">{tx("{0}排名", board.name)}</Link>
               </th>
-              {sides.map((s) => <td key={s.row.model.slug} className="num py-2.5 pl-3 text-right text-ink-2">{rank(s.boards[i]!.rank)}</td>)}
+              {sides.map((s) => <td key={s.row.model.slug} className="num py-2.5 pl-2 text-right text-ink-2 sm:pl-3">{rank(s.boards[i]!.rank)}</td>)}
             </tr>
           ))}
-          <Row label="核对日期">{sides.map((s) => <td key={s.row.model.slug} className="num py-2.5 pl-3 text-right text-ink-4">{s.row.price.verifiedOn ?? "—"}</td>)}</Row>
+          <Row label="核对日期">{sides.map((s) => <td key={s.row.model.slug} className="num py-2.5 pl-2 text-right text-ink-4 sm:pl-3">{s.row.price.verifiedOn ?? "—"}</td>)}</Row>
           <Row label="价格来源">
             {sides.map((s) => (
-              <td key={s.row.model.slug} className="py-2.5 pl-3 text-right">
-                {s.row.price.officialUrl ? <a href={s.row.price.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink-3 hover:text-accent"><Text value="价格来源" /><IconExternal size={12} /></a> : "—"}
+              <td key={s.row.model.slug} className="py-2.5 pl-2 text-right sm:pl-3">
+                {s.row.price.officialUrl ? <a href={s.row.price.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 -my-2 items-center gap-1 text-ink-3 hover:text-accent lg:my-0 lg:min-h-0"><Text value="价格来源" /><IconExternal size={12} /></a> : "—"}
               </td>
             ))}
           </Row>
@@ -261,25 +261,26 @@ function BenchmarkTable({ sides, benchmarks }: { sides: LbCompareResponse["sides
         </p>
       </div>
       <p className="mt-1 text-[13px] text-ink-3"><Text value="列出双方共同参加的计分基准成绩（按权重从高到低排列），绿色标注该项领先方。" /></p>
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[520px] text-[13px]">
+      <div className="mt-4 overflow-x-auto overscroll-x-contain">
+        <table className="w-full table-fixed text-[13px] sm:table-auto">
           <thead className="text-[12px] text-ink-4">
             <tr className="border-b border-line">
-              <th className="py-2 text-left font-medium"><Text value="评测来源" /></th>
-              <th className="py-2 pl-3 text-left font-medium"><Text value="维度" /></th>
-              <th className="py-2 pl-3 text-right font-medium">{a.row.model.name}</th>
-              <th className="py-2 pl-3 text-right font-medium">{b.row.model.name}</th>
+              <th className="w-[46%] py-2 text-left font-medium sm:w-auto"><Text value="评测来源" /></th>
+              <th className="hidden py-2 pl-3 text-left font-medium sm:table-cell"><Text value="维度" /></th>
+              <th className="w-[27%] py-2 pl-2 text-right font-medium sm:w-auto sm:pl-3"><span className="block truncate">{a.row.model.name}</span></th>
+              <th className="w-[27%] py-2 pl-2 text-right font-medium sm:w-auto sm:pl-3"><span className="block truncate">{b.row.model.name}</span></th>
             </tr>
           </thead>
           <tbody>
             {benchmarks.map((row) => (
               <tr key={row.sourceKey} className="border-b border-line-soft last:border-0">
                 <th scope="row" className="py-2.5 text-left font-normal">
-                  <Link to={`/leaderboard/sources/${row.sourceKey}`} className="text-ink-2 hover:text-accent">{row.sourceName}</Link>
+                  <Link to={`/leaderboard/sources/${row.sourceKey}`} className="inline-flex min-h-11 -my-2 items-center text-ink-2 hover:text-accent lg:my-0 lg:min-h-0">{row.sourceName}</Link>
+                  {row.groupName && <span className="block text-[12px] text-ink-4 sm:hidden">{row.groupName}</span>}
                 </th>
-                <td className="py-2.5 pl-3 text-[12px] text-ink-4">{row.groupName || "—"}</td>
-                <td className={`num py-2.5 pl-3 text-right ${row.winner === "a" ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-ink-2"}`}>{row.scoreA}</td>
-                <td className={`num py-2.5 pl-3 text-right ${row.winner === "b" ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-ink-2"}`}>{row.scoreB}</td>
+                <td className="hidden py-2.5 pl-3 text-[12px] text-ink-4 sm:table-cell">{row.groupName || "—"}</td>
+                <td className={`num py-2.5 pl-2 text-right sm:pl-3 ${row.winner === "a" ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-ink-2"}`}>{row.scoreA}</td>
+                <td className={`num py-2.5 pl-2 text-right sm:pl-3 ${row.winner === "b" ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-ink-2"}`}>{row.scoreB}</td>
               </tr>
             ))}
           </tbody>
@@ -292,39 +293,66 @@ function BenchmarkTable({ sides, benchmarks }: { sides: LbCompareResponse["sides
 function CostTable({ sides }: { sides: LbCompareResponse["sides"] }) {
   const tx = useTranslate();
   return (
-    <div className="mt-4 overflow-x-auto">
-      <table className="w-full min-w-[560px] text-[13px]">
-        <thead className="text-[12px] text-ink-4">
-          <tr className="border-b border-line">
-            <th className="py-2 text-left font-medium"><Text value="用量" /></th>
-            {sides.map((s) => <th key={s.row.model.slug} className="py-2 pl-3 text-right font-medium">{s.row.model.name}</th>)}
-            <th className="py-2 pl-3 text-right font-medium"><Text value="差距" /></th>
-          </tr>
-        </thead>
-        <tbody>
-          {PRESETS.map((p) => {
-            const costs = sides.map((s) => requestCost(s.row, p.input, p.output)!);
-            const [lo, hi] = [Math.min(...costs), Math.max(...costs)];
-            const cheaper = sides[costs.indexOf(lo)]!.row.model.name;
-            return (
-              <tr key={p.key} className="border-b border-line-soft last:border-0">
-                <td className="py-2.5 align-top">
-                  <span className="block text-ink-2">{tx(p.label)}</span>
-                  <span className="num block text-[12px] text-ink-4">{tx("{0} 输入 / {1} 输出", tokensShort(p.input), tokensShort(p.output))}</span>
-                </td>
+    <>
+      <ul className="mt-4 divide-y divide-line border-y border-line sm:hidden">
+        {PRESETS.map((p) => {
+          const costs = sides.map((s) => requestCost(s.row, p.input, p.output)!);
+          const [lo, hi] = [Math.min(...costs), Math.max(...costs)];
+          const cheaper = sides[costs.indexOf(lo)]!.row.model.name;
+          return (
+            <li key={p.key} className="py-3.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-semibold text-[14px] text-ink">{tx(p.label)}</span>
+                <span className="num text-[12px] text-ink-4">{tx("{0} 输入 / {1} 输出", tokensShort(p.input), tokensShort(p.output))}</span>
+              </div>
+              <dl className="mt-2.5 grid grid-cols-2 gap-3 rounded-control bg-bg-sunk/60 px-3 py-2 text-[12px]">
                 {costs.map((c, i) => (
-                  <td key={sides[i]!.row.model.slug} className="py-2.5 pl-3 text-right align-top">
-                    <span className="num block text-ink">{usd(c)}</span>
-                    <span className="num block text-[12px] text-ink-4">{tx("每千次 {0}", usd(c * 1000))}</span>
-                  </td>
+                  <div key={sides[i]!.row.model.slug} className="min-w-0">
+                    <dt className="truncate text-ink-4">{sides[i]!.row.model.name}</dt>
+                    <dd className="num mt-0.5 text-[16px] font-semibold text-ink">{usd(c)}</dd>
+                    <dd className="num text-[12px] text-ink-4">{tx("每千次 {0}", usd(c * 1000))}</dd>
+                  </div>
                 ))}
-                <td className="py-2.5 pl-3 text-right align-top text-ink-2">{lo === hi ? tx("相同") : tx("{0} 便宜 {1} 倍", cheaper, times(hi / lo))}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+              </dl>
+              <p className="mt-2 text-[12px] font-medium text-accent">{lo === hi ? tx("相同") : tx("{0} 便宜 {1} 倍", cheaper, times(hi / lo))}</p>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="table-scroll mt-4 hidden overflow-x-auto overscroll-x-contain sm:block">
+        <table className="w-full min-w-[560px] text-[13px]">
+          <thead className="text-[12px] text-ink-4">
+            <tr className="border-b border-line">
+              <th className="py-2 text-left font-medium"><Text value="用量" /></th>
+              {sides.map((s) => <th key={s.row.model.slug} className="py-2 pl-3 text-right font-medium">{s.row.model.name}</th>)}
+              <th className="py-2 pl-3 text-right font-medium"><Text value="差距" /></th>
+            </tr>
+          </thead>
+          <tbody>
+            {PRESETS.map((p) => {
+              const costs = sides.map((s) => requestCost(s.row, p.input, p.output)!);
+              const [lo, hi] = [Math.min(...costs), Math.max(...costs)];
+              const cheaper = sides[costs.indexOf(lo)]!.row.model.name;
+              return (
+                <tr key={p.key} className="border-b border-line-soft last:border-0">
+                  <td className="py-2.5 align-top">
+                    <span className="block text-ink-2">{tx(p.label)}</span>
+                    <span className="num block text-[12px] text-ink-4">{tx("{0} 输入 / {1} 输出", tokensShort(p.input), tokensShort(p.output))}</span>
+                  </td>
+                  {costs.map((c, i) => (
+                    <td key={sides[i]!.row.model.slug} className="py-2.5 pl-3 text-right align-top">
+                      <span className="num block text-ink">{usd(c)}</span>
+                      <span className="num block text-[12px] text-ink-4">{tx("每千次 {0}", usd(c * 1000))}</span>
+                    </td>
+                  ))}
+                  <td className="py-2.5 pl-3 text-right align-top text-ink-2">{lo === hi ? tx("相同") : tx("{0} 便宜 {1} 倍", cheaper, times(hi / lo))}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -334,10 +362,10 @@ function Related({ side }: { side: LbCompareSide }) {
   return (
     <div className="min-w-0">
       <h3 className="text-[14px] font-semibold text-ink">{tx("{0} 与其他模型", side.row.model.name)}</h3>
-      <ul className="mt-2 space-y-1.5 text-[13px]">
+      <ul className="mt-2 space-y-0.5 text-[14px] lg:space-y-1.5 lg:text-[13px]">
         {side.related.map((r) => (
           <li key={r.pair}>
-            <Link to={`/pricing/compare/${r.pair}`} className="text-ink-3 hover:text-accent">{tx("{0} 与 {1}", side.row.model.name, r.model.name)}</Link>
+            <Link to={`/pricing/compare/${r.pair}`} className="inline-flex min-h-11 items-center text-ink-3 hover:text-accent lg:min-h-0">{tx("{0} 与 {1}", side.row.model.name, r.model.name)}</Link>
           </li>
         ))}
       </ul>
@@ -357,7 +385,7 @@ export default function PricingComparePage() {
       <Deck light="gold"
         compact
         label={tx("API 价格对比")}
-        kicker={<Link to="/pricing" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="全部模型价格" /></Link>}
+        kicker={<Link to="/pricing" className="inline-flex min-h-11 -my-2.5 items-center gap-1 hover:text-[var(--heat-hi)] lg:my-0 lg:min-h-0"><IconArrowLeft size={14} /><Text value="全部模型价格" /></Link>}
         title={tx("{0} 与 {1} API 价格对比", a.row.model.name, b.row.model.name)}
         description={chatSummary(tx, data.sides)}
       />
@@ -365,9 +393,9 @@ export default function PricingComparePage() {
         {ranks && <p>{ranks}</p>}
         <p><Text value="价格取自 OpenRouter 公开模型列表的标准按量付费价，输入按未命中缓存计算；OpenRouter 上没有的模型用厂商官方价，以人民币标价的按本轮汇率折算为美元。" /></p>
         <div className="flex flex-wrap gap-x-5 gap-y-1">
-          <Link to="/pricing#calculator" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="用计算器按自己的用量算" /><IconArrowRight size={13} /></Link>
-          <Link to="/leaderboard" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="查看模型榜排名" /><IconArrowRight size={13} /></Link>
-          <Link to="/index/cost-of-intelligence" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="同等能力的历史降价趋势" /><IconArrowRight size={13} /></Link>
+          <Link to="/pricing#calculator" className="inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink lg:min-h-0"><Text value="用计算器按自己的用量算" /><IconArrowRight size={13} /></Link>
+          <Link to="/leaderboard" className="inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink lg:min-h-0"><Text value="查看模型榜排名" /><IconArrowRight size={13} /></Link>
+          <Link to="/index/cost-of-intelligence" className="inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink lg:min-h-0"><Text value="同等能力的历史降价趋势" /><IconArrowRight size={13} /></Link>
         </div>
       </section>
 

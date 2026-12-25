@@ -173,7 +173,7 @@ export default function ChangelogPage() {
       </RailSection>
       <RailSection title={tx("有想法或遇到问题")}>
         <p className="text-[13px] leading-[1.75] text-ink-3"><Text value="想要的功能、用着不顺的地方，都可以在反馈页告诉我们。" /></p>
-        <IntentLink viewTransition to="/feedback" className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:underline">
+        <IntentLink viewTransition to="/feedback" className="mt-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent hover:underline lg:mt-3 lg:min-h-0">
           <Text value="去反馈" /> <IconChevronRight size={14} />
         </IntentLink>
       </RailSection>
@@ -185,6 +185,24 @@ export default function ChangelogPage() {
     <Deck compact label={tx("更新日志")} title={tx("更新日志")} description={tx("新功能、调整、下线，都写在这里。")} />
     <div className="h-6" />
     <ReadingLayout aside={aside}>
+      <div role="group" aria-label={tx("按类型看")} className="h-scroll-bleed scroll-fade-x scrollbar-none mb-6 flex gap-2 overflow-x-auto overscroll-x-contain pb-1 lg:hidden">
+        {[null, ...KINDS].map((k) => {
+          const active = kind === k;
+          return (
+            <button
+              key={k ?? "all"}
+              type="button"
+              onClick={() => setKind(k)}
+              aria-pressed={active}
+              className={`tap-scale inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[13px] font-medium transition-colors ${active ? "border-accent/50 bg-accent-soft text-accent" : "border-line bg-surface text-ink-2"}`}
+            >
+              <span className={`size-1.5 rounded-full ${k ? KIND_DOT[k] : "bg-ink-2"}`} aria-hidden="true" />
+              <span>{tx(k ?? "全部")}</span>
+              <span className="num text-[12px] text-ink-4">{k ? data.releases.filter((r) => r.kind === k).length : data.releases.length}</span>
+            </button>
+          );
+        })}
+      </div>
       <div className="space-y-12">
         {[...groups.entries()].map(([date, releases]) => {
           if (SITE_FEATURE && releases.some((r) => r.feature)) return <FeatureDay key={date} date={date} releases={releases} Drawing={SITE_FEATURE} />;

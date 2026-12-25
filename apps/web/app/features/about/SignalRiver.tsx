@@ -9,7 +9,7 @@ import { useTranslate } from "../../lib/i18n";
 // says is also written in the page.
 import { withSubject } from "@aihot/site";
 import { useEffect, useRef, type ReactNode } from "react";
-import { useMotionAllowed } from "../motion/preferences";
+import { hasFinePointer, useMotionAllowed } from "../motion/preferences";
 import { EDITION } from "../report/format";
 
 export interface RiverSource {
@@ -242,10 +242,10 @@ function paintStatic(ctx: CanvasRenderingContext2D, L: Layout, col: Colors) {
 }
 
 /** The day's paper: a nameplate bar, the headline and two columns of rules. `glow` lights it. */
-function paintPaper(ctx: CanvasRenderingContext2D, L: Layout, col: Colors, glow: number) {
+function paintPaper(ctx: CanvasRenderingContext2D, L: Layout, col: Colors, glow: number, blur = true) {
   const p = L.paper;
   ctx.save();
-  if (glow > 0) {
+  if (glow > 0 && blur) {
     ctx.shadowColor = rgba(col.accent, 0.55 * glow);
     ctx.shadowBlur = 18 * glow;
   }
@@ -317,6 +317,9 @@ export function SignalRiver({
     const layer = document.createElement("canvas");
     const lctx = layer.getContext("2d")!;
     const still = !motionAllowed;
+    const fine = hasFinePointer();
+    const lowPower = !fine || window.innerWidth < 961;
+    const maxPulses = lowPower ? 18 : 80;
 
     let L: Layout | null = null;
     let col = readColors(probe);
@@ -327,6 +330,7 @@ export function SignalRiver({
     let flashAt = -Infinity;
     let hover: { s: number | null; bundle: number | null; paper: boolean } | null = null;
     let frame = 0;
+    let timer = 0;
     let last = 0;
     // The intro starts the first time the river is seen.
     let introAt = still ? -Infinity : 0;
@@ -339,7 +343,7 @@ export function SignalRiver({
       const w = wrap.clientWidth;
       const h = wrap.clientHeight;
       if (w < 10 || h < 10) return;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(lowPower ? 1.5 : 2, window.devicePixelRatio || 1);
       for (const c of [canvas, layer]) {
         c.width = Math.round(w * dpr);
         c.height = Math.round(h * dpr);
@@ -417,7 +421,7 @@ export function SignalRiver({
       }
 
       const f = (now - flashAt) / FLASH_MS;
-      if (f >= 0 && f < 1) paintPaper(ctx, L, col, 1 - f);
+      if (f >= 0 && f < 1) paintPaper(ctx, L, col, 1 - f, !lowPower);
 
       const fx = focusRef.current;
       if (fx !== null && fx !== undefined) {
@@ -428,8 +432,9 @@ export function SignalRiver({
 
     const tick = (now: number) => {
       frame = 0;
-      if (disposed || !L) return;
-      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0);
+      timer = 0;
+      if (disposed || !L || !visible || document.hidden) return;
+      const dt = Math.min(0.08, last ? (now - last) / 1000 : 0);
       last = now;
       if (!introAt) introAt = now;
       if (now - introAt < INTRO_MS * 0.8) {
@@ -437,8 +442,8 @@ export function SignalRiver({
         schedule();
         return;
       }
-      spawnDebt += dt * (L.w >= 900 ? 7 : 4.5);
-      while (spawnDebt >= 1 && pulses.length < 80) {
+      spawnDebt += dt * (lowPower ? 2.5 : L.w >= 900 ? 7 : 4.5);
+      while (spawnDebt >= 1 && pulses.length < maxPulses) {
         spawnDebt -= 1;
         const s = passing.length > 0 && Math.random() < 0.11 ? passing[Math.floor(Math.random() * passing.length)]! : Math.floor(Math.random() * L.strands.length);
         pulses.push({ s, x: -Math.random() * 30, v: L.w * (0.12 + Math.random() * 0.06) });
@@ -458,11 +463,21 @@ export function SignalRiver({
       schedule();
     };
 
+    const stopLoop = () => {
+      if (frame) { cancelAnimationFrame(frame); frame = 0; }
+      if (timer) { clearTimeout(timer); timer = 0; }
+    };
     const schedule = () => {
-      if (!frame && !still && visible && !document.hidden && !disposed) frame = requestAnimationFrame(tick);
+      if (still || !visible || document.hidden || disposed) return;
+      if (lowPower) {
+        // Throttled ambient timer on phones so idle rAF/s stays 0.
+        if (!timer) timer = window.setTimeout(() => tick(performance.now()), 60);
+      } else if (!frame) {
+        frame = requestAnimationFrame(tick);
+      }
     };
     const redraw = () => {
-      if (still || !frame) draw(performance.now());
+      if (still || (!frame && !timer)) draw(performance.now());
     };
     redrawRef.current = redraw;
 
@@ -538,11 +553,13 @@ export function SignalRiver({
     const seen = new IntersectionObserver(([entry]) => {
       visible = !!entry?.isIntersecting;
       last = 0;
-      schedule();
+      if (visible) schedule();
+      else stopLoop();
     });
     const onVisibility = () => {
       last = 0;
-      schedule();
+      if (document.hidden) stopLoop();
+      else schedule();
     };
 
     build();
@@ -552,18 +569,22 @@ export function SignalRiver({
     seen.observe(wrap);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
     document.addEventListener("visibilitychange", onVisibility);
-    wrap.addEventListener("pointermove", onMove);
-    wrap.addEventListener("pointerleave", onLeave);
+    if (fine) {
+      wrap.addEventListener("pointermove", onMove);
+      wrap.addEventListener("pointerleave", onLeave);
+    }
     return () => {
       disposed = true;
-      if (frame) cancelAnimationFrame(frame);
+      stopLoop();
       redrawRef.current = () => {};
       resize.disconnect();
       seen.disconnect();
       theme.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      wrap.removeEventListener("pointermove", onMove);
-      wrap.removeEventListener("pointerleave", onLeave);
+      if (fine) {
+        wrap.removeEventListener("pointermove", onMove);
+        wrap.removeEventListener("pointerleave", onLeave);
+      }
     };
   }, [sources, motionAllowed]);
 

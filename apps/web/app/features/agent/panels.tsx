@@ -152,11 +152,11 @@ export function RssPanel(props: AgentPanelProps) {
       <Block title="按分类订阅">
         <Table
           head={["分类", "摘要", "全文"]}
-          minWidth={420}
+          minWidth={460}
           rows={FEED_CATEGORIES.map(([slug, label]) => [
             <span className="font-medium text-ink">{tx(label)}</span>,
-            <span className="inline-flex items-center gap-2"><Mono>{`${prefix}/category/${slug}.xml`}</Mono><CopyButton text={addressOf(props, `${prefix}/category/${slug}.xml`)} className="!h-6 !px-1.5" /></span>,
-            <span className="inline-flex items-center gap-2"><Mono>{`${prefix}/full/category/${slug}.xml`}</Mono><CopyButton text={addressOf(props, `${prefix}/full/category/${slug}.xml`)} className="!h-6 !px-1.5" /></span>,
+            <span className="inline-flex items-center gap-2"><Mono>{`${prefix}/category/${slug}.xml`}</Mono><CopyButton text={addressOf(props, `${prefix}/category/${slug}.xml`)} className="lg:!h-6 lg:!px-1.5" /></span>,
+            <span className="inline-flex items-center gap-2"><Mono>{`${prefix}/full/category/${slug}.xml`}</Mono><CopyButton text={addressOf(props, `${prefix}/full/category/${slug}.xml`)} className="lg:!h-6 lg:!px-1.5" /></span>,
           ])}
         />
       </Block>

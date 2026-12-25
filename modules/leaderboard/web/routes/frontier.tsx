@@ -81,9 +81,9 @@ function More({ children }: { children: ReactNode }) {
 
 function Figure({ label, value, note }: { label: string; value: ReactNode; note: ReactNode }) {
   return (
-    <div className="min-w-0 border-t border-current/30 pt-5">
+    <div className="min-w-0 border-t border-current/30 pt-4 sm:pt-5">
       <p className="truncate font-mono text-[12px] uppercase tracking-[0.12em] text-[color:var(--deck-faint)]">{label}</p>
-      <p className="num mt-3 truncate font-mono text-[24px] leading-none text-[color:var(--deck-ink)] sm:text-[36px]">{value}</p>
+      <p className="num mt-2.5 truncate font-mono text-[20px] leading-none text-[color:var(--deck-ink)] sm:mt-3 sm:text-[28px] lg:text-[36px]">{value}</p>
       <p className="mt-2 line-clamp-2 text-[13px] leading-snug text-[color:var(--deck-dim)] sm:text-[14px]">{note}</p>
     </div>
   );
@@ -154,12 +154,12 @@ function Prices({ top, fx }: { top: LbBoardEntry[]; fx: LbFx | null }) {
       </div>
       {axis ? (
         <div>
-          <div className="num flex justify-between pl-[calc(min(40%,160px)+12px)] font-mono text-[12px] text-ink-4" aria-hidden="true">
+          <div className="num flex justify-between pl-[calc(min(40%,160px)+12px)] pr-1.5 font-mono text-[12px] text-ink-4" aria-hidden="true">
             {Array.from({ length: axis.hi - axis.lo + 1 }, (_, i) => <span key={i}>{usd(10 ** (axis.lo + i))}</span>)}
           </div>
           <ul className="mt-1 border-b border-line">
             {rows.map(({ entry, price }) => (
-              <li key={entry.model.slug} className="grid grid-cols-[min(40%,160px)_minmax(0,1fr)] items-center gap-3 border-t border-line py-2.5">
+              <li key={entry.model.slug} className="grid grid-cols-[min(40%,160px)_minmax(0,1fr)] items-center gap-3 border-t border-line py-2.5 pr-1.5">
                 <span className="flex min-w-0 items-center gap-2.5 text-[14px] text-ink-2">
                   <BrandMark brand={entry.model.brand} size={24} />
                   <span className="truncate">{entry.model.name}</span>
@@ -218,16 +218,16 @@ function CostChart({ tiers, lead, asOf }: { tiers: CostTier[]; lead: CostTier; a
     <figure className="m-0">
       <div className="num relative h-[220px] font-mono text-[12px] text-ink-4 sm:h-[260px]" role="img" aria-label={tx("{0} 级能力的最低价格：从 {1} 降到 {2}", lead.reference, dollars(first.price), dollars(last.price))}>
         {grid.map((v) => <span key={v} className="absolute left-0 -translate-y-1/2" style={{ top: `${y(v)}%` }} aria-hidden="true">{tickUsd(v)}</span>)}
-        <div className="absolute inset-y-0 left-12 right-0" aria-hidden="true">
+        <div className="absolute inset-y-0 left-12 right-1.5" aria-hidden="true">
           <svg className="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
             {grid.map((v) => <line key={v} x1="0" x2="100" y1={y(v)} y2={y(v)} stroke="var(--line)" vectorEffect="non-scaling-stroke" />)}
             {tiers.filter((t) => t !== lead).map((t) => <path key={t.key} d={path(t)} fill="none" stroke="var(--ink-4)" strokeOpacity="0.45" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
             <path d={path(lead)} fill="none" stroke="var(--brass)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
           </svg>
           <span className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--brass)]" style={{ left: `${x(first.date)}%`, top: `${y(first.price)}%` }} />
-          <span className="absolute whitespace-nowrap pl-2 pt-2 text-ink-2" style={{ left: `${x(first.date)}%`, top: `${y(first.price)}%` }}>{first.model.name} · {dollars(first.price)}</span>
+          <span className="absolute whitespace-nowrap pl-2 pt-2 text-ink-2 max-sm:hidden" style={{ left: `${x(first.date)}%`, top: `${y(first.price)}%` }}>{first.model.name} · {dollars(first.price)}</span>
           <span className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--brass)] shadow-[0_0_0_5px_var(--accent-soft)]" style={{ left: `${x(asOf)}%`, top: `${y(last.price)}%` }} />
-          <span className="absolute right-0 -translate-y-full whitespace-nowrap pb-2 text-ink-2" style={{ top: `${y(last.price)}%` }}>{last.model.name} · {dollars(last.price)}</span>
+          <span className="absolute right-0 -translate-y-full whitespace-nowrap pb-2 text-ink-2 max-sm:hidden" style={{ top: `${y(last.price)}%` }}>{last.model.name} · {dollars(last.price)}</span>
         </div>
       </div>
       <div className="num relative ml-12 mt-2 h-4 font-mono text-[12px] text-ink-4" aria-hidden="true">
@@ -325,12 +325,12 @@ export default function Frontier() {
             </div>
             <div className="min-w-0 flex-[999_1_480px] pb-2">
               <KardashevMeter k={kardashev} />
-              <Link to="/chronicle" prefetch="intent" className="mt-4 flex justify-end"><More>{tx("在加速史里看")}</More></Link>
+              <Link to="/chronicle" prefetch="intent" className="mt-3 flex min-h-11 items-center justify-end lg:mt-4 lg:min-h-0"><More>{tx("在加速史里看")}</More></Link>
             </div>
           </section>
         )}
       </div>
-      {leader && <p className="mt-5 text-[13px] text-ink-4"><Text value="模型榜的分数是共识指数，不是正确率。" /> <Link to={modelHref(leader.model.slug)} className="text-ink-3 underline underline-offset-2 hover:text-ink">{tx("看第一名的评测证据")}</Link></p>}
+      {leader && <p className="mt-5 text-[13px] text-ink-4"><Text value="模型榜的分数是共识指数，不是正确率。" /> <Link to={modelHref(leader.model.slug)} className="inline-flex min-h-11 items-center text-ink-3 underline underline-offset-2 hover:text-ink lg:inline lg:min-h-0">{tx("看第一名的评测证据")}</Link></p>}
     </div>
   );
 }

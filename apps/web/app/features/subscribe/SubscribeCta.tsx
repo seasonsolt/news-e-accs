@@ -98,7 +98,7 @@ export function SubscribeCta({ source, sample, sticky = false, place, title, bod
 
 function SampleLink({ sample }: { sample: { to: string; date?: string } }) {
   return (
-    <Link to={sample.to} className="font-medium text-accent underline decoration-accent/30 underline-offset-[3px] hover:decoration-accent">
+    <Link to={sample.to} className="inline-flex min-h-11 -my-2.5 items-center font-medium text-accent underline decoration-accent/30 underline-offset-[3px] hover:decoration-accent lg:my-0 lg:min-h-0">
       <Text value="看一份往期日报" />
       {sample.date ? <span className="num"> · {sample.date}</span> : null}
     </Link>
@@ -140,8 +140,8 @@ export function ResendConfirmButton({ email, source = "subscribe_page", tone = "
   }
 
   const buttonCls = tone === "dark"
-    ? "inline-flex h-9 items-center rounded-full border border-[#f6ead2]/35 bg-[#f6ead2]/10 px-4 text-[13px] font-medium text-[#f6ead2] transition-colors hover:bg-[#f6ead2]/20 disabled:cursor-not-allowed disabled:opacity-60"
-    : "inline-flex h-9 items-center rounded-full border border-line bg-bg px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-accent/50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60";
+    ? "tap-scale inline-flex min-h-11 items-center rounded-full border border-[#f6ead2]/35 bg-[#f6ead2]/10 px-4 text-[13px] font-medium text-[#f6ead2] transition-colors hover:bg-[#f6ead2]/20 disabled:cursor-not-allowed disabled:opacity-60 lg:h-9 lg:min-h-0"
+    : "tap-scale inline-flex min-h-11 items-center rounded-full border border-line bg-bg px-4 text-[13px] font-medium text-ink-2 transition-colors hover:border-accent/50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60 lg:h-9 lg:min-h-0";
 
   return (
     <div className={tone === "dark" ? "mt-1 flex flex-col items-center gap-1.5" : "mt-3 flex flex-wrap items-center gap-3"}>
@@ -292,18 +292,18 @@ function StickyBar({ source, sample, inline }: { source: InlineSource; sample?: 
       data-subscribe-sticky="sticky_mobile"
       role="region"
       aria-label={tx("订阅日报")}
-      className="fixed inset-x-3 bottom-[calc(62px+env(safe-area-inset-bottom))] z-30 rounded-card border border-line bg-surface/95 p-3 shadow-[var(--shadow-pop)] backdrop-blur lg:hidden"
+      className="mobile-glass fixed inset-x-3 bottom-[calc(var(--bottom-offset,62px)+8px)] z-30 rounded-card border border-line bg-surface/95 p-3 shadow-[var(--shadow-pop)] lg:hidden"
     >
       {phase.kind === "sent" ? (
         <div className="flex items-start gap-2">
           <p role="status" className="min-w-0 flex-1 text-[14px] leading-relaxed text-ink-2">{tx("确认邮件已由 daily@e-acc.ai（e/acc）发往 {0}。点击里面的确认链接即可接收日报；若未看到，请检查收件箱、推广（Promotions）或 QQ/Hotmail 垃圾邮件（Spam）。", phase.email)}</p>
-          <button type="button" aria-label={tx("关掉订阅提示")} onClick={() => setShown(false)} className="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-bg-sunk hover:text-ink">
+          <button type="button" aria-label={tx("关掉订阅提示")} onClick={() => setShown(false)} className="tap-scale -mr-2 -mt-2 flex size-11 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-bg-sunk hover:text-ink">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
       ) : (
       <>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <p className="text-[14px] font-semibold leading-snug text-ink"><Text value="明早 07:00 发到你邮箱" /></p>
         <button
           type="button"
@@ -313,7 +313,7 @@ function StickyBar({ source, sample, inline }: { source: InlineSource; sample?: 
             dismissSubscribeBar();
             setShown(false);
           }}
-          className="-mr-1 -mt-1 flex size-8 items-center justify-center rounded-full text-ink-3 hover:bg-bg-sunk hover:text-ink"
+          className="tap-scale -mr-2 -my-1.5 flex size-11 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-bg-sunk hover:text-ink"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -324,7 +324,7 @@ function StickyBar({ source, sample, inline }: { source: InlineSource; sample?: 
         if (next.kind === "sent") dismissSubscribeBar();
         setPhase(next);
       }} className="mt-2" />
-      {sample && <p className="mt-1.5 text-[13px]"><SampleLink sample={sample} /></p>}
+      {sample && <p className="mt-2 text-[13px]"><SampleLink sample={sample} /></p>}
       </>
       )}
     </div>

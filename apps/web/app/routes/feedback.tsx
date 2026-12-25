@@ -198,7 +198,7 @@ export default function FeedbackPage() {
           </div>
           <h1 className="mt-6 text-[24px] font-semibold text-ink"><Text value="收到了，谢谢你" /></h1>
           <p className="mt-2 text-[14px] text-ink-3"><Text value="反馈编号" /><span className="mono font-semibold text-ink">#{state.id}</span><Text value="，需要回复时我们会引用这个编号。" /></p>
-          <Link to="/" className="mt-8 inline-flex h-10 items-center rounded-full bg-ink px-6 text-[14px] font-medium text-bg transition-opacity hover:opacity-90"><Text value="回到精选" /></Link>
+          <Link to="/" className="tap-scale mt-8 inline-flex h-11 items-center rounded-full bg-ink px-6 text-[14px] font-medium text-bg transition-opacity hover:opacity-90 lg:h-10"><Text value="回到精选" /></Link>
         </div>
       </ReadingLayout>
     );
@@ -253,7 +253,7 @@ export default function FeedbackPage() {
             <label htmlFor="fb-email" className={label}>
               <Text value="邮箱" /> <span className="font-normal text-ink-4"><Text value="（选填）" /></span>
             </label>
-            <input id="fb-email" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder={tx(SITE.feedbackEmailHint)} className={`${field} h-11 px-4 text-[14px]`} />
+            <input id="fb-email" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder={tx(SITE.feedbackEmailHint)} className={`${field} h-11 px-4 text-[16px] sm:text-[14px]`} />
           </div>
 
           <div>
@@ -267,7 +267,7 @@ export default function FeedbackPage() {
                   <div className="truncate text-[13px] font-medium text-ink-2">{shot.file.name}</div>
                   <div className="mono mt-0.5 text-[12px] text-ink-4">{(shot.file.size / 1024 / 1024).toFixed(2)} MB</div>
                 </div>
-                <button type="button" aria-label={tx("移除截图")} onClick={() => setShot(null)} className="grid size-8 shrink-0 place-items-center rounded-full text-ink-4 transition-colors hover:bg-surface hover:text-ink">
+                <button type="button" aria-label={tx("移除截图")} onClick={() => setShot(null)} className="tap-scale -mr-1.5 grid size-11 shrink-0 place-items-center rounded-full text-ink-4 transition-colors hover:bg-surface hover:text-ink lg:mr-0 lg:size-8">
                   <IconClose size={15} />
                 </button>
               </div>
@@ -307,7 +307,7 @@ export default function FeedbackPage() {
           <button
             type="submit"
             disabled={!canSend}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-full bg-accent px-6 text-[14px] font-medium text-accent-contrast transition-[background-color,opacity] hover:bg-accent-ink disabled:bg-line-strong disabled:text-ink-4 sm:self-auto"
+            className="tap-scale inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-6 text-[14px] font-medium text-accent-contrast transition-[background-color,opacity] hover:bg-accent-ink disabled:bg-line-strong disabled:text-ink-4 sm:h-10 sm:w-auto sm:self-auto"
           >
             {state.kind === "sending" && <RingMark className="size-4" spinning />}
             <Text value="发送反馈" />

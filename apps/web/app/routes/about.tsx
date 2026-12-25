@@ -127,12 +127,12 @@ function MakerFace({ src }: { src: string }) {
 function QrCard({ src, kind, title, note }: { src: string; kind: string; title: string; note: string }) {
   const tx = useTranslate();
   return (
-    <figure className="flex items-center gap-5 border-t border-line pt-5">
-      <img src={src} alt={tx("{0}二维码", kind)} width={112} height={112} loading="lazy" className="size-[104px] shrink-0 rounded-tile border border-line bg-white object-contain p-1.5 sm:size-[112px]" />
+    <figure className="flex items-center gap-4 border-t border-line pt-5 sm:gap-5">
+      <img src={src} alt={tx("{0}二维码", kind)} width={112} height={112} loading="lazy" className="size-[96px] shrink-0 rounded-tile border border-line bg-white object-contain p-1.5 sm:size-[112px]" />
       <figcaption className="min-w-0">
         <div className="text-[12px] text-ink-4">{kind}</div>
         <div className="mt-1 text-[16px] font-semibold leading-snug text-ink">{title}</div>
-        <p className="mt-2 text-[13px] leading-[1.7] text-ink-3">{note}</p>
+        <p className="mt-1.5 text-[13px] leading-[1.7] text-ink-3 sm:mt-2">{note}</p>
       </figcaption>
     </figure>
   );
@@ -163,11 +163,11 @@ function Maker({ maker, contact }: { maker: NonNullable<typeof ABOUT.maker>; con
           ))}
           <p className="text-ink-3">
             <Text value="它一直在改，改了什么都写在" />
-            <Link viewTransition to="/changelog" className="text-accent hover:underline">
+            <Link viewTransition to="/changelog" className="inline-block py-1 text-accent hover:underline lg:py-0">
               <Text value="更新日志" />
             </Link>
             <Text value="里；有想法、遇到问题，去" />
-            <Link viewTransition to="/feedback" className="text-accent hover:underline">
+            <Link viewTransition to="/feedback" className="inline-block py-1 text-accent hover:underline lg:py-0">
               <Text value="反馈页" />
             </Link>
             <Text value="告诉我。" />
@@ -188,7 +188,7 @@ function Maker({ maker, contact }: { maker: NonNullable<typeof ABOUT.maker>; con
 function Latest({ item, className = "" }: { item: SiteStats["latest"][number] | undefined; className?: string }) {
   if (!item) return null;
   return (
-    <IntentLink viewTransition to={`/items/${item.id}`} className={`group block ${className}`}>
+    <IntentLink viewTransition to={`/items/${item.id}`} className={`group tap-row block min-h-11 ${className}`}>
       <span className="text-[12px] font-semibold tracking-[0.2em] text-accent"><Text value="最近精选" /></span>
       <span key={item.id} className="animate-fade-up mt-1.5 block">
         <span className="line-clamp-2 text-[14px] font-semibold leading-[1.55] text-ink transition-colors group-hover:text-accent">{item.title}</span>
@@ -272,7 +272,7 @@ export default function AboutPage() {
 
       <p id={ABOUT.termsAnchor ?? undefined} className="mt-16 border-t border-line pt-5 text-[13px] leading-[1.85] text-ink-3">
         {tx(ABOUT.copyright[0])}
-        <Link viewTransition to="/feedback" className="text-accent hover:underline">
+        <Link viewTransition to="/feedback" className="inline-block py-1 text-accent hover:underline lg:py-0">
           <Text value="反馈页" />
         </Link>
         {tx(ABOUT.copyright[1])}
@@ -280,7 +280,7 @@ export default function AboutPage() {
           <>
             <br />
             <Text value="商务合作、赞助与授权：" />
-            <a href={`mailto:${SITE.contactEmail}`} className="text-accent hover:underline">{SITE.contactEmail}</a>
+            <a href={`mailto:${SITE.contactEmail}`} className="inline-block py-1 text-accent hover:underline lg:py-0">{SITE.contactEmail}</a>
           </>
         )}
       </p>

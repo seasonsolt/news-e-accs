@@ -67,54 +67,102 @@ function UsdCell({ value, list, currency }: { value: number | null; list: number
 }
 
 function PriceTable({ rows }: { rows: LbPricingRow[] }) {
+  const tx = useTranslate();
   return (
-    <div className="mt-4 overflow-x-auto">
-      <table className="w-full min-w-[760px] text-[13px]">
-        <thead className="text-[12px] text-ink-4">
-          <tr className="border-b border-line">
-            <th className="py-2 text-left font-medium"><Text value="模型名称" /></th>
-            <th className="py-2 pl-3 text-left font-medium"><Text value="厂商" /></th>
-            <th className="py-2 pl-3 text-right font-medium"><Text value="输入" /></th>
-            <th className="py-2 pl-3 text-right font-medium"><Text value="输出" /></th>
-            <th className="py-2 pl-3 text-right font-medium"><Text value="缓存输入" /></th>
-            <th className="py-2 pl-3 text-right font-medium"><Text value="综合排名" /></th>
-            <th className="py-2 pl-3 text-right font-medium"><Text value="核对日期" /></th>
-            <th className="py-2 pl-3 text-right font-medium"><Text value="价格来源" /></th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.model.slug} className="border-b border-line-soft last:border-0">
-              <td className="py-2.5 align-top">
-                <span className="flex items-center gap-2.5">
-                  <BrandMark brand={r.model.brand} size={24} />
+    <>
+      <ul className="mt-4 divide-y divide-line border-y border-line md:hidden">
+        {rows.map((r) => (
+          <li key={r.model.slug} className="py-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-2.5">
+                <BrandMark brand={r.model.brand} size={24} className="shrink-0" />
+                <span className="min-w-0">
                   {r.hasPage ? (
-                    <Link to={`/leaderboard/${r.model.slug}`} className="font-medium text-ink hover:text-accent">{r.model.name}</Link>
+                    <Link to={`/leaderboard/${r.model.slug}`} className="inline-flex min-h-11 -my-2.5 items-center truncate font-semibold text-[16px] text-ink hover:text-accent">{r.model.name}</Link>
                   ) : (
-                    <span className="font-medium text-ink">{r.model.name}</span>
+                    <span className="block truncate font-semibold text-[16px] text-ink">{r.model.name}</span>
                   )}
+                  <span className="block truncate text-[12px] text-ink-4">
+                    {r.model.provider ?? "—"}
+                    {r.rank !== null && <span className="num"> · #{r.rank}</span>}
+                  </span>
                 </span>
-              </td>
-              <td className="py-2.5 pl-3 align-top text-ink-3">{r.model.provider ?? "—"}</td>
-              <UsdCell value={r.usd.input} list={r.price.input} currency={r.price.currency} />
-              <UsdCell value={r.usd.output} list={r.price.output} currency={r.price.currency} />
-              <UsdCell value={r.usd.cached} list={r.price.cached} currency={r.price.currency} />
-              <td className="num py-2.5 pl-3 text-right align-top text-ink-3">{r.rank !== null ? `#${r.rank}` : "—"}</td>
-              <td className="num py-2.5 pl-3 text-right align-top text-ink-4">{r.price.verifiedOn ?? "—"}</td>
-              <td className="py-2.5 pl-3 text-right align-top">
-                {r.price.officialUrl ? (
-                  <a href={r.price.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink-3 hover:text-accent"><Text value="价格来源" /><IconExternal size={12} /></a>
-                ) : "—"}
-              </td>
+              </span>
+              {r.price.officialUrl && (
+                <a href={r.price.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 shrink-0 items-center gap-1 text-[12px] text-ink-3 hover:text-accent">
+                  <Text value="价格来源" /><IconExternal size={12} />
+                </a>
+              )}
+            </div>
+            <dl className="mt-2.5 grid grid-cols-3 gap-2 rounded-control bg-bg-sunk/60 px-3 py-2 text-[12px]">
+              <div>
+                <dt className="text-ink-4"><Text value="输入" /></dt>
+                <dd className="num mt-0.5 text-[14px] font-medium text-ink">{usd(r.usd.input)}</dd>
+                {r.price.currency === "CNY" && r.price.input !== null && <dd className="num text-[12px] text-ink-4">{tx("标价 {0}", listPrice(r.price.input, "CNY"))}</dd>}
+              </div>
+              <div>
+                <dt className="text-ink-4"><Text value="输出" /></dt>
+                <dd className="num mt-0.5 text-[14px] font-medium text-ink">{usd(r.usd.output)}</dd>
+                {r.price.currency === "CNY" && r.price.output !== null && <dd className="num text-[12px] text-ink-4">{tx("标价 {0}", listPrice(r.price.output, "CNY"))}</dd>}
+              </div>
+              <div>
+                <dt className="text-ink-4"><Text value="缓存输入" /></dt>
+                <dd className="num mt-0.5 text-[14px] font-medium text-ink">{usd(r.usd.cached)}</dd>
+                {r.price.currency === "CNY" && r.price.cached !== null && <dd className="num text-[12px] text-ink-4">{tx("标价 {0}", listPrice(r.price.cached, "CNY"))}</dd>}
+              </div>
+            </dl>
+            {r.price.verifiedOn && <p className="num mt-1.5 text-[12px] text-ink-4"><Text value="核对日期" /> · {r.price.verifiedOn}</p>}
+          </li>
+        ))}
+      </ul>
+      <div className="table-scroll mt-4 hidden overflow-x-auto overscroll-x-contain md:block">
+        <table className="w-full min-w-[760px] text-[13px]">
+          <thead className="text-[12px] text-ink-4">
+            <tr className="border-b border-line">
+              <th className="py-2 text-left font-medium"><Text value="模型名称" /></th>
+              <th className="py-2 pl-3 text-left font-medium"><Text value="厂商" /></th>
+              <th className="py-2 pl-3 text-right font-medium"><Text value="输入" /></th>
+              <th className="py-2 pl-3 text-right font-medium"><Text value="输出" /></th>
+              <th className="py-2 pl-3 text-right font-medium"><Text value="缓存输入" /></th>
+              <th className="py-2 pl-3 text-right font-medium"><Text value="综合排名" /></th>
+              <th className="py-2 pl-3 text-right font-medium"><Text value="核对日期" /></th>
+              <th className="py-2 pl-3 text-right font-medium"><Text value="价格来源" /></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.model.slug} className="border-b border-line-soft last:border-0">
+                <td className="py-2.5 align-top">
+                  <span className="flex items-center gap-2.5">
+                    <BrandMark brand={r.model.brand} size={24} />
+                    {r.hasPage ? (
+                      <Link to={`/leaderboard/${r.model.slug}`} className="font-medium text-ink hover:text-accent">{r.model.name}</Link>
+                    ) : (
+                      <span className="font-medium text-ink">{r.model.name}</span>
+                    )}
+                  </span>
+                </td>
+                <td className="py-2.5 pl-3 align-top text-ink-3">{r.model.provider ?? "—"}</td>
+                <UsdCell value={r.usd.input} list={r.price.input} currency={r.price.currency} />
+                <UsdCell value={r.usd.output} list={r.price.output} currency={r.price.currency} />
+                <UsdCell value={r.usd.cached} list={r.price.cached} currency={r.price.currency} />
+                <td className="num py-2.5 pl-3 text-right align-top text-ink-3">{r.rank !== null ? `#${r.rank}` : "—"}</td>
+                <td className="num py-2.5 pl-3 text-right align-top text-ink-4">{r.price.verifiedOn ?? "—"}</td>
+                <td className="py-2.5 pl-3 text-right align-top">
+                  {r.price.officialUrl ? (
+                    <a href={r.price.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink-3 hover:text-accent"><Text value="价格来源" /><IconExternal size={12} /></a>
+                  ) : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
-const FIELD = "num w-full rounded-control bg-surface px-3 py-2 text-[14px] text-ink ring-1 ring-line-strong outline-none transition-shadow focus:ring-2 focus:ring-accent";
+const FIELD = "num mobile-field min-h-11 w-full rounded-control bg-surface px-3 py-2 text-[16px] text-ink ring-1 ring-line-strong outline-none transition-shadow focus:ring-2 focus:ring-accent lg:min-h-0 lg:text-[14px]";
 
 function NumberField({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (v: number) => void }) {
   return (
@@ -156,7 +204,7 @@ function Calculator({ rows }: { rows: LbPricingRow[] }) {
               type="button"
               aria-pressed={active}
               onClick={() => { setInput(p.input); setOutput(p.output); }}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors ${active ? "border-accent/45 text-accent" : "border-line bg-surface text-ink-3 hover:border-line-strong hover:text-accent"}`}
+              className={`tap-scale inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-[13px] transition-colors lg:h-8 lg:min-h-0 lg:px-3 ${active ? "border-accent/45 bg-accent-softer text-accent" : "border-line bg-surface text-ink-3 hover:border-line-strong hover:text-accent"}`}
             >
               {tx(p.label)}
               <span className="num text-[12px] text-ink-4">{tx("{0} 输入 / {1} 输出", tokensShort(p.input), tokensShort(p.output))}</span>
@@ -169,21 +217,21 @@ function Calculator({ rows }: { rows: LbPricingRow[] }) {
         <NumberField id="calc-output" label={tx("输出 Token")} value={output} onChange={setOutput} />
         <NumberField id="calc-requests" label={tx("每月请求数")} value={requests} onChange={setRequests} />
       </div>
-      <div className="mt-5 overflow-x-auto">
-        <table className="w-full min-w-[420px] text-[13px]">
+      <div className="mt-5 overflow-x-auto overscroll-x-contain">
+        <table className="w-full table-fixed text-[13px] sm:table-auto">
           <thead className="text-[12px] text-ink-4">
             <tr className="border-b border-line">
               <th className="py-2 text-left font-medium"><Text value="模型名称" /></th>
-              <th className="py-2 pl-3 text-right font-medium"><Text value="每次请求" /></th>
-              <th className="py-2 pl-3 text-right font-medium"><Text value="每月" /></th>
+              <th className="w-[88px] py-2 pl-2 text-right font-medium sm:w-auto sm:pl-3"><Text value="每次请求" /></th>
+              <th className="w-[92px] py-2 pl-2 text-right font-medium sm:w-auto sm:pl-3"><Text value="每月" /></th>
             </tr>
           </thead>
           <tbody>
             {costs.map(({ r, perRequest }) => (
               <tr key={r.model.slug} className="border-b border-line-soft last:border-0">
-                <td className="py-2 text-ink-2">{r.model.name}</td>
-                <td className="num py-2 pl-3 text-right text-ink">{usd(perRequest)}</td>
-                <td className="num py-2 pl-3 text-right text-ink">{usd(perRequest === null ? null : perRequest * requests)}</td>
+                <td className="truncate py-2.5 pr-2 text-ink-2 sm:py-2">{r.model.name}</td>
+                <td className="num py-2.5 pl-2 text-right text-ink sm:py-2 sm:pl-3">{usd(perRequest)}</td>
+                <td className="num py-2.5 pl-2 text-right text-ink sm:py-2 sm:pl-3">{usd(perRequest === null ? null : perRequest * requests)}</td>
               </tr>
             ))}
           </tbody>
@@ -206,10 +254,10 @@ function PopularComparisons({ rows, featured }: { rows: LbPricingRow[]; featured
     <section className="mt-12">
       <h2 className="text-[18px] font-bold text-ink"><Text value="热门模型价格对比" /></h2>
       <p className="mt-1 text-[13px] text-ink-3"><Text value="综合榜前列模型两两对比每次调用的成本。" /></p>
-      <ul className="mt-4 grid gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-2">
+      <ul className="mt-4 grid gap-x-6 gap-y-0.5 text-[14px] sm:grid-cols-2 lg:gap-y-1.5 lg:text-[13px]">
         {pairs.map(([a, b]) => (
           <li key={`${a}:${b}`}>
-            <Link to={`/pricing/compare/${[a, b].sort().join("-vs-")}`} className="text-ink-3 hover:text-accent">{tx("{0} 与 {1}", names.get(a), names.get(b))}</Link>
+            <Link to={`/pricing/compare/${[a, b].sort().join("-vs-")}`} className="inline-flex min-h-11 items-center text-ink-3 hover:text-accent lg:min-h-0">{tx("{0} 与 {1}", names.get(a), names.get(b))}</Link>
           </li>
         ))}
       </ul>
@@ -225,7 +273,7 @@ export default function PricingPage() {
       <Deck light="gold"
         compact
         label={tx("API 价格")}
-        kicker={<Link to="/frontier" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="返回前沿" /></Link>}
+        kicker={<Link to="/frontier" className="inline-flex min-h-11 -my-2.5 items-center gap-1 hover:text-[var(--heat-hi)] lg:my-0 lg:min-h-0"><IconArrowLeft size={14} /><Text value="返回前沿" /></Link>}
         title={tx("大模型 API 价格对比 2026：全部模型")}
         description={tx("{0} 个模型的 API 价格，统一换算为美元 / 每百万 Token。", rows.length)}
       />
@@ -235,9 +283,9 @@ export default function PricingPage() {
           {verifiedOn ? tx("价格随模型榜每天更新四次，最近一次在 {0}，每行的核对日期见表格。", verifiedOn) : tx("价格尚未更新。")}
           {run.fx && ` ${tx("汇率：1 美元 = {0} 元（{1}，{2}）。", run.fx.rate, run.fx.sourceName, run.fx.asOf)}`}
         </p>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1">
-          <Link to="/leaderboard" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="查看模型榜排名" /><IconArrowRight size={13} /></Link>
-          <Link to="/index/cost-of-intelligence" className="inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="同等能力的价格降得多快：智能成本指数 →" /></Link>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-1">
+          <Link to="/leaderboard" className="inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink lg:min-h-0"><Text value="查看模型榜排名" /><IconArrowRight size={13} /></Link>
+          <Link to="/index/cost-of-intelligence" className="inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink lg:min-h-0"><Text value="同等能力的价格降得多快：智能成本指数 →" /></Link>
         </div>
       </section>
 

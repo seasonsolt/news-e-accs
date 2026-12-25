@@ -27,14 +27,14 @@ export function MomentList({ milestones, t, now, onCommit }: { milestones: Chron
               <span>{tx(CATEGORY[m.category])}</span>
               {m.forecast && <span className="chronicle-gauge-badge"><Text value="预测" /></span>}
             </div>
-            <button type="button" onClick={() => onCommit(m.t)} className="chronicle-rail-title">{m.title}</button>
+            <button type="button" onClick={() => onCommit(m.t)} className="chronicle-rail-title inline-flex min-h-11 items-center py-1 text-left lg:block lg:min-h-0 lg:py-0">{m.title}</button>
             <p className="chronicle-rail-detail">
               {m.detail}{" "}
-              <a href={m.source} target="_blank" rel="noopener noreferrer"><Text value="来源" /></a>
+              <a href={m.source} target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 lg:py-0"><Text value="来源" /></a>
               {m.forecast && (
                 <>
                   {tx(" · 预测方 ")}
-                  <a href={m.forecast.url} target="_blank" rel="noopener noreferrer">{m.forecast.by}</a>
+                  <a href={m.forecast.url} target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 lg:py-0">{m.forecast.by}</a>
                 </>
               )}
             </p>

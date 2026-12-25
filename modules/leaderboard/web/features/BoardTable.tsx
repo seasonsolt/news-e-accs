@@ -65,6 +65,15 @@ function SortHeader({ k, children, sort, dir, onSort, align = "left", className 
   );
 }
 
+const MOBILE_SORTS: Array<{ key: SortKey; label: string }> = [
+  { key: "rank", label: "排名" },
+  { key: "released", label: "上线日期" },
+  { key: "coverage", label: "评测证据" },
+  { key: "input", label: "输入价格" },
+  { key: "output", label: "输出价格" },
+  { key: "cached", label: "缓存价格" },
+];
+
 const unit = <span className="block text-[12px] font-normal text-ink-4"><Text value="人民币 / 百万 Token" /></span>;
 
 // Scores stay final at paint; switched boards and initially below-fold rows get one bounded reveal.
@@ -106,56 +115,78 @@ export function BoardTable({ entries, board, viewSwitch = false }: { entries: Lb
     !e.price ? <span className="text-[12px] text-ink-4"><Text value="待核验" /></span> : v == null ? <span className="text-ink-4">—</span> : yuan(v);
 
   return (
-    <table className="w-full border-collapse text-[14px]">
+    <>
+    <div role="group" aria-label={tx("排序")} className="h-scroll-bleed scroll-fade-x scrollbar-none flex items-center gap-1.5 overflow-x-auto overscroll-x-contain border-t border-line py-2 lg:hidden">
+      {MOBILE_SORTS.map((s) => {
+        const active = sort === s.key;
+        return (
+          <button
+            key={s.key}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onSort(s.key)}
+            className={`tap-scale inline-flex h-11 shrink-0 items-center gap-1 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${active ? "border-accent/45 bg-accent-soft text-accent" : "border-line bg-surface text-ink-3"}`}
+          >
+            <span>{tx(s.label)}</span>
+            {active && <span className={`text-[12px] transition-transform ${dir === -1 ? "rotate-180" : ""}`} aria-hidden="true">▲</span>}
+          </button>
+        );
+      })}
+    </div>
+    <table className="w-full table-fixed border-collapse text-[14px] lg:table-auto">
       <caption className="sr-only"><Text value="可按列重排的前" />{entries.length}<Text value="名模型" /></caption>
       <thead className="bg-[rgba(28,39,51,0.04)] text-[12px] text-ink-4 dark:bg-white/[0.03]">
         <tr className="border-y border-line">
-          <th scope="col" className="w-[44px] py-2.5 pl-4 pr-1 text-left font-medium lg:w-[68px] lg:pl-[22px] lg:pr-3">
-            <button type="button" onClick={() => onSort("rank")} className={`transition-colors hover:text-ink ${sort === "rank" ? "text-accent" : ""}`}><Text value="排名" /></button>
+          <th scope="col" className="w-[48px] py-1 pl-3 pr-1 text-left font-medium lg:w-[68px] lg:py-2.5 lg:pl-[22px] lg:pr-3">
+            <button type="button" onClick={() => onSort("rank")} className={`inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-ink lg:min-h-0 lg:min-w-0 ${sort === "rank" ? "text-accent" : ""}`}><Text value="排名" /></button>
           </th>
-          <th scope="col" className="px-2 py-2.5 text-left font-medium lg:px-3"><Text value="模型" /></th>
+          <th scope="col" className="px-2 py-1 text-left font-medium lg:px-3 lg:py-2.5"><Text value="模型" /></th>
           <SortHeader k="released" sort={sort} dir={dir} onSort={onSort} className="hidden lg:table-cell"><Text value="上线日期" /></SortHeader>
           <SortHeader k="coverage" sort={sort} dir={dir} onSort={onSort} className="hidden lg:table-cell"><Text value="评测证据" /></SortHeader>
           <SortHeader k="cached" sort={sort} dir={dir} onSort={onSort} className="hidden lg:table-cell"><Text value="缓存价格" />{unit}</SortHeader>
           <SortHeader k="input" sort={sort} dir={dir} onSort={onSort} className="hidden lg:table-cell"><Text value="输入价格" />{unit}</SortHeader>
           <SortHeader k="output" sort={sort} dir={dir} onSort={onSort} className="hidden lg:table-cell"><Text value="输出价格" />{unit}</SortHeader>
-          <th scope="col" className="py-2.5 pl-2 pr-4 text-right font-medium lg:pl-3 lg:pr-[22px]">
+          <th scope="col" className="w-[100px] py-1 pl-1 pr-3 text-right font-medium lg:w-auto lg:py-2.5 lg:pl-3 lg:pr-[22px]">
             <button
               type="button"
               onClick={() => onSort("rank")}
               title={tx("共识指数把支持原排名的证据差异换算为 0—100，不是正确率。")}
-              className={`inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-ink ${sort === "rank" ? "text-accent" : ""}`}
-            ><Text value="共识指数" /><span className="inline-flex size-3.5 items-center justify-center rounded-full border border-current text-[12px] leading-none">i</span>
+              className={`inline-flex min-h-11 items-center justify-end gap-1 text-right leading-tight transition-colors hover:text-ink lg:min-h-0 lg:whitespace-nowrap ${sort === "rank" ? "text-accent" : ""}`}
+            ><span><Text value="共识指数" /></span><span className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full border border-current text-[12px] leading-none">i</span>
             </button>
           </th>
         </tr>
       </thead>
       <tbody ref={body}>
         {rows.map((e, i) => (
-          <tr key={e.model.slug} data-slug={e.model.slug} className="group relative border-b border-line last:border-b-0 transition-colors hover:bg-accent-softer">
-            <td className="py-3 pl-4 pr-1 align-middle lg:pl-[22px] lg:pr-3">
-              <Rank rank={e.rank} viewSwitch={viewSwitch && i < 30} delay={Math.min(i, 10) * 18} />
+          <tr key={e.model.slug} data-slug={e.model.slug} className="group tap-row relative border-b border-line last:border-b-0 transition-colors hover:bg-accent-softer">
+            <td className="py-3 pl-3 pr-1 align-top lg:py-3 lg:pl-[22px] lg:pr-3 lg:align-middle">
+              <Rank rank={e.rank} viewSwitch={viewSwitch && i < 12} delay={Math.min(i, 10) * 18} />
             </td>
-            <td className="px-2 py-3 lg:px-3">
+            <td className="min-w-0 px-2 py-3 lg:px-3">
               <Link to={withAt(modelHref(e.model.slug, board), at)} prefetch="intent" className="block after:absolute after:inset-0 after:content-['']">
-                <span className="flex items-center gap-3">
-                  <BrandMark brand={e.model.brand} size={32} />
-                  <span className="min-w-0">
-                    <strong className="block text-[16px] font-[650] leading-[21px] text-ink transition-colors group-hover:text-accent">{e.model.name}</strong>
-                    <small className="block text-[12px] leading-[18px] text-ink-4">{e.model.provider ?? "—"}</small>
+                <span className="flex min-w-0 items-center gap-2.5 lg:gap-3">
+                  <BrandMark brand={e.model.brand} size={30} className="shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <strong className="block truncate text-[16px] font-[650] leading-[21px] text-ink transition-colors group-hover:text-accent">{e.model.name}</strong>
+                    <small className="block truncate text-[12px] leading-[18px] text-ink-4">
+                      {e.model.provider ?? "—"}
+                      {e.model.releasedAt && <span className="num lg:hidden"> · {e.model.releasedAt.slice(0, 7)}</span>}
+                    </small>
                   </span>
                 </span>
-                {/* Phones: the desktop columns as three short lines under the whole name block. */}
-                <span className="mt-1.5 block text-[12px] leading-[1.7] text-ink-3 lg:hidden">
-                  <span className="block">{e.model.releasedAt && <><Text value="上线" /> <span className="num">{e.model.releasedAt}</span> · </>}{tx(LB_CONFIDENCE_LABELS[e.confidence])}
+                {/* Phones: compact 2-line scannable metadata + price under the name block. */}
+                <span className="mt-1.5 block space-y-0.5 text-[12px] leading-[1.55] text-ink-3 lg:hidden">
+                  <span className="block truncate text-ink-4">
+                    <span className="num">{e.sourceCount}</span><Text value="项评测" /> · {tx(LB_CONFIDENCE_LABELS[e.confidence])}
                   </span>
-                  {e.price && (
-                    <>
-                      <span className="block"><Text value="输入" /> <span className="num">{yuan(e.price.inputCny)}</span> <Text value="· 输出" /> <span className="num">{yuan(e.price.outputCny)}</span>
-                      </span>
-                      {e.price.cachedCny != null && <span className="block"><Text value="缓存输入" /> <span className="num">{yuan(e.price.cachedCny)}</span>
-                      </span>}
-                    </>
+                  {e.price ? (
+                    <span className="num block truncate text-ink-2">
+                      <Text value="输入" /> {yuan(e.price.inputCny)} <Text value="· 输出" /> {yuan(e.price.outputCny)}
+                      {e.price.cachedCny != null && <span className="text-ink-4"> · <Text value="缓存" /> {yuan(e.price.cachedCny)}</span>}
+                    </span>
+                  ) : (
+                    <span className="block text-ink-4"><Text value="待核验" /></span>
                   )}
                 </span>
               </Link>
@@ -170,11 +201,11 @@ export function BoardTable({ entries, board, viewSwitch = false }: { entries: Lb
             <td className="mono hidden px-3 py-3 text-[14px] font-medium text-ink lg:table-cell">{price(e, e.price?.cachedCny)}</td>
             <td className="mono hidden px-3 py-3 text-[14px] font-medium text-ink lg:table-cell">{price(e, e.price?.inputCny)}</td>
             <td className="mono hidden px-3 py-3 text-[14px] font-medium text-ink lg:table-cell">{price(e, e.price?.outputCny)}</td>
-            <td className="py-3 pl-2 pr-4 text-right align-middle lg:pl-3 lg:pr-[22px]">
-              <strong className={`mono inline-block text-[20px] font-semibold leading-7 tracking-[-0.02em] ${e.rank <= 3 ? "text-accent" : "text-ink"}`} aria-label={tx("{0} 共识指数 {1}", e.model.name, e.score.toFixed(1))}>
-                <CountUp value={e.score} viewSwitch={viewSwitch && i < 30} delay={Math.min(i, 10) * 18} />
+            <td className="py-3 pl-1 pr-3 text-right align-top lg:pl-3 lg:pr-[22px] lg:align-middle">
+              <strong className={`mono inline-block text-[18px] font-semibold leading-7 tracking-[-0.02em] sm:text-[20px] ${e.rank <= 3 ? "text-accent" : "text-ink"}`} aria-label={tx("{0} 共识指数 {1}", e.model.name, e.score.toFixed(1))}>
+                <CountUp value={e.score} viewSwitch={viewSwitch && i < 12} delay={Math.min(i, 10) * 18} />
               </strong>
-              <span aria-hidden="true" className="ml-auto mt-1 block h-[3px] w-[68px] overflow-hidden rounded-full bg-line-soft">
+              <span aria-hidden="true" className="ml-auto mt-1 hidden h-[3px] w-[68px] overflow-hidden rounded-full bg-line-soft lg:block">
                 <span className={`block h-full origin-left ${e.rank <= 3 ? "bg-accent" : "bg-line-strong"}`} style={{ transform: `scaleX(${Math.min(1, Math.max(0, e.score / 100)).toFixed(3)})` }} />
               </span>
             </td>
@@ -182,5 +213,6 @@ export function BoardTable({ entries, board, viewSwitch = false }: { entries: Lb
         ))}
       </tbody>
     </table>
+    </>
   );
 }

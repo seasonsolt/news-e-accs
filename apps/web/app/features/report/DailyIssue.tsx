@@ -58,7 +58,8 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
   }, [copied]);
   // Built on click: the page's own origin is only known in the browser.
   const url = () => `${siteUrl()}${localePath(reportPath("daily", report.key), locale)}`;
-  const button = "deck-button is-compact gap-2";
+  const button = "deck-button is-compact tap-scale gap-2";
+  const deckMetaLink = "inline-flex min-h-11 -my-2.5 items-center lg:my-0 lg:min-h-0";
   return (
     <div className="flex flex-col gap-5">
       {leadStory && (
@@ -69,28 +70,28 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
             <>
               <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
               {leadStory.storyId
-                ? <IntentLink viewTransition to={`/story/${leadStory.storyId}`} className="underline decoration-current/40 underline-offset-[3px] transition-colors hover:text-[var(--deck-ink)]">{tx("另有 {0} 家信源报道", leadStory.otherSources)}</IntentLink>
+                ? <IntentLink viewTransition to={`/story/${leadStory.storyId}`} className={`${deckMetaLink} underline decoration-current/40 underline-offset-[3px] transition-colors hover:text-[var(--deck-ink)]`}>{tx("另有 {0} 家信源报道", leadStory.otherSources)}</IntentLink>
                 : <span>{tx("另有 {0} 家信源报道", leadStory.otherSources)}</span>}
             </>
           )}
           {leadStory.itemId && (
             <>
               <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
-              <IntentLink viewTransition to={`/items/${leadStory.itemId}`} className="group inline-flex items-center gap-0.5 transition-colors hover:text-[var(--deck-ink)]">
+              <IntentLink viewTransition to={`/items/${leadStory.itemId}`} className={`group ${deckMetaLink} gap-0.5 transition-colors hover:text-[var(--deck-ink)]`}>
                 <Text value="查看详细脉络" />
                 <IconChevronRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
               </IntentLink>
             </>
           )}
           <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
-          <a href={leadStory.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(leadStory.sourceUrl)} className="group inline-flex items-center gap-0.5 transition-colors hover:text-[var(--deck-ink)]">
+          <a href={leadStory.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(leadStory.sourceUrl)} className={`group ${deckMetaLink} gap-0.5 transition-colors hover:text-[var(--deck-ink)]`}>
             <Text value="原文" />
             <IconArrowUpRight size={12} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>
         </p>
       )}
-      <div role="group" aria-label={tx("转发这期")} className="flex flex-wrap items-center gap-2.5">
-        <button type="button" className={button} onClick={async () => { if (await shareOrCopy(title, url()) === "copied") setCopied(true); }}>
+      <div role="group" aria-label={tx("转发这期")} className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <button type="button" className={`${button} max-sm:px-3 max-sm:text-[13px]`} onClick={async () => { if (await shareOrCopy(title, url()) === "copied") setCopied(true); }}>
           <span key={copied ? "ok" : "share"} className={`flex ${copied ? "anim-swap-in text-[var(--brass-hi)]" : ""}`}>
             {copied ? <IconCheck size={15} /> : <IconShare size={15} />}
           </span>
@@ -98,7 +99,7 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
         </button>
         <button
           type="button"
-          className={button}
+          className={`${button} max-sm:px-3 max-sm:text-[13px]`}
           onClick={() => {
             recordEngagement("share_click");
             window.open(`https://x.com/intent/post?text=${encodeURIComponent(title)}&url=${encodeURIComponent(distributionUrl(url(), "share"))}`, "_blank", "noopener,noreferrer");
@@ -108,11 +109,11 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
         </button>
         {/* On desktop the card itself waits in the column beside the list (DailyAside). */}
         <span className="lg:hidden">
-          <button type="button" className={button} onClick={card.show}>
+          <button type="button" className={`${button} max-sm:px-3 max-sm:text-[13px]`} onClick={card.show}>
             <IconImage size={15} /><Text value="分享图" />
           </button>
         </span>
-        <span role="status" className="text-[13px] font-medium text-[var(--brass-hi)]">{copied ? tx("链接已复制") : ""}</span>
+        {copied && <span role="status" className="text-[13px] font-medium text-[var(--brass-hi)]">{tx("链接已复制")}</span>}
       </div>
       {card.sheet}
     </div>
@@ -175,7 +176,7 @@ export function DailyStrip({ report, leadStory }: { report: ReportDetail; leadSt
     <section className="daily-strip" aria-label={tx("这 24 小时的事件分布")}>
       <div
         ref={barRef}
-        className="daily-strip-bar"
+        className="daily-strip-bar touch-pan-y"
         style={{ "--hours": strip.gradient } as CSSProperties}
         onClick={onBarClick}
         onPointerLeave={() => setActive(null)}
@@ -261,11 +262,11 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
           </p>
           <ul>
             {report.flashes.map((f, i) => (
-              <li key={`${keyOf(f)}-${i}`} className="flex gap-3.5 border-b border-line-soft/80 py-3.5 text-[14px] leading-[1.68] transition-colors lg:-mx-2.5 lg:rounded-tile lg:px-2.5 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_46%,transparent)]">
+              <li key={`${keyOf(f)}-${i}`} className="tap-row flex min-h-11 gap-3.5 border-b border-line-soft/80 py-3.5 text-[14px] leading-[1.68] transition-colors lg:min-h-0 lg:-mx-2.5 lg:rounded-tile lg:px-2.5 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_46%,transparent)]">
                 <span className="mt-[10px] ml-[22px] size-1.5 shrink-0 rounded-full bg-[var(--accent)]/80" aria-hidden="true" />
                 <span className="min-w-0">
                   {!f.available ? <span className="text-ink-4 line-through">{f.title}</span>
-                    : f.itemId ? <Link viewTransition to={`/items/${f.itemId}`} className="text-ink-2 transition-colors hover:text-[var(--accent)]">{f.title}</Link>
+                    : f.itemId ? <Link viewTransition to={`/items/${f.itemId}`} className="inline-block py-1 text-ink-2 transition-colors hover:text-[var(--accent)] lg:py-0">{f.title}</Link>
                     : <span className="text-ink-2">{f.title}</span>}
                   {f.available && <span className="ml-2 text-[12px] text-ink-4">{f.sourceName}</span>}
                   {f.available && f.followUp && <Badge className="ml-2 align-[1px]"><Text value="跟进" /></Badge>}
@@ -296,7 +297,7 @@ function Entry({ c, no, lead }: { c: ReportCitation; no: number; lead: boolean }
       </span>
     </>
   );
-  const row = "group flex items-start gap-4 py-5 transition-colors lg:-mx-3 lg:rounded-tile lg:px-3 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_46%,transparent)]";
+  const row = "group tap-row flex items-start gap-4 py-5 transition-colors lg:-mx-3 lg:rounded-tile lg:px-3 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_46%,transparent)]";
   if (!c.available) return <div className={row}>{body}</div>;
   if (c.itemId) return <Link viewTransition={lead} to={lead ? `/items/${c.itemId}` : `#r-${c.itemId}`} className={row}>{body}</Link>;
   return <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(c.sourceUrl)} className={row}>{body}</a>;

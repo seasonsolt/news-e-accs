@@ -33,7 +33,7 @@ import { KIND_LABEL, MOTTO, dateLine, headline, issueNumber, metricItems, neighb
 const pad = (n: number) => String(n).padStart(2, "0");
 const keyOf = (c: ReportCitation) => c.itemId ?? c.title;
 const anchorOf = (c: ReportCitation) => (c.itemId ? `r-${c.itemId}` : null);
-const LINK = "inline-flex min-h-7 items-center gap-0.5 font-medium transition-colors hover:text-accent";
+const LINK = "inline-flex min-h-11 -my-2 items-center gap-0.5 font-medium transition-colors hover:text-accent lg:my-0 lg:min-h-7";
 
 /** The issue's deck: the morning it is read in, its date and number, the headline and its figures. */
 export function ReportDeck({ report, index, aside }: { report: ReportDetail; index: ReportNavigationEntry[]; aside?: ReactNode }) {
@@ -114,7 +114,7 @@ function Related({ items, className = "" }: { items: ReportCitation[]; className
         <li key={keyOf(r)} className="text-[14px] leading-[1.65]">
           <span className="min-w-0 [overflow-wrap:anywhere]">
             {r.available && r.itemId ? (
-              <IntentLink viewTransition to={`/items/${r.itemId}`} className="text-ink-2 transition-colors hover:text-accent">
+              <IntentLink viewTransition to={`/items/${r.itemId}`} className="inline-block py-1.5 text-ink-2 transition-colors hover:text-accent lg:py-0">
                 {r.title}
               </IntentLink>
             ) : (
@@ -134,7 +134,7 @@ function Coverage({ c }: { c: ReportCitation }) {
   return (
     <>
       {!!c.otherSources && (c.storyId
-        ? <IntentLink viewTransition to={`/story/${c.storyId}`} className="shrink-0 text-ink-4 transition-colors hover:text-accent">{tx("另有 {0} 家信源报道", c.otherSources)}</IntentLink>
+        ? <IntentLink viewTransition to={`/story/${c.storyId}`} className="inline-flex min-h-11 -my-3 shrink-0 items-center text-ink-4 transition-colors hover:text-accent lg:my-0 lg:min-h-0">{tx("另有 {0} 家信源报道", c.otherSources)}</IntentLink>
         : <span className="shrink-0 text-ink-4">{tx("另有 {0} 家信源报道", c.otherSources)}</span>)}
       {c.followUp && <Badge title={tx("{0}的日报报道过这件事，这里是新进展", monthDay(c.followUp))}><Text value="跟进" /></Badge>}
     </>
@@ -319,7 +319,7 @@ function FrontPage({ report, pages, leadStory, count }: { report: ReportDetail; 
       <div id={leadStory ? (anchorOf(leadStory) ?? undefined) : undefined} className="flex min-w-0 scroll-mt-[calc(var(--bar-h)+1.5rem)] flex-col py-7 @[880px]:border-r @[880px]:border-line @[880px]:py-10 @[880px]:pr-10">
         <Kicker>{byEvent ? tx("头条") : tx("本期导读")}</Kicker>
         {cover && wide && <LeadPicture cover={cover} onError={() => setBroken(cover.url)} priority className="order-2 mt-5 @[560px]:order-1" />}
-        <h2 className="order-1 mt-4 text-[36px] font-black leading-[1.28] tracking-[-0.03em] text-ink [text-wrap:balance] @[520px]:text-[36px] @[560px]:order-2 @[1040px]:text-[48px] @[1040px]:leading-[1.22]">
+        <h2 className="order-1 mt-4 text-[28px] font-black leading-[1.3] tracking-[-0.025em] text-ink [text-wrap:balance] sm:text-[36px] sm:leading-[1.28] sm:tracking-[-0.03em] @[560px]:order-2 @[1040px]:text-[48px] @[1040px]:leading-[1.22]">
           {leadStory?.itemId ? (
             <IntentLink viewTransition to={`/items/${leadStory.itemId}`} className="transition-colors hover:text-accent">
               {title}
@@ -365,7 +365,7 @@ function FrontPage({ report, pages, leadStory, count }: { report: ReportDetail; 
                 }
                 return (
                   <li key={keyOf(h)}>
-                    <Link to={to} viewTransition={to.startsWith("/")} className="group flex gap-3.5 border-b border-line py-4 transition-colors @[880px]:-mx-2.5 @[880px]:rounded-tile @[880px]:px-2.5 @[880px]:hover:bg-bg-sunk/55">
+                    <Link to={to} viewTransition={to.startsWith("/")} className="group tap-row flex gap-3.5 border-b border-line py-4 transition-colors @[880px]:-mx-2.5 @[880px]:rounded-tile @[880px]:px-2.5 @[880px]:hover:bg-bg-sunk/55">
                       <span className="mono w-6 shrink-0 text-[24px] font-black leading-[0.95] tracking-[-0.04em] text-accent">{i + 1}</span>
                       <span className="min-w-0">
                         <span className="block text-[16px] font-bold leading-[1.55] text-ink transition-colors group-hover:text-accent">{h.title}</span>
@@ -384,7 +384,7 @@ function FrontPage({ report, pages, leadStory, count }: { report: ReportDetail; 
             <ol className="mt-3">
               {index.map((p, i) => (
                 <li key={p.id}>
-                  <a href={`#${p.id}`} className="group flex items-baseline gap-2.5 py-2 text-[14px] transition-colors @[880px]:-mx-2 @[880px]:rounded-tile @[880px]:px-2 @[880px]:hover:bg-bg-sunk/55">
+                  <a href={`#${p.id}`} className="group tap-row flex min-h-11 items-center gap-2.5 py-2.5 text-[14px] transition-colors lg:min-h-0 lg:items-baseline lg:py-2 @[880px]:-mx-2 @[880px]:rounded-tile @[880px]:px-2 @[880px]:hover:bg-bg-sunk/55">
                     <span className="mono w-6 shrink-0 text-[13px] font-bold text-accent">{pad(i + 1)}</span>
                     <span className="min-w-0 truncate text-ink-2 transition-colors group-hover:text-accent">{p.label}</span>
                     <span aria-hidden="true" className="mx-1 h-px flex-1 border-b border-dotted border-line-strong" />
@@ -422,12 +422,12 @@ const COLUMNS = "@[760px]:columns-2 @[760px]:gap-x-12 @[760px]:[column-rule:1px_
 function Neighbours({ report, index }: { report: ReportDetail; index: ReportNavigationEntry[] }) {
   const tx = useTranslate();
   const titleOf = (key: string) => index.find((e) => e.key === key)?.title ?? `AI ${tx(KIND_LABEL[report.kind])} · ${key}`;
-  const cell = "group flex min-w-0 flex-col py-6 transition-colors hover:bg-bg-sunk/40";
-  const title = "mt-2.5 line-clamp-2 text-[16px] font-bold leading-[1.5] text-ink transition-colors group-hover:text-accent @[880px]:text-[18px]";
+  const cell = "group tap-row flex min-w-0 flex-col py-5 transition-colors hover:bg-bg-sunk/40 sm:py-6";
+  const title = "mt-2 line-clamp-2 text-[14px] font-bold leading-[1.48] text-ink transition-colors group-hover:text-accent sm:mt-2.5 sm:text-[16px] sm:leading-[1.5] @[880px]:text-[18px]";
   return (
     <nav aria-label={report.kind === "daily" ? tx("前后日报") : tx("前后各期")} className="mt-16 grid grid-cols-2 border-b border-line-strong border-t-2 border-t-line-strong">
       {report.prev ? (
-        <Link to={reportPath(report.kind, report.prev)} className={`${cell} pr-5 @[880px]:pr-10`}>
+        <Link to={reportPath(report.kind, report.prev)} className={`${cell} pr-3.5 sm:pr-5 @[880px]:pr-10`}>
           <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-4">
             <IconArrowLeft size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:-translate-x-1" /> {tx(neighbourLabel(report.kind, report.prev, "prev"))}
           </span>
@@ -437,7 +437,7 @@ function Neighbours({ report, index }: { report: ReportDetail; index: ReportNavi
         <span />
       )}
       {report.next ? (
-        <Link to={reportPath(report.kind, report.next)} className={`${cell} items-end border-l border-line pl-5 text-right @[880px]:pl-10`}>
+        <Link to={reportPath(report.kind, report.next)} className={`${cell} items-end border-l border-line pl-3.5 text-right sm:pl-5 @[880px]:pl-10`}>
           <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-4">
             {tx(neighbourLabel(report.kind, report.next, "next"))} <IconArrowRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-1" />
           </span>
@@ -461,7 +461,7 @@ function History({ report, index }: { report: ReportDetail; index: ReportNavigat
       <ul className="mt-3">
         {others.map((e) => (
           <li key={e.key}>
-            <Link to={reportPath(report.kind, e.key)} className="group flex items-baseline gap-4 border-b border-line py-3">
+            <Link to={reportPath(report.kind, e.key)} className="group tap-row flex min-h-11 items-center gap-4 border-b border-line py-3 lg:min-h-0 lg:items-baseline">
               <span className="num w-[76px] shrink-0 text-[13px] text-ink-4">{e.key}</span>
               <span className="min-w-0 flex-1 truncate text-[14px] text-ink-2 transition-colors group-hover:text-accent">{e.title ?? `${SITE.name} ${tx(KIND_LABEL[report.kind])} · ${e.key}`}</span>
             </Link>
@@ -537,7 +537,7 @@ export function ReportPaper({ report, index }: { report: ReportDetail; index: Re
                       <span className="ml-2 text-[12px]">{withdrawnNote(tx)}</span>
                     </span>
                   ) : f.itemId ? (
-                    <Link viewTransition to={`/items/${f.itemId}`} className="text-ink transition-colors hover:text-accent">
+                    <Link viewTransition to={`/items/${f.itemId}`} className="inline-block py-1 text-ink transition-colors hover:text-accent lg:py-0">
                       {f.title}
                     </Link>
                   ) : (
@@ -562,7 +562,7 @@ export function ReportPaper({ report, index }: { report: ReportDetail; index: Re
         </div>
         <p className="mt-3.5 text-[12px] text-ink-4">
           {SITE.name} <Text value={KIND_LABEL[report.kind]} /><Text value="由编辑系统根据公开来源自动" />{tx("汇总")}<Text value="，每条均附原文 ·" />{" "}
-          <Link to="#report-history" className="font-medium text-ink-3 transition-colors hover:text-accent">
+          <Link to="#report-history" className="inline-flex min-h-11 items-center font-medium text-ink-3 transition-colors hover:text-accent lg:min-h-0">
             {tx("往期{0}", tx(KIND_LABEL[report.kind]))}
           </Link>
         </p>
@@ -620,7 +620,7 @@ function DailyPaper({ report, index, leadStory, pages, quiet, linked }: {
             </div>
             <p className="mt-3.5 text-[12px] text-ink-4">
               {SITE.name} <Text value={KIND_LABEL.daily} /><Text value="由编辑系统根据公开来源自动" />{tx("编辑")}<Text value="，每条均附原文 ·" />{" "}
-              <Link to="/daily/archive" viewTransition className="font-medium text-ink-3 transition-colors hover:text-accent">{tx("日报合订本")}</Link>
+              <Link to="/daily/archive" viewTransition className="inline-flex min-h-11 items-center font-medium text-ink-3 transition-colors hover:text-accent lg:min-h-0">{tx("日报合订本")}</Link>
             </p>
           </footer>
           <SubscribeCta source="daily_inline" sample={{ to: report.prev ? reportPath("daily", report.prev) : "/daily/archive", date: report.prev ?? undefined }} />

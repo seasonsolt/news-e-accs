@@ -99,13 +99,13 @@ function Board({ data: { board, entries, run } }: { data: LbBoardResponse }) {
 
       <Podium entries={entries} board={board.key} />
 
-      <section className="mt-6" aria-labelledby="lb-board-title">
-        <div className="flex items-center justify-between gap-3 pb-3">
-          <h2 id="lb-board-title" className="text-[16px] font-bold text-ink">
+      <section className="mt-5 lg:mt-6" aria-labelledby="lb-board-title">
+        <div className="flex flex-col gap-0.5 pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <h2 id="lb-board-title" className="shrink-0 whitespace-nowrap text-[16px] font-bold text-ink">
             {board.key === "overall" ? tx("综合榜") : tx("{0}榜", board.name)}
             <span className="mono ml-2 text-[12px] font-normal tracking-wide text-ink-4">TOP {entries.length}</span>
           </h2>
-          <span className="text-right text-[12px] text-ink-4"><Text value="按多项公开评测的共同证据排名" /></span>
+          <span className="text-[12px] text-ink-4 sm:text-right"><Text value="按多项公开评测的共同证据排名" /></span>
         </div>
         <BoardTable entries={entries} board={board.key} viewSwitch={viewSwitch} />
         <div className="border-t border-line pt-3 text-[12px] leading-relaxed text-ink-4">
@@ -119,12 +119,12 @@ function Board({ data: { board, entries, run } }: { data: LbBoardResponse }) {
           <h2 className="flex items-center gap-1.5 text-[14px] font-semibold text-ink">
             <IconInfo size={16} className="text-accent" /><Text value="如何看这张榜" /></h2>
           <p className="mt-2 text-[13px] leading-relaxed text-ink-3">{board.howToRead}<Text value="价格不参与排名，缺测不记零分，指数不是正确率。" /></p>
-          <Link to="/leaderboard/rules" className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="了解计算方法 →" /></Link>
+          <Link to="/leaderboard/rules" className="mt-1 inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink lg:mt-2.5 lg:min-h-0"><Text value="了解计算方法 →" /></Link>
         </section>
         <section className="border-t border-line pt-5">
           <h2 className="text-[14px] font-semibold text-ink"><Text value="关于价格" /></h2>
           <p className="mt-2 text-[13px] leading-relaxed text-ink-3"><Text value="API 价格来自厂商官网，按每百万 Token 展示。" />{at && tx("价格为当前价，不是历史快照。")}{run.fx ? tx("美元报价按 {0} 汇率折算成人民币。", run.fx.asOf) : ""}<Text value="缓存价格指命中后的输入价格，缓存写入、存储及订阅费用另计。" /></p>
-          <Link to="/index/cost-of-intelligence" className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="同等能力的价格降得多快：智能成本指数 →" /></Link>
+          <Link to="/index/cost-of-intelligence" className="mt-1 inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink lg:mt-2.5 lg:min-h-0"><Text value="同等能力的价格降得多快：智能成本指数 →" /></Link>
         </section>
       </div>
     </div>

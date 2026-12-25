@@ -91,8 +91,8 @@ function Block({ block }: { block: ManifestoBlock }) {
       );
     case "record":
       return (
-        <Link to={block.href} className="manifesto-record group transition-[border-color,transform] duration-200 ease-[var(--spring-smooth)] hover:-translate-y-0.5">
-          <svg viewBox="0 0 220 90" width="180" height="74" aria-hidden="true">
+        <Link to={block.href} className="manifesto-record tap-scale group transition-[border-color,transform] duration-200 ease-[var(--spring-smooth)] hover:-translate-y-0.5">
+          <svg viewBox="0 0 220 90" width="180" height="74" className="max-w-full shrink-0" aria-hidden="true">
             <line x1="0" y1="89" x2="220" y2="89" stroke="currentColor" strokeOpacity=".25" />
             <path d="M0 10 C60 18 100 40 140 62 C170 76 195 84 220 86" fill="none" stroke="var(--brass)" strokeWidth="2" strokeLinecap="round" />
             <circle cx="218" cy="86" r="3" fill="var(--brass-hi)" />
@@ -155,7 +155,7 @@ export default function ManifestoPage() {
         <aside className="manifesto-aside lg:sticky lg:top-8 lg:self-start">
           <nav aria-label={text.contents}>
             <p className="manifesto-label">{text.contents}</p>
-            <ol className="border-l border-line">
+            <ol className="grid grid-cols-2 gap-x-2 gap-y-1 lg:flex lg:flex-col lg:gap-2.5 lg:border-l lg:border-line">
               {text.sections.map((s) => {
                 const active = activeSection === s.id;
                 return (
@@ -169,10 +169,10 @@ export default function ManifestoPage() {
                         e.preventDefault();
                         goSection(s.id);
                       }}
-                      className={`-ml-px block rounded-r-mark border-l-2 py-1 pl-3 pr-2 transition-[color,border-color,background-color] duration-200 ${active ? "border-[var(--brass)] bg-[rgb(212_162_76/.10)] font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:text-ink"}`}
+                      className={`tap-row flex min-h-11 items-center rounded-control px-2.5 py-2 text-[14px] leading-snug transition-[color,border-color,background-color] duration-200 lg:-ml-px lg:block lg:min-h-0 lg:rounded-none lg:rounded-r-mark lg:border-l-2 lg:py-1 lg:pl-3 lg:pr-2 lg:text-[16px] ${active ? "bg-[rgb(212_162_76/.12)] font-medium text-ink lg:border-[var(--brass)] lg:bg-[rgb(212_162_76/.10)]" : "text-ink-3 hover:text-ink lg:border-transparent lg:hover:border-line-strong"}`}
                     >
-                      <span className="mono mr-1.5 text-[12px]">{s.numeral}</span>
-                      {s.short}
+                      <span className="mono mr-1.5 shrink-0 text-[12px]">{s.numeral}</span>
+                      <span className="min-w-0 truncate lg:whitespace-normal">{s.short}</span>
                     </a>
                   </li>
                 );
@@ -226,7 +226,7 @@ function ManifestoEssays({ essays }: { essays: EssayLink[] }) {
       <ul className="mt-4 divide-y divide-line border-y border-line">
         {essays.map((e) => (
           <li key={e.slug}>
-            <Link to={`/essays/${e.slug}`} prefetch="intent" className="group flex flex-col gap-1 py-4 transition-colors lg:-mx-3 lg:rounded-tile lg:px-3 lg:hover:bg-[rgb(228_238_250/.04)]">
+            <Link to={`/essays/${e.slug}`} prefetch="intent" className="group tap-row flex flex-col gap-1 py-4 transition-colors lg:-mx-3 lg:rounded-tile lg:px-3 lg:hover:bg-[rgb(228_238_250/.04)]">
               <span className="text-[18px] font-semibold leading-snug text-ink transition-colors group-hover:text-accent">{e.title}</span>
               <span className="text-[14px] leading-relaxed text-ink-3">{e.dek}</span>
             </Link>

@@ -342,7 +342,7 @@ function Chart({ tiers, asOf, benchShort, selected }: { tiers: CoiTier[]; asOf: 
   const end = tiers[selected]?.points.at(-1);
   return (
     <div>
-      <div className="relative h-[240px] pl-10 sm:h-[340px] lg:h-[420px]">
+      <div className="relative h-[240px] pl-10 pr-2 sm:h-[340px] lg:h-[420px]">
         {ticks.map(({ v }) => (
           <span key={v} className="num absolute left-0 w-8 -translate-y-1/2 text-right text-[12px] leading-none text-ink-4" style={{ top: `${y(v)}%` }} aria-hidden="true">
             {tickUsd(v)}
@@ -425,7 +425,7 @@ function Chart({ tiers, asOf, benchShort, selected }: { tiers: CoiTier[]; asOf: 
                 return p && <span key={tier.key} className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface" style={{ left: `${x(date)}%`, top: `${y(p.price)}%`, background: color(i) }} />;
               })}
               <div
-                className="pointer-events-none absolute top-0 z-10 min-w-[220px] rounded-control border border-line bg-raised px-3 py-2 text-[12px] shadow-[var(--shadow-pop)]"
+                className="pointer-events-none absolute top-0 z-10 hidden min-w-[220px] rounded-control border border-line bg-raised px-3 py-2 text-[12px] shadow-[var(--shadow-pop)] sm:block"
                 style={x(date) > 55 ? { right: `calc(${100 - x(date)}% + 10px)` } : { left: `calc(${x(date)}% + 10px)` }}
               >
                 <div className="num text-ink-4">{date}</div>
@@ -449,7 +449,7 @@ function Chart({ tiers, asOf, benchShort, selected }: { tiers: CoiTier[]; asOf: 
           )}
         </div>
       </div>
-      <div className="relative ml-10 mt-2.5 h-4" aria-hidden="true">
+      <div className="relative ml-10 mr-2 mt-2.5 h-4" aria-hidden="true">
         {years.map((year) => {
           const left = x(`${year}-01-01`);
           return (
@@ -463,6 +463,26 @@ function Chart({ tiers, asOf, benchShort, selected }: { tiers: CoiTier[]; asOf: 
         })}
         <span className="absolute right-0 text-[12px] leading-none text-[color:var(--brass-hi)]"><Text value="Today" /></span>
       </div>
+      {date && (
+        <div className="mt-3 rounded-control border border-line bg-raised px-3 py-2.5 text-[12px] sm:hidden" aria-live="polite">
+          <div className="num font-medium text-ink-4">{date}</div>
+          <ul className="mt-1.5 space-y-1">
+            {tiers.map((tier, i) => {
+              const p = stepAt(tier, date);
+              if (!p) return null;
+              const fresh = p.date === date;
+              return (
+                <li key={tier.key} className="flex items-center gap-2">
+                  <Swatch i={i} hollow={!p.verified} />
+                  <span className="num w-9 shrink-0 text-ink-4">{`≥${pct(tier.threshold)}`}</span>
+                  <span className={`min-w-0 flex-1 truncate ${fresh ? "font-semibold text-ink" : "text-ink-3"}`}>{p.model.name}</span>
+                  <b className="num shrink-0 font-semibold text-ink">{usd(p.price)}</b>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -495,7 +515,7 @@ function BenchmarkSwitcher({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.id)}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-control border px-3.5 py-1.5 text-left transition-colors ${active ? "border-[color:var(--brass)]/65 bg-[color:var(--brass)]/15 text-ink" : "border-line bg-bg-sunk/40 text-ink-3 hover:border-line-strong hover:text-ink"}`}
+            className={`tap-scale inline-flex min-h-11 items-center gap-2 rounded-control border px-3.5 py-1.5 text-left transition-colors lg:min-h-10 ${active ? "border-[color:var(--brass)]/65 bg-[color:var(--brass)]/15 text-ink" : "border-line bg-bg-sunk/40 text-ink-3 hover:border-line-strong hover:text-ink"}`}
           >
             <span className="text-[13px] font-semibold">{opt.label}</span>
             <span className="text-[12px] text-ink-4 max-sm:hidden">{opt.meta}</span>
@@ -510,14 +530,14 @@ function BenchmarkSwitcher({
 function TierPicker({ tiers, benchShort, selected, onSelect }: { tiers: CoiTier[]; benchShort: string; selected: number; onSelect: (i: number) => void }) {
   const tx = useTranslate();
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={tx("Highlight a threshold")}>
+    <div className="h-scroll-strip scroll-fade-x scrollbar-none flex max-w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain pb-0.5 lg:flex-wrap lg:overflow-visible" role="group" aria-label={tx("Highlight a threshold")}>
       {tiers.map((tier, i) => (
         <button
           key={tier.key}
           type="button"
           aria-pressed={i === selected}
           onClick={() => onSelect(i)}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-[13px] transition-colors ${i === selected ? "border-[color:var(--brass)]/60 bg-[color:var(--brass)]/15 text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+          className={`tap-scale inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[13px] transition-colors lg:min-h-10 ${i === selected ? "border-[color:var(--brass)]/60 bg-[color:var(--brass)]/15 text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
         >
           <Swatch i={i} />
           {`${benchShort} ≥ ${pct(tier.threshold)}`}
@@ -546,9 +566,9 @@ function Today({ tiers, benchShort, selected, onSelect }: { tiers: CoiTier[]; be
               className={`rounded-tile border px-3 py-2.5 text-left transition-colors ${i === selected ? "border-[color:var(--brass)]/45 bg-[color:var(--brass)]/[.08]" : "border-line-soft hover:border-line"}`}
             >
               <span className="flex items-center gap-2 text-[12px] text-ink-3"><Swatch i={i} />{`${benchShort} ≥ ${pct(tier.threshold)}`}</span>
-              <span className="mt-1 flex items-baseline justify-between gap-2">
-                <span className="num text-[24px] leading-tight text-ink">{now ? usd(now.price) : "—"}</span>
-                {tier.ratio && <span className="font-display text-[24px] italic leading-none text-[color:var(--brass-hi)]">{`${ratioText(tier.ratio)}×`}</span>}
+              <span className="mt-1 flex items-baseline justify-between gap-1.5 sm:gap-2">
+                <span className="num text-[20px] leading-tight text-ink sm:text-[24px]">{now ? usd(now.price) : "—"}</span>
+                {tier.ratio && <span className="font-display text-[20px] italic leading-none text-[color:var(--brass-hi)] sm:text-[24px]">{`${ratioText(tier.ratio)}×`}</span>}
               </span>
               {now && (
                 <span className="mt-0.5 block truncate text-[12px] text-ink-4">
@@ -583,7 +603,7 @@ function DollarBuys({ tiers, benchShort }: { tiers: CoiTier[]; benchShort: strin
               <p className="mt-4 text-[12px] text-ink-4">{tx("First reached {0}", first.date.slice(0, 7))}</p>
               <p className="num text-[18px] text-ink-3">{tokensPerDollar(first.price, locale)}</p>
               <p className="mt-3 text-[12px] text-ink-4"><Text value="Today" /></p>
-              <p className="font-display text-[36px] leading-none text-ink lg:text-[48px]">{tokensPerDollar(now.price, locale)}</p>
+              <p className="font-display text-[28px] leading-none text-ink sm:text-[36px] lg:text-[48px]">{tokensPerDollar(now.price, locale)}</p>
               <p className="mt-1.5 text-[12px] text-ink-4"><Text value="tokens per dollar" /></p>
             </article>
           );
@@ -611,7 +631,7 @@ function Steps({ tiers, asOf, benchShort, csvHref, selected, onSelect }: { tiers
               type="button"
               aria-pressed={i === selected}
               onClick={() => onSelect(i)}
-              className={`num min-h-10 min-w-16 rounded-full border px-3.5 text-[13px] transition-colors ${i === selected ? "text-accent-contrast" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+              className={`num tap-scale min-h-11 min-w-16 rounded-full border px-3.5 text-[13px] transition-colors lg:min-h-10 ${i === selected ? "text-accent-contrast" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               style={i === selected ? { background: color(i), borderColor: color(i) } : undefined}
             >
               {`≥ ${pct(t.threshold)}`}
@@ -627,7 +647,7 @@ function Steps({ tiers, asOf, benchShort, csvHref, selected, onSelect }: { tiers
               <span className="num text-[13px] text-ink-4 max-sm:col-span-2">{p.date}</span>
               <span className="min-w-0">
                 {p.model.hasPage ? (
-                  <Link to={`/leaderboard/${p.model.slug}`} className="block truncate text-[16px] font-medium text-ink transition-colors hover:text-[color:var(--brass-hi)]">{p.model.name}</Link>
+                  <Link to={`/leaderboard/${p.model.slug}`} className="inline-flex min-h-11 -my-2 max-w-full items-center truncate text-[16px] font-medium text-ink transition-colors hover:text-[color:var(--brass-hi)] lg:my-0 lg:block lg:min-h-0">{p.model.name}</Link>
                 ) : (
                   <span className="block truncate text-[16px] font-medium text-ink">{p.model.name}</span>
                 )}
@@ -636,7 +656,7 @@ function Steps({ tiers, asOf, benchShort, csvHref, selected, onSelect }: { tiers
                   <span className="num">{`${benchShort} ${pct(p.score)}`}</span>
                   <span className="num">{`${p.currency} ${p.input} / ${p.output}`}</span>
                   {!p.verified && <Badge tone="amber">{tx("unverified")}</Badge>}
-                  {p.source && <a href={p.source} target="_blank" rel="noopener nofollow" className="inline-flex items-center gap-1 text-ink-3 hover:text-[color:var(--brass-hi)]"><Text value="Source" /><IconExternal size={12} /></a>}
+                  {p.source && <a href={p.source} target="_blank" rel="noopener nofollow" className="inline-flex min-h-11 -my-2.5 items-center gap-1 text-ink-3 hover:text-[color:var(--brass-hi)] lg:my-0 lg:min-h-0"><Text value="Source" /><IconExternal size={12} /></a>}
                 </span>
               </span>
               <span className="relative h-2 rounded-full bg-ink/[.06] max-sm:hidden" aria-hidden="true">
@@ -650,7 +670,7 @@ function Steps({ tiers, asOf, benchShort, csvHref, selected, onSelect }: { tiers
       </ol>
       <p className="mt-3.5 text-[13px] text-ink-4">
         <Text value="Each row is a launch or a price cut, with where its official price was checked." />{" "}
-        <a href={csvHref} className="text-[color:var(--brass-hi)] hover:underline"><Text value="Download CSV" /></a>
+        <a href={csvHref} className="inline-flex min-h-11 -my-2.5 items-center text-[color:var(--brass-hi)] hover:underline lg:my-0 lg:inline lg:min-h-0"><Text value="Download CSV" /></a>
       </p>
     </section>
   );
@@ -765,10 +785,10 @@ function Method({ data }: { data: CostOfIntelligence }) {
           {data.pricesVerifiedOn && <span className="num">{tx("Official prices checked {0}", data.pricesVerifiedOn)}</span>}
           {data.fx && <span className="num">{tx("CNY prices at {0} per USD ({1})", data.fx.rate.toFixed(4), data.fx.asOf)}</span>}
         </p>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">
-          <Link to="/pricing" className="text-[color:var(--brass-hi)] hover:underline"><Text value="Compare live API pricing →" /></Link>
-          <Link to="/leaderboard/sources/epoch-gpqa" className="text-ink-3 hover:text-[color:var(--brass-hi)] hover:underline"><Text value="GPQA Diamond source" /></Link>
-          {fmReady && <Link to="/leaderboard/sources/epoch-frontiermath" className="text-ink-3 hover:text-[color:var(--brass-hi)] hover:underline"><Text value="FrontierMath v2 source" /></Link>}
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+          <Link to="/pricing" className="inline-flex min-h-11 items-center text-[color:var(--brass-hi)] hover:underline lg:min-h-0"><Text value="Compare live API pricing →" /></Link>
+          <Link to="/leaderboard/sources/epoch-gpqa" className="inline-flex min-h-11 items-center text-ink-3 hover:text-[color:var(--brass-hi)] hover:underline lg:min-h-0"><Text value="GPQA Diamond source" /></Link>
+          {fmReady && <Link to="/leaderboard/sources/epoch-frontiermath" className="inline-flex min-h-11 items-center text-ink-3 hover:text-[color:var(--brass-hi)] hover:underline lg:min-h-0"><Text value="FrontierMath v2 source" /></Link>}
         </div>
         {data.tiers.some((t) => t.points.some((p) => !p.verified)) && (
           <p className="mt-2 flex items-center gap-1.5 text-[13px] text-ink-4"><Swatch i={0} hollow /><Text value="Hollow dots are launch prices still awaiting a check against an archived vendor page." /></p>
@@ -831,10 +851,10 @@ export default function CostOfIntelligencePage() {
         </div>
       )}
 
-      <section className="mt-6 rounded-panel border border-line bg-surface px-4 pb-5 pt-5 sm:px-7 sm:pt-6" aria-label={tx("Cheapest price per million tokens by {0} threshold, log scale", benchShort)}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="mt-6 rounded-panel border border-line bg-surface px-4 pb-5 pt-4 sm:px-7 sm:pt-6" aria-label={tx("Cheapest price per million tokens by {0} threshold, log scale", benchShort)}>
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
           <TierPicker tiers={activeTiers} benchShort={benchShort} selected={selected} onSelect={setSelected} />
-          <p className="mono text-[12px] tracking-[0.08em] text-ink-4"><Text value="Cheapest price per million tokens · log scale" /></p>
+          <p className="mono whitespace-nowrap text-[12px] tracking-[0.06em] text-ink-4 sm:tracking-[0.08em]"><Text value="Cheapest price per million tokens · log scale" /></p>
         </div>
         <div className="mt-6 grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_200px]">
           <div className="min-w-0"><Chart key={benchmark} tiers={activeTiers} asOf={data.asOf} benchShort={benchShort} selected={selected} /></div>

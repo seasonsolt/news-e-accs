@@ -14,7 +14,7 @@ import { scrollBehavior, useCurrentSection } from "@aihot/web/lib/motion";
 import { ReadingGear } from "@aihot/web/features/art/ReadingGear";
 import { shareOrCopy } from "@aihot/web/features/item/share";
 import { SubscribeCta } from "@aihot/web/features/subscribe/SubscribeCta";
-import { IconCheck } from "@aihot/web/components/icons";
+import { IconCheck, IconChevronDown } from "@aihot/web/components/icons";
 import { ESSAYS_PATH, type PublicEssay } from "../../contracts.ts";
 import { creditHost, essayDate } from "../format.ts";
 import styles from "../essays.css?url";
@@ -229,9 +229,9 @@ export default function EssayPage() {
               {tx(essay.kind === "contributed" ? "essays.contributedBy" : "essays.byline")}{" "}
               {essay.author.path ? (
                 /^https?:\/\//.test(essay.author.path) ? (
-                  <a href={essay.author.path} rel="noopener author">{essay.author.name}</a>
+                  <a href={essay.author.path} rel="noopener author" className="inline-flex min-h-11 -my-2.5 items-center lg:my-0 lg:inline lg:min-h-0">{essay.author.name}</a>
                 ) : (
-                  <Link to={essay.author.path} rel="author">{essay.author.name}</Link>
+                  <Link to={essay.author.path} rel="author" className="inline-flex min-h-11 -my-2.5 items-center lg:my-0 lg:inline lg:min-h-0">{essay.author.name}</Link>
                 )
               ) : (
                 <span>{essay.author.name}</span>
@@ -242,7 +242,7 @@ export default function EssayPage() {
           </div>
           {essay.cover.credit && (
             <p className="essay-hero-credit">
-              {tx("图片来源：")}<a href={essay.cover.credit} rel="noopener">{creditHost(essay.cover.credit)}</a>
+              {tx("图片来源：")}<a href={essay.cover.credit} rel="noopener" className="inline-flex min-h-11 -my-2.5 items-center lg:my-0 lg:inline lg:min-h-0">{creditHost(essay.cover.credit)}</a>
             </p>
           )}
         </div>
@@ -250,39 +250,80 @@ export default function EssayPage() {
 
       <div id="essay-content" className="essay-layout">
         {headings.length > 0 && (
-          <aside className="essay-aside lg:sticky lg:top-8 lg:self-start">
-            <nav aria-label={contentsLabel}>
-              <p className="essay-aside-label">{contentsLabel}</p>
-              <ol className="border-l border-line">
-                {headings.map((h) => {
-                  const active = activeSection === h.id;
-                  return (
-                    <li key={h.id}>
-                      <a
-                        href={`#${h.id}`}
-                        aria-current={active ? "location" : undefined}
-                        onClick={(e) => {
-                          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                          if (!document.getElementById(h.id)) return;
-                          e.preventDefault();
-                          goSection(h.id);
-                        }}
-                        className={`-ml-px block rounded-r-mark border-l-2 py-1 pl-3 pr-2 transition-[color,border-color,background-color] duration-200 ${active ? "border-[var(--brass)] bg-accent-soft font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:text-ink"}`}
-                      >
-                        <span className="mono mr-1.5 text-[12px]">{h.numeral}</span>
-                        {h.label}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
-            <p className="essay-aside-note">
-              <a href={essay.alternate} hrefLang={htmlLanguage(other)} lang={htmlLanguage(other)} className="underline decoration-accent/40 underline-offset-4 transition-colors hover:decoration-accent">
-                {other === "zh" ? "阅读中文版 →" : "Read in English →"}
-              </a>
-            </p>
-          </aside>
+          <>
+            <details className="disclosure group w-full rounded-card border border-line bg-surface lg:hidden">
+              <summary className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-[14px] font-semibold text-ink">
+                <span className="flex items-center gap-2">
+                  <span>{contentsLabel}</span>
+                  <span className="mono text-[12px] font-normal text-ink-4">{headings.length}</span>
+                </span>
+                <IconChevronDown size={16} className="shrink-0 text-ink-4 transition-transform duration-200 group-open:rotate-180" />
+              </summary>
+              <nav aria-label={contentsLabel} className="border-t border-line-soft px-2 py-1.5">
+                <ol className="divide-y divide-line-soft">
+                  {headings.map((h) => {
+                    const active = activeSection === h.id;
+                    return (
+                      <li key={h.id}>
+                        <a
+                          href={`#${h.id}`}
+                          aria-current={active ? "location" : undefined}
+                          onClick={(e) => {
+                            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                            if (!document.getElementById(h.id)) return;
+                            e.preventDefault();
+                            goSection(h.id);
+                          }}
+                          className={`tap-row flex min-h-11 items-center rounded-control px-2.5 py-2 text-[14px] leading-snug ${active ? "bg-accent-soft font-medium text-ink" : "text-ink-2 active:bg-bg-sunk"}`}
+                        >
+                          <span className="mono mr-2 shrink-0 text-[12px] text-ink-4">{h.numeral}</span>
+                          <span className="min-w-0 flex-1">{h.label}</span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <div className="border-t border-line-soft px-2.5 py-1">
+                  <a href={essay.alternate} hrefLang={htmlLanguage(other)} lang={htmlLanguage(other)} className="inline-flex min-h-11 items-center text-[14px] font-medium text-accent underline decoration-accent/40 underline-offset-4">
+                    {other === "zh" ? "阅读中文版 →" : "Read in English →"}
+                  </a>
+                </div>
+              </nav>
+            </details>
+            <aside className="essay-aside hidden lg:sticky lg:top-8 lg:block lg:self-start">
+              <nav aria-label={contentsLabel}>
+                <p className="essay-aside-label">{contentsLabel}</p>
+                <ol className="border-l border-line">
+                  {headings.map((h) => {
+                    const active = activeSection === h.id;
+                    return (
+                      <li key={h.id}>
+                        <a
+                          href={`#${h.id}`}
+                          aria-current={active ? "location" : undefined}
+                          onClick={(e) => {
+                            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                            if (!document.getElementById(h.id)) return;
+                            e.preventDefault();
+                            goSection(h.id);
+                          }}
+                          className={`-ml-px block rounded-r-mark border-l-2 py-1 pl-3 pr-2 transition-[color,border-color,background-color] duration-200 ${active ? "border-[var(--brass)] bg-accent-soft font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:text-ink"}`}
+                        >
+                          <span className="mono mr-1.5 text-[12px]">{h.numeral}</span>
+                          {h.label}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </nav>
+              <p className="essay-aside-note">
+                <a href={essay.alternate} hrefLang={htmlLanguage(other)} lang={htmlLanguage(other)} className="underline decoration-accent/40 underline-offset-4 transition-colors hover:decoration-accent">
+                  {other === "zh" ? "阅读中文版 →" : "Read in English →"}
+                </a>
+              </p>
+            </aside>
+          </>
         )}
 
         <article className="essay-article">

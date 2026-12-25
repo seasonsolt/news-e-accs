@@ -14,7 +14,7 @@ export function CopyButton({ text, label = "复制", className = "" }: { text: s
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className={`inline-flex h-7 items-center gap-1 rounded-mark border border-line bg-surface px-2 text-[12px] transition-colors ${copied ? "text-ok" : "text-ink-3 hover:border-line-strong hover:text-ink"} ${className}`}
+      className={`tap-scale inline-flex min-h-11 items-center gap-1 rounded-mark border border-line bg-surface px-3 text-[12px] transition-colors lg:h-7 lg:min-h-0 lg:px-2 ${copied ? "text-ok" : "text-ink-3 hover:border-line-strong hover:text-ink"} ${className}`}
       aria-label={copied ? tx("已复制") : tx(label)}
     >
       <span key={copied ? "ok" : "copy"} className={copied ? "anim-swap-in" : ""}>
@@ -33,7 +33,7 @@ export function CodeBlock({ code, lang, title, wrap = false, className = "my-4" 
         <span className="text-[12px] text-ink-4">{title ?? lang ?? ""}</span>
         <CopyButton text={code} />
       </div>
-      <pre className={`mono bg-bg-sunk/60 px-4 py-4 text-[13px] leading-[1.75] text-ink-2 dark:bg-bg-muted/40 ${wrap ? "whitespace-pre-wrap break-words" : "overflow-x-auto"}`}>
+      <pre className={`mono scrollbar-thin bg-bg-sunk/60 px-4 py-4 text-[13px] leading-[1.75] text-ink-2 dark:bg-bg-muted/40 ${wrap ? "whitespace-pre-wrap break-words" : "overflow-x-auto overscroll-x-contain"}`}>
         <code>{code}</code>
       </pre>
     </div>

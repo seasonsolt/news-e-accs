@@ -72,7 +72,7 @@ export function Observatory({ era, focus, nearby, label, distance, flat, tunnelR
             </div>
             <figcaption className="observatory-caption">
               <span><Text value="画风 ·" /> {caption}</span>
-              {wallpaper && <Link to={wallpaper} className="observatory-wallpaper"><Text value="设为 4K 壁纸 →" /></Link>}
+              {wallpaper && <Link to={wallpaper} className="observatory-wallpaper inline-flex min-h-11 items-center lg:min-h-0"><Text value="设为 4K 壁纸 →" /></Link>}
             </figcaption>
           </figure>
         </div>

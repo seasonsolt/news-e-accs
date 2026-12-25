@@ -3,6 +3,7 @@ import { useLocale, useTranslate } from "../../lib/i18n";
 import type { ReactNode } from "react";
 
 import type { CopyDocument, RenderedCopy } from "../../lib/markdown";
+import { IconChevronDown } from "../../components/icons";
 import { ArticleLayout, RailSection } from "../../components/ui/Page";
 import { Deck } from "../../components/shell/Deck";
 
@@ -66,6 +67,25 @@ export function CopyPage({ doc, rendered, eyebrow, footer, aside }: { doc: CopyD
             ))}
           </dl>
         )}
+        {rendered.outline.length > 2 && (
+          <details className="disclosure group mt-5 rounded-card border border-line bg-surface lg:hidden">
+            <summary className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-[14px] font-semibold text-ink">
+              <span>{tx("目录")}</span>
+              <IconChevronDown size={16} className="shrink-0 text-ink-4 transition-transform duration-200 group-open:rotate-180" />
+            </summary>
+            <nav aria-label={tx("目录")} className="border-t border-line-soft px-2 py-1.5">
+              <ol className="divide-y divide-line-soft">
+                {rendered.outline.map((o) => (
+                  <li key={o.id}>
+                    <a href={`#${o.id}`} className="tap-row flex min-h-11 items-center rounded-control px-2.5 py-2 text-[14px] leading-snug text-ink-2 active:bg-bg-sunk">
+                      {o.text}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </details>
+        )}
         <div className="prose prose-compact mt-6 lg:mt-8" lang="zh-CN" dangerouslySetInnerHTML={{ __html: rendered.html }} />
         {footer && <div className="mt-12 border-t border-line pt-5 text-[13px] text-ink-3">{footer}</div>}
       </article>
@@ -78,7 +98,7 @@ export function LegalFooterLinks({ links, note }: { links: Array<{ to: string; l
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       {links.map((l) => (
-        <Link key={l.to} id={l.id} to={l.to} className="text-accent hover:underline">{l.label}</Link>
+        <Link key={l.to} id={l.id} to={l.to} className="inline-flex min-h-11 items-center text-accent hover:underline lg:min-h-0">{l.label}</Link>
       ))}
       {note && <span className="text-ink-4">{note}</span>}
     </div>

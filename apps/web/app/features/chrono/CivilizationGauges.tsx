@@ -74,7 +74,7 @@ export function CivilizationGauges({ metrics, t, now }: { metrics: ChronicleMetr
         <h2 id="civilization-gauges"><Text value="文明读数" /></h2>
         <p><Text value="小曲线是每项指标的全部有据历史，横轴同样按对数时间；圆点是此刻。" /></p>
       </div>
-      <div className="chronicle-gauge-grid grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-3">
+      <div className="chronicle-gauge-grid grid grid-cols-2 gap-x-4 gap-y-4 sm:gap-x-6 lg:grid-cols-3">
         <article className="chronicle-gauge is-dial">
           <div className="chronicle-gauge-label"><Text value="卡尔达肖夫指数" /></div>
           <KardashevDial k={k} />
@@ -93,7 +93,7 @@ export function CivilizationGauges({ metrics, t, now }: { metrics: ChronicleMetr
               <div className="chronicle-gauge-label">
                 <span className="min-w-0 truncate"><Text value={metric.label} /></span>
                 {forecast && <span className="chronicle-gauge-badge"><Text value="推测" /></span>}
-                <a href={metric.source.url} title={tx("来源：{0}", metric.source.name)} target="_blank" rel="noopener noreferrer" className="chronicle-gauge-source" aria-label={tx("{0}的来源", metric.label)}>
+                <a href={metric.source.url} title={tx("来源：{0}", metric.source.name)} target="_blank" rel="noopener noreferrer" className="chronicle-gauge-source inline-grid size-11 -my-3 -mr-2.5 place-items-center lg:my-0 lg:mr-0 lg:size-auto" aria-label={tx("{0}的来源", metric.label)}>
                   <IconArrowUpRight size={12} />
                 </a>
               </div>

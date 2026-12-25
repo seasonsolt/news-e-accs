@@ -92,11 +92,11 @@ export default function EssaysPage() {
       </Deck>
 
       {showFilters && (
-        <nav aria-label={tx("系列")} className="mt-8 flex flex-wrap items-center gap-2">
+        <nav aria-label={tx("系列")} className="h-scroll-bleed scroll-fade-x scrollbar-none mt-6 flex flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain pb-1 sm:mx-0 sm:mt-8 sm:flex-wrap sm:px-0">
           <Link
             to={ESSAYS_PATH}
             aria-current={!seriesFilter && !kindFilter ? "page" : undefined}
-            className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-medium transition-colors ${!seriesFilter && !kindFilter ? "border-[color:var(--brass)] bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+            className={`tap-scale inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13px] font-medium transition-colors lg:min-h-9 lg:px-3.5 ${!seriesFilter && !kindFilter ? "border-[color:var(--brass)] bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
           >
             {tx("全部长文")}
           </Link>
@@ -105,7 +105,7 @@ export default function EssaysPage() {
               <Link
                 to={`${ESSAYS_PATH}?kind=essay`}
                 aria-current={kindFilter === "essay" && !seriesFilter ? "page" : undefined}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "essay" && !seriesFilter ? "border-[color:var(--brass)] bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+                className={`tap-scale inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium transition-colors lg:min-h-9 lg:px-3.5 ${kindFilter === "essay" && !seriesFilter ? "border-[color:var(--brass)] bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{tx("主线长文")}</span>
                 <span className="font-mono text-[12px]">{kindCounts.essay}</span>
@@ -113,7 +113,7 @@ export default function EssaysPage() {
               <Link
                 to={`${ESSAYS_PATH}?kind=contributed`}
                 aria-current={kindFilter === "contributed" && !seriesFilter ? "page" : undefined}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${kindFilter === "contributed" && !seriesFilter ? "border-accent bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+                className={`tap-scale inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium transition-colors lg:min-h-9 lg:px-3.5 ${kindFilter === "contributed" && !seriesFilter ? "border-accent bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{tx("笔者来稿")}</span>
                 <span className="font-mono text-[12px]">{kindCounts.contributed}</span>
@@ -127,7 +127,7 @@ export default function EssaysPage() {
                 key={s.slug}
                 to={`${ESSAYS_PATH}?series=${encodeURIComponent(s.slug)}`}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${active ? "border-[color:var(--brass)] bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
+                className={`tap-scale inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13px] font-medium transition-colors lg:min-h-9 lg:px-3.5 ${active ? "border-[color:var(--brass)] bg-accent-soft text-ink" : "border-line text-ink-3 hover:border-line-strong hover:text-ink"}`}
               >
                 <span>{s.title}</span>
                 <span className="font-mono text-[12px]">{s.count}</span>
@@ -150,7 +150,7 @@ export default function EssaysPage() {
         <ol className="mt-8 divide-y divide-line">
           {visible.map((e, i) => (
             <li key={e.slug}>
-              <Link to={`${ESSAYS_PATH}/${e.slug}`} prefetch="intent" className="group flex flex-col gap-5 py-8 sm:flex-row sm:items-start sm:gap-8">
+              <Link to={`${ESSAYS_PATH}/${e.slug}`} prefetch="intent" className="group tap-row flex flex-col gap-4 py-6 sm:flex-row sm:items-start sm:gap-8 sm:py-8">
                 <img
                   src={e.cover.src}
                   width={e.cover.width}
@@ -160,7 +160,7 @@ export default function EssaysPage() {
                   decoding="async"
                   className="aspect-video w-full shrink-0 rounded-card bg-bg-muted object-contain sm:w-[300px] min-[961px]:aspect-[16/10] min-[961px]:object-cover"
                 />
-                <span className="flex min-w-0 flex-col gap-3">
+                <span className="flex min-w-0 flex-col gap-2.5 sm:gap-3">
                   <span className="flex flex-wrap items-center gap-2 font-mono text-[12px] tracking-[0.12em] text-[color:var(--brass)]">
                     <time dateTime={e.publishedAt}>{essayDate(e.publishedAt, locale)}</time>
                     {e.kind === "contributed" && (
@@ -174,7 +174,7 @@ export default function EssaysPage() {
                       </span>
                     )}
                   </span>
-                  <span className={`text-[28px] leading-[1.15] text-ink transition-colors group-hover:text-accent ${locale === "zh" ? "font-bold" : "font-display italic"}`}>{e.title}</span>
+                  <span className={`text-[24px] leading-[1.2] text-ink transition-colors group-hover:text-accent sm:text-[28px] sm:leading-[1.15] ${locale === "zh" ? "font-bold" : "font-display italic"}`}>{e.title}</span>
                   <span className="text-[16px] leading-relaxed text-ink-3">{e.dek}</span>
                 </span>
               </Link>

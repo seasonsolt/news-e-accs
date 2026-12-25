@@ -293,6 +293,7 @@
 .essay-body .essay-table-wrap {
   margin-block: 36px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
@@ -447,7 +448,7 @@
 .essay-action-btn {
   display: inline-flex;
   align-items: center;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 18px;
   border-radius: 9999px;
   border: 1px solid var(--line-strong);
@@ -476,7 +477,8 @@
   .essay-hero-inner { max-width: 708px; padding: 22px clamp(16px, 5vw, 32px) 32px; }
   .essay-hero-kicker { gap: 6px 8px; font-size: 12px; letter-spacing: .06em; }
   .essay-hero-kicker > [aria-hidden] { display: none; }
-  .essay-series-pill, .essay-kind-pill { padding: 2px 8px; letter-spacing: .04em; }
+  .essay-hero-kicker > a { display: inline-flex; min-height: 36px; align-items: center; }
+  .essay-series-pill, .essay-kind-pill { min-height: 36px; padding: 4px 12px; letter-spacing: .04em; }
   .essay-hero-title {
     margin-top: 16px;
     font-size: clamp(36px, 9.5vw, 48px);
@@ -493,7 +495,19 @@
   .essay-hero-dek { margin-top: 16px; max-width: none; font-size: clamp(16px, 3vw, 18px); }
   .essay-hero-actions { gap: 12px; margin-top: 24px; font-size: 14px; }
   .essay-hero-credit { margin-top: 20px; }
-  .essay-layout { padding-top: 32px; gap: 24px; }
+  .essay-layout { padding-top: 24px; gap: 24px; }
   .essay-aside { padding-top: 0; }
   .essay-body h2 { margin-top: 48px; padding-top: 32px; }
+  .essay-series-item { min-height: 44px; align-items: center; }
+  .essay-series-item a { display: inline-flex; min-height: 44px; align-items: center; }
+  .essay-series-kicker a { display: inline-flex; min-height: 44px; align-items: center; }
+}
+@media (max-width: 640px) {
+  .essay-body p, .essay-body li { font-size: 16px; line-height: 1.75; }
+  .essay-page:lang(zh) .essay-body p, .essay-page:lang(zh) .essay-body li { line-height: 1.88; }
+  .essay-body h2 { font-size: clamp(28px, 7.5vw, 36px); }
+  .essay-body thead th, .essay-body tbody td { padding: 10px 12px; font-size: 13px; }
+  .essay-series-box { padding: 16px 18px; }
+  .essay-series-pager { grid-template-columns: minmax(0, 1fr); }
+  .essay-closing { padding: 52px 16px 56px; }
 }

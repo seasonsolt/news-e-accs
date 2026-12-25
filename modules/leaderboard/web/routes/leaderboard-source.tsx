@@ -96,7 +96,7 @@ export default function LeaderboardSourcePage() {
       <Deck light="gold"
         compact
         label={source.fullName}
-        kicker={<Link to="/leaderboard/sources" className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="评测来源" /></Link>}
+        kicker={<Link to="/leaderboard/sources" className="inline-flex min-h-11 -my-2.5 items-center gap-1 hover:text-[var(--heat-hi)] lg:my-0 lg:min-h-0"><IconArrowLeft size={14} /><Text value="评测来源" /></Link>}
         title={<span className="inline-flex items-center gap-4"><BrandMark brand={source.brand} size={44} />{source.fullName}</span>}
         description={<>{source.operator}{source.area ? ` / ${source.area}` : ""} · {source.description}</>}
         aside={source.officialUrl && (
@@ -153,13 +153,51 @@ export default function LeaderboardSourcePage() {
             </div>
             <a
               href={`/api/site/leaderboard/sources-csv/${source.key}.csv`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+              className="tap-scale inline-flex h-11 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 text-[13px] font-medium text-ink transition-colors hover:border-accent hover:text-accent lg:h-9 lg:px-3.5"
             >
               <IconDownload size={13} />
               <Text value="下载 CSV" />
             </a>
           </div>
-          <div className="card mt-4 overflow-x-auto">
+          <ul className="mt-4 divide-y divide-line border-y border-line md:hidden">
+            {d.rows.map((r, i) => (
+              <li key={`${r.sourceModelName}-${i}`} className="py-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="mono text-[12px] text-ink-4">#{r.sourceRank ?? "—"}</span>
+                      {r.overallRank !== null && (
+                        <span className="mono inline-flex items-center gap-1 text-[12px] text-ink-4">
+                          <span><Text value="综合排名" /> #{r.overallRank}</span>
+                          {r.rankDelta !== null && Math.abs(r.rankDelta) >= 2 && (
+                            <span className={`rounded-full px-1.5 py-0.5 text-[12px] font-medium ${r.rankDelta > 0 ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/12 text-amber-700 dark:text-amber-300"}`}>
+                              {r.rankDelta > 0 ? `+${r.rankDelta}` : r.rankDelta}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    {r.modelSlug ? (
+                      <Link to={`/leaderboard/${r.modelSlug}`} className="mono mt-0.5 inline-flex min-h-11 items-center break-all text-[14px] font-semibold text-ink hover:text-accent">
+                        {r.sourceModelName}
+                      </Link>
+                    ) : (
+                      <span className="mono mt-1 block break-all text-[14px] font-semibold text-ink-2">{r.sourceModelName}</span>
+                    )}
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-ink-4">
+                      <span>{r.provider ?? "—"}</span>
+                      {r.usd && (r.usd.input !== null || r.usd.output !== null) && (
+                        <span className="mono text-ink-3">{usd(r.usd.input)} / {usd(r.usd.output)}</span>
+                      )}
+                    </div>
+                    {r.configurationLabel && <p className="mt-1 text-[12px] text-ink-3">{r.configurationLabel}</p>}
+                  </div>
+                  <span className="mono shrink-0 pt-1 text-[18px] font-semibold text-ink">{r.display}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="card table-scroll mt-4 hidden overflow-x-auto overscroll-x-contain md:block">
             <table className="w-full min-w-[740px] text-[14px]">
               <thead className="bg-[rgba(28,39,51,0.04)] text-[12px] text-ink-4 dark:bg-white/[0.03]">
                 <tr className="border-b border-line">
@@ -222,7 +260,7 @@ export default function LeaderboardSourcePage() {
               <ul className="mt-3 flex flex-wrap gap-2">
                 {d.comparisons!.map((c) => (
                   <li key={c.pair}>
-                    <Link to={`/pricing/compare/${c.pair}`} className="chip hover:border-accent hover:text-accent">
+                    <Link to={`/pricing/compare/${c.pair}`} className="chip min-h-11 px-3.5 hover:border-accent hover:text-accent lg:min-h-0 lg:px-2.5">
                       {tx("{0} 与 {1}", c.names[0], c.names[1])}
                     </Link>
                   </li>
@@ -236,7 +274,7 @@ export default function LeaderboardSourcePage() {
               <ul className="mt-3 flex flex-wrap gap-2">
                 {d.siblings!.map((s) => (
                   <li key={s.key}>
-                    <Link to={`/leaderboard/sources/${s.key}`} className="chip hover:border-accent hover:text-accent">
+                    <Link to={`/leaderboard/sources/${s.key}`} className="chip min-h-11 px-3.5 hover:border-accent hover:text-accent lg:min-h-0 lg:px-2.5">
                       {s.name}
                     </Link>
                   </li>

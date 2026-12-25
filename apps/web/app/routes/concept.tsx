@@ -17,6 +17,7 @@ import { pageReuse } from "../lib/page-reuse";
 import { useTranslate } from "../lib/i18n";
 import { breadcrumbLd, pageMeta, siteUrl } from "../lib/seo";
 import { Deck } from "../components/shell/Deck";
+import { IconChevronDown } from "../components/icons";
 import { ArticleLayout, RailSection } from "../components/ui/Page";
 import { SubscribeCta } from "../features/subscribe/SubscribeCta";
 
@@ -130,8 +131,25 @@ export default function Concept() {
       >
         <article className="pb-14" lang={t.htmlLang}>
           <p className="mb-4 text-[13px]">
-            <a href={pathOf(lang === "zh" ? "en" : "zh", slug)} hrefLang={t.otherLang} lang={t.otherLang} className="text-accent hover:underline">{t.other} →</a>
+            <a href={pathOf(lang === "zh" ? "en" : "zh", slug)} hrefLang={t.otherLang} lang={t.otherLang} className="inline-flex min-h-11 items-center text-accent hover:underline lg:min-h-0">{t.other} →</a>
           </p>
+          {entries.length > 2 && (
+            <details className="disclosure group mb-6 rounded-card border border-line bg-surface lg:hidden">
+              <summary className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-[14px] font-semibold text-ink">
+                <span>{lang === "zh" ? "目录" : "Contents"}</span>
+                <IconChevronDown size={16} className="shrink-0 text-ink-4 transition-transform duration-200 group-open:rotate-180" />
+              </summary>
+              <nav aria-label={lang === "zh" ? "目录" : "Contents"} className="border-t border-line-soft px-2 py-1.5">
+                <ol className="divide-y divide-line-soft">
+                  {entries.map((e) => (
+                    <li key={e.id}>
+                      <a href={`#${e.id}`} className="tap-row flex min-h-11 items-center rounded-control px-2.5 py-2 text-[14px] leading-snug text-ink-2 active:bg-bg-sunk" lang={t.htmlLang}>{e.text}</a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            </details>
+          )}
           <div className="prose prose-compact">
             <Html html={page.lead} />
             {page.blocks.map((block, i) => {

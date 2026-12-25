@@ -91,12 +91,12 @@ function Capability({ d, from }: { d: LbModelDetail; from: string }) {
   return (
     <section className="mt-12">
       <SectionHead title={tx("各有所长，看得更清楚。")} sub={tx("每项能力单独计算。没有足够的实测，就留空。")} />
-      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {d.categories.map((c) => (
           <Link
             key={c.key}
             to={boardHref(c.key)}
-            className={`card card-hover group flex h-full flex-col rounded-card p-4 lg:p-[22px] ${c.key === from ? "border-accent/45" : ""}`}
+            className={`card card-hover tap-scale group flex h-full flex-col rounded-card p-3.5 sm:p-4 lg:p-[22px] ${c.key === from ? "border-accent/45" : ""}`}
           >
             <span className="flex items-center justify-between gap-2">
               <span className="text-[14px] font-semibold text-ink transition-colors group-hover:text-accent">{c.name}</span>
@@ -164,7 +164,7 @@ function Comparisons({ d }: { d: LbModelDetail }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="border-b border-line">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-between py-4 text-left">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="tap-row flex min-h-11 w-full items-center justify-between py-4 text-left">
         <span className="text-[14px] font-semibold text-ink"><Text value="查看与附近模型的共同证据" /></span>
         <span className={`text-[18px] leading-none text-ink-4 transition-transform duration-300 ${open ? "rotate-45" : ""}`}>
           +
@@ -186,7 +186,7 @@ function ComparisonRow({ c, name }: { c: LbComparison; name: string }) {
   const favours = c.net > 1e-9 ? tx("共同证据支持本模型") : c.net < -1e-9 ? tx("共同证据支持对方") : tx("共同证据持平");
   return (
     <li>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-3 rounded-tile px-3 py-3 text-left transition-colors hover:bg-bg-sunk">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="tap-row flex min-h-11 w-full items-center gap-3 rounded-tile px-3 py-3 text-left transition-colors hover:bg-bg-sunk">
         <BrandMark brand={c.model.brand} size={26} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14px] font-medium text-ink">{c.model.name} <span className="num text-[12px] text-ink-4">#{c.rank}</span></span>
@@ -198,20 +198,20 @@ function ComparisonRow({ c, name }: { c: LbComparison; name: string }) {
       <Collapse open={open} duration={300}>
         <div className="px-3 pb-4">
           <p className="text-[13px] leading-relaxed text-ink-3"><Text value="双方共同拥有当前榜单" />{pctFixed(c.sharedWeight)}<Text value="的名义票权。下表展示各项评测采用的成绩，已知误差的软化处理会影响净支持，不只数赢了几项。" /></p>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[420px] text-[13px]">
+          <div className="mt-3 overflow-x-auto overscroll-x-contain">
+            <table className="w-full table-fixed text-[13px] sm:table-auto">
               <thead className="text-ink-4">
                 <tr className="border-b border-line">
-                  <th className="py-2 text-left font-medium"><Text value="共同评测" /></th>
-                  <th className="py-2 text-right font-medium">{name}</th>
-                  <th className="py-2 text-right font-medium">{c.model.name}</th>
-                  <th className="py-2 text-right font-medium"><Text value="票权" /></th>
+                  <th className="w-[40%] py-2 text-left font-medium sm:w-auto"><Text value="共同评测" /></th>
+                  <th className="w-[22%] py-2 text-right font-medium sm:w-auto"><span className="block truncate">{name}</span></th>
+                  <th className="w-[22%] py-2 text-right font-medium sm:w-auto"><span className="block truncate">{c.model.name}</span></th>
+                  <th className="w-[16%] py-2 text-right font-medium sm:w-auto"><Text value="票权" /></th>
                 </tr>
               </thead>
               <tbody>
                 {c.rows.map((r) => (
                   <tr key={r.sourceKey} className="border-b border-line last:border-0">
-                    <td className="py-2 pr-2"><Link to={`/leaderboard/sources/${r.sourceKey}`} className="text-ink-2 hover:text-accent">{r.sourceName}</Link></td>
+                    <td className="py-2 pr-2"><Link to={`/leaderboard/sources/${r.sourceKey}`} className="inline-flex min-h-11 items-center text-ink-2 hover:text-accent lg:inline lg:min-h-0">{r.sourceName}</Link></td>
                     <td className="num py-2 text-right text-ink">{r.mine}</td>
                     <td className="num py-2 text-right text-ink-2">{r.theirs}</td>
                     <td className="num py-2 text-right text-ink-4">{pctFixed(r.weight)}</td>
@@ -221,7 +221,7 @@ function ComparisonRow({ c, name }: { c: LbComparison; name: string }) {
             </table>
           </div>
           {c.hasPage && (
-            <Link to={`/leaderboard/${c.model.slug}`} className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-accent"><Text value="查看" />{c.model.name}<Text value="的完整证据" /><IconArrowRight size={13} />
+            <Link to={`/leaderboard/${c.model.slug}`} className="mt-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent lg:mt-3 lg:min-h-0"><Text value="查看" />{c.model.name}<Text value="的完整证据" /><IconArrowRight size={13} />
             </Link>
           )}
         </div>
@@ -269,7 +269,7 @@ function EvidenceRow({ it }: { it: LbEvidenceItem }) {
           {it.components.length > 0 && (
             <div className="sm:col-span-2">
               {it.componentsNote && <p className="text-ink-3">{it.componentsNote}</p>}
-              <div className="mt-2 flex gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {it.components.map((c) => (
                   <span key={c.label} className="rounded-control bg-bg-sunk px-3 py-1.5">
                     <span className="block text-[12px] text-ink-4">{c.label}</span>
@@ -279,10 +279,10 @@ function EvidenceRow({ it }: { it: LbEvidenceItem }) {
               </div>
             </div>
           )}
-          <div className="flex gap-4 sm:col-span-2">
-            <Link to={`/leaderboard/sources/${it.sourceKey}`} className="inline-flex items-center gap-1 font-medium text-accent"><Text value="查看这项评测" /><IconArrowRight size={13} /></Link>
+          <div className="flex flex-wrap gap-4 sm:col-span-2">
+            <Link to={`/leaderboard/sources/${it.sourceKey}`} className="inline-flex min-h-11 items-center gap-1 font-medium text-accent lg:min-h-0"><Text value="查看这项评测" /><IconArrowRight size={13} /></Link>
             {it.officialUrl && (
-              <a href={it.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink-3 hover:text-accent"><Text value="官方来源" /><IconExternal size={12} /></a>
+              <a href={it.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-ink-3 hover:text-accent lg:min-h-0"><Text value="官方来源" /><IconExternal size={12} /></a>
             )}
           </div>
         </dl>
@@ -307,14 +307,14 @@ export default function LeaderboardModelPage() {
       <Deck light="gold"
         compact
         label={model.name}
-        kicker={<Link to={withAt(boardHref(from), d.at)} className="inline-flex items-center gap-1 hover:text-[var(--heat-hi)]"><IconArrowLeft size={14} /><Text value="返回" />{tx(LEADERBOARD_BOARD_LABELS[from as keyof typeof LEADERBOARD_BOARD_LABELS])}<Text value="榜" /></Link>}
-        title={<span className="inline-flex items-center gap-4"><BrandMark brand={model.brand} size={48} />{model.name}</span>}
+        kicker={<Link to={withAt(boardHref(from), d.at)} className="inline-flex min-h-11 -my-2.5 items-center gap-1 hover:text-[var(--heat-hi)] lg:my-0 lg:min-h-0"><IconArrowLeft size={14} /><Text value="返回" />{tx(LEADERBOARD_BOARD_LABELS[from as keyof typeof LEADERBOARD_BOARD_LABELS])}<Text value="榜" /></Link>}
+        title={<span className="inline-flex items-center gap-3 sm:gap-4"><BrandMark brand={model.brand} size={44} className="shrink-0" />{model.name}</span>}
         description={<span className="num">{model.provider ?? "—"} · {model.releasedAt ? tx("{0} 发布", model.releasedAt) : tx("发布日期待核实")} · {d.retired ? tx("已不在最新榜单，以下是 {0} 那一轮的成绩", beijingDate(d.run.generatedAt)) : <>{tx(shortStamp(d.run.generatedAt))}<Text value="更新" /></>}</span>}
         aside={
-          <span className="flex flex-col items-end">
+          <span className="flex flex-col items-start lg:items-end">
             <span className="font-mono text-[12px] text-[var(--deck-dim)]"><Text value="综合共识指数 ·" />{overall.rank === null ? tx("未进入综合榜") : overall.onBoard ? tx("综合榜第 {0} 名", overall.rank) : tx("综合榜前 30 名之外")}
             </span>
-            <span className="deck-figure text-[96px] lg:text-[120px]">{overall.score !== null ? overall.score.toFixed(1) : "—"}</span>
+            <span className="deck-figure text-[64px] sm:text-[96px] lg:text-[120px]">{overall.score !== null ? overall.score.toFixed(1) : "—"}</span>
           </span>
         }
       />
@@ -343,7 +343,7 @@ export default function LeaderboardModelPage() {
                   </span>
                 )}
                 {price.officialUrl && (
-                  <a href={price.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-accent hover:text-accent-ink"><Text value="价格来源" /><IconArrowUpRight size={12} />
+                  <a href={price.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 -my-2.5 items-center gap-0.5 text-accent hover:text-accent-ink lg:my-0 lg:min-h-0"><Text value="价格来源" /><IconArrowUpRight size={12} />
                   </a>
                 )}
               </span>
@@ -378,9 +378,9 @@ export default function LeaderboardModelPage() {
           <div className="mt-6">
             <h3 className="text-[14px] font-semibold text-ink"><Text value="没有测到的计分评测" /></h3>
             <p className="mt-1 text-[13px] text-ink-3"><Text value="这些评测没有公开该模型的成绩，缺测不记零分。" /></p>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {d.unmeasured.map((u) => (
-                <Link key={u.key} to={`/leaderboard/sources/${u.key}`} className="chip">
+                <Link key={u.key} to={`/leaderboard/sources/${u.key}`} className="chip min-h-11 px-3.5 lg:min-h-0 lg:px-2.5">
                   {u.name}
                 </Link>
               ))}
@@ -396,7 +396,7 @@ export default function LeaderboardModelPage() {
           <ul className="mt-3 flex flex-wrap gap-2">
             {d.priceComparisons!.map((c) => (
               <li key={c.pair}>
-                <Link to={`/pricing/compare/${c.pair}`} className="chip hover:border-accent hover:text-accent">
+                <Link to={`/pricing/compare/${c.pair}`} className="chip min-h-11 px-3.5 hover:border-accent hover:text-accent lg:min-h-0 lg:px-2.5">
                   {tx("{0} 与 {1}", model.name, c.model.name)}
                 </Link>
               </li>
@@ -408,7 +408,7 @@ export default function LeaderboardModelPage() {
       <section className="mt-10 border-t border-line pt-6">
         <h2 className="text-[16px] font-semibold text-ink"><Text value="还有一些未知" /></h2>
         <p className="mt-1.5 text-[13px] leading-relaxed text-ink-3"><Text value="缺失的评测不会记成零分。模型的名次会随新证据变化，分数相近时不宜过度解读细小差距。" /></p>
-        <Link to="/leaderboard/rules" className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink"><Text value="了解计算方法 →" /></Link>
+        <Link to="/leaderboard/rules" className="mt-1 inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-ink lg:mt-2.5 lg:min-h-0"><Text value="了解计算方法 →" /></Link>
       </section>
 
       <SubscribeCta source="leaderboard_inline" sample={{ to: "/daily" }} />

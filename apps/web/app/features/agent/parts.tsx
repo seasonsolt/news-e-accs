@@ -112,7 +112,7 @@ export function Details({ items }: { items: Array<{ title: string; body: ReactNo
     <div className="mt-10 border-b border-line">
       {items.map((it) => (
         <details key={it.title} className="disclosure group border-t border-line">
-          <summary className="flex items-center justify-between gap-3 py-3.5 text-[14px] font-medium text-ink transition-colors hover:text-accent">
+          <summary className="flex min-h-11 items-center justify-between gap-3 py-3.5 text-[14px] font-medium text-ink transition-colors hover:text-accent">
             {tx(it.title)}
             <IconChevronDown size={16} className="shrink-0 text-ink-4 transition-transform duration-200 group-open:rotate-180" />
           </summary>
@@ -145,20 +145,20 @@ export function Mono({ children }: { children: ReactNode }) {
 export function Table({ head, rows, minWidth = 560 }: { head: string[]; rows: Array<{ group: string } | ReactNode[]>; minWidth?: number }) {
   const tx = useTranslate();
   return (
-    <div className="overflow-x-auto border-y border-line">
-      <table className="w-full text-left text-[14px]" style={{ minWidth }}>
+    <div className="table-scroll scrollbar-thin overflow-x-auto overscroll-x-contain border-y border-line">
+      <table className="w-full text-left text-[13px] sm:text-[14px]" style={{ minWidth }}>
         <thead className="text-[13px] text-ink-3">
-          <tr>{head.map((h) => <th key={h} className="px-3.5 py-2 font-medium">{tx(h)}</th>)}</tr>
+          <tr>{head.map((h) => <th key={h} className="px-3 py-2 font-medium sm:px-3.5">{tx(h)}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((r, i) =>
             "group" in r ? (
               <tr key={`g${i}`} className="border-t border-line">
-                <td colSpan={head.length} className="px-3.5 pb-1.5 pt-4 text-[12px] font-semibold text-ink-3">{tx(r.group)}</td>
+                <td colSpan={head.length} className="px-3 pb-1.5 pt-4 text-[12px] font-semibold text-ink-3 sm:px-3.5">{tx(r.group)}</td>
               </tr>
             ) : (
               <tr key={i} className="border-t border-line-soft align-top">
-                {r.map((c, j) => <td key={j} className="px-3.5 py-2.5">{typeof c === "string" ? tx(c) : c}</td>)}
+                {r.map((c, j) => <td key={j} className="px-3 py-2.5 sm:px-3.5">{typeof c === "string" ? tx(c) : c}</td>)}
               </tr>
             ),
           )}
