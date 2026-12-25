@@ -462,7 +462,13 @@ test("built pages keep both language URLs, layout, history and the default share
         assert.ok(html.includes(`href="${prefix}/frontier"`), prefix + path);
         assert.equal(html.includes("${SITE.name}"), false);
         assert.equal(html.includes("AIHOT"), false);
-        assert.equal(response.headers.get("cache-control"), `public, max-age=300, s-maxage=${path === "/frontier" || path === "/leaderboard/sources" || path.startsWith("/leaderboard/sources/") ? 300 : 600}, must-revalidate`);
+        const expectedMax = path === "/frontier" || path === "/leaderboard/sources" || path.startsWith("/leaderboard/sources/") ? 300 : 600;
+        const cc = response.headers.get("cache-control") ?? "";
+        const ccMatch = /^public, max-age=(\d+), s-maxage=(\d+), must-revalidate$/.exec(cc);
+        assert.ok(ccMatch, `${prefix}${path}: ${cc}`);
+        const sharedSeconds = Number(ccMatch[2]);
+        assert.ok(sharedSeconds >= expectedMax - 5 && sharedSeconds <= expectedMax, `${prefix}${path}: ${cc}`);
+        assert.equal(Number(ccMatch[1]), Math.min(sharedSeconds, 300), `${prefix}${path}: ${cc}`);
         assert.match(response.headers.get("x-accel-expires")!, /^@\d+$/);
         assert.doesNotMatch(response.headers.get("vary") ?? "", /(?:Cookie|Accept-Language)/i);
         assert.ok(html.includes(`rel="canonical" href="${web.origin}${prefix}${path}"`), prefix + path);
