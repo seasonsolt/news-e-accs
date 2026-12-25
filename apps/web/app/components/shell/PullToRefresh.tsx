@@ -17,8 +17,9 @@ export function PullToRefresh() {
   const revalidator = useRevalidator();
   const revalidate = useRef(revalidator.revalidate);
   revalidate.current = revalidator.revalidate;
-  const [pull, setPull] = useState(0);
-  const [dragging, setDragging] = useState(false);
+  const indicator = useRef<HTMLDivElement>(null);
+  const badge = useRef<HTMLSpanElement>(null);
+  const spinner = useRef<HTMLSpanElement>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -28,12 +29,26 @@ export function PullToRefresh() {
     let pulling = false;
     let distance = 0;
     let busy = false;
+    const paint = (dist: number, animate: boolean, isBusy = false) => {
+      const box = indicator.current;
+      const ring = spinner.current;
+      const pill = badge.current;
+      if (!box) return;
+      box.style.transition = animate ? "transform 280ms var(--spring-heavy), opacity 220ms ease-out" : "none";
+      box.style.transform = `translate3d(0, ${dist - 44}px, 0)`;
+      box.style.opacity = dist === 0 && !isBusy ? "0" : "1";
+      const progress = Math.min(1, dist / TRIGGER);
+      if (pill) pill.style.transform = progress >= 1 || isBusy ? "scale(1.05)" : "scale(0.95)";
+      if (ring && !isBusy) {
+        ring.style.transform = `rotate(${progress * 300}deg)`;
+        ring.style.opacity = String(0.35 + progress * 0.65);
+      }
+    };
     const onCancel = () => {
       start = null;
       pulling = false;
       distance = 0;
-      setDragging(false);
-      if (!busy) setPull(0);
+      if (!busy) paint(0, true);
     };
     const onStart = (e: TouchEvent) => {
       onCancel();
@@ -53,30 +68,28 @@ export function PullToRefresh() {
         if (dy < -4 || Math.abs(dx) > Math.max(10, dy)) start = null; // scrolling or swiping: not ours
         if (!start || dy < 8 || window.scrollY > 0) return;
         pulling = true;
-        setDragging(true);
       }
       e.preventDefault(); // the page stays put while the mark comes down
       // Asymptotic rubber-band resistance: tactile pull that naturally firms up past the trigger threshold.
       distance = MAX * (1 - Math.exp(-Math.max(0, dy - 8) / 145));
-      setPull(distance);
+      paint(distance, false);
     };
     const onEnd = () => {
       if (!start) return;
       start = null;
       if (!pulling) return;
       pulling = false;
-      setDragging(false);
-      if (distance < TRIGGER) return setPull(0);
+      if (distance < TRIGGER) return paint(0, true);
       busy = true;
       setLoading(true);
-      setPull(TRIGGER);
+      paint(TRIGGER, true, true);
       void revalidate
         .current()
         .catch(() => {})
         .finally(() => {
           busy = false;
           setLoading(false);
-          setPull(0);
+          paint(0, true, false);
         });
     };
     document.addEventListener("touchstart", onStart, { passive: true });
@@ -91,15 +104,15 @@ export function PullToRefresh() {
     };
   }, []);
 
-  const progress = Math.min(1, pull / TRIGGER);
   return (
     <div
+      ref={indicator}
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-x-0 top-[calc(var(--bar-h)+env(safe-area-inset-top))] z-30 flex justify-center lg:hidden ${dragging ? "" : "transition-[transform,opacity] duration-350 ease-[var(--spring-heavy)]"}`}
-      style={{ transform: `translateY(${pull - 44}px)`, opacity: pull === 0 && !loading ? 0 : 1 }}
+      className="pointer-events-none fixed inset-x-0 top-[calc(var(--nav-h)+var(--safe-top))] z-30 flex justify-center lg:hidden"
+      style={{ transform: "translate3d(0, -44px, 0)", opacity: 0 }}
     >
-      <span className={`grid size-9 place-items-center rounded-full bg-surface text-accent shadow-[var(--shadow-soft)] ring-1 transition-transform duration-200 ease-[var(--spring-snappy)] ${progress >= 1 || loading ? "scale-105 ring-accent/45" : "scale-95 ring-line-soft"}`}>
-        <span className="flex" style={loading ? undefined : { transform: `rotate(${progress * 300}deg)`, opacity: 0.35 + progress * 0.65 }}>
+      <span ref={badge} className={`grid size-9 place-items-center rounded-full bg-surface text-accent shadow-[var(--shadow-soft)] ring-1 transition-transform duration-200 ease-[var(--spring-snappy)] ${loading ? "ring-accent/45" : "ring-line-soft"}`}>
+        <span ref={spinner} className="flex">
           <RingMark className="size-[18px]" spinning={loading} />
         </span>
       </span>

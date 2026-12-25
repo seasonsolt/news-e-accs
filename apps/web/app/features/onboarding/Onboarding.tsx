@@ -188,7 +188,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
   const toNews = (label: string, primary = false) => {
     const cls = primary
       ? "inline-flex h-11 items-center rounded-full bg-gradient-to-br from-[#f0c56a] via-[#d9a441] to-[#9a5b1f] px-7 text-[16px] font-semibold text-[#1a1208] shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:scale-[1.03]"
-      : "text-[14px] text-[#f6ead2]/80 underline decoration-[#f6ead2]/30 underline-offset-4 transition-colors hover:text-[#f6ead2] hover:decoration-[#f6ead2]/70";
+      : "inline-flex min-h-11 items-center text-[14px] text-[#f6ead2]/80 underline decoration-[#f6ead2]/30 underline-offset-4 transition-colors hover:text-[#f6ead2] hover:decoration-[#f6ead2]/70 lg:min-h-0";
     return (
       <Link to="/" className={cls}>
         {label}
@@ -233,7 +233,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
               <div className="flex w-full flex-col items-center gap-4">
                 {token && featuredProduct()?.url && <Link to={{ pathname: featuredProduct()!.url!, hash: `token=${encodeURIComponent(token)}` }} className="rounded-full border border-[#f6ead2]/40 px-5 py-3"><Text value="领取 4K 壁纸（送 100 积分）" /></Link>}
                 {daily && (
-                  <div className="w-full rounded-[20px] border border-[#f6ead2]/25 bg-[#1a120a]/45 px-5 py-4 text-left backdrop-blur-md">
+                  <div className="w-full rounded-[20px] border border-[#f6ead2]/25 bg-[#1a120a]/78 px-5 py-4 text-left lg:bg-[#1a120a]/45 lg:backdrop-blur-md">
                     <p className="mono text-[12px] uppercase tracking-[0.2em] text-[#e8c98a]"><Text value="最近一期日报" /> · {daily.key}</p>
                     <p className="mt-1.5 text-[18px] font-semibold leading-snug">{daily.lead?.title ?? daily.title}</p>
                     <ul className="mt-2 space-y-1.5 text-[14px] leading-snug text-[#f6ead2]/80">
@@ -281,14 +281,14 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
                   if (phase.kind === "error") setPhase({ kind: "idle" });
                 }}
                 placeholder={tx("输入邮箱，每天早上收到日报")}
-                className="h-12 w-full rounded-full border-2 border-[#f6ead2]/45 bg-[#1a120a]/35 pl-5 pr-14 text-[16px] text-[#f6ead2] shadow-sm backdrop-blur-md transition-[border-color,background-color] duration-200 placeholder:text-[#f6ead2]/75 focus:border-[#e8b85a] focus:bg-[#1a120a]/55 focus:outline-none"
+                className="h-12 w-full rounded-full border-2 border-[#f6ead2]/45 bg-[#1a120a]/72 pl-5 pr-14 text-[16px] text-[#f6ead2] shadow-sm transition-[border-color,background-color] duration-200 placeholder:text-[#f6ead2]/75 focus:border-[#e8b85a] focus:bg-[#1a120a]/85 focus:outline-none lg:bg-[#1a120a]/35 lg:backdrop-blur-md lg:focus:bg-[#1a120a]/55"
               />
-              <ClickSpark className="absolute right-1 top-1/2 size-10 -translate-y-1/2">
+              <ClickSpark className="absolute right-1 top-1/2 size-11 -translate-y-1/2 lg:size-10">
                 <button
                   type="submit"
                   aria-label={tx("订阅")}
                   disabled={phase.kind === "sending"}
-                  className="relative flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-[#f0c56a] via-[#d9a441] to-[#9a5b1f] text-[#1a1208] shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:scale-105 focus-visible:outline-[#f6ead2] disabled:opacity-60"
+                  className="relative flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-[#f0c56a] via-[#d9a441] to-[#9a5b1f] text-[#1a1208] shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:scale-105 focus-visible:outline-[#f6ead2] disabled:opacity-60 lg:size-10"
                 >
                   <Magnet>
                     {phase.kind === "sending" ? (
@@ -307,7 +307,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
             <p className="max-w-xl text-pretty text-[16px] font-medium leading-[1.45] text-[#f6ead2]/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.6)] lg:text-[20px]"><Text value="每天一封 AI 圈值得看的几件事：模型发布、价格变动、算力扩张。免费，随时一键退订。" /></p>
 
             <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
-              <button type="button" onClick={() => manifesto.current?.showModal()} className="steam-shine relative h-10 overflow-hidden rounded-full border border-[#f6ead2]/35 bg-[#f6ead2]/12 px-8 text-[14px] font-semibold text-[#f6ead2] backdrop-blur-md transition-colors hover:bg-[#f6ead2]/20"><Text value="宣言 Manifesto" /></button>
+              <button type="button" onClick={() => manifesto.current?.showModal()} className="steam-shine relative h-11 overflow-hidden rounded-full border border-[#f6ead2]/35 bg-[#1a120a]/65 px-8 text-[14px] font-semibold text-[#f6ead2] transition-colors hover:bg-[#f6ead2]/20 lg:h-10 lg:bg-[#f6ead2]/12 lg:backdrop-blur-md"><Text value="宣言 Manifesto" /></button>
             </div>
             <div className="mt-2">{toNews(tx("先不订阅，直接看新闻 →"))}</div>
           </>
@@ -318,14 +318,14 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
         ref={manifesto}
         aria-labelledby="manifesto-title"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="steam-manifesto m-auto w-[min(92vw,560px)] rounded-sheet border border-line bg-surface p-0 text-left text-ink shadow-pop backdrop:bg-[#0d0906]/70 backdrop:backdrop-blur-sm"
+        className="steam-manifesto m-auto max-h-[88dvh] w-[min(92vw,560px)] overflow-y-auto overscroll-contain rounded-sheet border border-line bg-surface p-0 text-left text-ink shadow-pop backdrop:bg-[#0d0906]/70"
       >
         <div className="px-6 pb-6 pt-7 sm:px-8">
           <div className="flex items-start justify-between gap-4">
-            <h2 id="manifesto-title" className="font-display text-[48px] italic leading-none text-ink">
+            <h2 id="manifesto-title" className="font-display text-[36px] italic leading-none text-ink sm:text-[48px]">
               Manifesto
             </h2>
-            <button type="button" onClick={() => manifesto.current?.close()} aria-label={tx("关闭")} className="-mr-2 flex size-9 items-center justify-center rounded-full text-ink-3 hover:bg-bg-sunk hover:text-ink">
+            <button type="button" onClick={() => manifesto.current?.close()} aria-label={tx("关闭")} className="-mr-2 flex size-11 items-center justify-center rounded-full text-ink-3 hover:bg-bg-sunk hover:text-ink">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>

@@ -12,18 +12,20 @@ const CLOSE_DISTANCE = 110;
 const CLOSE_VELOCITY = 0.6; // px per ms
 
 /** A choice listed in a sheet: large type in a full-height row, the one in use in accent. */
-export const sheetChoice = (on: boolean) => `flex h-12 items-center justify-between text-[16px] transition-colors active:bg-bg-sunk ${on ? "font-semibold text-accent" : "text-ink"}`;
+export const sheetChoice = (on: boolean) => `flex min-h-12 items-center justify-between rounded-tile px-2 text-[16px] tap-row ${on ? "font-semibold text-accent" : "text-ink"}`;
 
 /** The tick that ends the choice in use. */
 export const ChoiceTick = () => <IconCheck size={19} strokeWidth={2.2} />;
 
-export function Sheet({ open, onClose, title, children, label, centered = false }: {
+export function Sheet({ open, onClose, title, children, footer, label, centered = false }: {
   open: boolean;
   onClose: () => void;
   /** From sm up, a dialog in the middle of the screen instead (the share poster). */
   centered?: boolean;
   title?: ReactNode;
   children: ReactNode;
+  /** Optional sticky footer anchored above the bottom safe area. */
+  footer?: ReactNode;
   /** Accessible name when there is no visible title. */
   label?: string;
 }) {
@@ -38,56 +40,39 @@ export function Sheet({ open, onClose, title, children, label, centered = false 
 
   useModal({ open, panel, onClose });
   useEffect(() => {
-    const shell = document.getElementById("site-shell-frame");
-    if (!open) {
-      if (shell) {
-        delete shell.dataset.sheetOpen;
-        delete shell.dataset.sheetDragging;
-        shell.style.removeProperty("--sheet-bg-scale");
-        shell.style.removeProperty("--sheet-bg-dim");
-      }
-      return;
-    }
+    if (!open) return;
     const el = panel.current;
-    if (el) el.style.transform = "";
-    if (shell && !centered) shell.dataset.sheetOpen = "true";
-    return () => {
-      if (shell) {
-        delete shell.dataset.sheetOpen;
-        delete shell.dataset.sheetDragging;
-        shell.style.removeProperty("--sheet-bg-scale");
-        shell.style.removeProperty("--sheet-bg-dim");
-      }
-    };
-  }, [open, centered]);
+    if (el) {
+      el.style.transition = "";
+      el.style.transform = "";
+    }
+    const scrim = backdrop.current;
+    if (scrim) {
+      scrim.style.transition = "";
+      scrim.style.opacity = "";
+    }
+  }, [open]);
 
   // Dragging down: from the handle and header at any time, from the content when it is at its top.
-  // Couples drag progress to backdrop opacity + Z-axis shell depth, and inherits release velocity.
+  // Couples drag progress to backdrop opacity on the compositor and inherits release velocity.
   useEffect(() => {
     if (!open) return;
     const el = panel.current;
     const scrim = backdrop.current;
     const content = body.current;
     const grip = handle.current;
-    const shell = document.getElementById("site-shell-frame");
     if (!el || !grip) return;
     let drag: { y0: number; y: number; t: number; v: number } | null = null;
-    const resetDepth = () => {
+    const resetScrim = () => {
       if (scrim) {
-        scrim.style.transition = "opacity 260ms ease";
+        scrim.style.transition = "opacity 220ms ease";
         scrim.style.opacity = "";
-      }
-      if (shell && !centered) {
-        delete shell.dataset.sheetDragging;
-        shell.style.removeProperty("--sheet-bg-scale");
-        shell.style.removeProperty("--sheet-bg-dim");
       }
     };
     const begin = (y: number) => {
       drag = { y0: y, y, t: performance.now(), v: 0 };
       el.style.transition = "none";
       if (scrim) scrim.style.transition = "none";
-      if (shell && !centered) shell.dataset.sheetDragging = "true";
     };
     const follow = (y: number) => {
       if (!drag) return;
@@ -97,12 +82,8 @@ export function Sheet({ open, onClose, title, children, label, centered = false 
       drag.t = now;
       const offset = Math.max(0, y - drag.y0);
       const progress = Math.min(1, offset / 320);
-      el.style.transform = `translateY(${offset}px)`;
+      el.style.transform = `translate3d(0, ${offset}px, 0)`;
       if (scrim) scrim.style.opacity = String(Math.max(0.15, 1 - progress * 0.72));
-      if (shell && !centered) {
-        shell.style.setProperty("--sheet-bg-scale", (0.982 + progress * 0.018).toFixed(4));
-        shell.style.setProperty("--sheet-bg-dim", (0.94 + progress * 0.06).toFixed(3));
-      }
     };
     const release = (cancelled = false) => {
       if (!drag) return;
@@ -110,11 +91,16 @@ export function Sheet({ open, onClose, title, children, label, centered = false 
       const velocity = drag.v;
       const fast = velocity > CLOSE_VELOCITY && performance.now() - drag.t < 100;
       drag = null;
-      const ms = Math.max(170, Math.min(380, Math.round(350 - Math.abs(velocity) * 110)));
-      el.style.transition = `transform ${ms}ms var(--spring-heavy)`;
-      resetDepth();
-      if (!cancelled && (moved > CLOSE_DISTANCE || (fast && moved > 12))) close.current();
-      else el.style.transform = "";
+      resetScrim();
+      if (!cancelled && (moved > CLOSE_DISTANCE || (fast && moved > 12))) {
+        el.style.transition = "transform 220ms cubic-bezier(0.4, 0, 1, 1)";
+        el.style.transform = "translate3d(0, 100%, 0)";
+        close.current();
+      } else {
+        const ms = Math.max(170, Math.min(340, Math.round(300 - Math.abs(velocity) * 90)));
+        el.style.transition = `transform ${ms}ms var(--spring-heavy)`;
+        el.style.transform = "";
+      }
     };
     const onGripUp = () => release();
     const cancel = () => release(true);
@@ -178,7 +164,7 @@ export function Sheet({ open, onClose, title, children, label, centered = false 
   return createPortal(
     <Presence show={open} enter="anim-fade-in" exit="anim-fade-out" duration={220}>
       <div className={`fixed inset-0 z-[70] flex flex-col justify-end ${centered ? "sm:items-center sm:justify-center sm:p-6" : ""}`}>
-        <button ref={backdrop} type="button" aria-label={tx("关闭")} tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default bg-[rgba(8,12,18,0.5)] backdrop-blur-[4px]" />
+        <button ref={backdrop} type="button" aria-label={tx("关闭")} tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default touch-none bg-[rgba(8,12,18,0.52)]" />
         <div
           ref={panel}
           role="dialog"
@@ -203,9 +189,14 @@ export function Sheet({ open, onClose, title, children, label, centered = false 
               </div>
             )}
           </div>
-          <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(16px,env(safe-area-inset-bottom))]">
+          <div ref={body} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${footer ? "pb-3" : "pb-[max(16px,var(--safe-bottom))]"}`}>
             {children}
           </div>
+          {footer && (
+            <div className="shrink-0 border-t border-line-soft bg-surface px-4 pb-[max(12px,var(--safe-bottom))] pt-3">
+              {footer}
+            </div>
+          )}
         </div>
       </div>
     </Presence>,

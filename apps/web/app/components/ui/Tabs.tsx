@@ -17,7 +17,7 @@ function placeOf(el: HTMLElement) {
 
 /**
  * The white thumb inside the chosen option. It is rendered in place (so it is right without
- * JavaScript) and, when the choice moves, glides over from where the previous thumb was.
+ * JavaScript) and, when the choice moves, glides over on the GPU compositor via translate3d + scaleX.
  */
 function Thumb({ id }: { id: string }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -29,11 +29,14 @@ function Thumb({ id }: { id: string }) {
     const now = placeOf(el);
     const prev = thumbs.get(id);
     let animation: Animation | undefined;
-    if (entrance && motionAllowed && prev && now.at - prev.at < 1000 && (prev.left !== now.left || prev.width !== now.width) && el.animate) {
+    if (entrance && motionAllowed && prev && now.at - prev.at < 1000 && now.width > 0 && (prev.left !== now.left || prev.width !== now.width) && el.animate) {
       const spring = getComputedStyle(document.documentElement).getPropertyValue("--spring-smooth").trim() || "cubic-bezier(0.22, 1, 0.36, 1)";
       animation = el.animate(
-        [{ transform: `translateX(${prev.left - now.left}px)`, width: `${prev.width}px` }, { transform: "translateX(0)", width: `${now.width}px` }],
-        { duration: 300, easing: spring },
+        [
+          { transform: `translate3d(${prev.left - now.left}px, 0, 0) scaleX(${prev.width / now.width})` },
+          { transform: "translate3d(0, 0, 0) scaleX(1)" },
+        ],
+        { duration: 260, easing: spring },
       );
     }
     return () => {
@@ -41,7 +44,7 @@ function Thumb({ id }: { id: string }) {
       thumbs.set(id, placeOf(el));
     };
   }, [id, entrance, motionAllowed]);
-  return <span ref={ref} className="absolute inset-0 rounded-full bg-surface shadow-[var(--shadow-thumb)] ring-1 ring-line/85 dark:bg-raised dark:ring-line-strong/70" />;
+  return <span ref={ref} className="absolute inset-0 origin-left rounded-full bg-surface shadow-[var(--shadow-thumb)] ring-1 ring-line/85 dark:bg-raised dark:ring-line-strong/70" />;
 }
 
 export interface TabItem {
@@ -87,15 +90,40 @@ export function PillTabs({
   const links = items.some((t) => t.to);
   const Track = links ? "nav" : "div";
 
-  // Keep the chosen tab visible inside horizontally scrollable tracks after switching.
+  // Keep edge-fade scroll affordance accurate and center active tab horizontally without affecting vertical scroll.
   useEffect(() => {
-    if (lastActive.current === active) return;
+    const box = scrollerRef.current;
+    if (!box || fill) return;
+    const syncFade = () => {
+      const max = box.scrollWidth - box.clientWidth;
+      if (max <= 2) box.dataset.fade = "none";
+      else if (box.scrollLeft <= 2) box.dataset.fade = "end";
+      else if (box.scrollLeft >= max - 2) box.dataset.fade = "start";
+      else box.dataset.fade = "both";
+    };
+    let frame = 0;
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; syncFade(); });
+    };
+    const activeEl = box.querySelector<HTMLElement>('[aria-current="page"], [aria-selected="true"]');
+    if (activeEl && box.scrollWidth > box.clientWidth) {
+      const targetLeft = activeEl.offsetLeft;
+      const targetRight = targetLeft + activeEl.offsetWidth;
+      const pad = 16;
+      if (targetLeft < box.scrollLeft + pad) box.scrollLeft = Math.max(0, targetLeft - pad);
+      else if (targetRight > box.scrollLeft + box.clientWidth - pad) box.scrollLeft = targetRight - box.clientWidth + pad;
+    }
     lastActive.current = active;
-    const scroller = scrollerRef.current;
-    if (!scroller || scroller.scrollWidth <= scroller.clientWidth + 1) return;
-    const current = scroller.querySelector<HTMLElement>('[aria-current="page"], [aria-selected="true"]');
-    current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [active]);
+    syncFade();
+    box.addEventListener("scroll", onScroll, { passive: true });
+    const resize = new ResizeObserver(syncFade);
+    resize.observe(box);
+    return () => {
+      cancelAnimationFrame(frame);
+      box.removeEventListener("scroll", onScroll);
+      resize.disconnect();
+    };
+  }, [active, fill, items.length]);
 
   const onTabKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (links || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
@@ -113,7 +141,7 @@ export function PillTabs({
   };
 
   return (
-    <div ref={scrollerRef} className={`scrollbar-none max-w-full overflow-x-auto ${fill ? "w-full" : ""} ${className}`}>
+    <div ref={scrollerRef} className={`h-scroll-strip ${!fill && items.length > 2 ? "scroll-fade-x" : ""} ${fill ? "w-full" : ""} ${className}`}>
       <Track
         data-pill-track=""
         aria-label={label}

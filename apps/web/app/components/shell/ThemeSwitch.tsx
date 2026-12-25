@@ -34,7 +34,7 @@ export function ThemeSwitch({ className = "" }: { className?: string }) {
   };
 
   return (
-    <div role="radiogroup" aria-label={tx("外观")} className={`theme-switch-track relative grid h-8 grid-cols-3 rounded-full border border-line p-[3px] ${className}`}>
+    <div role="radiogroup" aria-label={tx("外观")} className={`theme-switch-track relative grid h-11 min-w-[144px] grid-cols-3 rounded-full border border-line-strong p-[3px] lg:h-8 lg:min-w-0 lg:border-line ${className}`}>
       <span
         aria-hidden="true"
         className="theme-switch-thumb absolute inset-y-[3px] left-[3px] w-[calc((100%-6px)/3)] rounded-full border border-line bg-raised shadow-[var(--shadow-thumb)] transition-transform duration-280 ease-[var(--spring-snappy)]"
@@ -48,7 +48,7 @@ export function ThemeSwitch({ className = "" }: { className?: string }) {
           aria-checked={current === o.key}
           title={tx(o.label)}
           onClick={() => choose(o.key)}
-          className={`relative z-10 flex items-center justify-center rounded-full transition-[color,transform] duration-160 ease-[var(--spring-snappy)] active:scale-[0.9] touch:before:absolute touch:before:inset-x-0 touch:before:top-1/2 touch:before:h-11 touch:before:-translate-y-1/2 touch:before:content-[''] ${current === o.key ? "text-ink" : "text-ink-4 hover:text-ink-2"}`}
+          className={`relative z-10 -my-[3px] flex min-h-11 items-center justify-center rounded-full transition-[color,transform] duration-160 ease-[var(--spring-snappy)] active:scale-[0.9] lg:my-0 lg:min-h-0 ${current === o.key ? "text-ink" : "text-ink-4 hover:text-ink-2"}`}
         >
           {o.icon}
           <span className="sr-only">{tx(o.label)}</span>

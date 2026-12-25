@@ -47,7 +47,7 @@ export function BackToTop() {
       type="button"
       aria-label={tx("回到顶部")}
       onClick={() => window.scrollTo({ top: 0, behavior: motionAllowed ? "smooth" : "auto" })}
-      className={`fixed bottom-[calc(70px+env(safe-area-inset-bottom))] right-4 z-30 flex size-11 items-center justify-center rounded-full border border-line bg-surface/90 text-ink-2 shadow-[var(--shadow-soft)] backdrop-blur-md transition-[opacity,transform,color,border-color,box-shadow] duration-220 ease-[var(--spring-snappy)] hover:-translate-y-0.5 hover:border-line-strong hover:text-ink hover:shadow-[var(--shadow-card-hover)] active:translate-y-0 active:scale-[0.94] lg:bottom-6 lg:right-6 ${
+      className={`fixed bottom-6 right-6 z-30 hidden size-11 items-center justify-center rounded-full border border-line bg-surface/90 text-ink-2 shadow-[var(--shadow-soft)] backdrop-blur-md transition-[opacity,transform,color,border-color] duration-220 ease-[var(--spring-snappy)] hover:-translate-y-0.5 hover:border-line-strong hover:text-ink active:translate-y-0 active:scale-[0.94] lg:flex ${
         shown ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-2 scale-95 opacity-0"
       }`}
     >

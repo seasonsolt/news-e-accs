@@ -44,7 +44,7 @@ export function Deck({ light = "day", wheat = false, label, kicker, title, title
       aria-label={label}
     >
       {wheat && (
-        <div className="deck-sky" aria-hidden="true"><SkyPlate light={light} sizes="max(100vw, 640px)" /></div>
+        <div className="deck-sky" aria-hidden="true"><SkyPlate light={light} sizes="(max-width: 960px) 100vw, max(100vw, 640px)" /></div>
       )}
       <div className="deck-inner">
         <div className="deck-row">

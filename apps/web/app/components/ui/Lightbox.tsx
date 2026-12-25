@@ -99,7 +99,7 @@ export function Lightbox({ images, index, onIndex, onClose }: { images: Lightbox
 
   const current = open ? images[index!]! : null;
   const many = images.length > 1;
-  const nav = "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-white/10 text-white shadow-lg backdrop-blur-md transition-[background-color,border-color,transform] duration-200 ease-[var(--spring-snappy)] hover:border-white/30 hover:bg-white/20 active:scale-95";
+  const nav = "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/55 text-white shadow-lg transition-[background-color,border-color,transform] duration-200 ease-[var(--spring-snappy)] hover:border-white/30 hover:bg-white/20 active:scale-95 lg:bg-white/10 lg:backdrop-blur-md";
   if (typeof document === "undefined") return null;
   return createPortal(
     <Presence show={open} enter="anim-fade-in" exit="anim-fade-out" duration={160}>
@@ -116,12 +116,12 @@ export function Lightbox({ images, index, onIndex, onClose }: { images: Lightbox
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onTouchCancel={cancelDrag}
-        className="fixed inset-0 z-[80] grid cursor-zoom-out touch-pinch-zoom place-items-center bg-black/88 p-4 backdrop-blur-md sm:p-10"
+        className="fixed inset-0 z-[80] grid cursor-zoom-out touch-pinch-zoom place-items-center bg-black/92 p-4 sm:p-10 lg:bg-black/88 lg:backdrop-blur-md"
       >
         {current && (
           <img ref={img} key={current.src} src={current.src} decoding="async" alt={current.alt ?? ""} className="lightbox-img anim-zoom-in min-h-0 min-w-0 max-h-[calc(100dvh-5rem)] max-w-full rounded-control object-contain shadow-2xl ring-1 ring-white/10" />
         )}
-        <button ref={closeButton} type="button" aria-label={tx("关闭")} onClick={(e) => { e.stopPropagation(); onClose(); }} className="absolute right-[max(16px,env(safe-area-inset-right))] top-[max(16px,env(safe-area-inset-top))] grid size-11 place-items-center rounded-full border border-white/15 bg-white/10 text-white shadow-lg backdrop-blur-md transition-[background-color,border-color,transform] duration-200 ease-[var(--spring-snappy)] hover:border-white/30 hover:bg-white/20 active:scale-95">
+        <button ref={closeButton} type="button" aria-label={tx("关闭")} onClick={(e) => { e.stopPropagation(); onClose(); }} className="absolute right-[max(16px,var(--safe-right))] top-[max(16px,var(--safe-top))] grid size-11 place-items-center rounded-full border border-white/15 bg-black/55 text-white shadow-lg transition-[background-color,border-color,transform] duration-200 ease-[var(--spring-snappy)] hover:border-white/30 hover:bg-white/20 active:scale-95 lg:bg-white/10 lg:backdrop-blur-md">
           <IconClose size={18} />
         </button>
         {many && index !== null && (
@@ -132,7 +132,7 @@ export function Lightbox({ images, index, onIndex, onClose }: { images: Lightbox
             <button type="button" aria-label={tx("下一张")} onClick={(e) => { e.stopPropagation(); onIndex((index + 1) % images.length); }} className={`${nav} right-[max(12px,env(safe-area-inset-right))] sm:right-5`}>
               <IconArrowRight size={18} />
             </button>
-            <span className="num pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-white/12 bg-black/55 px-3 py-1 text-[12px] font-medium tracking-wider text-white/90 backdrop-blur-md">
+            <span className="num pointer-events-none absolute bottom-[max(16px,var(--safe-bottom))] left-1/2 -translate-x-1/2 rounded-full border border-white/12 bg-black/65 px-3 py-1 text-[12px] font-medium tracking-wider text-white/90 lg:bg-black/55 lg:backdrop-blur-md">
               {index + 1} / {images.length}
             </span>
           </>

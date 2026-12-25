@@ -13,9 +13,9 @@ export function GlareHover() {
     const card = layer?.parentElement;
     if (!layer || !card) return;
     layer.style.opacity = "0";
-    if (!allowed) return;
+    if (!allowed || !hasFinePointer()) return;
     const move = (event: PointerEvent) => {
-      if (!hasFinePointer()) return;
+      if (event.pointerType === "touch") return;
       const box = card.getBoundingClientRect();
       layer.style.setProperty("--glare-x", `${((event.clientX - box.left) / Math.max(1, box.width) * 100).toFixed(1)}%`);
       layer.style.setProperty("--glare-y", `${((event.clientY - box.top) / Math.max(1, box.height) * 100).toFixed(1)}%`);

@@ -3,6 +3,7 @@
 // settle ("soft") replaces jarring hard cuts, while browser history POP keeps native swipe feel ("none").
 import { useLayoutEffect } from "react";
 import { useLocation, useNavigationType } from "react-router";
+import { reducedMotion } from "../../lib/motion";
 import { isPhone } from "./screens";
 
 let goingBack = false;
@@ -17,7 +18,9 @@ export function usePageTransition() {
   const { key } = useLocation();
   const type = useNavigationType();
   useLayoutEffect(() => {
-    if (!isPhone()) {
+    if (reducedMotion()) {
+      document.documentElement.dataset.vt = "none";
+    } else if (!isPhone()) {
       document.documentElement.dataset.vt = type === "POP" ? "none" : "soft";
     } else {
       document.documentElement.dataset.vt = goingBack ? "back" : type === "POP" ? "none" : "push";

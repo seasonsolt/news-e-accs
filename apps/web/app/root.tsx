@@ -17,6 +17,7 @@ import "./app.css";
 import { SiteNav } from "./components/shell/SiteNav";
 import { SiteFooter } from "./components/shell/SiteFooter";
 import { MobileTabBar } from "./components/shell/MobileTabBar";
+import { PullToRefresh } from "./components/shell/PullToRefresh";
 import { isNightPage } from "./components/shell/nav";
 import { BackToTop, NavigationProgress } from "./components/shell/Chrome";
 import { useScreen } from "./components/shell/screens";
@@ -25,7 +26,7 @@ import { LanguageHint } from "./components/shell/LanguageHint";
 import { FirstStarHint } from "./components/shell/FirstStarHint";
 import { buttonClass } from "./components/ui/Controls";
 import { Deck, DECK_BLEED_SCRIPT } from "./components/shell/Deck";
-import { rememberPage, noteExistingStars, APPEARANCE_BOOT_SCRIPT, MOTION_BOOT_SCRIPT, THEME_COLOR, useAppearanceSync } from "./lib/local-state";
+import { applyTheme, getThemePreference, rememberPage, noteExistingStars, resolvedTheme, APPEARANCE_BOOT_SCRIPT, MOTION_BOOT_SCRIPT, THEME_COLOR, useAppearanceSync, useThemePreference } from "./lib/local-state";
 import { isChristmasDay } from "./lib/season";
 import { apiGet } from "./lib/api.server";
 import { useHydratedFlag } from "./lib/hydration";
@@ -41,6 +42,7 @@ export const links: Route.LinksFunction = () => [
   // The display face (app.css) sets the hero and deck titles on nearly every page; found only through the stylesheet it
   // arrived after first paint, and the swap re-wrapped the phone deck's lead. Font preloads need crossorigin even same-origin.
   { rel: "preload", href: "/media/fonts/InstrumentSerif-Italic.woff2", as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+  { rel: "preload", href: "/media/fonts/BigShouldersDisplay-800-numerals.woff2", as: "font", type: "font/woff2", crossOrigin: "anonymous" },
 ];
 
 interface SiteMeta {
@@ -127,10 +129,12 @@ function SiteShell({ changelogVersion, timeBounds, today, children }: { changelo
       {christmas && <div className="festive-snow" aria-hidden="true" />}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-control focus:bg-surface focus:px-3 focus:py-2"><Text value="跳到正文" /></a>
       <SiteNav changelogVersion={changelogVersion} kardashev={timeBounds?.kardashev ?? null} christmas={christmas} />
+      <PullToRefresh />
       {/* One centred column (640px on phones, the list width on desktop), 16px below the top bar; a
-          page's Deck spans the window from inside it and takes up those 16px to sit flush. */}
-      <main id="main" data-theme={night ? "dark" : undefined} className={`min-w-0 flex-1 overflow-x-clip pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-12 ${night ? "night-page" : ""}`}>
-        <div className="mx-auto w-full max-w-[640px] px-4 pt-4 lg:max-w-[var(--page-max-wide)] lg:px-8">
+          page's Deck spans the window from inside it and takes up those 16px to sit flush.
+          SiteFooter below owns bottom tab-bar clearance on mobile so there is no double padding. */}
+      <main id="main" data-theme={night ? "dark" : undefined} className={`min-w-0 flex-1 overflow-x-clip pb-8 lg:pb-12 ${night ? "night-page" : ""}`}>
+        <div className="mx-auto w-full max-w-[640px] pl-[var(--gutter-l)] pr-[var(--gutter-r)] pt-4 lg:max-w-[var(--page-max-wide)] lg:px-8">
           <TimeBar bounds={timeBounds} />
           {webModules().map((m) => m.root?.Top && <m.root.Top key={m.name} />)}
           {children}
@@ -150,9 +154,21 @@ export default function App() {
   useHydratedFlag();
   useAppearanceSync();
   usePageTransition();
-  const { pathname, search } = useLocation();
+  const themePref = useThemePreference();
+  const location = useLocation();
+  const { pathname, search } = location;
+  const night = isNightPage(location);
   const { bare } = useScreen();
   const countedPath = useRef<string | null>(null);
+  // Keep browser status-bar chrome seamless on night pages even when the reader is in light mode.
+  useEffect(() => {
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) return;
+    if (night) {
+      for (const tag of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) tag.content = THEME_COLOR.dark;
+      return;
+    }
+    applyTheme(resolvedTheme(getThemePreference()));
+  }, [night, themePref, pathname]);
   useEffect(() => rememberPage(pathname + search), [pathname, search]);
   useEffect(() => { noteExistingStars(); }, []);
   useEffect(() => {

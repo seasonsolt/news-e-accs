@@ -15,8 +15,8 @@ export function SiteFooter({ christmas = false }: { christmas?: boolean }) {
   const locale = useLocale();
   // A theme choice would change nothing on these pages.
   const night = isNightPage(useLocation());
-  // Phones: links as tall as a fingertip.
-  const linkClass = "inline-flex min-h-11 items-center lg:min-h-0 transition-colors duration-150 hover:text-ink";
+  // Phones: links at least 44x44 so short labels like RSS are easy to tap.
+  const linkClass = "inline-flex min-h-11 min-w-11 items-center justify-center lg:min-h-0 lg:min-w-0 transition-colors duration-150 hover:text-ink";
   const sep = <span aria-hidden="true" className="select-none text-line-strong">·</span>;
   return (
     <footer className="site-footer">
@@ -50,7 +50,7 @@ export function SiteFooter({ christmas = false }: { christmas?: boolean }) {
         </div>
         <div className="site-footer-controls flex flex-wrap items-center gap-2">
           <LanguageSwitch />
-          {!night && <ThemeSwitch className="w-[116px]" />}
+          {!night && <ThemeSwitch className="w-[144px] lg:w-[116px]" />}
           <MotionSwitch />
         </div>
       </div>

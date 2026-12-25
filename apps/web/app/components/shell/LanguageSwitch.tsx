@@ -32,7 +32,7 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
           aria-label={locale === "en" ? "Edition language" : "版本语言"}
           value={locale}
           onChange={(event) => choose(event.target.value as Locale)}
-          className="h-8 cursor-pointer appearance-none rounded-full border border-line bg-bg-sunk pl-3 pr-7 text-[12px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+          className="h-11 cursor-pointer appearance-none rounded-full border border-line-strong bg-surface pl-3.5 pr-8 text-[16px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink focus:border-accent lg:h-8 lg:border-line lg:bg-bg-sunk lg:pl-3 lg:pr-7 lg:text-[12px]"
         >
           <option value="en">English</option>
           <option value="zh" disabled={!chineseAvailable}>中文</option>

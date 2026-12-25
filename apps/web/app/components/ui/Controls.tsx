@@ -12,7 +12,7 @@ const SIZES: Record<Size, string> = { md: "h-11 px-4 text-[14px] lg:h-9", lg: "h
 
 /** The pill button's classes, for links that look like buttons. */
 export function buttonClass(variant: Variant = "secondary", size: Size = "md"): string {
-  return `inline-flex items-center justify-center gap-1.5 rounded-full font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[var(--spring-snappy)] active:translate-y-px active:scale-[0.98] ${SIZES[size]} ${VARIANTS[variant]}`;
+  return `inline-flex select-none items-center justify-center gap-1.5 rounded-full font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[var(--spring-snappy)] active:translate-y-px active:scale-[0.98] ${SIZES[size]} ${VARIANTS[variant]}`;
 }
 
 /** Native select as a pill, like the site's other controls. */
@@ -40,7 +40,7 @@ export function ToggleChip({ on, onToggle, children, compact = false }: { on: bo
       type="button"
       aria-pressed={on}
       onClick={onToggle}
-      className={`relative inline-flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full border pl-2 pr-3 text-[13px] font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[var(--spring-snappy)] active:translate-y-px active:scale-[0.97] ${compact ? "h-8 before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-['']" : "h-11 pr-3.5 text-[13px] lg:h-8 lg:pr-3 lg:text-[13px]"} ${on ? "border-accent/40 bg-accent-soft text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]" : "border-line-strong bg-surface text-ink-2 shadow-[var(--shadow-card)] hover:border-ink-4 hover:bg-raised hover:text-ink"}`}
+      className={`relative inline-flex shrink-0 select-none items-center gap-1.5 whitespace-nowrap rounded-full border pl-2 pr-3.5 text-[13px] font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[var(--spring-snappy)] active:translate-y-px active:scale-[0.97] ${compact ? "h-11 lg:h-8 lg:pr-3" : "h-11 lg:h-8 lg:pr-3"} ${on ? "border-accent/40 bg-accent-soft text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]" : "border-line-strong bg-surface text-ink-2 shadow-[var(--shadow-card)] hover:border-ink-4 hover:bg-raised hover:text-ink"}`}
     >
       <span aria-hidden="true" className={`inline-flex size-4 items-center justify-center rounded-full border transition-[background-color,border-color,transform] duration-200 ease-[var(--spring-snappy)] ${on ? "scale-100 border-accent bg-accent text-accent-contrast" : "scale-95 border-line-strong bg-bg-sunk/60"}`}>
         <IconCheck size={10.5} strokeWidth={3} className={`transition-[opacity,transform] duration-200 ease-[var(--spring-snappy)] ${on ? "scale-100 opacity-100" : "scale-50 opacity-0"}`} />

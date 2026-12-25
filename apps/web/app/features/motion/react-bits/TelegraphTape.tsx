@@ -46,15 +46,15 @@ export function TelegraphTape({ entries }: { entries: readonly HotEntryView[] })
         <button type="button" aria-label={tx("重播热点电报")} onClick={print}
           onPointerEnter={(event) => { if (event.pointerType !== "touch" && hasFinePointer()) print(); }}
           onFocus={() => { if (hasFinePointer()) print(); }}
-          className="min-h-7 rounded-full border border-line bg-surface/60 px-2.5 text-[12px] text-ink-3 transition-[color,border-color,background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-line-strong hover:bg-bg-sunk hover:text-accent active:scale-95"><Text value="重播" /></button>
+          className="min-h-11 rounded-full border border-line bg-surface/60 px-3.5 text-[12px] text-ink-3 transition-[color,border-color,background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:border-line-strong hover:bg-bg-sunk hover:text-accent active:scale-95 lg:min-h-7 lg:px-2.5"><Text value="重播" /></button>
       </div>
       <div className="telegraph-rollers relative min-w-0 overflow-hidden border-y border-line px-0">
         <div onPointerDown={settle} onWheel={settle} onFocusCapture={settle} className="overflow-x-auto overscroll-x-contain py-0.5 scrollbar-none [mask-image:linear-gradient(90deg,transparent,black_18px,black_calc(100%-26px),transparent)]">
-          <ol ref={tape} className="telegraph-paper flex w-max min-w-full items-center px-2 py-2.5 text-[13px] text-ink-2">
+          <ol ref={tape} className="telegraph-paper flex w-max min-w-full items-center px-2 py-0 text-[13px] text-ink-2 lg:py-2.5">
             {entries.slice(0, 5).map((entry, i) => (
               <li key={entry.story.publicId} className="flex items-center whitespace-nowrap">
                 {i > 0 && <span aria-hidden="true" className="mx-3.5 text-line-strong/80">·</span>}
-                <Link to={`/story/${entry.story.publicId}`} prefetch="intent" className="transition-colors hover:text-accent hover:underline decoration-accent/50 underline-offset-4 focus-visible:underline focus-visible:decoration-accent">{entry.story.title}</Link>
+                <Link to={`/story/${entry.story.publicId}`} prefetch="intent" className="inline-flex min-h-11 items-center transition-colors hover:text-accent hover:underline decoration-accent/50 underline-offset-4 focus-visible:underline focus-visible:decoration-accent lg:min-h-0">{entry.story.title}</Link>
               </li>
             ))}
           </ol>

@@ -127,7 +127,9 @@ export function SiteNav({ changelogVersion, kardashev, christmas = false }: { ch
           <LanguageSwitch compact />
           {FEATURES.timeMachine && kardashev !== null && (
             <Link to={chronicleHref(at)} className="site-nav-k" title={tx("卡尔达肖夫指数：人类一次能源功率换算，I 型文明为 1")}>
-              <span className="site-nav-k-dot" aria-hidden="true" />K = {kardashev.toFixed(3)}
+              <span className="site-nav-k-pill">
+                <span className="site-nav-k-dot" aria-hidden="true" />K = {kardashev.toFixed(3)}
+              </span>
             </Link>
           )}
           <Link to="/subscribe" prefetch="intent" onClick={() => recordEngagement("subscribe_click")} className="site-nav-subscribe"><Text value="订阅" /></Link>

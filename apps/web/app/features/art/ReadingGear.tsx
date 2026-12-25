@@ -10,30 +10,44 @@ export function ReadingGear() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let frame = 0;
+    let maxScroll = 0;
+    let width = 0;
+    let desktop = false;
+    const measure = () => {
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      width = window.innerWidth;
+      desktop = width >= 961;
+    };
     const update = () => {
       frame = 0;
       const el = ref.current;
       if (!el) return;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      const travel = p * Math.max(0, window.innerWidth - GEAR);
-      const turn = reducedMotion() ? 0 : (travel / (Math.PI * GEAR)) * 360;
+      const p = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
       el.style.setProperty("--read", p.toFixed(4));
-      el.style.setProperty("--gear-x", `${travel.toFixed(2)}px`);
-      el.style.setProperty("--gear-turn", `${turn.toFixed(1)}deg`);
+      if (desktop) {
+        const travel = p * Math.max(0, width - GEAR);
+        const turn = reducedMotion() ? 0 : (travel / (Math.PI * GEAR)) * 360;
+        el.style.setProperty("--gear-x", `${travel.toFixed(2)}px`);
+        el.style.setProperty("--gear-turn", `${turn.toFixed(1)}deg`);
+      }
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
+    const onResize = () => {
+      measure();
+      schedule();
+    };
+    measure();
     update();
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    const resized = new ResizeObserver(schedule);
+    window.addEventListener("resize", onResize, { passive: true });
+    const resized = new ResizeObserver(onResize);
     resized.observe(document.body);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", onResize);
       resized.disconnect();
     };
   }, []);

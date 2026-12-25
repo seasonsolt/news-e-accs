@@ -120,7 +120,7 @@ export function SearchOverlay() {
       aria-label={tx("搜索")}
       tabIndex={-1}
       inert={!shown}
-      className={`fixed inset-0 z-[75] flex flex-col bg-bg pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] transition-[opacity,transform] duration-200 ease-[var(--ease-out-quart)] lg:hidden ${shown ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-1 opacity-0"}`}
+      className={`fixed inset-0 z-[75] flex h-dvh flex-col bg-bg pl-[var(--safe-left)] pr-[var(--safe-right)] transition-[opacity,transform] duration-200 ease-[var(--ease-out-quart)] lg:hidden ${shown ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-1 opacity-0"}`}
     >
       <Form
         method="get"
@@ -134,7 +134,7 @@ export function SearchOverlay() {
           }
           addRecentSearch(q);
         }}
-        className="flex h-14 shrink-0 items-center gap-1 pl-4 pr-1 pt-[env(safe-area-inset-top)]"
+        className="flex min-h-14 shrink-0 items-center gap-1 pb-2 pl-4 pr-1 pt-[max(8px,var(--safe-top))]"
       >
         <label className="relative flex-1">
           <span className="sr-only"><Text value="搜索标题、摘要和正文" /></span>
@@ -149,7 +149,7 @@ export function SearchOverlay() {
             maxLength={200}
             autoComplete="off"
             enterKeyHint="search"
-            className="h-10 w-full rounded-full bg-surface pl-10 pr-9 text-[16px] text-ink outline-none ring-1 ring-inset ring-line-strong transition-shadow placeholder:text-ink-4 focus:ring-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-full bg-surface pl-10 pr-10 text-[16px] text-ink outline-none ring-1 ring-inset ring-line-strong transition-shadow placeholder:text-ink-4 focus:ring-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] [&::-webkit-search-cancel-button]:hidden"
           />
           {hasText && (
             <button

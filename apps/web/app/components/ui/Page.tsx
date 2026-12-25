@@ -80,7 +80,7 @@ export function RailSection({ title, shrink = false, className = "", children }:
 /** "完整榜单 →" style link used in card headers. */
 export function MoreLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link viewTransition to={to} className="inline-flex items-center gap-0.5 whitespace-nowrap text-[12px] font-semibold text-accent hover:text-accent-ink">
+    <Link viewTransition to={to} className="inline-flex min-h-11 -my-2.5 items-center gap-0.5 whitespace-nowrap text-[12px] font-semibold text-accent hover:text-accent-ink lg:my-0 lg:min-h-0">
       {children}
       <IconChevronRight size={13} />
     </Link>

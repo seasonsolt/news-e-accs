@@ -35,29 +35,48 @@ export function useCurrentSection(ids: string[], watch = true): [string | null, 
   const key = ids.join(" ");
   useEffect(() => {
     if (!watch) return;
-    const sections = key.split(" ");
+    const sections = key.split(" ").filter(Boolean);
+    const margins = new Map<string, number>();
+    const cacheMargins = () => {
+      margins.clear();
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el) margins.set(id, landing(el));
+      }
+    };
+    let frame = 0;
     const update = () => {
+      frame = 0;
       let at: string | null = null;
       for (const id of sections) {
         const el = document.getElementById(id);
         // Fractional positions need one pixel of tolerance.
-        if (el && el.getBoundingClientRect().top <= landing(el) + 1) at = id;
+        if (el && el.getBoundingClientRect().top <= (margins.get(id) ?? 0) + 1) at = id;
       }
       const bottom = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
       if (bottom) {
-        at = jumped.current?.id ?? sections.at(-1)!;
+        at = jumped.current?.id ?? sections.at(-1) ?? null;
         if (jumped.current) jumped.current.landed = true;
       } else if (jumped.current?.landed) jumped.current = null;
       setCurrent(at);
     };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const onResize = () => {
+      cacheMargins();
+      schedule();
+    };
+    cacheMargins();
     update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    const resized = new ResizeObserver(update);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    const resized = new ResizeObserver(onResize);
     resized.observe(document.body);
     return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", onResize);
       resized.disconnect();
     };
   }, [key, watch]);

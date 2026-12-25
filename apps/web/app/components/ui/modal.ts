@@ -4,6 +4,7 @@ import { useEffect, useRef, type RefObject } from "react";
 
 const layers: object[] = [];
 let pageOverflow = "";
+let pageOverscroll = "";
 
 export function useModal({ open, panel, onClose, initialFocus, returnFocus, onKeyDown }: {
   open: boolean;
@@ -24,7 +25,9 @@ export function useModal({ open, panel, onClose, initialFocus, returnFocus, onKe
     const layer = {};
     if (!layers.length) {
       pageOverflow = document.documentElement.style.overflow;
+      pageOverscroll = document.documentElement.style.overscrollBehavior;
       document.documentElement.style.overflow = "hidden";
+      document.documentElement.style.overscrollBehavior = "none";
     }
     layers.push(layer);
     if (!element.contains(document.activeElement)) (initialFocus?.current ?? element).focus({ preventScroll: true });
@@ -50,7 +53,10 @@ export function useModal({ open, panel, onClose, initialFocus, returnFocus, onKe
       element.inert = true;
       const wasTop = layers.at(-1) === layer;
       layers.splice(layers.indexOf(layer), 1);
-      if (!layers.length) document.documentElement.style.overflow = pageOverflow;
+      if (!layers.length) {
+        document.documentElement.style.overflow = pageOverflow;
+        document.documentElement.style.overscrollBehavior = pageOverscroll;
+      }
       if (wasTop && opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [open, panel, initialFocus, returnFocus]);
