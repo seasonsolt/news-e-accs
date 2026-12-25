@@ -89,7 +89,7 @@ function Figure({ label, value, note }: { label: string; value: ReactNode; note:
   );
 }
 
-const BAND = "group flex min-w-0 flex-col gap-6 border-t border-line pt-6 pb-2 transition-colors hover:border-line-strong";
+const BAND = "mobile-card group flex min-w-0 flex-col gap-4 transition-colors lg:gap-6 lg:border-t lg:border-line lg:pt-6 lg:pb-2 lg:hover:border-line-strong";
 
 function Leaders({ top, sources }: { top: LbBoardEntry[]; sources: { benchmarks: number; operators: number } | null }) {
   const tx = useTranslate();
@@ -100,14 +100,14 @@ function Leaders({ top, sources }: { top: LbBoardEntry[]; sources: { benchmarks:
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div>
           <Kicker index="01">{tx("模型")}</Kicker>
-          <h2 className="mt-2 font-display text-[36px] leading-tight text-ink">{tx("模型榜")}</h2>
+          <h2 className="mt-1.5 font-display text-[24px] leading-tight text-ink lg:mt-2 lg:text-[36px]">{tx("模型榜")}</h2>
         </div>
-        {sources && <span className="font-mono text-[12px] text-ink-4">{tx("{0} 项评测 · {1} 家机构", sources.benchmarks, sources.operators)}</span>}
+        {sources && <span className="hidden font-mono text-[12px] text-ink-4 lg:inline">{tx("{0} 项评测 · {1} 家机构", sources.benchmarks, sources.operators)}</span>}
       </div>
       {top.length ? (
         <ol className="border-b border-line">
           {top.map((e, i) => (
-            <li key={e.model.slug} className="grid grid-cols-[28px_minmax(0,1fr)_52px] items-center gap-3 border-t border-line py-3 sm:grid-cols-[32px_minmax(0,1fr)_minmax(64px,150px)_52px] sm:gap-4">
+            <li key={e.model.slug} className="grid grid-cols-[28px_minmax(0,1fr)_52px] items-center gap-3 border-t border-line py-3.5 sm:grid-cols-[32px_minmax(0,1fr)_minmax(64px,150px)_52px] sm:gap-4 lg:py-3">
               <span className={`num font-mono text-[13px] ${i === 0 ? "text-accent" : "text-ink-4"}`}>{String(e.rank).padStart(2, "0")}</span>
               <span className="flex min-w-0 items-center gap-3">
                 <BrandMark brand={e.model.brand} size={30} />
@@ -124,8 +124,8 @@ function Leaders({ top, sources }: { top: LbBoardEntry[]; sources: { benchmarks:
           ))}
         </ol>
       ) : <p className="text-[14px] leading-relaxed text-ink-3"><Text value="汇总多家公开评测的共识排名。" /></p>}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <span className="text-[13px] text-ink-4">{top.length > 0 && tx("共识指数，不是正确率")}</span>
+      <div className="mt-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-2 lg:justify-between">
+        <span className="hidden text-[13px] text-ink-4 lg:inline">{top.length > 0 && tx("共识指数，不是正确率")}</span>
         <More>{tx("按能力分类看")}</More>
       </div>
     </Link>
@@ -150,7 +150,7 @@ function Prices({ top, fx }: { top: LbBoardEntry[]; fx: LbFx | null }) {
     <Link to="/pricing" prefetch="intent" className={`${BAND} lg:col-span-5`}>
       <div>
         <Kicker index="02">{tx("价格")}</Kicker>
-        <h2 className="mt-2 font-display text-[36px] leading-tight text-ink">{tx("前沿的价格")}</h2>
+        <h2 className="mt-1.5 font-display text-[24px] leading-tight text-ink lg:mt-2 lg:text-[36px]">{tx("前沿的价格")}</h2>
       </div>
       {axis ? (
         <div>
@@ -159,7 +159,7 @@ function Prices({ top, fx }: { top: LbBoardEntry[]; fx: LbFx | null }) {
           </div>
           <ul className="mt-1 border-b border-line">
             {rows.map(({ entry, price }) => (
-              <li key={entry.model.slug} className="grid grid-cols-[min(40%,160px)_minmax(0,1fr)] items-center gap-3 border-t border-line py-2.5 pr-1.5">
+              <li key={entry.model.slug} className="grid grid-cols-[min(40%,160px)_minmax(0,1fr)] items-center gap-3 border-t border-line py-3 pr-1.5 lg:py-2.5">
                 <span className="flex min-w-0 items-center gap-2.5 text-[14px] text-ink-2">
                   <BrandMark brand={entry.model.brand} size={24} />
                   <span className="truncate">{entry.model.name}</span>
@@ -175,7 +175,7 @@ function Prices({ top, fx }: { top: LbBoardEntry[]; fx: LbFx | null }) {
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-4">
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full border-[1.5px] border-[color:var(--brass)]" aria-hidden="true" />{tx("输入")}</span>
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[color:var(--brass)]" aria-hidden="true" />{tx("输出")}</span>
-            <span>{tx("美元 / 百万 Token · 对数刻度")}</span>
+            <span className="hidden lg:inline">{tx("美元 / 百万 Token · 对数刻度")}</span>
           </p>
         </div>
       ) : <p className="text-[14px] leading-relaxed text-ink-3"><Text value="每百万 Token 的输入、输出与缓存价格并排比较，附调用成本计算器。" /></p>}
@@ -233,7 +233,7 @@ function CostChart({ tiers, lead, asOf }: { tiers: CostTier[]; lead: CostTier; a
       <div className="num relative ml-12 mt-2 h-4 font-mono text-[12px] text-ink-4" aria-hidden="true">
         {years.map((year) => <span key={year} className="absolute -translate-x-1/2" style={{ left: `${x(`${year}-01-01`)}%` }}>{year}</span>)}
       </div>
-      <figcaption className="mt-3 text-[13px] text-ink-4">{tx("每百万 Token 的最低价格，输入与输出按 3:1 混合，对数刻度；金线是 GPQA ≥ {0}，灰线是其他档位。", `${Math.round(lead.threshold * 100)}%`)}</figcaption>
+      <figcaption className="mt-3 hidden text-[13px] text-ink-4 lg:block">{tx("每百万 Token 的最低价格，输入与输出按 3:1 混合，对数刻度；金线是 GPQA ≥ {0}，灰线是其他档位。", `${Math.round(lead.threshold * 100)}%`)}</figcaption>
     </figure>
   );
 }
@@ -248,26 +248,26 @@ function Cost({ cost }: { cost: { asOf: string; modelCount: number; tiers: CostT
   const last = lead?.points.at(-1);
   return (
     <Link to="/index/cost-of-intelligence" prefetch="intent" className={`${BAND} lg:col-span-12 lg:flex-row lg:flex-wrap lg:gap-x-14`}>
-      <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-4 lg:flex-[999_1_520px] lg:gap-6">
         <div>
           <Kicker index="03">{tx("指数")} · {tx("智能成本")}</Kicker>
           {lead?.ratio && first && last ? (
             <>
-              <h2 className="mt-2 font-display text-[36px] leading-[1.05] text-ink sm:text-[48px]">{tx("同样的智能，便宜了 {0} 倍。", times(lead.ratio))}</h2>
-              <p className="mt-3 max-w-[560px] text-[16px] leading-relaxed text-ink-3">{tx("{0}，{1} 级能力每百万 Token {2}；今天 {3} 只要 {4}。", first.date.slice(0, 7), lead.reference, dollars(first.price), last.model.name, dollars(last.price))}</p>
+              <h2 className="mt-1.5 font-display text-[26px] leading-[1.12] text-ink lg:mt-2 lg:text-[48px] lg:leading-[1.05]">{tx("同样的智能，便宜了 {0} 倍。", times(lead.ratio))}</h2>
+              <p className="mt-2 max-w-[560px] text-[14px] leading-relaxed text-ink-3 lg:mt-3 lg:text-[16px]">{tx("{0}，{1} 级能力每百万 Token {2}；今天 {3} 只要 {4}。", first.date.slice(0, 7), lead.reference, dollars(first.price), last.model.name, dollars(last.price))}</p>
             </>
           ) : (
             <>
-              <h2 className="mt-2 font-display text-[36px] leading-tight text-ink">{tx("智能成本")}</h2>
-              <p className="mt-3 text-[14px] leading-relaxed text-ink-3"><Text value="固定一档能力，看它的价格随时间怎么下降。" /></p>
+              <h2 className="mt-1.5 font-display text-[26px] leading-tight text-ink lg:mt-2 lg:text-[36px]">{tx("智能成本")}</h2>
+              <p className="mt-2 text-[14px] leading-relaxed text-ink-3 lg:mt-3"><Text value="固定一档能力，看它的价格随时间怎么下降。" /></p>
             </>
           )}
         </div>
         {cost && lead && <CostChart tiers={cost.tiers} lead={lead} asOf={cost.asOf} />}
       </div>
-      <div className="flex min-w-0 flex-[1_1_280px] flex-col justify-between gap-6">
+      <div className="flex min-w-0 flex-col justify-between gap-4 lg:flex-[1_1_280px] lg:gap-6">
         {cost && cost.tiers.length > 0 && (
-          <div>
+          <div className="hidden lg:block">
             <p className="font-mono text-[12px] uppercase tracking-[0.12em] text-ink-4">{tx("今天 · 每百万 Token")}</p>
             <dl className="mt-2 border-b border-line">
               {cost.tiers.map((t) => (
@@ -280,8 +280,8 @@ function Cost({ cost }: { cost: { asOf: string; modelCount: number; tiers: CostT
             </dl>
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          {cost && <span className="num font-mono text-[12px] text-ink-4">{tx("{0} 个模型 · 截至 {1}", cost.modelCount, cost.asOf)}</span>}
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 lg:justify-between">
+          {cost && <span className="num hidden font-mono text-[12px] text-ink-4 lg:inline">{tx("{0} 个模型 · 截至 {1}", cost.modelCount, cost.asOf)}</span>}
           <More>{tx("看价格怎么降")}</More>
         </div>
       </div>
@@ -299,29 +299,56 @@ export default function Frontier() {
   const priced = top.find((e) => usdPrices(e, fx));
   const price = priced && usdPrices(priced, fx);
   const lead = cost && leadTier(cost.tiers);
+  const pill = "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-current/20 bg-surface/75 px-3 py-1.5 font-mono text-[12px] leading-none text-[color:var(--deck-ink)]";
   return (
     <div className="pb-10">
       <Deck light="gold" label={tx("前沿")}
         kicker={updatedAt ? `${tx("前沿")} · ${beijingDate(updatedAt)}` : tx("前沿")}
         title={<span className={`font-display ${locale === "en" ? "font-normal italic" : "font-bold"}`}>{tx("能力曲线，此刻在哪")}</span>}
-        description={tx("最强的模型、它们的价格，以及同样的能力变便宜得有多快。")}>
-        <div className="grid grid-cols-2 gap-x-5 gap-y-5 sm:gap-x-8 lg:grid-cols-4">
+        description={<span className="hidden lg:block">{tx("最强的模型、它们的价格，以及同样的能力变便宜得有多快。")}</span>}>
+        <div className="mobile-pill-strip flex items-center gap-2 overflow-x-auto overscroll-x-contain scrollbar-none lg:hidden" aria-label={tx("前沿")}>
+          {leader && (
+            <span className={pill}>
+              <span className="text-[color:var(--deck-faint)]">#1</span>
+              <strong className="num font-semibold">{leader.score.toFixed(1)}</strong>
+            </span>
+          )}
+          {priced && price && (
+            <span className={pill}>
+              <strong className="num font-semibold">{usd(price.input)}</strong>
+              <span className="text-[color:var(--deck-faint)]">/</span>
+              <span className="num">{usd(price.output)}</span>
+            </span>
+          )}
+          {lead?.ratio && (
+            <span className={pill}>
+              <strong className="num font-semibold text-[color:var(--brass)]">{times(lead.ratio)}×↓</strong>
+            </span>
+          )}
+          {FEATURES.timeMachine && kardashev !== null && (
+            <span className={pill}>
+              <span className="text-[color:var(--deck-faint)]">K</span>
+              <strong className="num font-semibold">{kardashev.toFixed(3)}</strong>
+            </span>
+          )}
+        </div>
+        <div className="hidden gap-x-8 gap-y-5 lg:grid lg:grid-cols-4">
           {leader && <Figure label={`01 · ${tx("第一名")}`} value={leader.score.toFixed(1)} note={tx("{0} · 共识指数", leader.model.name)} />}
           {priced && price && <Figure label={`02 · ${tx("前沿的价格")}`} value={<>{usd(price.input)} <span className="text-[16px] sm:text-[18px] text-[color:var(--deck-faint)]">/ {usd(price.output)}</span></>} note={tx("{0} · 每百万 Token 输入 / 输出", priced.model.name)} />}
           {lead?.ratio && <Figure label={`03 · ${tx("智能成本")}`} value={<span className="text-[color:var(--brass)]">{times(lead.ratio)}×</span>} note={tx("{0} 级能力，自 {1} 起", lead.reference, lead.points[0]!.date.slice(0, 7))} />}
           {FEATURES.timeMachine && kardashev !== null && <Figure label={`04 · ${tx("文明")}`} value={`K ${kardashev.toFixed(3)}`} note={tx("在卡尔达肖夫指数上")} />}
         </div>
       </Deck>
-      <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-12">
+      <div className="mt-5 grid grid-cols-1 gap-y-5 lg:mt-8 lg:grid-cols-12 lg:gap-x-12 lg:gap-y-10">
         <Leaders top={top} sources={sources} />
         <Prices top={top} fx={fx} />
         {indices && <Cost cost={cost} />}
         {FEATURES.timeMachine && kardashev !== null && (
-          <section className="flex min-w-0 flex-wrap items-center gap-x-14 gap-y-2 border-t border-line pt-6 pb-2 lg:col-span-12" aria-label={tx("文明")}>
+          <section className="mobile-card flex min-w-0 flex-wrap items-center gap-x-14 gap-y-2 lg:col-span-12 lg:border-t lg:border-line lg:pt-6 lg:pb-2" aria-label={tx("文明")}>
             <div className="min-w-0 flex-[1_1_260px]">
               <Kicker index="04">{tx("文明")}</Kicker>
-              <p className="num mt-3 font-mono text-[36px] leading-none text-ink">K = {kardashev.toFixed(3)}</p>
-              <p className="mt-3 max-w-[340px] text-[14px] leading-relaxed text-ink-3"><Text value="人类一次能源功率在卡尔达肖夫指数上的位置，I 型文明为 1。" /></p>
+              <p className="num mt-2 font-mono text-[28px] leading-none text-ink lg:mt-3 lg:text-[36px]">K = {kardashev.toFixed(3)}</p>
+              <p className="mt-3 hidden max-w-[340px] text-[14px] leading-relaxed text-ink-3 lg:block"><Text value="人类一次能源功率在卡尔达肖夫指数上的位置，I 型文明为 1。" /></p>
             </div>
             <div className="min-w-0 flex-[999_1_480px] pb-2">
               <KardashevMeter k={kardashev} />
@@ -330,7 +357,7 @@ export default function Frontier() {
           </section>
         )}
       </div>
-      {leader && <p className="mt-5 text-[13px] text-ink-4"><Text value="模型榜的分数是共识指数，不是正确率。" /> <Link to={modelHref(leader.model.slug)} className="inline-flex min-h-11 items-center text-ink-3 underline underline-offset-2 hover:text-ink lg:inline lg:min-h-0">{tx("看第一名的评测证据")}</Link></p>}
+      {leader && <p className="mt-5 hidden text-[13px] text-ink-4 lg:block"><Text value="模型榜的分数是共识指数，不是正确率。" /> <Link to={modelHref(leader.model.slug)} className="inline-flex min-h-11 items-center text-ink-3 underline underline-offset-2 hover:text-ink lg:inline lg:min-h-0">{tx("看第一名的评测证据")}</Link></p>}
     </div>
   );
 }

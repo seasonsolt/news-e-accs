@@ -24,7 +24,7 @@ export default function LeaderboardFrame() {
         label={tx("模型榜")}
         kicker={tx("{0} 模型榜 · 汇总公开评测的共识排名", SITE.name)}
         title={tx("算力的前沿，此刻在哪")}
-        description={tx("汇集多种能力的真实评测，按多项公开评测的共同证据排名。共识分不是正确率，缺测不记零分，价格不参与排名。")}
+        description={<span className="hidden lg:block">{tx("汇集多种能力的真实评测，按多项公开评测的共同证据排名。共识分不是正确率，缺测不记零分，价格不参与排名。")}</span>}
         aside={FEATURES.timeMachine && <TimeDial bounds={root?.timeBounds ?? null} className="hidden w-[300px] max-w-full lg:block" />}
       >
         <div className="flex flex-wrap gap-2.5">
@@ -32,7 +32,7 @@ export default function LeaderboardFrame() {
           <Link to="/leaderboard/rules" className="deck-button is-compact tap-scale"><Text value="排名怎么算" /><IconArrowUpRight size={14} className="ml-1" /></Link>
         </div>
       </Deck>
-      <div className="h-scroll-bleed mt-5 lg:mx-0 lg:mt-6 lg:px-0">
+      <div className="h-scroll-bleed mt-4 lg:mx-0 lg:mt-6 lg:px-0">
         <BoardTabs />
       </div>
       <Outlet />

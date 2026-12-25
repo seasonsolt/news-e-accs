@@ -7,6 +7,7 @@ import type { ReportCitation, ReportDetail, ReportNavigationEntry } from "@aihot
 import { beijingTime } from "@aihot/contracts/time";
 import { Badge } from "../../components/ui/Badge";
 import { IntentLink } from "../../components/ui/IntentLink";
+import { Sheet } from "../../components/ui/Sheet";
 import { IconArrowUpRight, IconCheck, IconChevronRight, IconImage, IconShare } from "../../components/icons";
 import { Link, useNavigate } from "../../lib/navigation";
 import { Text, useLocale, useTranslate } from "../../lib/i18n";
@@ -51,6 +52,7 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
   const title = dailyHeadline(report, leadStory);
   const card = useShareCard(report, title);
   const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 2400);
@@ -58,63 +60,115 @@ export function DailyDeckFoot({ report, leadStory }: { report: ReportDetail; lea
   }, [copied]);
   // Built on click: the page's own origin is only known in the browser.
   const url = () => `${siteUrl()}${localePath(reportPath("daily", report.key), locale)}`;
+  const copyLink = async () => {
+    if (await shareOrCopy(title, url()) === "copied") setCopied(true);
+  };
+  const postOnX = () => {
+    recordEngagement("share_click");
+    window.open(`https://x.com/intent/post?text=${encodeURIComponent(title)}&url=${encodeURIComponent(distributionUrl(url(), "share"))}`, "_blank", "noopener,noreferrer");
+  };
   const button = "deck-button is-compact tap-scale gap-2";
   const deckMetaLink = "inline-flex min-h-11 -my-2.5 items-center lg:my-0 lg:min-h-0";
+  const sheetRow = "tap-row flex min-h-[52px] w-full items-center gap-3.5 px-5 py-3 text-left text-[16px] font-medium text-ink transition-colors";
   return (
-    <div className="flex flex-col gap-5">
-      {leadStory && (
-        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[var(--deck-dim)]">
-          <span className="font-medium text-[var(--deck-ink)]">{leadStory.sourceName}</span>
-          {leadStory.firstParty && <span className="rounded-full border border-current/45 px-2 text-[12px] font-medium leading-[18px]"><Text value="一手" /></span>}
-          {!!leadStory.otherSources && (
-            <>
-              <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
-              {leadStory.storyId
-                ? <IntentLink viewTransition to={`/story/${leadStory.storyId}`} className={`${deckMetaLink} underline decoration-current/40 underline-offset-[3px] transition-colors hover:text-[var(--deck-ink)]`}>{tx("另有 {0} 家信源报道", leadStory.otherSources)}</IntentLink>
-                : <span>{tx("另有 {0} 家信源报道", leadStory.otherSources)}</span>}
-            </>
-          )}
-          {leadStory.itemId && (
-            <>
-              <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
-              <IntentLink viewTransition to={`/items/${leadStory.itemId}`} className={`group ${deckMetaLink} gap-0.5 transition-colors hover:text-[var(--deck-ink)]`}>
+    <div>
+      {/* Phones: one clean action row (source + read story left, single Share pill opening a native bottom sheet right). */}
+      <div className="flex items-center justify-between gap-3 lg:hidden">
+        {leadStory ? (
+          <p className="flex min-w-0 items-center gap-2 text-[13px] text-[var(--deck-dim)]">
+            <span className="truncate font-medium text-[var(--deck-ink)]">{leadStory.sourceName}</span>
+            <span className="shrink-0 text-[var(--deck-faint)]" aria-hidden="true">·</span>
+            {leadStory.itemId ? (
+              <IntentLink viewTransition to={`/items/${leadStory.itemId}`} className={`group ${deckMetaLink} shrink-0 gap-0.5 whitespace-nowrap transition-colors hover:text-[var(--deck-ink)]`}>
                 <Text value="查看详细脉络" />
-                <IconChevronRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
+                <IconChevronRight size={13} />
               </IntentLink>
-            </>
-          )}
-          <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
-          <a href={leadStory.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(leadStory.sourceUrl)} className={`group ${deckMetaLink} gap-0.5 transition-colors hover:text-[var(--deck-ink)]`}>
-            <Text value="原文" />
-            <IconArrowUpRight size={12} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </a>
-        </p>
-      )}
-      <div role="group" aria-label={tx("转发这期")} className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-        <button type="button" className={`${button} max-sm:px-3 max-sm:text-[13px]`} onClick={async () => { if (await shareOrCopy(title, url()) === "copied") setCopied(true); }}>
-          <span key={copied ? "ok" : "share"} className={`flex ${copied ? "anim-swap-in text-[var(--brass-hi)]" : ""}`}>
-            {copied ? <IconCheck size={15} /> : <IconShare size={15} />}
-          </span>
-          <Text value="分享链接" />
+            ) : (
+              <a href={leadStory.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(leadStory.sourceUrl)} className={`group ${deckMetaLink} shrink-0 gap-0.5 whitespace-nowrap transition-colors hover:text-[var(--deck-ink)]`}>
+                <Text value="原文" />
+                <IconArrowUpRight size={12} />
+              </a>
+            )}
+          </p>
+        ) : <span />}
+        <button type="button" className="deck-button is-compact tap-scale ml-auto min-h-11 shrink-0 gap-1.5 px-3.5 text-[13px]" onClick={() => setShareOpen(true)}>
+          <IconShare size={15} />
+          <Text value="分享" />
         </button>
-        <button
-          type="button"
-          className={`${button} max-sm:px-3 max-sm:text-[13px]`}
-          onClick={() => {
-            recordEngagement("share_click");
-            window.open(`https://x.com/intent/post?text=${encodeURIComponent(title)}&url=${encodeURIComponent(distributionUrl(url(), "share"))}`, "_blank", "noopener,noreferrer");
-          }}
-        >
-          <span aria-hidden="true" className="font-bold">𝕏</span><Text value="发到 X" />
-        </button>
-        {/* On desktop the card itself waits in the column beside the list (DailyAside). */}
-        <span className="lg:hidden">
-          <button type="button" className={`${button} max-sm:px-3 max-sm:text-[13px]`} onClick={card.show}>
-            <IconImage size={15} /><Text value="分享图" />
-          </button>
-        </span>
-        {copied && <span role="status" className="text-[13px] font-medium text-[var(--brass-hi)]">{tx("链接已复制")}</span>}
       </div>
+
+      {/* Desktop (>=961px): original full metadata line and inline share controls unchanged. */}
+      <div className="hidden lg:flex lg:flex-col lg:gap-5">
+        {leadStory && (
+          <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[var(--deck-dim)]">
+            <span className="font-medium text-[var(--deck-ink)]">{leadStory.sourceName}</span>
+            {leadStory.firstParty && <span className="rounded-full border border-current/45 px-2 text-[12px] font-medium leading-[18px]"><Text value="一手" /></span>}
+            {!!leadStory.otherSources && (
+              <>
+                <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
+                {leadStory.storyId
+                  ? <IntentLink viewTransition to={`/story/${leadStory.storyId}`} className={`${deckMetaLink} underline decoration-current/40 underline-offset-[3px] transition-colors hover:text-[var(--deck-ink)]`}>{tx("另有 {0} 家信源报道", leadStory.otherSources)}</IntentLink>
+                  : <span>{tx("另有 {0} 家信源报道", leadStory.otherSources)}</span>}
+              </>
+            )}
+            {leadStory.itemId && (
+              <>
+                <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
+                <IntentLink viewTransition to={`/items/${leadStory.itemId}`} className={`group ${deckMetaLink} gap-0.5 transition-colors hover:text-[var(--deck-ink)]`}>
+                  <Text value="查看详细脉络" />
+                  <IconChevronRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
+                </IntentLink>
+              </>
+            )}
+            <span className="text-[var(--deck-faint)]" aria-hidden="true">·</span>
+            <a href={leadStory.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(leadStory.sourceUrl)} className={`group ${deckMetaLink} gap-0.5 transition-colors hover:text-[var(--deck-ink)]`}>
+              <Text value="原文" />
+              <IconArrowUpRight size={12} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
+          </p>
+        )}
+        <div role="group" aria-label={tx("转发这期")} className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <button type="button" className={button} onClick={copyLink}>
+            <span key={copied ? "ok" : "share"} className={`flex ${copied ? "anim-swap-in text-[var(--brass-hi)]" : ""}`}>
+              {copied ? <IconCheck size={15} /> : <IconShare size={15} />}
+            </span>
+            <Text value="分享链接" />
+          </button>
+          <button type="button" className={button} onClick={postOnX}>
+            <span aria-hidden="true" className="font-bold">𝕏</span><Text value="发到 X" />
+          </button>
+          {copied && <span role="status" className="text-[13px] font-medium text-[var(--brass-hi)]">{tx("链接已复制")}</span>}
+        </div>
+      </div>
+
+      <Sheet open={shareOpen} onClose={() => setShareOpen(false)} title={tx("转发这期")}>
+        <div className="divide-y divide-line-soft pt-1">
+          <button type="button" className={sheetRow} onClick={copyLink}>
+            <span className={`grid size-8 shrink-0 place-items-center rounded-control bg-well ${copied ? "text-ok" : "text-ink-3"}`}>
+              {copied ? <IconCheck size={16} /> : <IconShare size={16} />}
+            </span>
+            <span className="min-w-0 flex-1"><Text value="分享链接" /></span>
+            {copied && <span role="status" className="text-[13px] font-medium text-ok">{tx("链接已复制")}</span>}
+          </button>
+          <button type="button" className={sheetRow} onClick={() => { setShareOpen(false); postOnX(); }}>
+            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-control bg-well font-bold text-ink-3">𝕏</span>
+            <span className="min-w-0 flex-1"><Text value="发到 X" /></span>
+            <IconChevronRight size={16} className="shrink-0 text-ink-4" />
+          </button>
+          <button type="button" className={sheetRow} onClick={() => { setShareOpen(false); card.show(); }}>
+            <span className="grid size-8 shrink-0 place-items-center rounded-control bg-well text-ink-3"><IconImage size={16} /></span>
+            <span className="min-w-0 flex-1"><Text value="分享图" /></span>
+            <IconChevronRight size={16} className="shrink-0 text-ink-4" />
+          </button>
+          {leadStory && (
+            <a href={leadStory.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(leadStory.sourceUrl)} onClick={() => setShareOpen(false)} className={sheetRow}>
+              <span className="grid size-8 shrink-0 place-items-center rounded-control bg-well text-ink-3"><IconArrowUpRight size={16} /></span>
+              <span className="min-w-0 flex-1"><Text value="原文" /></span>
+              <span className="max-w-[40%] truncate text-[13px] font-normal text-ink-4">{leadStory.sourceName}</span>
+            </a>
+          )}
+        </div>
+      </Sheet>
       {card.sheet}
     </div>
   );
@@ -233,14 +287,14 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
   if (report.flashes.length > 0) figures.push(tx("另有 {0} 条快讯", report.flashes.length));
   const lead = leadStory ? keyOf(leadStory) : null;
   return (
-    <section id="today" aria-labelledby="today-title" className="scroll-mt-[calc(var(--bar-h)+1.5rem)] pt-7 lg:pt-4">
-      <header className="relative flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b-2 border-ink/70 pb-3.5 after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-[5px] after:h-px after:bg-line-strong dark:border-line-strong dark:after:bg-line">
-        <h2 id="today-title" className="num text-[24px] font-black tracking-[-0.025em] text-ink @[880px]:text-[28px]">{tx("今天这 {0} 件事", n)}</h2>
-        {figures.length > 0 && <p className="num text-[13px] text-ink-4">{figures.join(" · ")}</p>}
+    <section id="today" aria-labelledby="today-title" className="scroll-mt-[calc(var(--bar-h)+1.5rem)] pt-5 lg:pt-4">
+      <header className="relative flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b-2 border-ink/70 pb-3 after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-[5px] after:h-px after:bg-line-strong dark:border-line-strong dark:after:bg-line lg:pb-3.5">
+        <h2 id="today-title" className="num text-[22px] font-black tracking-[-0.025em] text-ink lg:text-[24px] @[880px]:text-[28px]">{tx("今天这 {0} 件事", n)}</h2>
+        {figures.length > 0 && <p className="num hidden text-[13px] text-ink-4 lg:block">{figures.join(" · ")}</p>}
       </header>
       {groups.map((g, i) => (
-        <div key={g.label} className="pt-9">
-          <p className="flex items-center gap-2.5 pb-2.5 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)]">
+        <div key={g.label} className="pt-6 lg:pt-9">
+          <p className="flex items-center gap-2.5 pb-2 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] lg:pb-2.5">
             <span className="mono text-[12px] font-bold tracking-normal">{pad(i + 1)}</span>
             <span>{g.label}</span>
           </p>
@@ -255,7 +309,7 @@ export function TodayList({ report, leadStory, leadRelated }: { report: ReportDe
         </div>
       ))}
       {report.flashes.length > 0 && (
-        <div className="pt-9">
+        <div className="pt-6 lg:pt-9">
           <p className="flex items-center gap-2.5 pb-2.5 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)]">
             <span className="mono text-[12px] font-bold tracking-normal">{pad(groups.length + 1)}</span>
             <Text value="快讯" />
@@ -285,19 +339,23 @@ function Entry({ c, no, lead }: { c: ReportCitation; no: number; lead: boolean }
     <>
       <span className={`mono w-7 shrink-0 pt-0.5 text-right text-[20px] font-black leading-[1.1] tracking-[-0.04em] ${c.available ? "text-[var(--accent)]" : "text-ink-4"}`}>{no}</span>
       <span className="min-w-0 flex-1">
-        <span className={`block text-[16px] font-[620] leading-[1.48] tracking-[-0.01em] [overflow-wrap:anywhere] ${c.available ? "text-ink transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" : "text-ink-4 line-through"}`}>{c.title}</span>
+        <span className={`line-clamp-2 block text-[16px] font-[620] leading-[1.48] tracking-[-0.01em] [overflow-wrap:anywhere] lg:line-clamp-none ${c.available ? "text-ink transition-[color,transform] duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" : "text-ink-4 line-through"}`}>{c.title}</span>
         {c.available && (
-          <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-4">
-            {lead && <Badge tone="accent"><Text value="头条" /></Badge>}
-            {c.firstParty && <Badge tone="ok"><Text value="一手" /></Badge>}
-            {c.followUp && <Badge><Text value="跟进" /></Badge>}
+          <span className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-4 lg:mt-2 lg:flex-wrap">
+            {(lead || c.firstParty || c.followUp) && (
+              <span className="hidden items-center gap-1.5 lg:inline-flex">
+                {lead && <Badge tone="accent"><Text value="头条" /></Badge>}
+                {c.firstParty && <Badge tone="ok"><Text value="一手" /></Badge>}
+                {c.followUp && <Badge><Text value="跟进" /></Badge>}
+              </span>
+            )}
             <span className="truncate">{c.sourceName}</span>
           </span>
         )}
       </span>
     </>
   );
-  const row = "group tap-row flex items-start gap-4 py-5 transition-colors lg:-mx-3 lg:rounded-tile lg:px-3 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_46%,transparent)]";
+  const row = "group tap-row flex items-start gap-4 py-4 transition-colors lg:-mx-3 lg:rounded-tile lg:px-3 lg:py-5 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_46%,transparent)]";
   if (!c.available) return <div className={row}>{body}</div>;
   if (c.itemId) return <Link viewTransition={lead} to={lead ? `/items/${c.itemId}` : `#r-${c.itemId}`} className={row}>{body}</Link>;
   return <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" {...outboundLink(c.sourceUrl)} className={row}>{body}</a>;

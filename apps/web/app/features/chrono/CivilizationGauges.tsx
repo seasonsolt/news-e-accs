@@ -72,14 +72,14 @@ export function CivilizationGauges({ metrics, t, now }: { metrics: ChronicleMetr
     <section aria-labelledby="civilization-gauges">
       <div className="chronicle-section-head">
         <h2 id="civilization-gauges"><Text value="文明读数" /></h2>
-        <p><Text value="小曲线是每项指标的全部有据历史，横轴同样按对数时间；圆点是此刻。" /></p>
+        <p className="hidden lg:block"><Text value="小曲线是每项指标的全部有据历史，横轴同样按对数时间；圆点是此刻。" /></p>
       </div>
-      <div className="chronicle-gauge-grid grid grid-cols-2 gap-x-4 gap-y-4 sm:gap-x-6 lg:grid-cols-3">
-        <article className="chronicle-gauge is-dial">
+      <div className="chronicle-gauge-grid grid grid-cols-2 gap-3 sm:gap-x-6 lg:grid-cols-3 lg:gap-y-4">
+        <article className="mobile-card-tight chronicle-gauge is-dial col-span-2 sm:col-span-1">
           <div className="chronicle-gauge-label"><Text value="卡尔达肖夫指数" /></div>
           <KardashevDial k={k} />
           <p className="num chronicle-gauge-value text-center">{k === null ? "—" : k.toFixed(3)}</p>
-          <p className="chronicle-gauge-note text-center">{k === null ? tx("尚无可靠数据") : tx("按一次能源功率换算 · I 型文明 = 1")}</p>
+          <p className="chronicle-gauge-note max-lg:truncate text-center">{k === null ? tx("尚无可靠数据") : tx("按一次能源功率换算 · I 型文明 = 1")}</p>
         </article>
         {metrics.map((metric) => {
           const v = interpolateMetric(metric.points, t, now, metric.forecastFrom);
@@ -89,7 +89,7 @@ export function CivilizationGauges({ metrics, t, now }: { metrics: ChronicleMetr
           const comparison = v === null ? null : versusToday(metric, v, today);
           const first = metric.points[0]?.[0];
           return (
-            <article key={metric.key} title={metric.note} className={`chronicle-gauge ${forecast ? "is-forecast" : ""}`}>
+            <article key={metric.key} title={metric.note} className={`mobile-card-tight chronicle-gauge ${forecast ? "is-forecast" : ""}`}>
               <div className="chronicle-gauge-label">
                 <span className="min-w-0 truncate"><Text value={metric.label} /></span>
                 {forecast && <span className="chronicle-gauge-badge"><Text value="推测" /></span>}
@@ -101,7 +101,7 @@ export function CivilizationGauges({ metrics, t, now }: { metrics: ChronicleMetr
                 <span className="num"><Text value={formatted?.value ?? "—"} /></span>
                 {formatted?.unit && <span className="chronicle-gauge-unit"><Text value={formatted.unit} /></span>}
               </p>
-              <p className="chronicle-gauge-note">
+              <p className="chronicle-gauge-note max-lg:truncate">
                 {v === null ? tx("尚无可靠数据{0}", first !== undefined && t < first ? ` · ${tx("数据始于{0}", tx(timeLabel(first, now, first < 0 ? "ka" : "year")))}` : "") : comparison ? tx(comparison.message, tx(comparison.count ?? "")) : " "}
               </p>
               <Trace metric={metric} t={t} now={now} />

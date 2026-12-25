@@ -1,5 +1,5 @@
 import { featuredProduct } from "@aihot/industry/products";
-import type { ReactNode, RefObject } from "react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { Link } from "../../lib/navigation";
 import { Text, useTranslate } from "../../lib/i18n";
 // The observation head: the selected moment set in the site's broadsheet sky beside its framed era plate.
@@ -40,6 +40,9 @@ export function Observatory({ era, focus, nearby, label, distance, flat, tunnelR
   const moment = focus?.art ? focus : null;
   const plate = plateOf(era, focus);
   const wallpaper = featuredProduct()?.url;
+  const summary = moment ? moment.detail : era.summary;
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => setExpanded(false), [plate.key]);
   return (
     <section id="observatory" className={`observatory sky-head ${era.forecast ? "is-forecast" : ""}`} aria-label={tx("观测舱")}>
       <div className="observatory-inner">
@@ -59,7 +62,17 @@ export function Observatory({ era, focus, nearby, label, distance, flat, tunnelR
                 {tail && <span className="observatory-time-unit">{tail}</span>}
               </h1>
               <h2 className="observatory-era">{moment ? moment.title : era.title}</h2>
-              <p className="observatory-summary">{moment ? moment.detail : era.summary}</p>
+              <p className={`observatory-summary ${expanded ? "" : "max-lg:line-clamp-3"}`}>{summary}</p>
+              {summary.length > 85 && (
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => setExpanded((v) => !v)}
+                  className="inline-flex min-h-11 -my-2 items-center text-[13px] font-medium text-accent lg:hidden"
+                >
+                  {expanded ? tx("收起") : tx("展开")}
+                </button>
+              )}
             </div>
             {action}
           </header>

@@ -12,7 +12,7 @@ export function ReportLayout({ kind, index, current, today, deck, archive = true
   return (
     <div className="report-shell pb-6 lg:pb-12">
       {deck}
-      <div className="mt-6 lg:mt-10 lg:flex lg:items-start lg:gap-10">
+      <div className="mt-3 lg:mt-10 lg:flex lg:items-start lg:gap-10">
         {archive && <ReportArchive kind={kind} index={index} current={current} />}
         <div className="min-w-0 flex-1">
           <ReportPhoneNav kind={kind} index={index} current={current} today={today} />

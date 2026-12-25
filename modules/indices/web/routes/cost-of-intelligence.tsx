@@ -842,16 +842,16 @@ export default function CostOfIntelligencePage() {
         title={lead?.ratio && first && now ? <Headline ratio={lead.ratio} /> : tx("The cost of intelligence")}
         description={<>
           {lead?.ratio && first && now && <p>{tx("In {0}, {1}-level capability cost {2} per million tokens. Today {3} does as well for {4}.", first.date.slice(0, 7), lead.reference, usd(first.price), now.model.name, usd(now.price))}</p>}
-          <p className="mt-2 text-[14px]"><Text value={isFm ? "Capability is FrontierMath v2 (Tiers 1–3) accuracy; price is the first-party API list price, input and output blended 3:1." : "Capability is GPQA Diamond accuracy; price is the first-party API list price, input and output blended 3:1."} /></p>
+          <p className="mt-2 hidden text-[14px] lg:block"><Text value={isFm ? "Capability is FrontierMath v2 (Tiers 1–3) accuracy; price is the first-party API list price, input and output blended 3:1." : "Capability is GPQA Diamond accuracy; price is the first-party API list price, input and output blended 3:1."} /></p>
         </>}
       />
       {fmReady && data.frontierMath && (
-        <div className="mt-6">
+        <div className="mt-5 lg:mt-6">
           <BenchmarkSwitcher benchmark={benchmark} gpqaCount={data.modelCount} fmCount={data.frontierMath.modelCount} onChange={switchBenchmark} />
         </div>
       )}
 
-      <section className="mt-6 rounded-panel border border-line bg-surface px-4 pb-5 pt-4 sm:px-7 sm:pt-6" aria-label={tx("Cheapest price per million tokens by {0} threshold, log scale", benchShort)}>
+      <section className="mobile-card mt-5 lg:mt-6 lg:rounded-panel lg:border lg:border-line lg:bg-surface lg:px-7 lg:pb-5 lg:pt-6" aria-label={tx("Cheapest price per million tokens by {0} threshold, log scale", benchShort)}>
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
           <TierPicker tiers={activeTiers} benchShort={benchShort} selected={selected} onSelect={setSelected} />
           {(() => {

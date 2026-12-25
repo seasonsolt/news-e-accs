@@ -9,7 +9,7 @@ import { useChangelogDot } from "../components/shell/changelog";
 import { edgeTtl } from "../lib/api.server";
 import { webModules } from "../site-modules";
 import { pageMeta } from "../lib/seo";
-import { setFontPreference, useFontPreference } from "../lib/local-state";
+import { setFontPreference, useFontPreference, useStarred } from "../lib/local-state";
 import { languageSwitchPath, rememberLanguage, type Locale } from "../lib/locale";
 import { Select } from "../components/ui/Controls";
 import { MotionSwitch } from "../features/motion/MotionSwitch";
@@ -44,7 +44,7 @@ function groups(): Array<{ title: string; rows: Row[] }> {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title}>
-      <h2 className="mb-2 px-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-3">{title}</h2>
+      <h2 className="mobile-eyebrow mb-2 px-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-3 lg:font-sans">{title}</h2>
       <div className="mobile-grouped-list card overflow-hidden">
         <ul className="divide-y divide-line-soft">{children}</ul>
       </div>
@@ -79,30 +79,34 @@ export default function MorePage() {
   const locale = useLocale();
   const at = useAt();
   const font = useFontPreference();
+  const starredCount = useStarred().length;
   const root = useRouteLoaderData<typeof rootLoader>("root");
   const changelogDot = useChangelogDot(root?.changelogVersion ?? null);
   const footLink = "inline-flex min-h-11 min-w-11 items-center justify-center px-2.5 transition-colors hover:text-ink-2 lg:min-h-0 lg:min-w-0";
   return (
     <div className="mx-auto max-w-[var(--page-max-reading)] pb-8">
-      <Deck compact light="dawn" label={tx("更多")} title={tx("更多")} description={tx("阅读、了解 e/acc、创作、收藏与偏好设置。")} />
-      <Link to="/subscribe" onClick={() => recordEngagement("subscribe_click")} className="card tap-scale mt-5 flex items-center justify-between gap-3 p-4">
+      <Deck compact light="dawn" label={tx("更多")} title={tx("更多")} description={<span className="hidden lg:block">{tx("阅读、了解 e/acc、创作、收藏与偏好设置。")}</span>} />
+      <Link to="/subscribe" onClick={() => recordEngagement("subscribe_click")} className="card tap-scale mt-4 flex items-center justify-between gap-3 p-4 lg:mt-5">
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-[16px] font-semibold text-ink"><Text value="订阅每日日报" /></span>
           <span className="text-[13px] text-ink-3"><Text value="邮件或 RSS，免费。" /></span>
         </span>
         <span className="deck-button is-primary shrink-0"><Text value="订阅" /></span>
       </Link>
-      <div className="mt-7 grid grid-cols-1 gap-x-8 gap-y-7 lg:mt-8 lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-9 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 lg:mt-8 lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-9 xl:grid-cols-3">
         {[...groups(), { title: "偏好", rows: [] }].map((g) => (
           <Group key={g.title} title={tx(g.title)}>
             {g.rows.map((r) => (
               <li key={r.to}>
-                <Link to={withAt(r.to, at)} className="tap-row flex min-h-[54px] items-center gap-3 px-4 py-2.5 text-[16px] font-medium text-ink transition-colors active:bg-bg-sunk lg:hover:bg-bg-sunk">
+                <Link to={withAt(r.to, at)} className="tap-row flex min-h-[52px] items-center gap-3 px-4 py-2 text-[16px] font-medium text-ink transition-colors active:bg-bg-sunk lg:min-h-[54px] lg:py-2.5 lg:hover:bg-bg-sunk">
                   <span className={ICON_WELL}>{r.icon}</span>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="flex items-center gap-2">{tx(r.label)}{r.to === "/changelog" && changelogDot && <span className="size-1.5 rounded-full bg-hot" aria-label={tx("有新的更新")} />}</span>
-                    {r.note && <span className="truncate text-[13px] font-normal text-ink-4">{tx(r.note)}</span>}
+                    <span className="flex items-center gap-2 truncate">{tx(r.label)}{r.to === "/changelog" && changelogDot && <span className="size-1.5 shrink-0 rounded-full bg-hot" aria-label={tx("有新的更新")} />}</span>
+                    {r.note && <span className="hidden truncate text-[13px] font-normal text-ink-4 lg:block">{tx(r.note)}</span>}
                   </span>
+                  {r.to === "/starred" && starredCount > 0 && (
+                    <span className="num shrink-0 text-[13px] font-normal text-ink-4">{starredCount}</span>
+                  )}
                   <IconChevronRight size={16} className="shrink-0 text-ink-4" />
                 </Link>
               </li>

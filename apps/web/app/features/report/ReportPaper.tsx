@@ -48,6 +48,12 @@ export function ReportDeck({ report, index, aside }: { report: ReportDetail; ind
   const zone = report.reportTimeZone ?? "Asia/Shanghai";
   const daily = report.kind === "daily";
   const lead = daily ? (report.lead?.title ?? leadStory?.title ?? null) : null;
+  const desc = daily ? dekOf(report, leadStory) : tx(MOTTO[report.kind]);
+  const mobileDate = report.kind === "daily"
+    ? `${report.key.slice(5, 7)}/${report.key.slice(8, 10)}`
+    : report.kind === "weekly"
+      ? tx("第 {0} 周", Number(report.key.slice(6)))
+      : tx("{0} 月", Number(report.key.slice(5, 7)));
   return (
     <Deck
       wheat
@@ -56,12 +62,17 @@ export function ReportDeck({ report, index, aside }: { report: ReportDetail; ind
       label={`AI ${tx(KIND_LABEL[report.kind])}`}
       kicker={
         <>
-          AI <Text value={KIND_LABEL[report.kind]} /> · {zone === "Asia/Shanghai" ? tx("北京时间") : zone} · <span className="num">{tx(dateLine(report.kind, report.key))}</span>
-          {issue && <>{" "}<Text value="· 第" />{issue}<Text value="期" /></>}{!quiet && <>{" "}<Text value="· 约" />{report.readingMinutes}<Text value="分钟读完" /></>}</>
+          <span className="lg:hidden"><span className="num">{mobileDate}</span></span>
+          <span className="hidden lg:inline">
+            AI <Text value={KIND_LABEL[report.kind]} /> · {zone === "Asia/Shanghai" ? tx("北京时间") : zone} · <span className="num">{tx(dateLine(report.kind, report.key))}</span>
+          </span>
+          {issue && <>{" "}<Text value="· 第" />{issue}<Text value="期" /></>}
+          {!quiet && <span className="hidden lg:inline">{" "}<Text value="· 约" />{report.readingMinutes}<Text value="分钟读完" /></span>}
+        </>
       }
-      title={lead ?? tx(headline(report.kind, report.key, count))}
+      title={<span className="max-lg:block max-lg:line-clamp-3 max-lg:text-[26px] max-lg:leading-[1.22]">{lead ?? tx(headline(report.kind, report.key, count))}</span>}
       titleId="report-start"
-      description={daily ? dekOf(report, leadStory) : tx(MOTTO[report.kind])}
+      description={desc && <span className="block [overflow-wrap:anywhere] max-lg:line-clamp-2 max-lg:text-[15px] max-lg:leading-[1.58]">{desc}</span>}
       aside={aside}
       compact={!!lead}
     >
@@ -85,7 +96,7 @@ function Source({ c, size = 16 }: { c: ReportCitation; size?: number }) {
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <SourceAvatar name={c.sourceName} iconUrl={c.sourceIconUrl} iconSrcSet={c.sourceIconSrcSet} size={size} />
       <span className="truncate font-medium text-ink-2">{c.sourceName}</span>
-      {c.firstParty && <Badge tone="ok"><Text value="一手" /></Badge>}
+      {c.firstParty && <Badge tone="ok" className="hidden lg:inline-flex"><Text value="一手" /></Badge>}
     </span>
   );
 }
@@ -150,10 +161,10 @@ function Story({ c, slot, dated, single = false, className = "" }: { c: ReportCi
   const [pictureFailed, setPictureFailed] = useState(false);
   const picture = c.available && !pictureFailed ? c.picture : null;
   return (
-    <article id={anchorOf(c) ?? undefined} className={`flex min-w-0 scroll-mt-[calc(var(--bar-h)+1.5rem)] flex-col py-6 ${className}`}>
+    <article id={anchorOf(c) ?? undefined} className={`flex min-w-0 scroll-mt-[calc(var(--bar-h)+1.5rem)] flex-col py-4 lg:py-6 ${className}`}>
       <div className="flex items-center gap-2 text-[12px] text-ink-3">
         <Source c={c} />
-        {c.available && <Coverage c={c} />}
+        {c.available && <span className="hidden items-center gap-2 lg:inline-flex"><Coverage c={c} /></span>}
         {dated && c.publishedAt && <span className="mono ml-auto shrink-0 text-ink-4">{shortDay(c.publishedAt)}</span>}
       </div>
       {c.available ? (
@@ -163,7 +174,7 @@ function Story({ c, slot, dated, single = false, className = "" }: { c: ReportCi
               alt="" loading="lazy" decoding="async" onError={() => setPictureFailed(true)}
               className={`mt-3.5 aspect-[16/9] w-full rounded-tile border border-line bg-bg-sunk object-cover shadow-[var(--shadow-card)] ${single ? "max-w-[440px]" : ""}`} />
           )}
-          <h3 className="mt-3 text-[20px] font-[750] leading-[1.48] tracking-[-0.015em] text-ink [overflow-wrap:anywhere] [text-wrap:pretty] @[880px]:text-[20px]">
+          <h3 className="mt-2.5 text-[18px] font-[750] leading-[1.45] tracking-[-0.015em] text-ink [overflow-wrap:anywhere] [text-wrap:pretty] lg:mt-3 lg:text-[20px] lg:leading-[1.48] @[880px]:text-[20px]">
             {c.itemId ? (
               <IntentLink viewTransition to={`/items/${c.itemId}`} className="transition-colors hover:text-accent">
                 {c.title}
@@ -172,9 +183,9 @@ function Story({ c, slot, dated, single = false, className = "" }: { c: ReportCi
               c.title
             )}
           </h3>
-          {c.summary && <p className="mt-2.5 line-clamp-4 max-w-[46em] text-[16px] leading-[1.85] text-ink-2 [overflow-wrap:anywhere] @[560px]:text-justify"><Prose slot={slot} text={c.summary} /></p>}
+          {c.summary && <p className="mt-2 line-clamp-2 max-w-[46em] text-[15px] leading-[1.7] text-ink-2 [overflow-wrap:anywhere] @[560px]:text-justify lg:mt-2.5 lg:line-clamp-4 lg:text-[16px] lg:leading-[1.85]"><Prose slot={slot} text={c.summary} /></p>}
           {!!c.related?.length && <Related items={c.related} className="mt-3.5" />}
-          <div className="mt-auto pt-3.5">
+          <div className="mt-auto pt-3 lg:pt-3.5">
             <Original c={c} />
           </div>
         </>

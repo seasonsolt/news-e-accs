@@ -106,10 +106,10 @@ export function ReportPhoneNav({ kind, index, current, today }: { kind: ReportKi
   const chip = "tap-scale inline-flex h-11 shrink-0 items-center rounded-full border px-4 text-[13px] transition-[background-color,border-color,color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.97]";
   if (recent.length === 0) return null;
   return (
-    <div className="pt-3 lg:hidden">
+    <div className="pt-1 lg:hidden">
       <PillTabs fill layoutId="report-kind-phone" label={tx("切换日报、周报、月报")} active={kind} items={KINDS.map((k) => ({ key: k, label: tx(KIND_LABEL[k]), to: withAt(KIND_PATH[k], at), prefetch: "intent" as const }))} />
       {recent.length > 0 && (
-        <div className="h-scroll-bleed scroll-fade-x scrollbar-none mt-3 flex gap-2 overflow-x-auto overscroll-x-contain pb-1">
+        <div className="h-scroll-bleed scroll-fade-x scrollbar-none mt-2.5 flex gap-2 overflow-x-auto overscroll-x-contain pb-1">
           {recent.map((e) => {
             const on = e.key === current;
             return (

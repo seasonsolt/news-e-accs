@@ -83,10 +83,10 @@ export default function EssaysPage() {
         label={tx("长文")}
         kicker={tx("长文")}
         title={tx("长文与笔者来稿")}
-        description={<>
+        description={<div className="hidden lg:block">
           <p>{tx("收录 e/acc 主线长文，以及一线实践者的署名来稿与行业观察，中英两版同时发布。")}</p>
           <p className="mt-2">{tx("主线长文阐述本站视角，笔者来稿仅代表作者本人观点。")}</p>
-        </>}
+        </div>}
       >
         {feed}
       </Deck>
@@ -147,10 +147,10 @@ export default function EssaysPage() {
           </p>
         </div>
       ) : (
-        <ol className="mt-8 divide-y divide-line">
+        <ol className="mt-6 flex flex-col gap-6 lg:mt-8 lg:block lg:divide-y lg:divide-line">
           {visible.map((e, i) => (
             <li key={e.slug}>
-              <Link to={`${ESSAYS_PATH}/${e.slug}`} prefetch="intent" className="group tap-row flex flex-col gap-4 py-6 sm:flex-row sm:items-start sm:gap-8 sm:py-8">
+              <Link to={`${ESSAYS_PATH}/${e.slug}`} prefetch="intent" className="mobile-card group tap-row flex flex-col gap-3.5 sm:flex-row sm:items-start sm:gap-6 lg:gap-8 lg:py-8">
                 <img
                   src={e.cover.src}
                   width={e.cover.width}
@@ -160,22 +160,22 @@ export default function EssaysPage() {
                   decoding="async"
                   className="aspect-video w-full shrink-0 rounded-card bg-bg-muted object-contain sm:w-[300px] min-[961px]:aspect-[16/10] min-[961px]:object-cover"
                 />
-                <span className="flex min-w-0 flex-col gap-2.5 sm:gap-3">
+                <span className="flex min-w-0 flex-col gap-2 lg:gap-3">
                   <span className="flex flex-wrap items-center gap-2 font-mono text-[12px] tracking-[0.12em] text-[color:var(--brass)]">
                     <time dateTime={e.publishedAt}>{essayDate(e.publishedAt, locale)}</time>
                     {e.kind === "contributed" && (
                       <span className="rounded-full border border-line-strong bg-accent-soft px-2.5 py-0.5 text-[12px] tracking-[0.08em] text-accent">
-                        {tx("笔者来稿")} · {e.author.name}
+                        {tx("笔者来稿")}<span className="hidden lg:inline"> · {e.author.name}</span>
                       </span>
                     )}
                     {e.series && (
-                      <span className="rounded-full border border-line-strong bg-accent-soft px-2.5 py-0.5 text-[12px] tracking-[0.08em] text-[color:var(--brass)]">
+                      <span className="hidden rounded-full border border-line-strong bg-accent-soft px-2.5 py-0.5 text-[12px] tracking-[0.08em] text-[color:var(--brass)] lg:inline">
                         {e.series.title}{e.series.order !== undefined ? ` · #${String(e.series.order).padStart(2, "0")}` : ""}
                       </span>
                     )}
                   </span>
-                  <span className={`text-[24px] leading-[1.2] text-ink transition-colors group-hover:text-accent sm:text-[28px] sm:leading-[1.15] ${locale === "zh" ? "font-bold" : "font-display italic"}`}>{e.title}</span>
-                  <span className="text-[16px] leading-relaxed text-ink-3">{e.dek}</span>
+                  <span className={`text-[22px] leading-[1.24] text-ink transition-colors group-hover:text-accent sm:text-[26px] lg:text-[28px] lg:leading-[1.15] ${locale === "zh" ? "font-bold" : "font-display italic"}`}>{e.title}</span>
+                  <span className="line-clamp-2 text-[15px] leading-relaxed text-ink-3 lg:line-clamp-none lg:text-[16px]">{e.dek}</span>
                 </span>
               </Link>
             </li>
