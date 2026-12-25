@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { IconArrowUp } from "../icons";
 import { useMotionAllowed } from "../../features/motion/preferences";
 
-/** A thin accent line while a navigation is in flight (shown only if it takes a moment). */
+/** A thin accent line while a navigation is in flight (shown quickly on slow transitions, skipped for instant cache hits). */
 export function NavigationProgress({ active }: { active: boolean }) {
   const [visible, setVisible] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (active) timer.current = setTimeout(() => setVisible(true), 150);
+    if (active) timer.current = setTimeout(() => setVisible(true), 30);
     else {
       if (timer.current) clearTimeout(timer.current);
       setVisible(false);

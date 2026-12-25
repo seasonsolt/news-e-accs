@@ -174,7 +174,7 @@ export function createField(canvas: HTMLCanvasElement, { small, still, snow = fa
   const shader = (o: THREE.ShaderMaterialParameters) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, ...o, uniforms: { ...u, ...(o.uniforms || {}) } });
 
   // The sky.
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), shader({
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, small ? 24 : 48, small ? 16 : 24), shader({
     side: THREE.BackSide, depthWrite: false,
     vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: COMMON + `varying vec3 vD;
@@ -217,7 +217,7 @@ export function createField(canvas: HTMLCanvasElement, { small, still, snow = fa
   const FOG = `vec3 haze(vec3 c, vec3 w){ vec3 d=w-uCam; float z=length(d); d/=z; vec3 f=mix(skyBase(normalize(vec3(d.x,.012,d.z))),uMid*mix(.6,.85,uSnow),mix(.42,.26,uSnow)); return mix(c,f,1.-exp(-pow(z*.0052,2.2))); }`;
 
   // The ground: brown earth & crop in ordinary seasons; deep sparkling snowdrifts in winter.
-  const groundGeo = new THREE.PlaneGeometry(700, 460, 200, 180).rotateX(-Math.PI / 2).translate(0, 0, -190);
+  const groundGeo = new THREE.PlaneGeometry(700, 460, small ? 48 : 200, small ? 38 : 180).rotateX(-Math.PI / 2).translate(0, 0, -190);
   const ground = new THREE.Mesh(groundGeo, shader({
     vertexShader: COMMON + `varying vec3 vW; void main(){ vec3 p=position; p.y=land(p.xz); vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     fragmentShader: COMMON + FOG + `varying vec3 vW; void main(){
@@ -292,7 +292,7 @@ export function createField(canvas: HTMLCanvasElement, { small, still, snow = fa
       }
       gl_FragColor=vec4(haze(c,vW),1.); }`;
   const layers: Array<[0 | 1 | 2, number, number, number, number, number, number]> = small
-    ? [[0, 1400, 9, 9, -3.6, 0, 5.2], [1, 4800, 34, 34, -14, 4.6, 24], [2, 6600, 130, 120, -52, 20, 100]]
+    ? [[0, 900, 9, 9, -3.6, 0, 5.2], [1, 3200, 34, 34, -14, 4.6, 24], [2, 4600, 130, 120, -52, 20, 100]]
     : [[0, 4500, 17, 13, -5.2, 0, 9], [1, 18500, 60, 48, -20, 8, 36], [2, 29000, 210, 150, -66, 31, 125]];
   for (const [level, count, w, d, off, near, far] of layers) {
     const g = wheatGeometry(level), s = new Float32Array(count * 4); for (let i = 0; i < s.length; i++) s[i] = Math.random();

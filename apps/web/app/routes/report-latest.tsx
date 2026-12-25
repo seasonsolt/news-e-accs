@@ -1,12 +1,12 @@
 import { hasAlternateEdition } from "../lib/edition-meta.server";
-import { contentHtmlLanguage } from "../lib/content-language";
+import { contentHtmlLanguage, contentLocale } from "../lib/content-language";
 import { localePath, requestLocale } from "../lib/locale";
 import { localeFromMatches, Text, translate, useTranslate } from "../lib/i18n";
 import { EDITION_TIMES, REPORTS, SEO_TITLES, SITE } from "@aihot/site";
 import { redirect, useLoaderData, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/report-latest";
 import { reportDateLabel, type ReportLatestPage as ReportLatest } from "@aihot/contracts/site";
-import { cachedPage, loadOr404 } from "../lib/api.server";
+import { apiGet, cachedPage, loadOr404 } from "../lib/api.server";
 import { pageReuse } from "../lib/page-reuse";
 import { requestAt, withAt } from "../features/chrono/at";
 import { newsArticleLd, pageMeta, reportDescription } from "../lib/seo";
@@ -34,8 +34,28 @@ export async function loader({ request }: Route.LoaderArgs) {
     // Before the first issue: nothing had been published yet.
     return cachedPage(600, { kind, report: null, index: [], alternateEdition: false, today: at, at });
   }
+  const locale = requestLocale(request);
+  const other = locale === "en" ? "zh" : "en";
+  // Read the counterpart latest issue in parallel to avoid a serial round-trip after latest-page resolves.
+  const counterpartLatest = apiGet<ReportLatest>(`/api/site/reports/${kind}/latest-page`, {
+    lang: other,
+    request,
+    signal: AbortSignal.any([request.signal, AbortSignal.timeout(1_000)]),
+  }).catch((error) => {
+    if (request.signal.aborted) throw error;
+    return null;
+  });
   const { index, report } = await loadOr404<ReportLatest>(`/api/site/reports/${kind}/latest-page`, { request, signal: request.signal });
-  return cachedPage(600, { kind, report, index, alternateEdition: report ? await hasAlternateEdition(`/api/site/reports/${kind}/${report.key}`, report, request) : false, today: zonedDate(Date.now(), report?.reportTimeZone ?? "Asia/Shanghai"), at });
+  let alternateEdition = false;
+  if (report && report.title?.trim() && contentLocale(report, locale) === locale) {
+    const counterpart = (await counterpartLatest)?.report;
+    if (counterpart && counterpart.key === report.key) {
+      alternateEdition = !!counterpart.title?.trim() && contentLocale(counterpart, other) === other;
+    } else {
+      alternateEdition = await hasAlternateEdition(`/api/site/reports/${kind}/${report.key}`, report, request);
+    }
+  }
+  return cachedPage(600, { kind, report, index, alternateEdition, today: zonedDate(Date.now(), report?.reportTimeZone ?? "Asia/Shanghai"), at });
 }
 
 export function meta({ matches, loaderData }: Route.MetaArgs) {

@@ -7,7 +7,8 @@ import { MODULES } from "@aihot/site/modules";
 import { AXIS_FUTURE_YEARS, BIG_BANG, decimalYear, eraAt, timeLabel, yearToDate, type ChronicleResponse } from "@aihot/contracts/chronicle";
 import type { Route } from "./+types/chronicle";
 import type { loader as rootLoader } from "../root";
-import { loadOr404 } from "../lib/api.server";
+import { cachedPage, loadOr404 } from "../lib/api.server";
+import { pageReuse } from "../lib/page-reuse";
 import { pageMeta } from "../lib/seo";
 import { IconArrowRight, IconHourglass } from "../components/icons";
 import { scrollBehavior } from "../lib/motion";
@@ -30,22 +31,37 @@ function moment(search: string, now: number) {
   return Number.isFinite(t) ? Math.min(now + AXIS_FUTURE_YEARS, Math.max(BIG_BANG, t)) : now;
 }
 
+export { pageHeaders as headers } from "../lib/api.server";
+
+const reuse = pageReuse<typeof loader>((url) => {
+  const params = new URLSearchParams(url.search);
+  const keep = new URLSearchParams();
+  for (const name of ["t", "at"]) {
+    const value = params.get(name);
+    if (value !== null) keep.set(name, value);
+  }
+  const qs = keep.toString();
+  return qs ? `${url.pathname}?${qs}` : url.pathname;
+});
+
+export const clientLoader = reuse.clientLoader;
+
+export const shouldRevalidate: ShouldRevalidateFunction = (args) => {
+  // Scrubbing ?t= along the timeline stays on this page without re-fetching the 45 KB chronicle payload.
+  if (args.currentUrl.pathname === args.nextUrl.pathname && args.currentUrl.search !== args.nextUrl.search) return false;
+  return reuse.shouldRevalidate(args);
+};
+
 export async function loader({ request }: Route.LoaderArgs) {
   if (!FEATURES.timeMachine) throw data({ message: "not_found" }, { status: 404 });
   const now = decimalYear(Date.now());
   const t = moment(new URL(request.url).search, now);
   const chronicle = await loadOr404<ChronicleResponse>("/api/site/chronicle", { request, signal: request.signal });
-  return { chronicle, now, t };
+  return cachedPage(3600, { chronicle, now, t });
 }
-
-export const shouldRevalidate: ShouldRevalidateFunction = ({ currentUrl, nextUrl, defaultShouldRevalidate }) => currentUrl.pathname === nextUrl.pathname ? false : defaultShouldRevalidate;
 
 export function meta({ matches }: { matches?: Array<{ id: string; data?: unknown }> } = {}) {
   return pageMeta({ title: "加速史：从大爆炸到智能体时代的 AI 与文明时间线", description: "从大爆炸到此刻，再到公开的预测：拖动时间轴，看人类在每个时刻掌握了什么。", path: "/chronicle", image: "/og/pages/chronicle.png" }, localeFromMatches(matches ?? []));
-}
-
-export function headers() {
-  return { "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=600" };
 }
 
 type Panel = "gauges" | "nearby" | "eras";

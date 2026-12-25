@@ -12,14 +12,14 @@ const STONE_Z = -40;
 
 const linearColor = (hex: number, gain = 1) => new THREE.Color(hex).convertSRGBToLinear().multiplyScalar(gain);
 
-function extrude(shape: THREE.Shape, depth: number, bevel = 0.025): THREE.ExtrudeGeometry {
-  const geom = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 10 });
+function extrude(shape: THREE.Shape, depth: number, bevel = 0.025, small = false): THREE.ExtrudeGeometry {
+  const geom = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: small ? 1 : 2, curveSegments: small ? 5 : 10 });
   geom.translate(0, 0, -depth / 2);
   return geom;
 }
 
 /** Graceful leaping reindeer profile facing +X, sculpted with smooth Bezier curves. */
-function makeReindeer(rudolph: boolean): { group: THREE.Group; frontLegs: THREE.Mesh; backLegs: THREE.Mesh; nose?: THREE.Mesh } {
+function makeReindeer(rudolph: boolean, small = false): { group: THREE.Group; frontLegs: THREE.Mesh; backLegs: THREE.Mesh; nose?: THREE.Mesh } {
   const group = new THREE.Group();
   const coat = new THREE.MeshBasicMaterial({ color: linearColor(0x5a3420, 0.92) });
   const antlerMat = new THREE.MeshBasicMaterial({ color: linearColor(0xc79e63, 1.05) });
@@ -35,7 +35,7 @@ function makeReindeer(rudolph: boolean): { group: THREE.Group; frontLegs: THREE.
   body.bezierCurveTo(0.40, 0.22, 0.34, 0.08, 0.24, -0.02);
   body.bezierCurveTo(0.02, -0.08, -0.26, -0.08, -0.44, -0.02);
   body.bezierCurveTo(-0.56, 0.02, -0.60, 0.12, -0.52, 0.04);
-  group.add(new THREE.Mesh(extrude(body, 0.14, 0.02), coat));
+  group.add(new THREE.Mesh(extrude(body, 0.14, 0.02, small), coat));
 
   // Front legs (pivot at chest).
   const fShape = new THREE.Shape();
@@ -44,7 +44,7 @@ function makeReindeer(rudolph: boolean): { group: THREE.Group; frontLegs: THREE.
   fShape.bezierCurveTo(0.18, -0.14, 0.28, -0.22, 0.36, -0.34);
   fShape.lineTo(0.30, -0.37);
   fShape.bezierCurveTo(0.18, -0.24, 0.08, -0.16, -0.02, -0.02);
-  const frontLegs = new THREE.Mesh(extrude(fShape, 0.12, 0.01), coat);
+  const frontLegs = new THREE.Mesh(extrude(fShape, 0.12, 0.01, small), coat);
   frontLegs.position.set(0.24, 0.04, 0);
   group.add(frontLegs);
 
@@ -55,7 +55,7 @@ function makeReindeer(rudolph: boolean): { group: THREE.Group; frontLegs: THREE.
   bShape.bezierCurveTo(-0.18, -0.16, -0.32, -0.26, -0.42, -0.34);
   bShape.lineTo(-0.36, -0.38);
   bShape.bezierCurveTo(-0.24, -0.28, -0.10, -0.18, 0.02, -0.02);
-  const backLegs = new THREE.Mesh(extrude(bShape, 0.12, 0.01), coat);
+  const backLegs = new THREE.Mesh(extrude(bShape, 0.12, 0.01, small), coat);
   backLegs.position.set(-0.36, 0.02, 0);
   group.add(backLegs);
 
@@ -69,7 +69,7 @@ function makeReindeer(rudolph: boolean): { group: THREE.Group; frontLegs: THREE.
   ant.lineTo(0.16, 0.30);
   ant.lineTo(0.03, 0.20);
   ant.lineTo(0.05, 0.02);
-  const antlerGeom = extrude(ant, 0.03, 0.005);
+  const antlerGeom = extrude(ant, 0.03, 0.005, small);
   for (const z of [-0.045, 0.045]) {
     const a = new THREE.Mesh(antlerGeom, antlerMat);
     a.position.set(0.46, 0.56, z);
@@ -97,7 +97,7 @@ function makeReindeer(rudolph: boolean): { group: THREE.Group; frontLegs: THREE.
 }
 
 /** Curved Victorian sleigh + Santa with flowing white beard, floppy hat, and waving arm. */
-function makeSleighAndSanta(): { group: THREE.Group; arm: THREE.Group; hatTip: THREE.Mesh; lantern: THREE.Mesh } {
+function makeSleighAndSanta(small = false): { group: THREE.Group; arm: THREE.Group; hatTip: THREE.Mesh; lantern: THREE.Mesh } {
   const group = new THREE.Group();
   const red = new THREE.MeshBasicMaterial({ color: linearColor(0x9e1f24, 1.08) });
   const brightRed = new THREE.MeshBasicMaterial({ color: linearColor(0xc4282b, 1.12) });
@@ -114,7 +114,7 @@ function makeSleighAndSanta(): { group: THREE.Group; arm: THREE.Group; hatTip: T
   runner.bezierCurveTo(1.02, 0.06, 0.92, 0.04, 0.94, -0.04);
   runner.bezierCurveTo(1.02, -0.12, 0.94, -0.26, 0.80, -0.26);
   runner.lineTo(-0.92, -0.26);
-  const runnerGeom = extrude(runner, 0.04, 0.008);
+  const runnerGeom = extrude(runner, 0.04, 0.008, small);
   for (const z of [-0.26, 0.26]) {
     const r = new THREE.Mesh(runnerGeom, gold);
     r.position.z = z;
@@ -138,7 +138,7 @@ function makeSleighAndSanta(): { group: THREE.Group; arm: THREE.Group; hatTip: T
   hull.bezierCurveTo(0.76, 0.24, 0.64, 0.18, 0.38, 0.18);
   hull.lineTo(-0.34, 0.18);
   hull.bezierCurveTo(-0.56, 0.20, -0.66, 0.42, -0.78, 0.58);
-  group.add(new THREE.Mesh(extrude(hull, 0.52, 0.03), red));
+  group.add(new THREE.Mesh(extrude(hull, 0.52, 0.03, small), red));
 
   // Golden top trim strip along the bow.
   const trim = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.05, 0.56), gold);
@@ -255,15 +255,15 @@ export interface SantaController {
 
 export function createSanta(scene: THREE.Scene, small = false): SantaController {
   const rig = new THREE.Group();
-  const sleigh = makeSleighAndSanta();
+  const sleigh = makeSleighAndSanta(small);
   sleigh.group.position.set(-1.35, 0, 0);
   rig.add(sleigh.group);
 
-  const deerBack = makeReindeer(false);
+  const deerBack = makeReindeer(false, small);
   deerBack.group.position.set(0.75, 0.08, 0.16);
   rig.add(deerBack.group);
 
-  const deerLead = makeReindeer(true);
+  const deerLead = makeReindeer(true, small);
   deerLead.group.position.set(2.25, 0.22, -0.14);
   rig.add(deerLead.group);
 

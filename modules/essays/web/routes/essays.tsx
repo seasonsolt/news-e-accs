@@ -3,6 +3,7 @@
 import { useLoaderData, type MetaArgs } from "react-router";
 import { SITE } from "@aihot/site";
 import { cachedPage, loadOr404 } from "@aihot/web/lib/api.server";
+import { pageReuse } from "@aihot/web/lib/page-reuse";
 import { localeFromMatches, translate, useLocale, useTranslate } from "@aihot/web/lib/i18n";
 import { Link } from "@aihot/web/lib/navigation";
 import { breadcrumbLd, pageMeta, siteUrl } from "@aihot/web/lib/seo";
@@ -13,6 +14,7 @@ import { ESSAYS_PATH, essayFeedPath, type EssayKind, type PublicEssayList } from
 import { essayDate } from "../format.ts";
 
 export { pageHeaders as headers } from "@aihot/web/lib/api.server";
+export const { clientLoader, shouldRevalidate } = pageReuse<typeof loader>();
 
 export async function loader({ request }: { request: Request }) {
   const upstream = new Headers();

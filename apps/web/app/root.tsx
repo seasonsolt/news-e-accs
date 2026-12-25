@@ -11,7 +11,7 @@ import { FEATURES } from "@aihot/industry/features";
 import type { TimeMachineBounds } from "@aihot/contracts/chronicle";
 import { beijingDate } from "@aihot/contracts/time";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, useNavigation, useRouteError, useRouteLoaderData, type ShouldRevalidateFunction } from "react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Route } from "./+types/root";
 import "./app.css";
 import { SiteNav } from "./components/shell/SiteNav";
@@ -30,9 +30,28 @@ import { applyTheme, getThemePreference, rememberPage, noteExistingStars, resolv
 import { isChristmasDay } from "./lib/season";
 import { apiGet } from "./lib/api.server";
 import { useHydratedFlag } from "./lib/hydration";
+import { setRouterNavigating } from "./lib/tab-preload";
 import { webModules } from "./site-modules";
-import { NotFoundBoard } from "./features/motion/NotFoundBoard";
 import { TimeBar } from "./features/chrono/TimeMachine";
+
+const LazyNotFoundBoard = lazy(() => import("./features/motion/NotFoundBoard").then((m) => ({ default: m.NotFoundBoard })));
+
+function StaticNotFoundBoard() {
+  const tx = useTranslate();
+  return (
+    <button
+      type="button"
+      aria-label={tx("翻动 404 状态牌")}
+      className="not-found-board mono relative rounded-control border border-amber/60 px-3 py-2 text-[24px] font-semibold leading-none tracking-[0.18em] text-ink"
+    >
+      <span className="relative inline-block">
+        404
+        <span aria-hidden="true" />
+        <span aria-hidden="true" />
+      </span>
+    </button>
+  );
+}
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.ico", sizes: "any" },
@@ -120,6 +139,9 @@ export function meta({ error, loaderData }: Route.MetaArgs) {
 function SiteShell({ changelogVersion, timeBounds, today, children }: { changelogVersion: string | null; timeBounds: TimeMachineBounds | null; today: string; children: ReactNode }) {
   const navigation = useNavigation();
   const location = useLocation();
+  useEffect(() => {
+    setRouterNavigating(navigation.state === "loading");
+  }, [navigation.state]);
   const night = isNightPage(location);
   const at = new URLSearchParams(location.search).get("at");
   const christmas = isChristmasDay(at ?? today);
@@ -230,7 +252,7 @@ export function ErrorBoundary() {
   );
   return (
     <SiteShell changelogVersion={site?.changelogVersion ?? null} timeBounds={site?.timeBounds ?? null} today={site?.today ?? ""}>
-      <Deck label={title} kicker={notFound ? undefined : status} title={title} description={description} aside={notFound && <NotFoundBoard />}>
+      <Deck label={title} kicker={notFound ? undefined : status} title={title} description={description} aside={notFound && <Suspense fallback={<StaticNotFoundBoard />}><LazyNotFoundBoard /></Suspense>}>
         <div className="flex flex-wrap gap-2.5">
           {!unavailable && <a href={reload} className="deck-button is-primary"><Text value="重新加载" /></a>}
           <Link reloadDocument to="/" className={`deck-button ${unavailable ? "is-primary" : ""}`}><Text value="回到精选" /></Link>

@@ -15,6 +15,7 @@ import { before, after, test } from "node:test";
 import { chromium, webkit, expect, type Browser, type BrowserContextOptions, type Locator } from "@playwright/test";
 import type { FeedItemSummary, SiteItemDetail, ReportDetail } from "@aihot/contracts/site";
 import { startWebServer, visit, type WebServer } from "./web-server.ts";
+import { chronicle } from "./chrono-fixture.ts";
 
 const at = '2026-10-04T08:00:00.000Z';
 const item: FeedItemSummary = {id:'navigation-fixture',title:'性能检查文章',summary:'固定摘要',reason:'固定推荐理由',source:{name:'Fixture'},publishedAt:at,timelineAt:at,category:'ai-models',tags:[],score:80,selected:true,channel:'news',x:null};
@@ -71,6 +72,9 @@ const api=createServer((req,res)=>{
   if(p==='/api/site/items/reader-en')return res.end(JSON.stringify({...detail,id:'reader-en',title:'Reader enhancements',editorialLanguage:'en',language:'en',hasTranslation:false,bodyLanguage:'original',body:{zh:null,original:readerBody(true),zhKind:null,complete:true},contentLanguage:{requested:'en',status:'original',sourceLanguage:'en',language:'en'},bodyContentLanguage:{requested:'en',status:'original-english',sourceLanguage:'en',language:'en'}}));
   if(p==='/api/site/items/reader-fixture/original')return res.end(JSON.stringify({...detail,id:'reader-fixture',title:'阅读增强检查',body:{...detail.body,zh:null,original:'<p>Original reader text</p>'},bodyLanguage:'original'}));
   if(p.startsWith('/api/site/items/long-'))return res.end(JSON.stringify({...detail,id:p.split('/').at(-1),title:'长列表详情'}));
+  if(p==='/api/site/chronicle')return res.end(JSON.stringify(chronicle));
+  if(p==='/api/site/essays')return res.end(JSON.stringify({essays:[]}));
+  if(p==='/api/site/leaderboard/boards/overall')return res.end(JSON.stringify({run:{id:'nav-run',methodologyVersion:'v16',generatedAt:at,fx:null},board:{key:'overall',name:'Overall',title:'Model leaderboard',description:'Public evaluations',howToRead:'Shared evidence',sourceCount:1,operatorCount:1,modelCount:1},tabs:[],entries:[{rank:1,score:90,sourceCount:1,coverage:1,confidence:'HIGH',stability:null,price:null,model:{slug:'fixture-model',name:'Fixture Model',provider:'Fixture',releasedAt:'2026-09-01',brand:{src:null,monogram:'F',raster:false}}}]}));
   const kind=p.match(/^\/api\/site\/reports\/(daily|weekly|monthly)\/latest-page$/)?.[1] as 'daily'|'weekly'|'monthly'|undefined;
   if(kind){const r=report(kind);return res.end(JSON.stringify({report:r,index:[{key:r.key,issueNumber:1,title:r.title,count:0}]}));}
   res.statusCode=404;res.end(JSON.stringify({code:'not_found'}));
@@ -400,6 +404,59 @@ test('a card sends no click sparks with the page and makes them on the first sav
       const score=page.locator('[data-item-id="navigation-fixture"] [aria-label^="AI score"]');
       await expect(score).toHaveCount(1);
       await expect(score).toHaveText(/^\d+$/);
+    }finally{await context.close();}
+  }
+});
+
+test('mobile bottom tabs preload JS without data on idle, highlight optimistically on press, fetch once, and revisit offline',async()=>{
+  for(const [name,browser] of [['Chromium',chrome],['WebKit',safari]] as const){
+    const context=await readerContext(browser,{viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    const page=await context.newPage();
+    const dataRequests:string[]=[];
+    page.on('request',r=>{if(r.url().includes('.data'))dataRequests.push(new URL(r.url()).pathname);});
+    let holdDaily:(()=>void)|null=null;
+    await context.route('**/daily.data*',async route=>{
+      await new Promise<void>(resolve=>{holdDaily=resolve;});
+      await route.continue();
+    });
+    try{
+      await page.goto(origin+'/');
+      const nav=page.locator('nav[aria-label="Mobile navigation"]');
+      const dailyTab=nav.locator('a[href="/daily"]');
+      await hydrated(dailyTab);
+      // Idle mobile preload injects sibling route JS modulepreloads without issuing any .data request.
+      await expect(page.locator('link[rel="modulepreload"][href*="/assets/report-latest-"]')).toBeAttached({timeout:3000});
+      await expect(page.locator('link[rel="modulepreload"][href*="/assets/chronicle-"]').first()).toBeAttached({timeout:3000});
+      assert.deepEqual(dataRequests,[],`${name}: idle mobile tab preload must not read .data`);
+
+      // Pressing Daily highlights the target tab immediately before the delayed .data response arrives.
+      const tapPromise=dailyTab.tap();
+      await expect(dailyTab).toHaveAttribute('aria-current','page');
+      await expect(dailyTab).toHaveAttribute('data-pending','true');
+      await expect.poll(()=>holdDaily!==null).toBe(true);
+      holdDaily!();
+      await tapPromise;
+      await expect(page).toHaveURL(origin+'/daily');
+      await expect(dailyTab).not.toHaveAttribute('data-pending','true');
+      assert.deepEqual(dataRequests.filter(p=>p==='/daily.data'),['/daily.data'],`${name}: pointerdown warm and click must share one .data request`);
+
+      // Visit Chronicle, Frontier, Essays, More — each data-backed tab fetches .data at most once.
+      for(const [href,expectedData] of [['/chronicle','/chronicle.data'],['/frontier','/frontier.data'],['/essays','/essays.data'],['/more',null]] as const){
+        const before=dataRequests.length;
+        await nav.locator(`a[href="${href}"]`).tap();
+        await expect(page).toHaveURL(origin+href);
+        const added=dataRequests.slice(before);
+        assert.deepEqual(added,expectedData?[expectedData]:[],`${name} ${href} must issue ${expectedData?'exactly one':'zero'} .data request`);
+      }
+
+      // Revisiting every visited bottom tab offline succeeds with zero .data requests.
+      const beforeOffline=dataRequests.length;
+      await context.setOffline(true);
+      for(const href of ['/daily','/chronicle','/frontier','/essays','/']){
+        await nav.locator(`a[href="${href}"]`).tap();
+        await expect(page).toHaveURL(origin+href,{timeout:3000});
+      }
+      assert.deepEqual(dataRequests.slice(beforeOffline),[],`${name}: visited bottom tabs must revisit offline from pageReuse cache`);
     }finally{await context.close();}
   }
 });

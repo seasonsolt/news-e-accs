@@ -5,7 +5,8 @@ import { useLoaderData, useRouteLoaderData } from "react-router";
 import type { MetaArgs } from "react-router";
 import type { loader as rootLoader } from "@aihot/web/root";
 import type { LbBoardEntry, LbBoardResponse, LbFx } from "@aihot/leaderboard/contracts";
-import { apiGet } from "@aihot/web/lib/api.server";
+import { apiGet, cachedPage } from "@aihot/web/lib/api.server";
+import { pageReuse } from "@aihot/web/lib/page-reuse";
 import { pageMeta } from "@aihot/web/lib/seo";
 import { Deck } from "@aihot/web/components/shell/Deck";
 import { BrandMark } from "@aihot/web/components/BrandMark";
@@ -28,9 +29,8 @@ interface CostPoint { date: string; price: number; model: { name: string } }
 interface CostTier { key: string; threshold: number; reference: string; points: CostPoint[]; ratio: number | null }
 interface CostSummary { asOf: string; modelCount: number; tiers: CostTier[] }
 
-export function headers() {
-  return { "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=600" };
-}
+export { pageHeaders as headers } from "@aihot/web/lib/api.server";
+export const { clientLoader, shouldRevalidate } = pageReuse<typeof loader>();
 
 export async function loader({ request }: { request: Request }) {
   const options = { request, signal: request.signal };
@@ -39,7 +39,7 @@ export async function loader({ request }: { request: Request }) {
     apiGet<LbBoardResponse>("/api/site/leaderboard/boards/overall", options).catch(() => null),
     indices ? apiGet<CostSummary>("/api/site/indices/cost-of-intelligence", options).catch(() => null) : null,
   ]);
-  return {
+  return cachedPage(300, {
     top: board?.entries.slice(0, TOP) ?? [],
     fx: board?.run.fx ?? null,
     updatedAt: board?.run.generatedAt ?? null,
@@ -52,7 +52,7 @@ export async function loader({ request }: { request: Request }) {
       })),
     },
     indices,
-  };
+  });
 }
 
 export function meta({ matches }: MetaArgs<typeof loader>) {

@@ -10,25 +10,28 @@ export function isInViewport(element: Element): boolean {
     && box.right > 0 && box.left < window.innerWidth;
 }
 
-export function useWasInViewportAtFirstPaint(ref: RefObject<Element | null>) {
+export function useWasInViewportAtFirstPaint(ref: RefObject<Element | null>, active = true) {
   const initial = useRef<boolean | null>(null);
   useLayoutEffect(() => {
+    if (!active) return;
     if (initial.current === null && ref.current) initial.current = window.scrollY !== 0 || isInViewport(ref.current);
-  }, [ref]);
+  }, [ref, active]);
   return initial;
 }
 
 export function useInViewOnce(ref: RefObject<Element | null>, {
   enabled = true, skipInitial = false, threshold = 0.1,
 }: { enabled?: boolean; skipInitial?: boolean; threshold?: number } = {}): boolean {
-  const initial = useWasInViewportAtFirstPaint(ref);
+  const initial = useWasInViewportAtFirstPaint(ref, enabled && skipInitial);
   const [seen, setSeen] = useState(false);
   const consumed = useRef(false);
   const canTrigger = useRef(enabled);
   canTrigger.current = enabled;
   useEffect(() => {
     const element = ref.current;
-    if (!element || consumed.current || (skipInitial && initial.current !== false)) return;
+    if (!element || consumed.current) return;
+    if (!enabled && !skipInitial) return;
+    if (skipInitial && initial.current !== false) return;
     if (!window.IntersectionObserver) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
@@ -38,7 +41,7 @@ export function useInViewOnce(ref: RefObject<Element | null>, {
     }, { threshold });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [ref, skipInitial, threshold, initial]);
+  }, [ref, enabled, skipInitial, threshold, initial]);
   return seen;
 }
 

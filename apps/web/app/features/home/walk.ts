@@ -2,6 +2,7 @@
 // camera forward as the reader enters the picks below; once the hero leaves view, rendering stops completely
 // so reading the feed costs zero GPU. Loaded with three.js on demand; without it, the painted sky stays.
 import { watchAppearance } from "../../lib/local-state";
+import { isNavigationPending, onNavigationActivity } from "../../lib/tab-preload";
 import type { Field } from "./field.ts";
 import { isDaylight, skyGradient } from "../sky/sky.ts";
 
@@ -64,6 +65,7 @@ const winterSky = (day: boolean) => day
 export function startWalk(root: HTMLElement, { hours, wind: strength, still, snow = false, onStoneTap }: { hours: number; wind: number; still: boolean; snow?: boolean; onStoneTap?: () => void }): WalkHandle {
   const stage = root.querySelector<HTMLElement>("[data-field-stage]")!;
   const small = window.matchMedia("(max-width: 760px)").matches;
+  const mobileShell = small || window.matchMedia("(max-width: 960px), (hover: none)").matches;
 
   let field: Field | null = null;
   let canvas: HTMLCanvasElement | null = null;
@@ -72,8 +74,14 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
   let stopped = false;
   let near = true;
   let visible = typeof document === "undefined" ? true : !document.hidden;
+  let navPaused = isNavigationPending();
   let frame = 0;
   let timer = 0;
+  let bootTimer = 0;
+  let bootIdle = 0;
+  let bootFrame = 0;
+  let bootRequested = false;
+  let fieldReady = false;
 
   const activeHours = () => (document.documentElement.getAttribute("data-theme") === "dark" ? EVENING_HOUR : hours);
   const syncSky = () => {
@@ -102,11 +110,11 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
 
   const scheduleNext = () => {
     if (small) {
-      // Pace mobile WebGL via a ~30fps timer instead of firing rAF on every 60/120Hz vsync.
+      // Pace mobile WebGL via a ~24fps timer instead of firing rAF on every 60/120Hz vsync.
       timer = window.setTimeout(() => {
         timer = 0;
         tick(performance.now());
-      }, 33);
+      }, 42);
     } else {
       frame = requestAnimationFrame(tick);
     }
@@ -114,7 +122,7 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
 
   const tick = (now: number) => {
     frame = 0;
-    if (!field || still || paused || !near || !visible || stopped) return;
+    if (!field || !fieldReady || still || paused || navPaused || !near || !visible || stopped) return;
     const raw = Math.max(0, now - previous);
     previous = now;
     const dt = Math.min(0.05, raw / 1000), goal = goalDepth(), stiffness = 24;
@@ -150,7 +158,7 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
   };
 
   const run = () => {
-    const wanted = !!field && !still && !paused && near && visible && !stopped;
+    const wanted = !!field && fieldReady && !still && !paused && !navPaused && near && visible && !stopped;
     const running = !!(frame || timer);
     if (wanted && !running) { previous = performance.now(); scheduleNext(); }
     if (!wanted && running) {
@@ -170,6 +178,7 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
     visible = !document.hidden;
     run();
     if (visible && near && !frame && !timer) paint();
+    if (visible && near) scheduleBoot();
   };
   const onPointer = (event: PointerEvent) => {
     const pos = ndcOf(event);
@@ -199,7 +208,12 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
     onStoneTap?.();
   };
   const resized = new ResizeObserver(() => { measure(); field?.resize(); if (!frame && !timer) paint(); });
-  const seen = new IntersectionObserver((entries) => { near = entries.at(-1)!.isIntersecting; run(); if (near && !frame && !timer) paint(); });
+  const seen = new IntersectionObserver((entries) => {
+    near = entries.at(-1)!.isIntersecting;
+    run();
+    if (near && !frame && !timer) paint();
+    if (near && visible) scheduleBoot();
+  });
   const unwatch = watchAppearance((change) => { if (change === "theme") paint(); });
   measure();
   paint();
@@ -211,7 +225,18 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
   if (!still) window.addEventListener("pointermove", onPointer, { passive: true });
   if (snow) root.addEventListener("click", onClick);
 
+  const win = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    cancelIdleCallback?: (id: number) => void;
+  };
+  const cancelDeferredBoot = () => {
+    if (bootTimer) { window.clearTimeout(bootTimer); bootTimer = 0; }
+    if (bootIdle) { win.cancelIdleCallback?.(bootIdle); bootIdle = 0; }
+    if (bootFrame) { cancelAnimationFrame(bootFrame); bootFrame = 0; }
+  };
   const fold = () => {
+    cancelDeferredBoot();
+    fieldReady = false;
     field?.dispose();
     field = null;
     canvas?.remove();
@@ -219,17 +244,74 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
     delete root.dataset.live;
     run();
   };
-  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-  if (!saveData) void import("./field.ts").then(({ createField }) => {
-    if (stopped) return;
-    canvas = document.createElement("canvas");
-    canvas.addEventListener("webglcontextlost", () => { if (!stopped) { fold(); paint(); } });
-    stage.append(canvas);
-    field = createField(canvas, { small, still, snow });
+  const revealField = () => {
+    if (!field || fieldReady || stopped || navPaused) return;
+    fieldReady = true;
     paint();
     root.dataset.live = "";
     run();
-  }).catch(() => { if (!stopped) { fold(); paint(); } });
+  };
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  const startFieldImport = () => {
+    if (bootRequested || stopped || navPaused || saveData) return;
+    bootRequested = true;
+    void import("./field.ts").then(({ createField }) => {
+      if (stopped) return;
+      if (navPaused) {
+        bootRequested = false;
+        return;
+      }
+      canvas = document.createElement("canvas");
+      canvas.addEventListener("webglcontextlost", () => { if (!stopped) { fold(); paint(); } });
+      stage.append(canvas);
+      field = createField(canvas, { small, still, snow });
+      if (mobileShell) {
+        // Yield a frame between buffer construction and first GLSL shader compile + draw so
+        // touch input dispatches without hitting one combined 300-500ms Long Animation Frame.
+        bootFrame = requestAnimationFrame(() => {
+          bootFrame = 0;
+          revealField();
+        });
+      } else {
+        revealField();
+      }
+    }).catch(() => { if (!stopped) { fold(); paint(); } });
+  };
+  const scheduleBoot = () => {
+    if (saveData || stopped || navPaused || bootRequested || field) return;
+    if (!mobileShell) {
+      startFieldImport();
+      return;
+    }
+    if (bootTimer || bootIdle || !visible || !near) return;
+    // Defer three.js (147 KB br) + WebGL init on mobile past the initial hydration/tap window so
+    // cold bottom-tab switches never compete for 4G bandwidth or block on shader compilation.
+    bootTimer = window.setTimeout(() => {
+      bootTimer = 0;
+      if (stopped || navPaused || !visible || !near) return;
+      if (win.requestIdleCallback) {
+        bootIdle = win.requestIdleCallback(() => {
+          bootIdle = 0;
+          if (!stopped && !navPaused && visible && near) startFieldImport();
+        }, { timeout: 500 });
+      } else {
+        startFieldImport();
+      }
+    }, 700);
+  };
+  const unwatchNav = onNavigationActivity((pending) => {
+    navPaused = pending;
+    if (pending) {
+      cancelDeferredBoot();
+      run();
+    } else if (field && !fieldReady) {
+      revealField();
+    } else {
+      run();
+      scheduleBoot();
+    }
+  });
+  scheduleBoot();
 
   return {
     listen(on) {
@@ -240,6 +322,7 @@ export function startWalk(root: HTMLElement, { hours, wind: strength, still, sno
     greet: triggerGreet,
     stop() {
       stopped = true;
+      unwatchNav();
       run();
       unwatch();
       resized.disconnect();
