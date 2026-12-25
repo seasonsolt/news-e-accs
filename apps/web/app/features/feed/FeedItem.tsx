@@ -68,7 +68,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
     <article
       className={`relative min-w-0 ${
         isPeak
-          ? "border-l-2 border-l-accent pl-3 lg:pl-5 lg:pr-4 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,translate] lg:duration-200 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:group-last/slot:shadow-none"
+          ? "rounded-2xl border border-line-soft bg-surface/65 p-4 lg:rounded-none lg:border-y-0 lg:border-r-0 lg:border-l-2 lg:border-l-accent lg:bg-transparent lg:pl-5 lg:pr-4 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,translate] lg:duration-200 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:group-last/slot:shadow-none"
           : "lg:rounded-card lg:px-5 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,box-shadow,translate] lg:duration-300 lg:ease-[var(--spring-snappy)] lg:group-hover/slot:translate-x-[3px] lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:hover:shadow-none lg:group-last/slot:shadow-none"
       }`}
       data-item-id={item.id}
@@ -80,7 +80,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
           <ContentLanguage content={item} />
           {isX ? (
             item.summary ? (
-              <p lang={language} className={`whitespace-pre-line text-[16px] leading-[1.7] line-clamp-3 lg:leading-[1.68] lg:line-clamp-3 ${readTone(read, "text-ink")}`}>
+              <p lang={language} className={`whitespace-pre-line text-[16px] leading-[1.66] ${isPeak ? "line-clamp-3" : "line-clamp-2"} lg:leading-[1.68] lg:line-clamp-3 ${readTone(read, "text-ink")}`}>
                 <IntentLink to={`/items/${item.id}`} onClick={open} className="transition-colors duration-150 group-hover/slot:text-[var(--accent)] after:absolute after:inset-0 after:content-['']">
                   {shortAddresses(item.summary)}
                 </IntentLink>
@@ -90,19 +90,19 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
             )
           ) : (
             <>
-              <h3 lang={language} className={`line-clamp-2 text-[16px] leading-[1.48] tracking-[-0.014em] lg:line-clamp-none ${isPeak ? "font-bold lg:text-[20px] lg:leading-[1.36] lg:tracking-[-0.02em]" : "font-[610] lg:text-[18px] lg:leading-[1.42] lg:tracking-[-0.016em]"} ${readTone(read, "text-ink")}`}>
+              <h3 lang={language} className={`line-clamp-2 lg:line-clamp-none ${isPeak ? "text-[18px] font-bold leading-[1.38] tracking-[-0.016em] lg:text-[20px] lg:leading-[1.36] lg:tracking-[-0.02em]" : "text-[17px] font-[610] leading-[1.42] tracking-[-0.014em] lg:text-[18px] lg:leading-[1.42] lg:tracking-[-0.016em]"} ${readTone(read, "text-ink")}`}>
                 <IntentLink to={`/items/${item.id}`} onClick={open} className="block transition-colors duration-150 group-hover/slot:text-[var(--accent)] after:absolute after:inset-0 after:content-['']">
                   {item.title}
                 </IntentLink>
               </h3>
-              {/* Show concise readable summaries on every card so the homepage reads like a news briefing, not bare headlines. */}
+              {/* Mobile (<lg): only peak/featured anchors carry a 2-line summary; standard rows stay headline + quiet meta for effortless scanning. Desktop keeps full summaries on all rows. */}
               {item.summary && (
                 <p
                   lang={language}
                   className={
                     isPeak
-                      ? `mt-2 line-clamp-3 text-[14px] leading-[1.68] lg:line-clamp-2 lg:leading-[1.7] ${read ? "text-ink-4" : "text-ink-3"}`
-                      : `mt-1.5 line-clamp-2 text-[14px] leading-[1.68] lg:line-clamp-2 lg:leading-[1.68] ${read ? "text-ink-4" : "text-ink-3"}`
+                      ? `mt-2 line-clamp-2 text-[14px] leading-[1.6] lg:line-clamp-2 lg:leading-[1.7] ${read ? "text-ink-4" : "text-ink-3"}`
+                      : `mt-1.5 hidden text-[14px] leading-[1.68] lg:block lg:line-clamp-2 lg:leading-[1.68] ${read ? "text-ink-4" : "text-ink-3"}`
                   }
                 >
                   {shortAddresses(item.summary)}
@@ -117,8 +117,8 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
         </div>
 
         <div className={`min-w-0 ${isX ? "" : "col-span-2 row-start-2 lg:col-span-1"}`}>
-          {/* Single quiet footer meta row: source, borderless score, optional sources/reason disclosure, and bookmark. */}
-          <footer className="mt-2.5 flex min-h-[22px] flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] leading-[18px] text-ink-4 lg:mt-3">
+          {/* Single quiet footer meta row: source · time (+ subtle score on peak/desktop), optional desktop disclosures, and bookmark. */}
+          <footer className="mt-2.5 flex min-h-[22px] flex-nowrap items-center gap-x-2 text-[12px] leading-[18px] text-ink-4 lg:mt-3 lg:flex-wrap lg:gap-x-2.5 lg:gap-y-1">
             <SourceLine item={item} className={!read && isPeak ? "font-medium text-ink-3" : "text-ink-4"} />
             {at && (
               <time dateTime={at} className="mono shrink-0 text-[12px] text-ink-4 lg:hidden">
@@ -130,7 +130,9 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
                 {item.sameEvent ? <SameEventBadge /> : <SelectedBadge />}
               </span>
             )}
-            <ScoreLabel score={item.score} />
+            <span className={isPeak ? "inline-flex shrink-0" : "hidden lg:inline-flex"}>
+              <ScoreLabel score={item.score} />
+            </span>
             {showSources && (
               <span className="relative z-10 hidden lg:inline-flex">
                 <GroupSourcesToggle open={groupState.open} onToggle={groupState.toggle} label={groupState.label} />
@@ -145,7 +147,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
                   e.stopPropagation();
                   setReasonOpen((v) => !v);
                 }}
-                className={`relative z-10 -my-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium transition-[opacity,color,background-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.98] lg:my-0 lg:min-h-6 lg:px-2 ${
+                className={`relative z-10 hidden items-center gap-1 rounded-full px-2 text-[12px] font-medium transition-[opacity,color,background-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.98] lg:inline-flex lg:min-h-6 ${
                   reasonOpen
                     ? "bg-accent-softer text-accent-ink opacity-100"
                     : isPeak
@@ -157,7 +159,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
                 <IconChevronDown size={12} className={`transition-transform duration-200 ease-[var(--spring-snappy)] ${reasonOpen ? "rotate-180 text-accent-ink" : ""}`} />
               </button>
             )}
-            <span className="relative z-10 ml-auto -my-[11px] -mr-3 inline-flex transition-opacity duration-200 lg:-my-1 lg:mr-0 lg:opacity-65 lg:focus-within:opacity-100 lg:group-hover/slot:opacity-100 lg:has-[[aria-pressed=true]]:opacity-100">
+            <span className="relative z-10 ml-auto -my-[11px] -mr-3 inline-flex shrink-0 transition-opacity duration-200 lg:-my-1 lg:mr-0 lg:opacity-65 lg:focus-within:opacity-100 lg:group-hover/slot:opacity-100 lg:has-[[aria-pressed=true]]:opacity-100">
               <StarButton item={item} className="size-11 lg:size-[26px]" />
             </span>
           </footer>
@@ -178,19 +180,19 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
           )}
 
           {item.sameEvent && (
-            <p className="relative z-10 mt-2 line-clamp-1 text-[13px] text-ink-4">
+            <p className="relative z-10 mt-2 hidden line-clamp-1 text-[13px] text-ink-4 lg:block">
               {tx("同一新闻，精选展示")}
-              <Link viewTransition to={`/items/${item.sameEvent.id}`} className="-my-2 inline-flex min-h-11 max-w-full items-center truncate align-middle text-ink-3 transition-colors hover:text-[var(--accent)] lg:my-0 lg:inline lg:min-h-0">
+              <Link viewTransition to={`/items/${item.sameEvent.id}`} className="text-ink-3 transition-colors hover:text-[var(--accent)]">
                 {locale === "en" ? `"${item.sameEvent.title}"` : `《${item.sameEvent.title}》`}
               </Link>
             </p>
           )}
         </div>
 
-        {/* The original page's share picture; sits cleanly beside the 2-line story without pushing footer height. */}
+        {/* The original page's share picture; sits cleanly beside the 2-line headline without pushing footer height. */}
         {!isX && item.cover && (
-          <div className={`col-start-2 row-start-1 aspect-[4/3] w-[84px] self-start lg:row-span-2 overflow-hidden rounded-control bg-bg-sunk ring-1 ring-inset ring-line-soft lg:aspect-[16/10] lg:w-[132px] lg:rounded-tile ${read ? "opacity-70 saturate-75" : ""}`}>
-            <Picture src={item.cover.url} srcSet={item.cover.srcSet} sizes="(min-width: 961px) 132px, 84px" alt="" loading="lazy" decoding="async"
+          <div className={`col-start-2 row-start-1 aspect-[4/3] w-[76px] self-start overflow-hidden rounded-tile bg-bg-sunk ring-1 ring-inset ring-line-soft lg:row-span-2 lg:aspect-[16/10] lg:w-[132px] ${read ? "opacity-70 saturate-75" : ""}`}>
+            <Picture src={item.cover.url} srcSet={item.cover.srcSet} sizes="(min-width: 961px) 132px, 76px" alt="" loading="lazy" decoding="async"
               className="size-full object-cover transition-transform duration-500 ease-[var(--spring-smooth)] group-hover/slot:scale-[1.035]" />
           </div>
         )}
@@ -202,14 +204,14 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
         </div>
       )}
       {hasFoldedReason && (
-        <div className="relative z-10">
+        <div className="relative z-10 hidden lg:block">
           <Collapse open={reasonOpen}>
             <p className="mb-0.5 mt-3 rounded-tile border border-line-soft bg-well/80 px-3.5 py-2.5 text-[13px] leading-[1.72] text-note">{item.reason}</p>
           </Collapse>
         </div>
       )}
       {item.reason && !foldReason && (
-        <div className="mt-2 lg:mt-3 lg:border-t lg:border-line-soft lg:pt-3">
+        <div className="mt-2 hidden lg:mt-3 lg:block lg:border-t lg:border-line-soft lg:pt-3">
           <p className="line-clamp-1 text-[13px] leading-[1.65] text-note lg:line-clamp-none lg:leading-[1.75]"><Text value={`${ITEM_COPY.reasonLabel}：`} />{item.reason}</p>
         </div>
       )}

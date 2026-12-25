@@ -87,9 +87,9 @@ function FrontPage() {
   return (
     <div className="home-page pb-6">
       <HomeField heading={useTranslate()(SITE.homeHeading)} day={day} now={now} at={filters.at} cards={data.cards} daily={daily} cost={cost} />
-      <div className="pt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-12 lg:pt-10 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-16">
+      <div className="pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-12 lg:pt-10 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-16">
         <section className="min-w-0" aria-labelledby="home-picks-title">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 lg:mb-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <h2 id="home-picks-title" className="scroll-mt-6 sr-only"><Text value="全部精选" /></h2>
               <FeedSwitch base="/" layoutId="home-feed" />
@@ -98,7 +98,7 @@ function FrontPage() {
           </div>
           <Timeline initial={data} filters={data.filters} foldReasons />
         </section>
-        <aside className="mt-8 flex flex-col gap-8 lg:sticky lg:top-6 lg:mt-0">
+        <aside className="mt-10 flex flex-col gap-6 lg:sticky lg:top-6 lg:mt-0 lg:gap-8">
           {!!essays?.length && <HomeEssays essays={essays} />}
           <SubscribeCta source="home_button" place="aside" />
         </aside>
@@ -113,7 +113,7 @@ function NarrowedPicks() {
   const heading = feedHeading(filters);
   return (
     <div className="pb-6">
-      <Deck compact label={tx("精选")} kicker={<TodayLabel at={filters.at} />} title={filters.tag ? `#${filters.tag}` : tx(heading?.title ?? "精选")} description={heading && tx(heading.note)} />
+      <Deck compact label={tx("精选")} kicker={<TodayLabel at={filters.at} />} title={filters.tag ? `#${filters.tag}` : tx(heading?.title ?? "精选")} description={heading && <span className="hidden lg:block">{tx(heading.note)}</span>} />
       <div className="mt-6 hidden items-center justify-between gap-4 lg:mt-8 lg:flex">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <FeedSwitch base="/" layoutId="home-feed-desk" />

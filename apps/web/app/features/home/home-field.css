@@ -43,7 +43,8 @@
 .field-sub { margin-top: 14px; max-width: 34em; font-size: clamp(16px, 1.25vw, 18px); opacity: .9; }
 
 .field-go { display: block; width: fit-content; max-width: 34rem; margin-top: 26px; padding-bottom: 10px; border-bottom: 2px solid currentColor; font-size: clamp(17px, 1.3vw, 20px); font-weight: 700; line-height: 1.45; text-wrap: balance; }
-.field-go > span { display: block; margin-bottom: 3px; font-size: 14px; font-weight: 500; opacity: .88; }
+.field-go-kicker { display: block; margin-bottom: 3px; font-size: 14px; font-weight: 500; opacity: .88; }
+.field-go-title { display: block; }
 
 .field-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 26px; }
 .field-button {
@@ -95,25 +96,38 @@
 }
 .field-toast .festive-star { flex: none; color: var(--festive-gold); }
 
+@media (max-width: 960px) {
+  /* Radical mobile de-densification: keep 4 calm focal points (badge, title, 2-line lead, 1 primary button)
+     while preserving full SSR/DOM markup and desktop (>=961px) 100% unchanged. */
+  .field-sub,
+  .field-link,
+  .field-cost { display: none; }
+  .field-go { margin-top: 20px; padding-bottom: 10px; border-bottom-width: 1.5px; }
+  .field-go-kicker { margin-bottom: 4px; font-size: 12.5px; opacity: .86; }
+  .field-go-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .field-ways { margin-top: 20px; }
+}
+
 @media (max-width: 760px) {
-  .home-field { min-height: clamp(600px, 82svh, 720px); }
-  .field-hero { padding: calc(var(--nav-h, 52px) + var(--safe-top, env(safe-area-inset-top, 0px)) + 16px) var(--gutter-l, 16px) 244px; }
-  .home-field[data-season="christmas"] .field-hero { padding: calc(var(--nav-h, 52px) + var(--safe-top, env(safe-area-inset-top, 0px)) + 16px) var(--gutter-l, 16px) 252px; }
+  .home-field { min-height: clamp(520px, 72svh, 640px); }
+  .field-hero { padding: calc(var(--nav-h, 52px) + var(--safe-top, env(safe-area-inset-top, 0px)) + 20px) var(--gutter-l, 16px) 220px; }
+  .home-field[data-season="christmas"] .field-hero { padding: calc(var(--nav-h, 52px) + var(--safe-top, env(safe-area-inset-top, 0px)) + 20px) var(--gutter-l, 16px) 232px; }
   .home-field[data-at] .field-hero { padding-top: 28px; }
   .home-field[data-season="christmas"] .field-words { text-shadow: 0 1px 14px rgb(4 12 28 / .62); }
   .home-field[data-season="christmas"][data-sky="day"] .field-words { text-shadow: 0 1px 10px rgb(238 244 248 / .68); }
-  .field-season { margin-bottom: 6px; }
+  .field-season { margin-bottom: 10px; }
   .field-words { max-width: none; }
-  .field-title { font-size: clamp(28px, 8vw, 42px); }
-  .home-field:lang(en) .field-title { font-size: clamp(32px, 9.4vw, 46px); }
-  .field-sub { margin-top: 8px; }
-  .field-go { margin-top: 12px; padding-bottom: 8px; }
-  .field-ways { margin-top: 12px; gap: 4px 16px; }
-  .field-link { min-height: 44px; }
-  .field-cost { margin-top: 6px; }
-  .field-cost a { display: inline-block; padding-block: 6px; line-height: 1.5; }
+  .field-title { font-size: clamp(29px, 8.2vw, 42px); line-height: 1.16; }
+  .home-field:lang(en) .field-title { font-size: clamp(33px, 9.5vw, 46px); line-height: 1.04; }
+  .field-go { margin-top: 18px; padding-bottom: 10px; font-size: 16px; line-height: 1.44; }
+  .field-ways { margin-top: 18px; gap: 8px 16px; }
   .field-controls { right: var(--gutter-r, 16px); bottom: 20px; }
-  .field-wind, .field-santa { min-height: 44px; padding: 0 16px; }
+  .field-wind, .field-santa { min-height: 44px; padding: 0 15px; }
   .field-toast { right: var(--gutter-r, 16px); bottom: 76px; max-width: calc(100vw - var(--gutter-l, 16px) - var(--gutter-r, 16px)); }
 }
 

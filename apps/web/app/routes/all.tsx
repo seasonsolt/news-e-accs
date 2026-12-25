@@ -96,7 +96,7 @@ export default function AllPage() {
       {f.q ? (
         <Deck compact label={tx("全部动态")} kicker={tx("搜索")} title={tx("搜索“{0}”", f.q)} />
       ) : (
-        <Deck compact label={tx("全部动态")} kicker={<TodayLabel />} title={f.tag ? `#${tx(f.tag)}` : tx(heading?.title ?? ALL_TITLE)} description={heading && tx(heading.note)} />
+        <Deck compact label={tx("全部动态")} kicker={<TodayLabel />} title={f.tag ? `#${tx(f.tag)}` : tx(heading?.title ?? ALL_TITLE)} description={heading && <span className="hidden lg:block">{tx(heading.note)}</span>} />
       )}
       {/* Desktop, as on 精选: one filter row with the search field aligned on the right, then the hot strip. */}
       <div className="hidden lg:block">
@@ -119,7 +119,7 @@ export default function AllPage() {
         </div>
       </div>
 
-      {data.hot && inNav("/hot") && <div className="mb-6"><HotTopics entries={data.hot} /></div>}
+      {data.hot && inNav("/hot") && <HotTopics entries={data.hot} />}
 
       {f.q && (
         <div className="feed-measure mb-3 mt-3 flex flex-wrap items-center justify-between gap-2 lg:mt-0">

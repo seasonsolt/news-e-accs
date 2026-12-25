@@ -94,31 +94,35 @@ type SectionKey = keyof typeof SECTIONS;
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** A main-column section: a hairline above it, except the first. */
+/** A main-column section: calm card on phones, open hairline section on desktop. */
 function Panel({ id, title, sub, right, children, className = "" }: { id?: string; title: ReactNode; sub?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section id={id} className={`scroll-mt-[calc(var(--bar-h)+64px)] border-t border-line pt-6 first:border-t-0 first:pt-0 ${className}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[18px] font-[650] leading-[1.45] tracking-[-0.01em] text-ink">{title}</h2>
-          {sub && <p className="mt-0.5 text-[13px] leading-relaxed text-ink-4">{sub}</p>}
+    <section id={id} className={`scroll-mt-[calc(var(--bar-h)+64px)] lg:border-t lg:border-line lg:pt-6 lg:first:border-t-0 lg:first:pt-0 ${className}`}>
+      <div className="mobile-card">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-[18px] font-[650] leading-[1.45] tracking-[-0.01em] text-ink">{title}</h2>
+            {sub && <p className="mt-0.5 hidden text-[13px] leading-relaxed text-ink-4 lg:block">{sub}</p>}
+          </div>
+          {right && <div className="shrink-0 text-[12px] text-ink-4">{right}</div>}
         </div>
-        {right && <div className="shrink-0 text-[12px] text-ink-4">{right}</div>}
+        <div className="mt-4">{children}</div>
       </div>
-      <div className="mt-4">{children}</div>
     </section>
   );
 }
 
-/** A rail section: a hairline above it; beside the main column the first needs none. */
+/** A rail section: calm card on phones, hairline-separated block on desktop. */
 function RailBlock({ title, right, children, className = "" }: { title: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`border-t border-line pt-5 lg:first:border-t-0 lg:first:pt-0 ${className}`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[14px] font-[650] tracking-[0.01em] text-ink">{title}</h2>
-        {right && <span className="num text-[12px] text-ink-4">{right}</span>}
+    <section className={`lg:border-t lg:border-line lg:pt-5 lg:first:border-t-0 lg:first:pt-0 ${className}`}>
+      <div className="mobile-card">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-[14px] font-[650] tracking-[0.01em] text-ink">{title}</h2>
+          {right && <span className="num text-[12px] text-ink-4">{right}</span>}
+        </div>
+        <div className="mt-3">{children}</div>
       </div>
-      <div className="mt-3">{children}</div>
     </section>
   );
 }
@@ -208,13 +212,13 @@ function TimelineRow({ r }: { r: StoryReportView }) {
       ? "bg-accent ring-[3px] ring-accent-soft border-[1.5px] border-surface"
       : "border-[1.5px] border-line-strong bg-surface transition-colors group-hover/row:border-accent";
   return (
-    <li className="group/row relative border-b border-line-soft py-4 last:border-b-0 lg:grid lg:grid-cols-[46px_35px_minmax(0,1fr)]">
+    <li className="group/row relative border-b border-line-soft py-3.5 last:border-b-0 lg:grid lg:grid-cols-[46px_35px_minmax(0,1fr)] lg:py-4">
       <time dateTime={r.publishedAt} className="mono block text-[12px] leading-[20px] text-ink-4">
         {beijingTime(r.publishedAt)}
       </time>
       <span
         aria-hidden="true"
-        className={`size-[9px] rounded-full max-lg:absolute max-lg:-left-5 max-lg:top-[22px] lg:mt-[5.5px] lg:justify-self-center ${nodeClass}`}
+        className={`size-[9px] rounded-full max-lg:absolute max-lg:-left-5 max-lg:top-[20px] lg:mt-[5.5px] lg:justify-self-center ${nodeClass}`}
       />
       <div className="min-w-0">
         <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] leading-[20px] text-ink-4 lg:mt-0">
@@ -222,16 +226,16 @@ function TimelineRow({ r }: { r: StoryReportView }) {
           {r.source.firstParty && <Badge tone="ok"><Text value="一手" /></Badge>}
           {r.selected && <SelectedBadge />}
         </div>
-        <IntentLink viewTransition to={`/items/${r.id}`} className="relative z-10 mt-1.5 block text-[16px] font-[650] leading-[1.55] tracking-[-0.005em] text-ink transition-colors hover:text-accent lg:mt-1">
+        <IntentLink viewTransition to={`/items/${r.id}`} className="relative z-10 mt-1.5 line-clamp-2 block text-[16px] font-[650] leading-[1.5] tracking-[-0.005em] text-ink transition-colors hover:text-accent lg:mt-1 lg:line-clamp-none lg:leading-[1.55]">
           {r.title}
         </IntentLink>
         {r.summary && (
           <>
-            <p ref={ref} className={`mt-1.5 text-[14px] leading-[1.78] text-ink-3 ${open ? "" : "line-clamp-2"}`}>
+            <p ref={ref} className={`mt-1.5 hidden text-[14px] leading-[1.78] text-ink-3 lg:block ${open ? "" : "lg:line-clamp-2"}`}>
               <MentionText runs={addressRuns(r.summary)} />
             </p>
             {(clamped || open) && (
-              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="-my-2 -ml-1 mt-1 inline-flex min-h-11 items-center gap-1 px-1 text-[13px] font-medium text-note transition-colors hover:text-accent lg:my-0 lg:ml-0 lg:mt-1.5 lg:min-h-0 lg:px-0">
+              <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1.5 hidden items-center gap-1 text-[13px] font-medium text-note transition-colors hover:text-accent lg:inline-flex">
                 {open ? tx("收起摘要") : tx("展开摘要")}
                 <IconChevronDown size={13} className={`transition-transform duration-200 ease-[var(--spring-snappy)] ${open ? "rotate-180" : ""}`} />
               </button>
@@ -307,6 +311,14 @@ export default function StoryPage() {
         ? { label: tx("报道摘要"), text: story.excerpt.text, note: tx("摘自 {0}", story.excerpt.sourceName) }
         : null;
   const [overviewRuns] = useMemo(() => linkMentions([overview?.text], story.mentions), [overview?.text, story.mentions]);
+  const [overviewOpen, setOverviewOpen] = useState(false);
+  const [overviewClamped, setOverviewClamped] = useState(false);
+  const overviewRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => setOverviewOpen(false), [story.publicId]);
+  useIsoLayoutEffect(() => {
+    const el = overviewRef.current;
+    if (el && !overviewOpen) setOverviewClamped(el.scrollHeight > el.clientHeight + 1);
+  }, [overview?.text, overviewOpen]);
   const showOfficial = () => {
     setFilter("official");
     goSection("reports");
@@ -336,7 +348,7 @@ export default function StoryPage() {
         }
         title={<span lang={contentHtmlLanguage(story, locale) ?? "und"}>{story.title}</span>}
         description={
-          <span className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px]">
+          <span className="hidden flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] lg:flex">
             <span className="inline-flex items-center gap-1.5">
               <IconDoc size={14} className="text-[var(--deck-faint)]" /> <b className="mono font-semibold text-[var(--deck-ink)]">{story.reportCount}</b><Text value="篇报道" /></span>
             <span className="inline-flex items-center gap-1.5">
@@ -369,15 +381,26 @@ export default function StoryPage() {
         />
       </div>
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-9 lg:mt-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12 2xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:mt-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12 2xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* On phones the main column dissolves so the rail's sections can sit between its sections. */}
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-10">
           <Panel id={SECTIONS.overview} title={tx("先了解这件事")} right={overview?.label && <span className="rounded-mark bg-bg-sunk px-2 py-0.5 font-medium text-ink-3">{overview.label}</span>} className="order-1">
             {overview ? (
               <>
-                <p lang={contentHtmlLanguage(story, locale) ?? "und"} className="whitespace-pre-line text-[16px] leading-[1.88] text-ink-2 [text-wrap:pretty]"><MentionText runs={overviewRuns} /></p>
+                <p ref={overviewRef} lang={contentHtmlLanguage(story, locale) ?? "und"} className={`whitespace-pre-line text-[15px] leading-[1.78] text-ink-2 [text-wrap:pretty] lg:text-[16px] lg:leading-[1.88] ${overviewOpen ? "" : "line-clamp-2 lg:line-clamp-none"}`}><MentionText runs={overviewRuns} /></p>
+                {(overviewClamped || overviewOpen) && (
+                  <button
+                    type="button"
+                    onClick={() => setOverviewOpen((v) => !v)}
+                    aria-expanded={overviewOpen}
+                    className="-ml-1 mt-1 inline-flex min-h-11 items-center gap-1 px-1 text-[13px] font-medium text-accent transition-colors hover:text-accent-ink lg:hidden"
+                  >
+                    {overviewOpen ? tx("收起") : tx("展开")}
+                    <IconChevronDown size={13} className={`transition-transform duration-200 ease-[var(--spring-snappy)] ${overviewOpen ? "rotate-180" : ""}`} />
+                  </button>
+                )}
                 {overview.note && (
-                  <p className="mt-2.5 text-[12px] text-ink-4" suppressHydrationWarning>
+                  <p className="mt-2 text-[12px] text-ink-4 lg:mt-2.5" suppressHydrationWarning>
                     {overview.note}
                   </p>
                 )}
@@ -524,7 +547,7 @@ export default function StoryPage() {
 
         </div>
 
-        <aside className="order-2 flex min-w-0 flex-col gap-8 lg:sticky lg:top-[calc(var(--bar-h)+60px)] lg:order-none lg:self-start">
+        <aside className="order-2 flex min-w-0 flex-col gap-5 lg:sticky lg:top-[calc(var(--bar-h)+60px)] lg:order-none lg:gap-8 lg:self-start">
           {observed && (
             <RailBlock title={tx("为什么热")}>
               <dl className="grid grid-cols-2 gap-2.5">

@@ -108,11 +108,11 @@ export function TimelineSlot({ at, children, fresh = false, arrived = false, del
     <li
       ref={ref}
       data-card-key={dataKey}
-      className={`group/slot feed-slot bleed tap-row lg:mx-0 lg:px-0 ${fresh ? "animate-fade-up" : ""}`}
+      className={`group/slot feed-slot bleed ${peak ? "" : "tap-row"} lg:mx-0 lg:px-0 ${fresh ? "animate-fade-up" : ""}`}
       style={fresh ? { animationDelay: `${delay}ms` } : undefined}
     >
-      {/* Phones: the row without the rail (the item shows its time); a hairline between rows. */}
-      <div className="feed-slot-body grid grid-cols-[minmax(0,1fr)] border-b border-line-soft py-4 group-last/slot:border-b-0 lg:grid-cols-[64px_22px_minmax(0,1fr)] lg:border-b-0 lg:py-0">
+      {/* Phones: generous breathing room between rows; peak items float cleanly in their own tinted card without double hairlines. */}
+      <div className={`feed-slot-body grid grid-cols-[minmax(0,1fr)] ${peak ? "border-b-0 py-2.5" : "border-b border-line-soft py-[18px]"} group-last/slot:border-b-0 lg:grid-cols-[64px_22px_minmax(0,1fr)] lg:border-b-0 lg:py-0`}>
         <time dateTime={at} className={`mono hidden pr-1 text-right transition-colors duration-200 lg:block lg:text-[12px] lg:leading-6 ${peak ? "lg:pt-[37px] font-semibold text-ink-2" : read ? "lg:pt-[25px] text-ink-4" : "lg:pt-[25px] font-medium text-ink-4 group-hover/slot:text-ink-2"}`}>
           {beijingTime(at)}
         </time>

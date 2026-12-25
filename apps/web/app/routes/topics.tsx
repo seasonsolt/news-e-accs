@@ -55,18 +55,18 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
   }, locale);
 }
 
-/** One topic: its mark and name, the latest pick's title, and how much it published lately. */
+/** One topic: its mark and name, the latest pick's title (desktop), and how much it published lately. */
 function TopicRow({ t }: { t: TopicSummary }) {
   const tx = useTranslate();
   return (
-    <IntentLink viewTransition to={`/topics/${t.slug}`} className="group tap-row -mx-2 block rounded-tile px-2 py-3.5 transition-colors active:bg-bg-sunk lg:-mx-3 lg:px-3 lg:hover:bg-bg-sunk">
+    <IntentLink viewTransition to={`/topics/${t.slug}`} className="group tap-row -mx-1 block min-h-11 rounded-tile px-1 py-3.5 transition-colors active:bg-bg-sunk lg:-mx-3 lg:min-h-0 lg:px-3 lg:hover:bg-bg-sunk">
       <span className="flex items-center gap-2.5">
         {t.brand && <BrandMark brand={t.brand} size={22} />}
         <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-ink transition-colors group-hover:text-accent">{t.name}</span>
         {t.latest && <time dateTime={t.latest.at} className="shrink-0 text-[12px] text-ink-4" suppressHydrationWarning>{tx(relativeTime(t.latest.at))}</time>}
       </span>
-      <span className="mt-1.5 line-clamp-2 text-[14px] leading-[1.6] text-ink-3">{t.latest?.title ?? t.definition}</span>
-      <span className="mt-1.5 block text-[12px] text-ink-4">
+      <span className="mt-1.5 hidden text-[14px] leading-[1.6] text-ink-3 lg:line-clamp-2 lg:block">{t.latest?.title ?? t.definition}</span>
+      <span className="mt-1 block text-[12px] text-ink-4 lg:mt-1.5">
         {t.recent > 0 ? (
           <>
             <Text value="近 30 天" /> <span className="num font-semibold text-ink-3">{t.recent}</span><Text value="条" />
@@ -88,26 +88,28 @@ export default function TopicsPage() {
         label={tx("主题索引")}
         kicker={<><Text value="主题索引 ·" /><span className="num">{topics.length}</span><Text value="个主题" /></>}
         title={tx("按主题看 AI")}
-        description={tx("按公司与模型、技术方向、内容形态浏览，持续汇集近期焦点与精选。")}
+        description={<span className="hidden lg:block">{tx("按公司与模型、技术方向、内容形态浏览，持续汇集近期焦点与精选。")}</span>}
       />
       {groups.map((g) => {
         const list = topics.filter((t) => t.group === g.key);
         return (
           <section key={g.key} aria-labelledby={`topics-${g.key}`} className="pt-7 lg:pt-10">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line pb-2.5">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 pb-2.5 lg:border-b lg:border-line">
               <h2 id={`topics-${g.key}`} className="text-[18px] font-bold tracking-[-0.01em] text-ink">
                 {g.name}
               </h2>
-              <p className="text-[12px] text-ink-4">{g.blurb}</p>
+              <p className="hidden text-[12px] text-ink-4 lg:block">{g.blurb}</p>
               <span className="mono ml-auto text-[12px] text-ink-4">{list.length}</span>
             </div>
-            <ul className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-3 lg:gap-x-12">
-              {list.map((t) => (
-                <li key={t.slug} className="border-b border-line-soft">
-                  <TopicRow t={t} />
-                </li>
-              ))}
-            </ul>
+            <div className="mobile-card-tight lg:mt-0">
+              <ul className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-3 lg:gap-x-12">
+                {list.map((t) => (
+                  <li key={t.slug} className="border-b border-line-soft last:border-b-0 lg:last:border-b">
+                    <TopicRow t={t} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
         );
       })}

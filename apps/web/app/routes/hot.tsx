@@ -138,23 +138,23 @@ function HeatPanel({ e }: { e: HotEntryView }) {
   );
 }
 
-/** No. 1: the event people are talking about most, set as an open broadsheet lead without a card box. */
+/** No. 1: the event people are talking about most, set as a calm card on phones and an open broadsheet lead on desktop. */
 function Lead({ e }: { e: HotEntryView }) {
   const panel = !e.cover && e.spark.filter((v) => v !== null).length >= 3;
   return (
-    <article className="group relative flex flex-col border-t-2 border-t-rank-1/85 py-5 lg:pr-8 lg:py-6">
+    <article className="group relative flex flex-col lg:border-t-2 lg:border-t-rank-1/85 lg:py-6 lg:pr-8">
       <div className="flex items-center gap-2.5">
         <span className={`mono text-[12px] font-bold tracking-[0.16em] ${rankColor(e.rank)}`}><HotRank entry={e} prefix="NO." /></span>
         {e.badges.length > 0 && <span className="h-3 w-px bg-line-strong/80" aria-hidden="true" />}
         <Badges e={e} />
         <Delta trend={e.trend} pct={e.trendPct} className="ml-auto" />
       </div>
-      <div className={`mt-4 grid gap-5 ${e.cover || panel ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,0.74fr)] xl:gap-7" : ""}`}>
+      <div className={`mt-3.5 grid gap-4 lg:mt-4 lg:gap-5 ${e.cover || panel ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,0.74fr)] xl:gap-7" : ""}`}>
         <div className="min-w-0">
-          <h2 className="text-[24px] font-bold leading-[1.34] tracking-[-0.02em] text-ink lg:text-[28px] lg:leading-[1.28]">
+          <h2 className="text-[21px] font-bold leading-[1.34] tracking-[-0.02em] text-ink lg:text-[28px] lg:leading-[1.28]">
             <StoryLink e={e} className="group-hover:text-accent" />
           </h2>
-          {e.summary && <p className="mt-3 line-clamp-3 text-[14px] leading-[1.75] text-ink-3">{shortAddresses(e.summary)}</p>}
+          {e.summary && <p className="mt-2.5 line-clamp-2 text-[14px] leading-[1.66] text-ink-3 lg:mt-3 lg:line-clamp-3 lg:leading-[1.75]">{shortAddresses(e.summary)}</p>}
         </div>
         {e.cover ? (
           <div className="overflow-hidden well rounded-tile ring-1 ring-inset ring-line-soft">
@@ -164,11 +164,11 @@ function Lead({ e }: { e: HotEntryView }) {
           panel && <HeatPanel e={e} />
         )}
       </div>
-      <div className="mt-auto pt-5">
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-4 border-t border-line-soft/75 pt-4">
+      <div className="mt-auto pt-4 lg:pt-5">
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3.5 border-t border-line-soft/75 pt-3.5 lg:gap-y-4 lg:pt-4">
           <div className="min-w-0 flex-[1_1_18rem] space-y-2.5">
             {e.latest && (
-              <p className="line-clamp-2 text-[13px] leading-[1.65] text-ink-2">
+              <p className="hidden line-clamp-2 text-[13px] leading-[1.65] text-ink-2 lg:block">
                 <span className="mr-2 text-[12px] font-semibold tracking-[0.02em] text-accent"><Text value="最新进展" /></span>
                 {e.latest}
               </p>
@@ -181,7 +181,7 @@ function Lead({ e }: { e: HotEntryView }) {
           <div className="flex w-full shrink-0 items-end justify-between gap-5 sm:ml-auto sm:w-auto sm:justify-end">
             {!panel && <Sparkline values={e.spark} area className="h-10 w-[140px] text-accent" />}
             <div className={panel ? "sm:text-right" : "text-right"}>
-              <div className="mono text-[36px] font-semibold leading-none tracking-[-0.03em] text-ink"><HotHeat entry={e} /></div>
+              <div className="mono text-[30px] font-semibold leading-none tracking-[-0.03em] text-ink lg:text-[36px]"><HotHeat entry={e} /></div>
               <div className="mt-1 text-[12px] tracking-[0.04em] text-ink-4"><Text value="热度指数" /></div>
             </div>
           </div>
@@ -191,11 +191,11 @@ function Lead({ e }: { e: HotEntryView }) {
   );
 }
 
-/** No. 2 and 3: open editorial columns separated by hairlines beside the lead. */
+/** No. 2 and 3: calm cards on phones, open editorial columns separated by hairlines beside the lead on desktop. */
 function Runner({ e }: { e: HotEntryView }) {
-  const topRule = e.rank === 2 ? "border-t border-line lg:border-t-2 lg:border-t-rank-2/75" : "border-t border-line";
+  const topRule = e.rank === 2 ? "lg:border-t-2 lg:border-t-rank-2/75" : "lg:border-t lg:border-line";
   return (
-    <article className={`group relative flex flex-col py-5 lg:border-l lg:border-l-line lg:pl-7 ${topRule}`}>
+    <article className={`group relative flex flex-col lg:border-l lg:border-l-line lg:py-5 lg:pl-7 ${topRule}`}>
       <div className="flex items-center gap-2.5">
         <span className={`mono text-[12px] font-bold tracking-[0.16em] ${rankColor(e.rank)}`}><HotRank entry={e} prefix="NO." /></span>
         <Badges e={e} />
@@ -204,7 +204,7 @@ function Runner({ e }: { e: HotEntryView }) {
       <h2 className="mt-2.5 line-clamp-2 text-[17px] font-[650] leading-[1.44] tracking-[-0.012em] text-ink">
         <StoryLink e={e} className="group-hover:text-accent" />
       </h2>
-      {e.summary && <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.68] text-ink-3 lg:line-clamp-1">{shortAddresses(e.summary)}</p>}
+      {e.summary && <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-[1.6] text-ink-3 lg:line-clamp-1 lg:text-[13px] lg:leading-[1.68]">{shortAddresses(e.summary)}</p>}
       <div className="mt-auto pt-3.5">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pt-2">
           <div className="flex min-w-0 flex-col gap-1.5">
@@ -216,7 +216,7 @@ function Runner({ e }: { e: HotEntryView }) {
             </span>
           </div>
           <div className="flex items-end gap-3">
-            <Sparkline values={e.spark} className="h-7 w-[92px] text-accent" />
+            <Sparkline values={e.spark} className="hidden h-7 w-[92px] text-accent sm:block" />
             <span className="mono text-[24px] font-semibold leading-none tracking-[-0.025em] text-ink"><HotHeat entry={e} /></span>
           </div>
         </div>
@@ -225,16 +225,16 @@ function Runner({ e }: { e: HotEntryView }) {
   );
 }
 
-/** No. 4–10: a row each, with a line of the digest, faces, the day of heat and the index. */
+/** No. 4–10: airy 2-line title + quiet footer row on phones; full row with digest and sparkline on desktop. */
 function Row({ e }: { e: HotEntryView }) {
   const tx = useTranslate();
   return (
-    <li data-hot-id={e.story.publicId} className="group tap-row relative grid grid-cols-[30px_minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-3.5 transition-colors duration-150 before:pointer-events-none before:absolute before:inset-y-2.5 before:left-0 before:w-[2px] before:rounded-full before:bg-accent before:opacity-0 before:transition-opacity hover:bg-bg-sunk/70 hover:before:opacity-100 sm:px-5 lg:grid-cols-[44px_minmax(0,1fr)_auto_104px_84px] lg:items-center lg:gap-x-6 lg:px-6 lg:py-3.5 dark:hover:bg-raised/45">
-      <span className={`mono text-[16px] font-semibold leading-[24px] lg:text-[18px] ${rankColor(e.rank)}`} aria-label={tx("热度排名第 {0} 位", e.rank)}>
+    <li data-hot-id={e.story.publicId} className="group tap-row relative grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-x-3 px-2 py-4 transition-colors duration-150 before:pointer-events-none before:absolute before:inset-y-2.5 before:left-0 before:w-[2px] before:rounded-full before:bg-accent before:opacity-0 before:transition-opacity hover:bg-bg-sunk/70 hover:before:opacity-100 sm:px-5 lg:grid-cols-[44px_minmax(0,1fr)_auto_104px_84px] lg:items-center lg:gap-x-6 lg:px-6 lg:py-3.5 dark:hover:bg-raised/45">
+      <span className={`mono text-[15px] font-semibold leading-[24px] lg:text-[18px] ${rankColor(e.rank)}`} aria-label={tx("热度排名第 {0} 位", e.rank)}>
         <HotRank entry={e} />
       </span>
       <div className="col-span-2 min-w-0 lg:col-span-1">
-        <h3 className="text-[16px] font-[640] leading-[1.52] tracking-[-0.008em] text-ink">
+        <h3 className="line-clamp-2 text-[16px] font-[640] leading-[1.46] tracking-[-0.01em] text-ink lg:line-clamp-none lg:leading-[1.52] lg:tracking-[-0.008em]">
           <StoryLink e={e} className="group-hover:text-accent" />
           {e.badges.length > 0 && (
             <span className="ml-2 inline-flex translate-y-[-2px] gap-1 align-middle">
@@ -242,16 +242,16 @@ function Row({ e }: { e: HotEntryView }) {
             </span>
           )}
         </h3>
-        {e.summary && <p className="mt-0.5 line-clamp-2 text-[13px] leading-[1.65] text-ink-4 lg:line-clamp-1">{shortAddresses(e.summary)}</p>}
+        {e.summary && <p className="mt-0.5 hidden text-[13px] leading-[1.65] text-ink-4 lg:line-clamp-1 lg:block">{shortAddresses(e.summary)}</p>}
       </div>
-      <div className="col-start-2 row-start-2 mt-2 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 self-center lg:col-auto lg:row-auto lg:mt-0">
+      <div className="col-start-2 row-start-2 mt-2.5 flex min-w-0 flex-nowrap items-center gap-x-2.5 self-center lg:col-auto lg:row-auto lg:mt-0 lg:flex-wrap lg:gap-y-1">
         {e.participants.length > 0 && <Faces participants={e.participants} total={e.participantCount} size={20} />}
-        <span className="whitespace-nowrap text-[12px] text-ink-4 lg:hidden">
+        <span className="truncate whitespace-nowrap text-[12px] text-ink-4 lg:hidden">
           <span className="num">{e.sourceCount}</span><Text value="个来源" />
         </span>
       </div>
       <Sparkline values={e.spark} className="hidden h-7 w-[104px] text-accent lg:block" />
-      <div className="col-start-3 row-start-2 mt-2 flex shrink-0 items-center justify-end gap-2 self-center lg:col-auto lg:row-auto lg:mt-0 lg:flex-col lg:items-end lg:gap-1">
+      <div className="col-start-3 row-start-2 mt-2.5 flex shrink-0 items-center justify-end gap-2 self-center lg:col-auto lg:row-auto lg:mt-0 lg:flex-col lg:items-end lg:gap-1">
         <span className="mono text-[18px] font-semibold leading-none tracking-[-0.02em] text-ink lg:text-[20px]"><HotHeat entry={e} /></span>
         <Delta trend={e.trend} pct={e.trendPct} />
       </div>
@@ -271,12 +271,16 @@ export default function HotPage() {
       <Deck
         label={tx("热点榜")}
         kicker={
-          <><Text value="热点榜 ·" />{at ? tx("截至 {0}", atLabel(at)) : tx("过去 {0} 小时", hot.windowHours)}
+          <><span className="hidden sm:inline"><Text value="热点榜 ·" /></span>{at ? tx("截至 {0}", atLabel(at)) : tx("过去 {0} 小时", hot.windowHours)}
             {hot.computedAt && <> · <span className="num">{tx("{0}更新", tx(monthDayTime(hot.computedAt)))}</span></>}
           </>
         }
         title={tx("此刻温度最高")}
-        description={tx("{0} 小时内每个独立来源只算一次，热度每 24 小时减半。排在前面的，是真正有很多人在说的 {1} 件事。", hot.windowHours, hot.entries.length || 10)}
+        description={
+          <span className="hidden lg:block">
+            {tx("{0} 小时内每个独立来源只算一次，热度每 24 小时减半。排在前面的，是真正有很多人在说的 {1} 件事。", hot.windowHours, hot.entries.length || 10)}
+          </span>
+        }
         aside={FEATURES.timeMachine && <DeckDial bounds={root?.timeBounds ?? null} />}
       />
       <div className="h-5" />
@@ -293,19 +297,23 @@ export default function HotPage() {
         </div>
       ) : (
         <>
-          <section aria-label={tx("热度前三")} className="grid grid-cols-1 border-b border-line lg:grid-cols-12">
+          <section aria-label={tx("热度前三")} className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-0 lg:border-b lg:border-line">
             <div data-hot-id={lead.story.publicId} className="grid grid-cols-1 lg:col-span-7 lg:row-span-2 xl:col-span-8">
-              <Lead e={lead} />
+              <div className="mobile-card grid grid-cols-1">
+                <Lead e={lead} />
+              </div>
             </div>
             {runners.map((e) => (
               <div key={e.story.publicId} data-hot-id={e.story.publicId} className="grid grid-cols-1 lg:col-span-5 xl:col-span-4">
-                <Runner e={e} />
+                <div className="mobile-card grid grid-cols-1">
+                  <Runner e={e} />
+                </div>
               </div>
             ))}
           </section>
 
           {others.length > 0 && (
-            <section aria-label={tx("其余热点")} className="mt-6 lg:mt-7">
+            <section aria-label={tx("其余热点")} className="mt-7">
               <div className="mb-3 flex items-baseline justify-between px-1">
                 <h2 className="inline-flex items-baseline gap-2 text-[16px] font-semibold text-ink">
                   <Text value="继续看" />

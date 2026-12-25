@@ -167,12 +167,12 @@ export default function StarredPage() {
       <Deck compact light="dawn" label={tx("收藏")} title={tx("收藏")}
         description={mounted && <>
           {starred.length > 0 && <span className="num block">{[tx("{0} 条", starred.length), tx("{0} 条未读", unread), withDevelopments > 0 ? tx("{0} 件有新进展", withDevelopments) : null].filter(Boolean).join(" · ")}</span>}
-          <span className="block text-[14px]">
+          <span className="block text-[13px] lg:text-[14px]">
             <Text value="只存在这台设备" />
             {" · "}
             {lastBackup ? tx("上次备份 {0}", tx(relativeTime(lastBackup))) : <Text value="还没备份过" />}
             {due && <>{" · "}<button type="button" onClick={doExport} className="-my-2.5 inline-flex min-h-11 items-center font-semibold underline underline-offset-2 lg:my-0 lg:inline lg:min-h-0"><Text value="现在导出一份" /></button></>}
-            {due && <span className="block"><Text value="清除浏览器数据会删掉收藏，Safari 在 7 天没打开本站后也可能自动清除。" /></span>}
+            {due && <span className="hidden lg:block"><Text value="清除浏览器数据会删掉收藏，Safari 在 7 天没打开本站后也可能自动清除。" /></span>}
           </span>
         </>}
       />
@@ -243,12 +243,14 @@ export default function StarredPage() {
           )}
           {groups.map((g) => (
             <section key={g.key} className="mt-6">
-              <h2 className="mb-1 text-[12px] font-medium tracking-wide text-ink-4 lg:mb-3"><Text value={g.label} /></h2>
-              <ul className="lg:space-y-3">
-                {g.items.map((s) => (
-                  <SavedRow key={s.id} item={s} availability={availability[s.id]} read={readSet.has(s.id)} onRemove={() => remove([s.id])} />
-                ))}
-              </ul>
+              <h2 className="mb-2 text-[12px] font-medium tracking-wide text-ink-4 lg:mb-3"><Text value={g.label} /></h2>
+              <div className="mobile-card-tight">
+                <ul className="lg:space-y-3">
+                  {g.items.map((s) => (
+                    <SavedRow key={s.id} item={s} availability={availability[s.id]} read={readSet.has(s.id)} onRemove={() => remove([s.id])} />
+                  ))}
+                </ul>
+              </div>
             </section>
           ))}
 
@@ -297,10 +299,10 @@ function SavedRow({ item: s, availability, read, onRemove }: { item: LocalStarre
   const fresh = developmentsSince(s.savedAt, availability?.story?.developments);
   const category = availability?.category;
   return (
-    <li data-card-key={s.id} className="tap-row relative border-b border-line-soft py-4 lg:py-5">
+    <li data-card-key={s.id} className="tap-row relative border-b border-line-soft py-3.5 last:border-b-0 lg:py-5 lg:last:border-b">
       <div className="flex items-center gap-2 text-[13px] text-ink-4">
         {category && (
-          <Link to={`/all?category=${category}`} className="relative z-10 -my-2.5 inline-flex min-h-11 shrink-0 items-center lg:my-0 lg:min-h-0">
+          <Link to={`/all?category=${category}`} className="relative z-10 hidden shrink-0 items-center lg:inline-flex">
             <span className="rounded-[5px] bg-bg-sunk px-1.5 py-px text-[12px] text-ink-3 transition-colors hover:text-accent">{tx(CATEGORY_LABELS[category])}</span>
           </Link>
         )}
@@ -310,13 +312,13 @@ function SavedRow({ item: s, availability, read, onRemove }: { item: LocalStarre
           <IconClose size={14} />
         </button>
       </div>
-      <h3 className={`mt-1.5 text-[16px] font-[650] leading-[1.55] ${read ? "text-ink-3" : "text-ink"}`}>
+      <h3 className={`mt-1.5 line-clamp-2 text-[16px] font-[650] leading-[1.48] lg:line-clamp-none lg:leading-[1.55] ${read ? "text-ink-3" : "text-ink"}`}>
         {!read && <span className="mr-2 inline-block size-[7px] -translate-y-px rounded-full bg-accent align-middle" role="img" aria-label={tx("未读")} />}
         <Link to={`/items/${s.id}`} className="transition-colors after:absolute after:inset-0 after:content-[''] hover:text-accent">
           {s.title}
         </Link>
       </h3>
-      {s.summary && <p className="mt-1.5 line-clamp-2 text-[14px] leading-[1.75] text-ink-3">{shortAddresses(s.summary)}</p>}
+      {s.summary && <p className="mt-1.5 hidden text-[14px] leading-[1.75] text-ink-3 lg:line-clamp-2 lg:block">{shortAddresses(s.summary)}</p>}
       {fresh > 0 && availability?.story && (
         <Link to={`/story/${availability.story.id}`} className="relative z-10 -my-2 mt-1 inline-flex min-h-11 items-center text-[13px] font-medium text-accent hover:text-accent-ink lg:my-0 lg:mt-2 lg:min-h-0">
           {tx("这件事有 {0} 条新进展 →", fresh)}

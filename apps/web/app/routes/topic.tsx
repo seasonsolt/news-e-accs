@@ -102,8 +102,8 @@ export default function TopicRoute() {
   const last = first + items.length - 1;
   return (
     <div className="pb-6">
-      <Deck compact label={topic.name} kicker={<Link to="/topics" className="-my-2.5 inline-flex min-h-11 items-center hover:text-[var(--heat-hi)] lg:my-0 lg:min-h-0"><Text value="← 全部主题" /></Link>} title={<span className="inline-flex items-center gap-3">{topic.brand && <BrandMark brand={topic.brand} size={34} />}{topic.name}</span>} description={topic.definition} />
-      <header className="mb-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-line-soft/80 pb-4 pt-5">
+      <Deck compact label={topic.name} kicker={<Link to="/topics" className="-my-2.5 inline-flex min-h-11 items-center hover:text-[var(--heat-hi)] lg:my-0 lg:min-h-0"><Text value="← 全部主题" /></Link>} title={<span className="inline-flex items-center gap-3">{topic.brand && <BrandMark brand={topic.brand} size={34} />}{topic.name}</span>} description={<span className="hidden lg:block">{topic.definition}</span>} />
+      <header className="mb-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-line-soft/80 py-3.5 lg:pb-4 lg:pt-5">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-4">
           <span>
             <span className="num font-semibold text-ink-2">{topic.total.toLocaleString("zh-CN")}</span>{" "}<Text value={REPORTS.metricUnits.selectedCount} />

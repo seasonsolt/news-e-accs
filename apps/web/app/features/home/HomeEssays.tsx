@@ -1,7 +1,9 @@
 // The latest signed essays in the front page's editorial rail: the newest with its full 16:9 cover,
 // followed by the next two in a tight hairline list. Covers tilt slightly with the pointer like prints.
 import { useEffect, useRef } from "react";
+import { beijingDate } from "@aihot/contracts/time";
 import { IntentLink } from "../../components/ui/IntentLink";
+import { monthDay } from "../../lib/format";
 import { useTranslate } from "../../lib/i18n";
 import { hasFinePointer, useMotionAllowed } from "../motion/preferences";
 
@@ -44,12 +46,15 @@ function LeadEssay({ essay }: { essay: EssayCard }) {
   const tx = useTranslate();
   const cover = useTilt();
   const label = [essay.kind === "contributed" ? tx("笔者来稿") : null, essay.series ? `${essay.series.title}${essay.series.order !== undefined ? ` #${essay.series.order}` : ""}` : null].filter(Boolean).join(" · ");
+  const dateLabel = essay.publishedAt ? tx(monthDay(beijingDate(essay.publishedAt))) : null;
+  const mobileMeta = [label || null, dateLabel].filter(Boolean).join(" · ");
   return (
     <li>
-      <IntentLink viewTransition to={`/essays/${essay.slug}`} className="tap-scale group block pb-4">
+      <IntentLink viewTransition to={`/essays/${essay.slug}`} className="tap-scale group block pb-5 lg:pb-4">
         <span ref={cover} className="essay-print"><img src={essay.cover.src} width={essay.cover.width} height={essay.cover.height} alt={essay.cover.alt} loading="lazy" decoding="async" /></span>
-        {label && <p className="mt-3 text-[12px] font-medium text-accent">{label}</p>}
-        <h3 className="mt-1.5 text-[18px] font-bold leading-[1.42] tracking-[-0.014em] text-ink transition-colors group-hover:text-accent">{essay.title}</h3>
+        {label && <p className="mt-3 hidden text-[12px] font-medium text-accent lg:block">{label}</p>}
+        <h3 className="mt-3 line-clamp-2 text-[17px] font-bold leading-[1.42] tracking-[-0.014em] text-ink transition-colors group-hover:text-accent lg:mt-1.5 lg:line-clamp-none lg:text-[18px]">{essay.title}</h3>
+        {mobileMeta && <p className="mt-1.5 truncate text-[12px] text-ink-4 lg:hidden" suppressHydrationWarning>{mobileMeta}</p>}
       </IntentLink>
     </li>
   );
@@ -58,13 +63,16 @@ function LeadEssay({ essay }: { essay: EssayCard }) {
 function OtherEssay({ essay }: { essay: EssayCard }) {
   const tx = useTranslate();
   const label = [essay.kind === "contributed" ? tx("笔者来稿") : null, essay.series ? `${essay.series.title}${essay.series.order !== undefined ? ` #${essay.series.order}` : ""}` : null].filter(Boolean).join(" · ");
+  const dateLabel = essay.publishedAt ? tx(monthDay(beijingDate(essay.publishedAt))) : null;
+  const mobileMeta = [label || null, dateLabel].filter(Boolean).join(" · ");
   return (
     <li className="border-t border-line-soft">
-      <IntentLink viewTransition to={`/essays/${essay.slug}`} className="tap-row -mx-2 grid grid-cols-[72px_minmax(0,1fr)] items-start gap-3 rounded-tile px-2 py-3.5 lg:mx-0 lg:px-0 group">
+      <IntentLink viewTransition to={`/essays/${essay.slug}`} className="tap-row -mx-2 grid grid-cols-[72px_minmax(0,1fr)] items-start gap-3 rounded-tile px-2 py-4 lg:mx-0 lg:px-0 lg:py-3.5 group">
         <img src={essay.cover.src} width={essay.cover.width} height={essay.cover.height} alt={essay.cover.alt} loading="lazy" decoding="async" className="aspect-[16/10] w-full rounded-mark object-cover" />
         <span className="min-w-0">
-          {label && <span className="block text-[12px] text-ink-4">{label}</span>}
-          <span className="mt-0.5 line-clamp-2 block text-[14px] font-semibold leading-[1.48] text-ink transition-colors group-hover:text-accent">{essay.title}</span>
+          {label && <span className="hidden text-[12px] text-ink-4 lg:block">{label}</span>}
+          <span className="line-clamp-2 block text-[15px] font-semibold leading-[1.46] text-ink transition-colors group-hover:text-accent lg:mt-0.5 lg:text-[14px] lg:leading-[1.48]">{essay.title}</span>
+          {mobileMeta && <span className="mt-1.5 block truncate text-[12px] text-ink-4 lg:hidden" suppressHydrationWarning>{mobileMeta}</span>}
         </span>
       </IntentLink>
     </li>
@@ -76,7 +84,7 @@ export function HomeEssays({ essays }: { essays: EssayCard[] }) {
   const [first, ...rest] = essays;
   if (!first) return null;
   return (
-    <section className="home-essays" aria-labelledby="home-essays-title">
+    <section className="home-essays mobile-card" aria-labelledby="home-essays-title">
       <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2.5">
         <h2 id="home-essays-title" className="text-[14px] font-semibold tracking-[0.04em] text-ink">{tx("最新长文")}</h2>
         <IntentLink to="/essays" className="-my-2.5 inline-flex min-h-11 items-center whitespace-nowrap text-[13px] text-ink-3 transition-colors hover:text-accent lg:my-0 lg:min-h-0">{tx("全部长文")} →</IntentLink>

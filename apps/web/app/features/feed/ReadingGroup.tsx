@@ -195,7 +195,7 @@ export function GroupButton({ group, filters, parentId }: { group: GroupInfo; fi
         }}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="relative z-10 mt-2.5 flex min-h-11 w-full items-center justify-between rounded-tile border border-line-soft bg-well/90 px-3.5 py-2 text-left text-[13px] font-medium text-ink-3 transition-[background-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.99] active:bg-bg-muted lg:hidden"
+        className="relative z-10 mt-3 flex min-h-11 w-full items-center justify-between rounded-tile border border-line-soft bg-well/55 px-3.5 py-2 text-left text-[13px] font-medium text-ink-3 transition-[background-color,transform] duration-150 ease-[var(--spring-snappy)] active:scale-[0.99] active:bg-bg-muted lg:hidden"
       >
         {labelOf(group)}
         <IconChevronRight size={14} />

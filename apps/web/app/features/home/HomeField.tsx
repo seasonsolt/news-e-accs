@@ -44,16 +44,16 @@ function Lead({ daily, card, past }: { daily: HomeDaily | null; card: TimelineCa
   const tx = useTranslate();
   if (daily) return (
     <Link viewTransition to={`/daily/${daily.key}`} className="field-go" data-home-daily>
-      <span>{daily.today ? <Text value="今日日报" /> : `${tx(reportDateLabel("daily", daily.key))} ${tx(withSubject(REPORT_NAMES.daily))}`} · {tx("{0} 件事", daily.count)}</span>
-      {daily.title}
+      <span className="field-go-kicker">{daily.today ? <Text value="今日日报" /> : `${tx(reportDateLabel("daily", daily.key))} ${tx(withSubject(REPORT_NAMES.daily))}`} · {tx("{0} 件事", daily.count)}</span>
+      <span className="field-go-title">{daily.title}</span>
     </Link>
   );
   if (!card) return null;
   const sources = sourcesOf(card);
   return (
     <Link viewTransition to={`/items/${card.item.id}`} className="field-go" data-home-lead>
-      <span><Text value={past ? "当天头条" : "今日头条"} />{sources > 1 && ` · ${tx("{0} 家信源", sources)}`}</span>
-      {card.item.title}
+      <span className="field-go-kicker"><Text value={past ? "当天头条" : "今日头条"} />{sources > 1 && ` · ${tx("{0} 家信源", sources)}`}</span>
+      <span className="field-go-title">{card.item.title}</span>
     </Link>
   );
 }

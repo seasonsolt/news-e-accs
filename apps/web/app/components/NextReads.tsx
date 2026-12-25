@@ -37,7 +37,7 @@ export function NextReads({ reads, related = [], currentStory = null, className 
       </Link>
       {more.length > 0 && <ul className="mt-2 divide-y divide-line-soft">
         {more.map((link) => <li key={link.to}>
-          <Link viewTransition to={link.to} className="group tap-row -mx-2 flex min-h-11 items-center gap-3 rounded-tile px-2 py-2.5 text-[14px] lg:mx-0 lg:min-h-0 lg:items-baseline lg:px-0">
+          <Link viewTransition to={link.to} className="group tap-row -mx-2 flex min-h-11 items-center gap-3 rounded-tile px-2 py-3 text-[14px] lg:mx-0 lg:min-h-0 lg:items-baseline lg:px-0 lg:py-2.5">
             <span className="shrink-0 text-[12px] text-ink-4"><Text value={link.label} /></span>
             <span className="min-w-0 text-ink-2 group-hover:text-accent">{link.title}</span>
           </Link>

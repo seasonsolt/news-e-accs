@@ -44,13 +44,17 @@ function Beams({ bench }: { bench: StoryBenchmark }) {
 
 function Figure({ value, label, detail, beside }: { value: string; label: string; detail?: string | null; beside?: ReactNode }) {
   return (
-    <div className="item-number">
-      <p className="item-figure">
-        <span style={{ "--n": Math.max(1.8, measureOf(value)).toFixed(1) } as CSSProperties}>{value}</span>
-        <b>{label}</b>
-        {detail && <span>{detail}</span>}
-      </p>
-      {beside}
+    <div className="item-number-wrap">
+      <div className="mobile-card">
+        <div className="item-number">
+          <p className="item-figure">
+            <span style={{ "--n": Math.max(1.8, measureOf(value)).toFixed(1) } as CSSProperties}>{value}</span>
+            <b>{label}</b>
+            {detail && <span>{detail}</span>}
+          </p>
+          {beside}
+        </div>
+      </div>
     </div>
   );
 }
@@ -68,9 +72,13 @@ export function ItemNumbers({ brief, lang }: { brief: StoryBrief; lang: string }
     <section lang={lang} aria-label={tx("关键数据")} data-story-brief>
       {main ? <Figure {...main} beside={bench && <Beams bench={bench} />} /> : <Compared bench={bench!} />}
       {rest.length > 0 && (
-        <dl className="item-rest">
-          {rest.map((m, i) => <div key={i}><dt>{m.label}</dt><dd>{m.value}</dd>{m.detail && <dd>{m.detail}</dd>}</div>)}
-        </dl>
+        <div className="item-rest-wrap">
+          <div className="mobile-card-tight">
+            <dl className="item-rest">
+              {rest.map((m, i) => <div key={i}><dt>{m.label}</dt><dd>{m.value}</dd>{m.detail && <dd>{m.detail}</dd>}</div>)}
+            </dl>
+          </div>
+        </div>
       )}
     </section>
   );
@@ -91,20 +99,28 @@ export function ItemComparisons({ brief, lang }: { brief: StoryBrief; lang: stri
       {second && (
         <section lang={lang} aria-label={tx("Benchmark 对比")}>
           <Compared bench={second} />
-          {others.length > 0 && <div className="item-others">{others.map((bench, i) => <Beams key={i} bench={bench} />)}</div>}
+          {others.length > 0 && (
+            <div className="item-others-wrap">
+              <div className="mobile-card">
+                <div className="item-others">{others.map((bench, i) => <Beams key={i} bench={bench} />)}</div>
+              </div>
+            </div>
+          )}
         </section>
       )}
       {table && (
         <section lang={lang} className="item-wide">
           <h2>{table.title}</h2>
-          <table className="item-table">
-            <thead><tr>{table.columns.map((column, i) => <th key={i} scope="col">{column}</th>)}</tr></thead>
-            <tbody>
-              {table.rows.map((row, r) => (
-                <tr key={r}>{row.map((cell, c) => c === 0 ? <th key={c} scope="row"><RichInline text={cell} /></th> : <td key={c} data-column={table.columns[c]}><RichInline text={cell} /></td>)}</tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="mobile-card-tight">
+            <table className="item-table">
+              <thead><tr>{table.columns.map((column, i) => <th key={i} scope="col">{column}</th>)}</tr></thead>
+              <tbody>
+                {table.rows.map((row, r) => (
+                  <tr key={r}>{row.map((cell, c) => c === 0 ? <th key={c} scope="row"><RichInline text={cell} /></th> : <td key={c} data-column={table.columns[c]}><RichInline text={cell} /></td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
     </>

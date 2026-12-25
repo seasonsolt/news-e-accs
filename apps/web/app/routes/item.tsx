@@ -351,7 +351,10 @@ export default function ItemPage() {
         <p className="item-when">{backButton}<SkyTime at={item.timelineAt} /></p>
         <h1 lang={contentHtmlLanguage(item, locale) ?? "und"} style={{ "--n": Math.max(9, measureOf(item.title)).toFixed(1) } as CSSProperties}><Headline runs={headline} /></h1>
         <p className="item-from">
-          <span>{isX ? `${item.x!.authorName} · X` : item.source.name}<AuthorRole role={item.authorRole} />{byline && ` · ${byline}`}</span>
+          <span>
+            {isX ? `${item.x!.authorName} · X` : item.source.name}
+            <span className="item-from-extra"><AuthorRole role={item.authorRole} />{byline && ` · ${byline}`}</span>
+          </span>
           <a {...originalLink}>{originalLabel} <IconArrowUpRight size={15} /></a>
         </p>
       </StorySky>
@@ -402,7 +405,13 @@ export default function ItemPage() {
             {showSummary && <p className="item-lede" data-long={measureOf(opening) > 130 || undefined}><MentionText runs={openingRuns!} /></p>}
             {showSummary && then && <p className="item-then"><MentionText runs={thenRuns!} /></p>}
             {postLinks > 0 && <a {...originalLink} className="item-more">{tx("原帖含 {0} 个链接", postLinks)} <IconArrowUpRight size={14} /></a>}
-            {item.reason && !summaryOnly && <p className="item-why"><b><Text value="为什么重要" /></b>{item.reason}</p>}
+            {item.reason && !summaryOnly && (
+              <div className="item-why-wrap">
+                <div className="mobile-card">
+                  <p className="item-why"><b><Text value="为什么重要" /></b>{item.reason}</p>
+                </div>
+              </div>
+            )}
             {item.xCounts && <XCountsLine counts={item.xCounts} />}
             {item.sameEvent && (
               <p className="item-note">
