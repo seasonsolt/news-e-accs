@@ -68,7 +68,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
     <article
       className={`relative min-w-0 ${
         isPeak
-          ? "rounded-2xl border border-line-soft bg-surface/65 p-4 lg:rounded-none lg:border-y-0 lg:border-r-0 lg:border-l-2 lg:border-l-accent lg:bg-transparent lg:pl-5 lg:pr-4 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,translate] lg:duration-200 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:group-last/slot:shadow-none"
+          ? "rounded-sheet border border-line-soft bg-surface/65 p-4 lg:rounded-none lg:border-y-0 lg:border-r-0 lg:border-l-2 lg:border-l-accent lg:bg-transparent lg:pl-5 lg:pr-4 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,translate] lg:duration-200 lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:group-last/slot:shadow-none"
           : "lg:rounded-card lg:px-5 lg:py-6 lg:shadow-[inset_0_-1px_0_var(--line-soft)] lg:transition-[background-color,box-shadow,translate] lg:duration-300 lg:ease-[var(--spring-snappy)] lg:group-hover/slot:translate-x-[3px] lg:hover:bg-[color-mix(in_srgb,var(--surface-2)_44%,transparent)] lg:hover:shadow-none lg:group-last/slot:shadow-none"
       }`}
       data-item-id={item.id}
