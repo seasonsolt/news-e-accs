@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { buildGrowthMcpServer } from "../tools/growth-mcp/server.ts";
-import { REPO_ROOT, sanitizeSitePayload, type GrowthDataDeps } from "../tools/growth-mcp/runner.ts";
+import { REPO_ROOT, sanitizeSitePayload, shellSingleQuote, type GrowthDataDeps } from "../tools/growth-mcp/runner.ts";
 
 const EXPECTED_TOOLS = [
   "growth_overview",
@@ -142,6 +142,14 @@ test("sanitizeSitePayload strips forbidden PII and secret keys recursively", () 
   }) as Record<string, unknown>;
   assert.equal("email" in cleaned, false);
   assert.deepEqual(cleaned.nested, [{ sessions: 12 }]);
+});
+
+test("shellSingleQuote prevents remote shell interpolation of $, backticks, and quotes", () => {
+  const raw = JSON.stringify({ query: "overview", params: { referrer: "$(id)`uname`'quoted'" } });
+  const quoted = shellSingleQuote(raw);
+  assert.ok(quoted.startsWith("'") && quoted.endsWith("'"));
+  assert.ok(quoted.includes("'\\''quoted'\\''"));
+  assert.ok(quoted.includes("$(id)`uname`"));
 });
 
 test("all 9 eacc-growth MCP tools are read-only and return structured + cross-checked summaries", async () => {

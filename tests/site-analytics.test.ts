@@ -252,17 +252,24 @@ test("a finished direct desktop visit of one page, never visible and without act
   await open("192.0.2.8", then, { userAgent: linuxUa, referrer: "https://www.google.com/" });
   await open("192.0.2.16", then, { userAgent: linuxUa });
   await recordSessionEngagement({ ip: "192.0.2.16", userAgent: linuxUa, path: "/items/abc", ms: 2_500, now: then });
-  // First-time Linux desktop spoofing Google referrer with <5s hydration wait, plus Facebook 0ms first-time previewers.
+  // First-time Linux desktop spoofing Google referrer with <5s hydration wait, Facebook 0ms mobile
+  // and <3s desktop previewers, and first-time direct desktop 1-3s hydration-wait scrapes.
   await open("192.0.2.22", then, { userAgent: linuxUa, referrer: "https://www.google.com/" });
   await recordSessionEngagement({ ip: "192.0.2.22", userAgent: linuxUa, path: "/items/abc", ms: 3_200, now: then });
   await open("192.0.2.23", then, { userAgent: READER, referrer: "https://l.facebook.com/" });
+  await open("192.0.2.26", then, { userAgent: ua, referrer: "https://www.facebook.com/" });
+  await recordSessionEngagement({ ip: "192.0.2.26", userAgent: ua, path: "/items/abc", ms: 1_900, now: then });
+  await open("192.0.2.27", then, { userAgent: ua });
+  await recordSessionEngagement({ ip: "192.0.2.27", userAgent: ua, path: "/items/abc", ms: 2_200, now: then });
   const otherUa = "CustomAgent/1.0";
   await open("192.0.2.17", then, { userAgent: otherUa, referrer: "https://m.baidu.com/" });
   // Readers: one saw the page for five seconds, one opened the original, one is reading right now,
-  // a real Linux search reader and a returning direct Linux reader who stayed, an engaged social reader,
-  // a returning social reader, plus an engaged unrecognized agent.
+  // a real Linux search reader and a returning direct Linux/macOS reader who stayed briefly, an
+  // engaged social reader, a returning social reader, plus an engaged unrecognized agent.
   await open("192.0.2.2");
   await recordSessionEngagement({ ip: "192.0.2.2", userAgent: ua, path: "/items/abc", ms: 5_000, now: then });
+  await open("192.0.2.28", then, { userAgent: ua, firstSeen: "2026-09-01" });
+  await recordSessionEngagement({ ip: "192.0.2.28", userAgent: ua, path: "/items/abc", ms: 2_200, now: then });
   await open("192.0.2.3");
   await recordSessionEvent({ ip: "192.0.2.3", userAgent: ua, event: "outbound_click", target: "item", now: then });
   await open("192.0.2.4", new Date());
@@ -281,9 +288,9 @@ test("a finished direct desktop visit of one page, never visible and without act
 
   const today = beijingDate(new Date());
   const overview = await growthOverview({ range: "custom", from: day, to: today });
-  assert.equal(overview.totals.sessions, 10, "a page still open is not judged before it reports");
-  assert.deepEqual(overview.filtered.filter((f) => f.count), [{ reason: "unseen", count: 7 }]);
-  assert.equal((await growthJourneys({ range: "custom", from: day, to: today })).journeys.reduce((n, j) => n + j.sessions, 0), 10);
+  assert.equal(overview.totals.sessions, 11, "a page still open is not judged before it reports");
+  assert.deepEqual(overview.filtered.filter((f) => f.count), [{ reason: "unseen", count: 9 }]);
+  assert.equal((await growthJourneys({ range: "custom", from: day, to: today })).journeys.reduce((n, j) => n + j.sessions, 0), 11);
 });
 
 test("zero-ms direct desktop multi-page, tablet, and new-visitor mobile visits are unseen, while returning/referred mobile and engaged sessions stay counted", async () => {

@@ -13,7 +13,7 @@ import { siteUrl } from "@aihot/backend/publication/links";
 import { closeDb, sql } from "@aihot/backend/db";
 import { getBoss, stopBoss } from "@aihot/backend/jobs/queue";
 import { newsletterOverview } from "@aihot/backend/admin/newsletter";
-import { confirm, NewsletterRejected, subscribe, subscribeLanguage } from "@aihot/backend/newsletter/subscribe";
+import { confirm, flushSubscriptionNotifications, NewsletterRejected, subscribe, subscribeLanguage } from "@aihot/backend/newsletter/subscribe";
 import { dailyIssueMail } from "@aihot/backend/newsletter/mail";
 import { collectFindings } from "@aihot/backend/operations/alerts";
 import { loadReport } from "@aihot/backend/publication/reports";
@@ -52,11 +52,20 @@ let rejectSegmentDelete: string | null = null;
 /** When set, clearing a contact's unsubscribe flag answers 500. */
 let rejectContactPatch = false;
 
+/** When set, the next N POST /emails requests fail with 503 to verify single idempotent retry. */
+let transientEmailFailures = 0;
+
 const resend = await stub((_n, req) => {
   const path = new URL(req.url, "http://stub").pathname;
   const body = req.body ? JSON.parse(req.body) : null;
   hits.push({ method: req.method, path, body, idempotencyKey: req.headers["idempotency-key"] as string | undefined });
-  if (req.method === "POST" && path === "/emails") return { id: `em-${hits.length}` };
+  if (req.method === "POST" && path === "/emails") {
+    if (transientEmailFailures > 0) {
+      transientEmailFailures--;
+      return new Reply(503, { name: "application_error", message: "transient upstream error" });
+    }
+    return { id: `em-${hits.length}` };
+  }
   const segment = /^\/contacts\/([^/]+)\/segments\/([^/]+)$/.exec(path);
   if (segment) {
     const email = decodeURIComponent(segment[1]!).toLowerCase();
@@ -1151,10 +1160,12 @@ test("newsletter HTTP accepts only allowlisted sources and returns confirmation 
   } finally { await app.close(); }
 });
 
-test("confirmed and re-confirmed subscriptions notify owner only when valve is enabled and never fail confirm()", async () => {
+test("confirmed and re-confirmed subscriptions notify owner asynchronously without blocking confirm()", async () => {
   const notices: Array<{ method: string; path: string; secret: string | undefined; body: { subject: string; text: string } }> = [];
   let notifyStatus = 202;
-  const notifyStub = await stub((_n, req) => {
+  let notifyDelayMs = 0;
+  const notifyStub = await stub(async (_n, req) => {
+    if (notifyDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, notifyDelayMs));
     const pathname = new URL(req.url, "http://stub").pathname;
     notices.push({
       method: req.method,
@@ -1179,15 +1190,22 @@ test("confirmed and re-confirmed subscriptions notify owner only when valve is e
     await subscribe({ email: silentEmail, ip: `notify-off-${T}`, userAgent: "test", language: "en", source: "home_button" });
     const [silentRow] = await sql<{ token: string }[]>`SELECT token FROM newsletter_subscribers WHERE email = ${silentEmail}`;
     assert.equal((await confirm(silentRow!.token)).first, true);
+    await flushSubscriptionNotifications();
     assert.equal(notices.length, 0);
 
-    // Valve open: first confirmation sends details; repeat reload does not re-notify.
+    // Valve open: confirm() returns immediately even if owner notification is slow, and delivers asynchronously.
     config.subscribeNotifyEnabled = true;
+    notifyDelayMs = 300;
     const email = `notify-on-${T.toLowerCase()}@example.org`;
     await subscribe({ email, ip: `notify-on-${T}`, userAgent: "test", language: "zh", source: "story_inline", channel: "share" });
     const [row] = await sql<{ token: string }[]>`SELECT token FROM newsletter_subscribers WHERE email = ${email}`;
+    const t0 = performance.now();
     const first = await confirm(row!.token);
+    const confirmMs = performance.now() - t0;
     assert.deepEqual(first, { ok: true, first: true, language: "zh", source: "story_inline" });
+    assert.ok(confirmMs < 250, `confirm() should not wait on slow owner notification (took ${Math.round(confirmMs)}ms)`);
+    await flushSubscriptionNotifications();
+    notifyDelayMs = 0;
     assert.equal(notices.length, 1);
     assert.equal(notices[0]!.method, "POST");
     assert.equal(notices[0]!.path, "/_internal/notify-email");
@@ -1201,12 +1219,14 @@ test("confirmed and re-confirmed subscriptions notify owner only when valve is e
 
     // Reopening the confirmation link does not trigger another owner email.
     assert.equal((await confirm(row!.token)).first, false);
+    await flushSubscriptionNotifications();
     assert.equal(notices.length, 1);
 
     // Re-confirming after an unsubscribe sends a reconfirmation notice once.
     await sql`UPDATE newsletter_subscribers SET unsubscribed_at = now() WHERE email = ${email}`;
     const reconfirmResults = await Promise.all([confirm(row!.token), confirm(row!.token)]);
     assert.ok(reconfirmResults.every((r) => r.ok && r.first === false));
+    await flushSubscriptionNotifications();
     assert.equal(notices.length, 2);
     assert.match(notices[1]!.body.subject, /重新订阅确认/);
     assert.match(notices[1]!.body.text, /退订后重新确认/);
@@ -1218,14 +1238,30 @@ test("confirmed and re-confirmed subscriptions notify owner only when valve is e
     const [failingRow] = await sql<{ token: string }[]>`SELECT token FROM newsletter_subscribers WHERE email = ${failingEmail}`;
     const confirmedOnError = await confirm(failingRow!.token);
     assert.deepEqual(confirmedOnError, { ok: true, first: true, language: "en", source: "daily_inline" });
+    await flushSubscriptionNotifications();
     assert.equal(notices.length, 3);
     const [persisted] = await sql<{ status: string }[]>`SELECT status FROM newsletter_subscribers WHERE email = ${failingEmail}`;
     assert.equal(persisted!.status, "confirmed");
   } finally {
+    await flushSubscriptionNotifications();
     config.subscribeNotifyEnabled = saved.enabled;
     config.subscribeNotifyUrl = saved.url;
     config.edgeSecret = saved.secret;
     await notifyStub.close();
+  }
+});
+
+test("confirmation email retries once with the same idempotency key on transient Resend 5xx", async () => {
+  const email = `retry-${T.toLowerCase()}@example.org`;
+  const start = since();
+  transientEmailFailures = 1;
+  try {
+    assert.deepEqual(await subscribe({ email, language: "zh", ip: `retry-${T}`, userAgent: `retry-${T}` }), { ok: true });
+    const attempts = hits.slice(start).filter((h) => h.path === "/emails");
+    assert.equal(attempts.length, 2, "retried once after transient 503");
+    assert.ok(attempts[0]!.idempotencyKey && attempts[0]!.idempotencyKey === attempts[1]!.idempotencyKey, "retry reuses the exact Idempotency-Key");
+  } finally {
+    transientEmailFailures = 0;
   }
 });
 

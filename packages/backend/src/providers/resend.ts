@@ -44,7 +44,7 @@ export function resendConfigured(language: DistributionLanguage = "zh"): boolean
   return !!credential("integrations", "RESEND_API_KEY") && !!newsletterSegment(language);
 }
 
-async function call(method: string, path: string, body?: unknown, idempotencyKey?: string): Promise<{ status: number; json: any }> {
+async function call(method: string, path: string, body?: unknown, idempotencyKey?: string, timeoutMs = 20_000): Promise<{ status: number; json: any }> {
   const key = credential("integrations", "RESEND_API_KEY");
   if (!key) throw new ResendError("RESEND_API_KEY is not configured", null, false);
   const headers: Record<string, string> = { authorization: `Bearer ${key}`, accept: "application/json" };
@@ -52,7 +52,7 @@ async function call(method: string, path: string, body?: unknown, idempotencyKey
   if (idempotencyKey) headers["idempotency-key"] = idempotencyKey;
   let res;
   try {
-    res = await guardedFetch(`${base()}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), timeoutMs: 20_000, maxBytes: 1024 * 1024, route: "direct" });
+    res = await guardedFetch(`${base()}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), timeoutMs, maxBytes: 1024 * 1024, route: "direct" });
   } catch (error) {
     throw new ResendError(`resend ${method} ${path}: ${String(error).slice(0, 200)}`, null, true);
   }
@@ -70,10 +70,26 @@ function fail(what: string, r: { status: number; json: any }): never {
   throw new ResendError(message, r.status, r.status === 429 || r.status >= 500);
 }
 
+/**
+ * Sends one transactional email with an explicit Idempotency-Key. Retries once on a transient
+ * network/timeout/5xx error (safe because the Idempotency-Key deduplicates delivery on Resend).
+ */
 export async function sendEmail(mail: { to: string; subject: string; html: string; text: string; idempotencyKey: string }): Promise<string> {
-  const r = await call("POST", "/emails", { from: newsletterFrom(), reply_to: newsletterReplyTo(), to: [mail.to], subject: mail.subject, html: mail.html, text: mail.text }, mail.idempotencyKey);
-  if (r.status !== 200 && r.status !== 201) fail("send email", r);
-  return String(r.json?.id ?? "");
+  const payload = { from: newsletterFrom(), reply_to: newsletterReplyTo(), to: [mail.to], subject: mail.subject, html: mail.html, text: mail.text };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await call("POST", "/emails", payload, mail.idempotencyKey, 12_000);
+      if (r.status === 200 || r.status === 201) return String(r.json?.id ?? "");
+      fail("send email", r);
+    } catch (error) {
+      if (attempt === 0 && error instanceof ResendError && error.retryable) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new ResendError("resend send email: exhausted retries", null, true);
 }
 
 function segmentId(language: DistributionLanguage): string {

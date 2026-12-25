@@ -129,6 +129,15 @@ export async function subscribe(input: { email: string; ip: string; userAgent: s
   return { ok: true };
 }
 
+/** Tracks detached owner confirmation notifications so tests or shutdown hooks can drain them cleanly. */
+const pendingNotifications = new Set<Promise<unknown>>();
+
+export async function flushSubscriptionNotifications(): Promise<void> {
+  while (pendingNotifications.size > 0) {
+    await Promise.allSettled([...pendingNotifications]);
+  }
+}
+
 export async function confirm(token: string): Promise<SubscribeConfirmation> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new NewsletterRejected(404, "not_found", "确认链接无效，请重新订阅。");
   const [row] = await sql<{ id: string; email: string; language: DistributionLanguage; pending_language: DistributionLanguage | null }[]>`
@@ -195,7 +204,8 @@ export async function confirm(token: string): Promise<SubscribeConfirmation> {
     };
   });
   if (outcome.shouldNotify) {
-    await notifySubscriptionConfirmed({
+    // Dispatch asynchronously so a slow or timing-out edge notify webhook never delays the reader's confirmation response.
+    const task = notifySubscriptionConfirmed({
       email: row.email,
       language: outcome.confirmation.language,
       source: outcome.confirmation.source,
@@ -203,7 +213,9 @@ export async function confirm(token: string): Promise<SubscribeConfirmation> {
       totalConfirmed: outcome.totalConfirmed,
       confirmedAt: new Date(),
       reconfirmed: outcome.reconfirmed,
-    });
+    }).catch(() => false);
+    pendingNotifications.add(task);
+    void task.finally(() => pendingNotifications.delete(task));
   }
   return outcome.confirmation;
 }

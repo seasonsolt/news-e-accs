@@ -7,7 +7,7 @@ import type { PgBoss, WorkOptions } from "pg-boss";
 import type { z } from "zod";
 import type { CostReading } from "@aihot/contracts/chronicle";
 import type { MentionTarget } from "@aihot/contracts/mentions";
-import type { Brand } from "@aihot/contracts/site";
+import type { Brand, NextReadEssay } from "@aihot/contracts/site";
 import type { Db } from "./db.ts";
 import type { QueueOptions } from "./jobs/queue.ts";
 import type { WorkKind } from "./jobs/roles.ts";
@@ -242,6 +242,8 @@ export interface ServerModule {
   };
   /** Published additions to story detail (publication/stories.ts), keyed by the module name. */
   storyPage?: (storyId: number) => Promise<unknown>;
+  /** Latest signed piece offered by /api/site/next-reads for detail-page recirculation. */
+  nextRead?: (language: "en" | "zh") => Promise<NextReadEssay | null>;
   models?: Record<string, ModelStep>;
   /** Cron schedules (the worker). */
   schedules?: Scheduled[];

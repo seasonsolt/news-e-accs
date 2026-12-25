@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readingLinks } from "../app/components/next-reads.ts";
+import { editionGuideLinks, readingLinks } from "../app/components/next-reads.ts";
 
 test("editorial context precedes discovery and never repeats the current story", () => {
   const reads = { daily: { key: "2026-10-21", title: "Daily", issueNumber: 1, count: 3 }, hot: [{ rank: 1, storyPublicId: "current", title: "Current" }, { rank: 2, storyPublicId: "related", title: "Related" }, { rank: 3, storyPublicId: "other", title: "Other" }] };
@@ -29,4 +29,21 @@ test("a daily lead and a hot story with the same headline appear only once", () 
 
 test("without a daily, hot stories still provide a next step and exclude the current story", () => {
   assert.deepEqual(readingLinks({ daily: null, hot: [{ rank: 1, title: "Current", storyPublicId: "current" }, { rank: 2, title: "Other", storyPublicId: "other" }] }, [], "current").map(x => x.to), ["/story/other"]);
+});
+
+test("editionGuideLinks connects detail-page visitors to the front page, daily, chronicle, and latest essay", () => {
+  const full = editionGuideLinks(
+    { daily: { key: "2026-12-25", title: "Christmas lead", issueNumber: 80, count: 10 }, hot: [], essay: { path: "/essays/the-second-loop", title: "The Second Loop" } },
+    { hasDaily: true, hasChronicle: true, hasEssays: true },
+  );
+  assert.deepEqual(full.map((x) => x.to), ["/", "/daily/2026-12-25", "/chronicle", "/essays/the-second-loop"]);
+  assert.equal(full[1]!.literal, true);
+  assert.equal(full[3]!.literal, true);
+
+  const fallback = editionGuideLinks(null, { hasDaily: true, hasChronicle: true, hasEssays: true });
+  assert.deepEqual(fallback.map((x) => x.to), ["/", "/daily", "/chronicle", "/essays"]);
+  assert.equal(fallback[1]!.literal, false);
+
+  const minimal = editionGuideLinks(null, { hasDaily: false, hasChronicle: false, hasEssays: false });
+  assert.deepEqual(minimal.map((x) => x.to), ["/"]);
 });

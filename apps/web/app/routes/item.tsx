@@ -42,7 +42,7 @@ import { IconArrowLeft, IconArrowUpRight, IconCheck, IconCopy, IconDownload, Ico
 import { ReadingGear } from "../features/art/ReadingGear";
 import { CATEGORIES } from "@aihot/industry/taxonomy";
 import type { CategoryKey } from "@aihot/contracts/taxonomy";
-import { NextReads } from "../components/NextReads";
+import { EditionGuide, NextReads } from "../components/NextReads";
 import { SubscribeCta } from "../features/subscribe/SubscribeCta";
 import { MentionText } from "../components/ui/MentionText";
 import "../features/item/item-page.css";
@@ -428,6 +428,7 @@ export default function ItemPage() {
             ]} />
           </div>
         </div>
+        <EditionGuide reads={nextReads} variant="item" />
         {(category || item.topics.length > 0 || tags.length > 0) && (
           <p className="item-topics">
             {category && <Link viewTransition to={`/all?category=${category.key}`}>{tx(category.label)}</Link>}

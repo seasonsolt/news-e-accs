@@ -220,7 +220,10 @@ export function EmailForm({ id, source, email, setEmail, phase, formRef, onPhase
           inputMode="email"
           spellCheck={false}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (phase.kind === "error") onPhase({ kind: "idle" });
+          }}
           placeholder={tx("输入邮箱")}
           className={`${FIELD} min-w-0 ${compact ? "flex-1" : "sm:flex-1"}`}
         />

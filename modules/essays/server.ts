@@ -2,7 +2,7 @@ import { defineServerModule } from "@aihot/backend/modules";
 import { sql } from "@aihot/backend/db";
 import { registerEssayAdmin } from "./api/admin.ts";
 import { registerEssayPublic } from "./api/public.ts";
-import { essayLlmsLines, essaySitemapEntries, essaysSince } from "./backend/publication.ts";
+import { essayLlmsLines, essaySitemapEntries, essaysSince, latestEssayRead } from "./backend/publication.ts";
 import { essayQueue } from "./backend/tasks.ts";
 
 export default defineServerModule({
@@ -23,6 +23,7 @@ export default defineServerModule({
     return row!.n;
   } } },
   newsletter: { features: essaysSince },
+  nextRead: latestEssayRead,
   llms: async () => ({ pages: await essayLlmsLines() }),
   sitemap: { entries: essaySitemapEntries },
 });

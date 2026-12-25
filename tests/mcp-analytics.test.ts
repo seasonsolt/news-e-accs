@@ -337,23 +337,29 @@ test("tools/list serializes every tool schema and normalizes common agent aliase
       { lang: "cn", storyId: s!.public_id },
       { lang: "zh", item_id: id },
       { lang: "zh", itemId: id },
+      { lang: "zh", article_id: id },
       { lang: "zh", link: `<https://e-acc.ai/items/${id}>` },
     ]) {
       const res = await call("tools/call", { name: T.story, arguments: args });
       assert.equal(res.structuredContent.error?.code, "edition_unavailable", JSON.stringify(args));
     }
 
-    // Search aliases: keyword / keywords array / topic / natural window + lowercase weekly key.
+    // Search aliases: keyword / keywords array / topic / spaced category & natural window + lowercase/spaced period keys.
     for (const args of [
       { lang: "english", keyword: "model", window: "14d", category: "llms" },
       { lang: "en", keywords: ["model", "release"], window: "all", category: "news" },
-      { lang: "zh", topic: "model", window: "48h" },
+      { lang: "zh", topic: "model", window: "7 days", category: "AI Models" },
+      { lang: "en", q: "model", window: "past 30 days", category: "ai products" },
     ]) {
       const res = await call("tools/call", { name: T.search, arguments: args });
       assert.equal(res.isError, undefined, JSON.stringify(args));
     }
     const lowerWeek = await call("tools/call", { name: T.weekly, arguments: { week: "2026-w51" } });
     assert.equal(lowerWeek.structuredContent.error?.code, "not_found", "lowercase week key normalizes instead of failing invalid_arguments");
+    const thisWeek = await call("tools/call", { name: T.weekly, arguments: { week: "this week" } });
+    assert.equal(thisWeek.structuredContent.error?.code, "not_found", "spaced 'this week' normalizes to latest instead of invalid_arguments");
+    const thisMonth = await call("tools/call", { name: T.monthly, arguments: { month: "this month" } });
+    assert.equal(thisMonth.structuredContent.error?.code, "not_found", "spaced 'this month' normalizes to latest instead of invalid_arguments");
 
     // Item whose story was merged still resolves to the surviving story, and a standalone item gives an actionable hint.
     const [surviving] = await sql`INSERT INTO stories (public_id,title,first_report_at,latest_at,latest) VALUES (${randomUUID()},'合并后事件',${day},${day},'最新进展') RETURNING id, public_id`;

@@ -662,11 +662,19 @@ export interface TopicsResponse {
   topics: TopicSummary[];
 }
 
+/** Latest signed essay offered in bottom-of-page recirculation; path is locale-neutral (/essays/<slug>). */
+export interface NextReadEssay {
+  path: string;
+  title: string;
+  kicker?: string;
+}
+
 /** Phone search only needs links, not the topic pages or full hot ranking. */
-/** What to read next at the end of a story or an item: the latest daily and the head of the hot ranking. */
+/** What to read next at the end of a story or an item: the latest daily, the head of the hot ranking, and the latest signed essay. */
 export interface NextReads {
   daily: ReportIndexEntry | null;
   hot: Array<{ rank: number; title: string; storyPublicId: string }>;
+  essay?: NextReadEssay | null;
 }
 
 export interface SearchSuggestions {

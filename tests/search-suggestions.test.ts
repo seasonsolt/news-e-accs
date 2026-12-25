@@ -9,8 +9,11 @@ import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { closeDb, sql } from "@aihot/backend/db";
 import type { HotEntry } from "@aihot/backend/events/hot";
+import { installModules } from "@aihot/backend/modules";
+import { SERVER_MODULES } from "@aihot/site/modules/server";
 import { buildApp } from "../apps/api/src/app.ts";
 
+installModules(SERVER_MODULES);
 const app = await buildApp();
 after(async () => { await app.close(); await closeDb(); });
 
@@ -52,16 +55,25 @@ test("search carries exactly the existing topic links and five visible hot links
   assert.notEqual(next.headers.etag,first.headers.etag);
 });
 
-test("the end of a story or an item offers the latest daily and the visible head of the hot ranking", async () => {
-  const read = async () => (await app.inject({ method: 'GET', url: '/api/site/next-reads?lang=en' }));
-  const res = await read();
+test("the end of a story or an item offers the latest daily, visible head of the hot ranking, and latest essay", async () => {
+  const read = async (lang: "en" | "zh") => (await app.inject({ method: "GET", url: `/api/site/next-reads?lang=${lang}` }));
+  const res = await read("en");
   assert.equal(res.statusCode, 200);
-  assert.equal(res.headers['cache-control'], 'public, max-age=60, s-maxage=60');
-  const body = res.json() as { daily: { key: string } | null; hot: Array<{ rank: number; title: string; storyPublicId: string }> };
-  const dailies = (await app.inject({ method: 'GET', url: '/api/site/reports/daily?lang=en' })).json() as { items: Array<{ key: string }> };
-  assert.equal(body.daily?.key ?? null, dailies.items[0]?.key ?? null, 'the newest daily in the index');
+  assert.equal(res.headers["cache-control"], "public, max-age=60, s-maxage=60");
+  const body = res.json() as {
+    daily: { key: string } | null;
+    hot: Array<{ rank: number; title: string; storyPublicId: string }>;
+    essay?: { path: string; title: string; kicker?: string } | null;
+  };
+  const dailies = (await app.inject({ method: "GET", url: "/api/site/reports/daily?lang=en" })).json() as { items: Array<{ key: string }> };
+  assert.equal(body.daily?.key ?? null, dailies.items[0]?.key ?? null, "the newest daily in the index");
   // The same stories, in the same order, as the hot links search offers: withdrawn ones are already gone.
-  const hot = (await app.inject({ method: 'GET', url: '/api/site/search/suggestions?lang=en' })).json().hot as Array<{ rank: number; to: string }>;
+  const hot = (await app.inject({ method: "GET", url: "/api/site/search/suggestions?lang=en" })).json().hot as Array<{ rank: number; to: string }>;
   assert.deepEqual(body.hot.map((h) => `/story/${h.storyPublicId}`), hot.map((h) => h.to));
   assert.ok(body.hot.every((h) => h.title.length > 0));
+  assert.ok(body.essay?.path.startsWith("/essays/"), "returns locale-neutral path for the latest live essay");
+  assert.ok(body.essay!.title.length > 0);
+  const zhBody = (await read("zh")).json() as { essay?: { path: string; title: string } | null };
+  assert.equal(zhBody.essay?.path, body.essay?.path, "zh edition shares the locale-neutral essay path");
+  assert.ok((zhBody.essay?.title.length ?? 0) > 0);
 });

@@ -35,6 +35,31 @@ const MANIFESTO: Array<[string, string]> = [
 
 type Phase = { kind: "idle" } | { kind: "sending" } | { kind: "sent"; email: string } | { kind: "confirmed" } | { kind: "error"; message: string };
 
+const CONFIRMED_CACHE_KEY = "aihot:confirmed-tokens";
+
+function readConfirmedLanguage(token: string): "en" | "zh" | null {
+  try {
+    const raw = window.sessionStorage.getItem(CONFIRMED_CACHE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, unknown>;
+    const lang = map[token];
+    return lang === "en" || lang === "zh" ? lang : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberConfirmedLanguage(token: string, language: "en" | "zh"): void {
+  try {
+    const raw = window.sessionStorage.getItem(CONFIRMED_CACHE_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, "en" | "zh">) : {};
+    const next = Object.fromEntries([...Object.entries(map).filter(([k]) => k !== token).slice(-9), [token, language]]);
+    window.sessionStorage.setItem(CONFIRMED_CACHE_KEY, JSON.stringify(next));
+  } catch {
+    // sessionStorage unavailable (private mode or quota)
+  }
+}
+
 /** /subscribe, where `token` (from the confirmation letter) is confirmed on arrival, with a button to try again. */
 export function Onboarding({ token = null, source = "subscribe_page" }: { token?: string | null; source?: SubscribeSource }) {
   const tx = useTranslate();
@@ -124,23 +149,40 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
     setPhase({ kind: "sent", email: email.trim() });
   }
 
-  async function confirmToken() {
+  async function confirmToken(signal?: AbortSignal) {
     setPhase({ kind: "sending" });
-    const result = await requestConfirm(token ?? "");
+    const result = await requestConfirm(token ?? "", { signal });
+    if (signal?.aborted) return;
     if ("reason" in result) {
-      const error = result;
-      recordSubscribe("subscribe_error", "subscribe_page", locale, error.reason);
-      return setPhase({ kind: "error", message: error.detail });
+      if (result.aborted) return;
+      recordSubscribe("subscribe_error", "subscribe_page", locale, result.reason);
+      return setPhase({ kind: "error", message: result.detail });
     }
+    if (token) rememberConfirmedLanguage(token, result.language);
     setPhase({ kind: "confirmed" });
-    void fetch(`/api/site/reports/daily/latest-page?lang=${result.language}`)
+    void fetch(`/api/site/reports/daily/latest-page?lang=${result.language}`, { signal })
       .then(async (res) => res.ok ? (await res.json() as ReportLatestPage).report : null)
-      .then(setDaily).catch(() => setDaily(null));
+      .then((report) => { if (!signal?.aborted) setDaily(report); })
+      .catch(() => { if (!signal?.aborted) setDaily(null); });
   }
 
   // Opening the letter's link is the reader's confirmation; confirming twice is harmless.
+  // Aborting on unmount avoids recording bogus `network` errors when the reader navigates back mid-flight,
+  // and remembering already-confirmed tokens in sessionStorage makes Back navigation instant.
   useEffect(() => {
-    if (token) void confirmToken();
+    if (!token) return;
+    const controller = new AbortController();
+    const cachedLanguage = readConfirmedLanguage(token);
+    if (cachedLanguage) {
+      setPhase({ kind: "confirmed" });
+      void fetch(`/api/site/reports/daily/latest-page?lang=${cachedLanguage}`, { signal: controller.signal })
+        .then(async (res) => res.ok ? (await res.json() as ReportLatestPage).report : null)
+        .then((report) => { if (!controller.signal.aborted) setDaily(report); })
+        .catch(() => { if (!controller.signal.aborted) setDaily(null); });
+      return () => controller.abort();
+    }
+    void confirmToken(controller.signal);
+    return () => controller.abort();
   }, [token]);
 
   const toNews = (label: string, primary = false) => {
@@ -214,7 +256,7 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
             <p className="text-[18px] font-medium text-[#f6ead2]/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]"><Text value="最后一步：确认订阅" />{SITE.name}<Text value="日报。" /></p>
             <button
               type="button"
-              onClick={confirmToken}
+              onClick={() => { void confirmToken(); }}
               disabled={phase.kind === "sending"}
               className="inline-flex h-12 items-center rounded-full bg-gradient-to-br from-[#f0c56a] via-[#d9a441] to-[#9a5b1f] px-9 text-[16px] font-semibold text-[#1a1208] shadow-[0_2px_10px_rgba(0,0,0,0.35)] transition-transform duration-200 hover:scale-[1.03] disabled:opacity-60"
             >
@@ -234,7 +276,10 @@ export function Onboarding({ token = null, source = "subscribe_page" }: { token?
                 autoComplete="email"
                 autoCapitalize="off"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (phase.kind === "error") setPhase({ kind: "idle" });
+                }}
                 placeholder={tx("输入邮箱，每天早上收到日报")}
                 className="h-12 w-full rounded-full border-2 border-[#f6ead2]/45 bg-[#1a120a]/35 pl-5 pr-14 text-[16px] text-[#f6ead2] shadow-sm backdrop-blur-md transition-[border-color,background-color] duration-200 placeholder:text-[#f6ead2]/75 focus:border-[#e8b85a] focus:bg-[#1a120a]/55 focus:outline-none"
               />

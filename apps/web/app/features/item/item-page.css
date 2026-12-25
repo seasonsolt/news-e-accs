@@ -116,7 +116,14 @@
 .next-plain li a { display: block; padding-block: 9px; line-height: 1.55; }
 .next-plain li span { display: block; font-size: 14px; color: var(--soft); }
 .next-plain li a:hover { color: var(--mark); }
-.item-topics { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 56px var(--edge) 0; font-size: 15px; }
+.item-guide { margin: 56px var(--edge) 0; padding-top: 26px; border-top: 1px solid var(--line); }
+.item-guide h2 { margin-bottom: 18px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--soft); }
+.item-guide ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px clamp(20px, 3vw, 40px); }
+.item-guide li a { display: block; padding-block: 4px; line-height: 1.45; }
+.item-guide li span { display: block; font-size: 13px; color: var(--soft); }
+.item-guide li strong { display: block; margin-top: 4px; font-size: 16px; font-weight: 600; line-height: 1.45; color: var(--ink); transition: color .15s; }
+.item-guide li a:hover strong { color: var(--mark); }
+.item-topics { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 44px var(--edge) 0; font-size: 15px; }
 .item-topics a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 6px; }
 .item-topics a:hover { text-decoration-color: currentColor; }
 
@@ -129,6 +136,7 @@
 
 @media (max-width: 1023.98px) {
   .item-read, .item-number, .item-onward { grid-template-columns: minmax(0, 1fr); }
+  .item-guide ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .item-aside { margin-top: 36px; }
   .item-figure > :first-child { font-size: clamp(44px, 76vw / var(--n), 160px); }
 }
@@ -138,6 +146,7 @@
   .item-sky { height: 84vh; height: 84svh; }
   .item-sky h1 { font-size: clamp(26px, 215vw / var(--n), 38px); }
   .item-page:lang(en) .item-sky h1 { font-size: clamp(31px, 240vw / var(--n), 48px); }
+  .item-guide ul { grid-template-columns: minmax(0, 1fr); }
   .item-reports li, .item-page:lang(en) .item-reports li { grid-template-columns: minmax(0, 1fr) 44px; gap: 0; }
   .item-reports li > :not(a) { grid-column: 1; }
   .item-reports li > a { grid-column: 2; grid-row: 1 / span 2; margin: 0; }

@@ -103,7 +103,11 @@ const api = createServer((req, res) => {
       usd: { input: 1, output: 3, cached: null },
     }],
   });
-  if (url.pathname === "/api/site/next-reads") return send({ daily: { key: "2026-10-04", issueNumber: 12, title: "测试刊物", count: 2 }, hot: [] });
+  if (url.pathname === "/api/site/next-reads") return send({
+    daily: { key: "2026-10-04", issueNumber: 12, title: "测试刊物", count: 2 },
+    hot: [],
+    essay: { path: "/essays/the-second-loop", title: url.searchParams.get("lang") === "zh" ? "第二闭环" : "The Second Loop" },
+  });
   if (url.pathname === "/api/site/timeline") return send({ filters: { channel: "all", category: null, tag: null }, cards: [{ key: item.id, anchorAt: at, item, group: null }], nextCursor: null, dayCounts: { "2026-10-04": 1 } });
   if (url.pathname === "/api/site/reports/daily") return send({ kind: "daily", items: dailyMissing ? [] : [{ key: "2026-10-04", issueNumber: 12, title: "测试刊物", count: 2 }] });
   const match = /^\/api\/site\/reports\/(daily|weekly|monthly)\/(.+)$/.exec(url.pathname);
@@ -167,13 +171,18 @@ test("a daily leads with its news and offers the form beside its list and after 
   const itemCta = ctaOf(itemPage.html, "item_inline");
   assert.equal(itemCta.querySelector("a")?.getAttribute("href"), "/zh/daily");
   assert.ok(itemPage.html.indexOf('data-subscribe-cta="item_inline"') < itemPage.html.indexOf('id="next-reads"'));
-  const issue = parseHTML(itemPage.html).document.querySelector("[data-item-daily]");
+  const itemDoc = parseHTML(itemPage.html).document;
+  const issue = itemDoc.querySelector("[data-item-daily]");
   assert.equal(issue?.getAttribute("href"), "/zh/daily/2026-10-04");
   assert.match(issue?.textContent ?? "", /这条收录于/);
+  const itemGuideLinks = [...itemDoc.querySelectorAll("[data-edition-guide] a")].map((a) => a.getAttribute("href"));
+  assert.deepEqual(itemGuideLinks, ["/zh", "/zh/daily/2026-10-04", "/zh/chronicle", "/zh/essays/the-second-loop"]);
 
   const englishItem = await page(`/items/${item.id}`);
   assert.match(ctaOf(englishItem.html, "item_inline").textContent ?? "", /Catch every AI shift in one morning briefing/);
   assert.match(englishItem.html, /\/og\/items\/subscribe-cta-item\.png/);
+  const enGuideLinks = [...parseHTML(englishItem.html).document.querySelectorAll("[data-edition-guide] a")].map((a) => a.getAttribute("href"));
+  assert.deepEqual(enGuideLinks, ["/", "/daily/2026-10-04", "/chronicle", "/essays/the-second-loop"]);
 
   const noindexItem = await page("/items/noindex-item");
   const ldNode = JSON.parse(parseHTML(noindexItem.html).document.querySelector('script[type="application/ld+json"]')?.textContent ?? "[]") as Array<Record<string, unknown>>;
@@ -254,6 +263,45 @@ test("concept, manifesto, and pricing pages embed the inline subscribe form and 
 });
 
 
+test("requestConfirm and requestSubscribe distinguish caller abort from network errors and retry once on transient network throw", async () => {
+  const original = globalThis.fetch;
+  try {
+    // Caller abort (e.g. Back navigation mid-confirm) returns aborted: true without retrying.
+    let calls = 0;
+    const ac = new AbortController();
+    globalThis.fetch = async () => {
+      calls++;
+      ac.abort();
+      throw new DOMException("Aborted", "AbortError");
+    };
+    const aborted = await requestConfirm("tok", { signal: ac.signal });
+    assert.equal("reason" in aborted && aborted.aborted, true);
+    assert.equal(calls, 1);
+
+    // Transient network throw retries once automatically and succeeds on second attempt.
+    let confirmCalls = 0;
+    globalThis.fetch = async () => {
+      confirmCalls++;
+      if (confirmCalls === 1) throw new TypeError("Failed to fetch");
+      return Response.json({ ok: true, first: false, language: "zh", source: "subscribe_page" });
+    };
+    const recovered = await requestConfirm("tok");
+    assert.equal("ok" in recovered && recovered.ok, true);
+    assert.equal(confirmCalls, 2);
+
+    let subCalls = 0;
+    globalThis.fetch = async () => {
+      subCalls++;
+      if (subCalls === 1) throw new TypeError("Failed to fetch");
+      return new Response("{}", { status: 202 });
+    };
+    assert.equal(await requestSubscribe("reader@example.com", "zh", "subscribe_page"), null);
+    assert.equal(subCalls, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 test("story pages offer the daily subscription in the desktop aside and after the timeline with NextReads promoted", async () => {
   for (const prefix of ["", "/zh"]) {
     const { html } = await page(`${prefix}/story/subscribe-story`);
@@ -270,6 +318,8 @@ test("story pages offer the daily subscription in the desktop aside and after th
     assert.ok(html.includes('id="next-reads"'));
     assert.ok(html.indexOf('id="next-reads"') < html.indexOf('id="event-reports"'), "NextReads is promoted above the timeline");
     assert.ok(html.indexOf('id="event-reports"') < html.indexOf('data-subscribe-cta="story_inline"'));
+    const storyGuideLinks = [...document.querySelectorAll("[data-edition-guide] a")].map((a) => a.getAttribute("href"));
+    assert.deepEqual(storyGuideLinks, [prefix || "/", `${prefix}/daily/2026-10-04`, `${prefix}/chronicle`, `${prefix}/essays/the-second-loop`]);
   }
 });
 

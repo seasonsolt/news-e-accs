@@ -1335,6 +1335,14 @@ export const ENGLISH: Readonly<Record<string, string>> = {
   "黄昏": "Dusk",
   "入夜": "Evening",
   "深夜": "Late night",
+  "继续探索": "Continue exploring",
+  "探索 {0}": "Explore {0}",
+  "新版首页": "Front page",
+  "今日精选与 24 小时快报": "Today's picks & 24-hour horizon",
+  "今日 24 小时 AI 日报": "Today's 24-hour AI briefing",
+  "从火种到智能体的文明曲线": "From first fire to the agent era",
+  "署名长文": "Essays",
+  "深度长文与年度回顾": "Signed essays & year in review",
 };
 
 // Native English site identity has explicit Chinese UI counterparts.

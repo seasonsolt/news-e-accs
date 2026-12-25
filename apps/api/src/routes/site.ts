@@ -23,6 +23,7 @@ import { itemAvailability } from "@aihot/backend/publication/availability";
 import { listTopicSummaries, loadTopicPage, topicBrowseLinks, topicLinks } from "@aihot/backend/publication/topics";
 import { registerFeedback } from "./feedback.ts";
 import { registerNewsletter } from "./newsletter.ts";
+import { serverModules } from "@aihot/backend/modules";
 import { loadHot, loadStoryDetail, resolveStory, storyWasReported } from "@aihot/backend/publication/stories";
 import { listReports, loadReport, reportKeyAt, reportNavigation, loadReportNavigation, loadReportMonth, type ReportKind } from "@aihot/backend/publication/reports";
 import { cached } from "@aihot/backend/lib/cache";
@@ -190,10 +191,17 @@ export function registerSite(app: FastifyInstance) {
   }));
 
   app.get("/api/site/next-reads", siteHandler(async (req, reply) => {
-    const [dailies, strip] = await Promise.all([listReports("daily", 1), loadHotStrip()]);
+    const lang = editionLang(req);
+    const readEssay = serverModules().find((m) => m.nextRead)?.nextRead;
+    const [dailies, strip, essay] = await Promise.all([
+      listReports("daily", 1),
+      loadHotStrip(),
+      readEssay ? readEssay(lang).catch(() => null) : Promise.resolve(null),
+    ]);
     const body: NextReads = {
       daily: dailies[0] ?? null,
       hot: (strip ?? []).flatMap((e) => (e.storyPublicId ? [{ rank: e.rank, title: e.title, storyPublicId: e.storyPublicId }] : [])),
+      ...(essay ? { essay } : {}),
     };
     return sendJsonWithEtag(req, reply, body, { etagPrefix: "next-reads", cacheControl: "public, max-age=60, s-maxage=60" });
   }));

@@ -1,9 +1,12 @@
 import type { NextReads as Reads } from "@aihot/contracts/site";
+import { FEATURES } from "@aihot/industry/features";
+import { SITE } from "@aihot/site";
+import { MODULES } from "@aihot/site/modules";
 import { Link } from "../lib/navigation";
-import { Text } from "../lib/i18n";
+import { Text, useTranslate } from "../lib/i18n";
 import { inNav } from "./shell/nav";
-import { IconChevronRight } from "./icons";
-import { readingLinks, type ReadingLink } from "./next-reads";
+import { IconArrowUpRight, IconChevronRight } from "./icons";
+import { editionGuideLinks, readingLinks, type ReadingLink } from "./next-reads";
 
 export function NextReads({ reads, related = [], currentStory = null, className = "mt-7", plain = false }: {
   reads: Reads | null;
@@ -41,5 +44,60 @@ export function NextReads({ reads, related = [], currentStory = null, className 
         </li>)}
       </ul>}
     </section>
+  );
+}
+
+/**
+ * Quiet broadsheet footer guide on /items/:id and /story/:id so readers arriving from external links
+ * discover the front page, today's 24-hour daily, the Chronicle, and the latest signed essay.
+ */
+export function EditionGuide({ reads, variant, className = "" }: {
+  reads: Reads | null;
+  variant: "item" | "story";
+  className?: string;
+}) {
+  const tx = useTranslate();
+  const links = editionGuideLinks(reads, {
+    hasDaily: inNav("/daily"),
+    hasChronicle: FEATURES.timeMachine && inNav("/chronicle"),
+    hasEssays: MODULES.some((m) => m.name === "essays"),
+  });
+  if (!links.length) return null;
+  if (variant === "item") {
+    return (
+      <nav aria-label={tx("继续探索")} data-edition-guide className={`item-guide ${className}`.trim()}>
+        <h2>{tx("探索 {0}", SITE.name)}</h2>
+        <ul>
+          {links.map((link) => (
+            <li key={link.to}>
+              <Link viewTransition to={link.to}>
+                <span><Text value={link.kicker} /></span>
+                <strong>{link.literal ? link.title : tx(link.title)}</strong>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    );
+  }
+  return (
+    <nav aria-label={tx("继续探索")} data-edition-guide className={`border-t border-line pt-6 ${className}`.trim()}>
+      <p className="text-[12px] font-semibold tracking-[0.08em] text-ink-4">{tx("探索 {0}", SITE.name)}</p>
+      <ul className="mt-3 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+        {links.map((link) => (
+          <li key={link.to} className="min-w-0 border-t border-line-soft pt-3 sm:border-t-0 sm:pt-0">
+            <Link viewTransition to={link.to} className="group block">
+              <span className="inline-flex items-center gap-1 text-[12px] font-medium text-ink-4">
+                <Text value={link.kicker} />
+                <IconArrowUpRight size={12} className="opacity-60 transition-transform duration-150 group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-accent group-hover:opacity-100" />
+              </span>
+              <span className="mt-0.5 block text-[15px] font-[620] leading-snug text-ink transition-colors group-hover:text-accent">
+                {link.literal ? link.title : tx(link.title)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

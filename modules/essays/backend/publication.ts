@@ -196,6 +196,19 @@ export async function essayLlmsLines(): Promise<string[]> {
   ];
 }
 
+export async function latestEssayRead(language: EssayLanguage): Promise<{ path: string; title: string; kicker: string } | null> {
+  const [row] = await liveRows(1);
+  if (!row) return null;
+  const base = (row.kind ?? "essay") === "contributed"
+    ? (language === "zh" ? "笔者来稿" : "Contributed")
+    : (language === "zh" ? "最新长文" : "Latest essay");
+  return {
+    path: essayPath(row.slug, "en"),
+    title: row.editions[language].title,
+    kicker: row.series ? `${base} · ${row.series[language].title}` : base,
+  };
+}
+
 /** Essays first published after `since`, for the daily letter in `language`. */
 export async function essaysSince(since: Date, language: EssayLanguage): Promise<LetterFeature[]> {
   // A republished essay keeps its first date, so it is told once.

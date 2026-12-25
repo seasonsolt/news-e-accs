@@ -125,7 +125,7 @@ const normalizeCategory = (v: unknown) => {
   if (!raw) return undefined;
   const lower = raw.toLowerCase();
   if (lower === "all" || lower === "any" || lower === "*" || lower === "general" || lower === "news") return undefined;
-  const slug = lower.replace(/_/g, "-");
+  const slug = lower.replace(/[\s_]+/g, "-");
   if (VALID_PUBLIC_CATEGORIES.has(slug)) return slug;
   const alias = CATEGORY_ALIASES[slug];
   if (alias && VALID_PUBLIC_CATEGORIES.has(alias)) return alias;
@@ -135,9 +135,9 @@ const category = z.preprocess(normalizeCategory, z.enum(PUBLIC_API_CATEGORY_KEYS
   .describe(`Optional category: ${PUBLIC_API_CATEGORY_KEYS.join(", ")}.`);
 
 const WINDOW_ALIASES: Record<string, "24h" | "7d" | "30d"> = {
-  "24h": "24h", "1d": "24h", "24hr": "24h", "24hrs": "24h", "1day": "24h", day: "24h", today: "24h", yesterday: "24h", "past_24h": "24h", "last_24h": "24h", "last 24h": "24h",
-  "7d": "7d", "1w": "7d", "7days": "7d", "1week": "7d", week: "7d", "48h": "7d", "2d": "7d", "3d": "7d", "last_week": "7d", "this_week": "7d", "past_7d": "7d", "last 7 days": "7d",
-  "30d": "30d", "1m": "30d", "30days": "30d", "1month": "30d", month: "30d", "14d": "30d", "2w": "30d", "2weeks": "30d", "last_month": "30d", "this_month": "30d", "past_30d": "30d", "last 30 days": "30d", all: "30d", any: "30d",
+  "24h": "24h", "1d": "24h", "24hr": "24h", "24hrs": "24h", "24 hours": "24h", "1day": "24h", "1 day": "24h", day: "24h", today: "24h", yesterday: "24h", "past_24h": "24h", "past 24h": "24h", "past 24 hours": "24h", "last_24h": "24h", "last 24h": "24h", "last 24 hours": "24h",
+  "7d": "7d", "1w": "7d", "7days": "7d", "7 days": "7d", "1week": "7d", "1 week": "7d", week: "7d", "48h": "7d", "2d": "7d", "3d": "7d", "last_week": "7d", "last week": "7d", "this_week": "7d", "this week": "7d", "past_7d": "7d", "past 7d": "7d", "past 7 days": "7d", "last_7d": "7d", "last 7d": "7d", "last 7 days": "7d",
+  "30d": "30d", "1m": "30d", "30days": "30d", "30 days": "30d", "1month": "30d", "1 month": "30d", month: "30d", "14d": "30d", "2w": "30d", "2weeks": "30d", "2 weeks": "30d", "last_month": "30d", "last month": "30d", "this_month": "30d", "this month": "30d", "past_30d": "30d", "past 30d": "30d", "past 30 days": "30d", "last_30d": "30d", "last 30d": "30d", "last 30 days": "30d", all: "30d", any: "30d",
 };
 const normalizeWindow = (v: unknown) => {
   if (typeof v !== "string") return v;
@@ -175,8 +175,8 @@ const optionalPeriodKey = (pattern: RegExp, description: string, normalize?: (s:
   z.preprocess((v) => {
     if (typeof v !== "string") return v;
     const trimmed = v.trim();
-    const lower = trimmed.toLowerCase();
-    if (!trimmed || lower === "latest" || lower === "current" || lower === "today" || lower === "this_week" || lower === "this_month") return undefined;
+    const lower = trimmed.toLowerCase().replace(/\s+/g, "_");
+    if (!trimmed || lower === "latest" || lower === "current" || lower === "today" || lower === "now" || lower === "this_week" || lower === "this_month") return undefined;
     return normalize ? normalize(trimmed) : trimmed;
   }, z.string().regex(pattern).optional()).describe(description);
 
@@ -544,7 +544,7 @@ function normalizeToolCallBody(body: unknown): unknown {
     if (typeof args.public_id !== "string" || args.public_id.trim() === "") {
       const aliases = [
         args.publicId, args.story_id, args.storyId, args.id,
-        args.item_id, args.itemId, args.url, args.link,
+        args.item_id, args.itemId, args.article_id, args.articleId, args.url, args.link,
         args.story_url, args.item_url, args.story, args.slug,
       ];
       const alias = aliases.find((v): v is string => typeof v === "string" && v.trim().length > 0)

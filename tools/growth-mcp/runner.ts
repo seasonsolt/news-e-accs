@@ -183,6 +183,11 @@ export interface GrowthDataDeps {
 /** Strict allowlist for remote host aliases to prevent argument injection via env. */
 const SAFE_HOST = /^[a-zA-Z0-9._@-]{1,128}$/;
 
+/** POSIX single-quote escaping so remote shells never expand $, backticks, or ! inside JSON params. */
+export function shellSingleQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
 export function createGrowthDeps(cfg: GrowthRunnerConfig = resolveRunnerConfig()): GrowthDataDeps {
   const cfCache = new Map<string, { at: number; data: unknown }>();
   return {
@@ -203,11 +208,12 @@ export function createGrowthDeps(cfg: GrowthRunnerConfig = resolveRunnerConfig()
         if (!SAFE_HOST.test(cfg.sshHost)) throw new Error(`Invalid SSH host alias: ${cfg.sshHost}`);
         // Use scripts/growth-query.ts on the remote build when deployed; otherwise run the identical
         // read-only ESM script over stdin so live data works immediately even before deploying.
+        const payloadJson = JSON.stringify({ query, params: cleanParams });
         const remoteCmd = [
           `cd ${cfg.sshDir}`,
           `&& if [ -f scripts/growth-query.ts ]; then`,
           `${cfg.sshNode} --env-file="${cfg.sshEnv}" scripts/growth-query.ts --stdin`,
-          `<<< ${JSON.stringify(JSON.stringify({ query, params: cleanParams }))};`,
+          `<<< ${shellSingleQuote(payloadJson)};`,
           `else`,
           `${cfg.sshNode} --env-file="${cfg.sshEnv}" --input-type=module -;`,
           `fi`,

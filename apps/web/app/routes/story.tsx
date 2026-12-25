@@ -17,7 +17,7 @@ import { StoryBriefPanel } from "../features/item/StoryBrief";
 import { MentionText } from "../components/ui/MentionText";
 import { apiGet, cachedPage, loadOr404 } from "../lib/api.server";
 import { SubscribeCta } from "../features/subscribe/SubscribeCta";
-import { NextReads } from "../components/NextReads";
+import { EditionGuide, NextReads } from "../components/NextReads";
 import { pageReuse } from "../lib/page-reuse";
 import { breadcrumbLd, clipText, organizationLd, pageMeta, storyArticleLd, storyLd, storyTimes, titled } from "../lib/seo";
 import { beijingDate, beijingTime } from "@aihot/contracts/time";
@@ -514,8 +514,10 @@ export default function StoryPage() {
 
           <div className="order-4"><SubscribeCta source="story_inline" sticky sample={{ to: "/daily" }} /></div>
 
+          <EditionGuide reads={nextReads} variant="story" className="order-5" />
+
           {observed && (
-            <Panel id={SECTIONS.heat} title={tx("本事件热度走势")} className="order-5">
+            <Panel id={SECTIONS.heat} title={tx("本事件热度走势")} className="order-6">
               <HeatChart points={story.heat} />
             </Panel>
           )}
