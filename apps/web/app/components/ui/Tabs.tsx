@@ -107,11 +107,16 @@ export function PillTabs({
     };
     const activeEl = box.querySelector<HTMLElement>('[aria-current="page"], [aria-selected="true"]');
     if (activeEl && box.scrollWidth > box.clientWidth) {
-      const targetLeft = activeEl.offsetLeft;
-      const targetRight = targetLeft + activeEl.offsetWidth;
+      const boxRect = box.getBoundingClientRect();
+      const elRect = activeEl.getBoundingClientRect();
+      const targetLeft = elRect.left - boxRect.left + box.scrollLeft;
+      const targetRight = targetLeft + elRect.width;
       const pad = 16;
-      if (targetLeft < box.scrollLeft + pad) box.scrollLeft = Math.max(0, targetLeft - pad);
-      else if (targetRight > box.scrollLeft + box.clientWidth - pad) box.scrollLeft = targetRight - box.clientWidth + pad;
+      if (targetLeft < box.scrollLeft + pad) {
+        box.scrollLeft = Math.max(0, targetLeft - pad);
+      } else if (targetRight > box.scrollLeft + box.clientWidth - pad) {
+        box.scrollLeft = Math.max(0, Math.min(targetLeft - pad, targetRight - box.clientWidth + pad));
+      }
     }
     lastActive.current = active;
     syncFade();
@@ -141,7 +146,7 @@ export function PillTabs({
   };
 
   return (
-    <div ref={scrollerRef} className={`h-scroll-strip ${!fill && items.length > 2 ? "scroll-fade-x" : ""} ${fill ? "w-full" : ""} ${className}`}>
+    <div ref={scrollerRef} className={`h-scroll-strip relative ${!fill && items.length > 2 ? "scroll-fade-x" : ""} ${fill ? "w-full" : ""} ${className}`}>
       <Track
         data-pill-track=""
         aria-label={label}
