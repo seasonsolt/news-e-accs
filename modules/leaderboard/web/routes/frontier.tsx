@@ -154,13 +154,13 @@ function Prices({ top, fx }: { top: LbBoardEntry[]; fx: LbFx | null }) {
       </div>
       {axis ? (
         <div>
-          <div className="num flex justify-between pl-[calc(min(40%,160px)+12px)] pr-1.5 font-mono text-[12px] text-ink-4" aria-hidden="true">
+          <div className="num flex justify-between pl-[calc(min(47%,165px)+12px)] pr-1.5 font-mono text-[12px] text-ink-4 lg:pl-[calc(min(40%,160px)+12px)]" aria-hidden="true">
             {Array.from({ length: axis.hi - axis.lo + 1 }, (_, i) => <span key={i}>{usd(10 ** (axis.lo + i))}</span>)}
           </div>
           <ul className="mt-1 border-b border-line">
             {rows.map(({ entry, price }) => (
-              <li key={entry.model.slug} className="grid grid-cols-[min(40%,160px)_minmax(0,1fr)] items-center gap-3 border-t border-line py-3 pr-1.5 lg:py-2.5">
-                <span className="flex min-w-0 items-center gap-2.5 text-[14px] text-ink-2">
+              <li key={entry.model.slug} className="grid grid-cols-[min(47%,165px)_minmax(0,1fr)] items-center gap-3 border-t border-line py-3 pr-1.5 lg:grid-cols-[min(40%,160px)_minmax(0,1fr)] lg:py-2.5">
+                <span className="flex min-w-0 items-center gap-2 text-[14px] text-ink-2 lg:gap-2.5">
                   <BrandMark brand={entry.model.brand} size={24} />
                   <span className="truncate">{entry.model.name}</span>
                 </span>

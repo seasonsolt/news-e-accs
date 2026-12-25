@@ -94,7 +94,7 @@ function Board({ data: { board, entries, run } }: { data: LbBoardResponse }) {
         <p className="num text-[12px] text-ink-4">
           {board.sourceCount}<Text value="项评测" /><span className="mx-2">·</span>
           {board.operatorCount}<Text value="家机构" /><span className="mx-2">·</span>
-          {tx(shortStamp(run.generatedAt))}<Text value="更新" /></p>
+          {tx("{0}更新", tx(shortStamp(run.generatedAt)))}</p>
       </div>
 
       <Podium entries={entries} board={board.key} />

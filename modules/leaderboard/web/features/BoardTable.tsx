@@ -146,16 +146,16 @@ export function BoardTable({ entries, board, viewSwitch = false }: { entries: Lb
       <caption className="sr-only"><Text value="可按列重排的前" />{entries.length}<Text value="名模型" /></caption>
       <thead className="text-[12px] text-ink-4 lg:bg-[rgba(28,39,51,0.04)] lg:dark:bg-white/[0.03]">
         <tr className="border-b border-line-soft lg:border-y lg:border-line">
-          <th scope="col" className="w-[48px] py-1 pl-3 pr-1 text-left font-medium lg:w-[68px] lg:py-2.5 lg:pl-[22px] lg:pr-3">
+          <th scope="col" className="w-[44px] py-1 pl-2.5 pr-0.5 text-left font-medium lg:w-[68px] lg:py-2.5 lg:pl-[22px] lg:pr-3">
             <button type="button" onClick={() => onSort("rank")} className={`inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-ink lg:min-h-0 lg:min-w-0 ${sort === "rank" ? "text-accent" : ""}`}><Text value="排名" /></button>
           </th>
-          <th scope="col" className="px-2 py-1 text-left font-medium lg:px-3 lg:py-2.5"><Text value="模型" /></th>
+          <th scope="col" className="px-1.5 py-1 text-left font-medium lg:px-3 lg:py-2.5"><Text value="模型" /></th>
           <SortHeader k="released" sort={sort} dir={dir} onSort={onSort} className="hidden lg:table-cell"><Text value="上线日期" /></SortHeader>
           <SortHeader k="coverage" sort={sort} dir={dir} onSort={onSort} className="hidden lg:table-cell"><Text value="评测证据" /></SortHeader>
           <SortHeader k="cached" sort={sort} dir={dir} onSort={onSort} className="hidden lg:table-cell"><Text value="缓存价格" />{unit}</SortHeader>
           <SortHeader k="input" sort={sort} dir={dir} onSort={onSort} className="hidden lg:table-cell"><Text value="输入价格" />{unit}</SortHeader>
           <SortHeader k="output" sort={sort} dir={dir} onSort={onSort} className="hidden lg:table-cell"><Text value="输出价格" />{unit}</SortHeader>
-          <th scope="col" className="w-[100px] py-1 pl-1 pr-3 text-right font-medium lg:w-auto lg:py-2.5 lg:pl-3 lg:pr-[22px]">
+          <th scope="col" className="w-[80px] py-1 pl-0.5 pr-2.5 text-right font-medium lg:w-auto lg:py-2.5 lg:pl-3 lg:pr-[22px]">
             <button
               type="button"
               onClick={() => onSort("rank")}
@@ -169,10 +169,10 @@ export function BoardTable({ entries, board, viewSwitch = false }: { entries: Lb
       <tbody ref={body}>
         {rows.map((e, i) => (
           <tr key={e.model.slug} data-slug={e.model.slug} className="group tap-row relative border-b border-line-soft last:border-b-0 transition-colors hover:bg-accent-softer lg:border-line">
-            <td className="py-4 pl-3 pr-1 align-middle lg:py-3 lg:pl-[22px] lg:pr-3">
+            <td className="py-4 pl-2.5 pr-0.5 align-middle lg:py-3 lg:pl-[22px] lg:pr-3">
               <Rank rank={e.rank} viewSwitch={viewSwitch && i < 12} delay={Math.min(i, 10) * 18} />
             </td>
-            <td className="min-w-0 px-2 py-4 align-middle lg:px-3 lg:py-3">
+            <td className="min-w-0 px-1.5 py-4 align-middle lg:px-3 lg:py-3">
               <Link to={withAt(modelHref(e.model.slug, board), at)} prefetch="intent" className="block after:absolute after:inset-0 after:content-['']">
                 <span className="flex min-w-0 items-center gap-2.5 lg:gap-3">
                   <BrandMark brand={e.model.brand} size={30} className="shrink-0" />
@@ -196,7 +196,7 @@ export function BoardTable({ entries, board, viewSwitch = false }: { entries: Lb
             <td className="mono hidden px-3 py-3 text-[14px] font-medium text-ink lg:table-cell">{price(e, e.price?.cachedCny)}</td>
             <td className="mono hidden px-3 py-3 text-[14px] font-medium text-ink lg:table-cell">{price(e, e.price?.inputCny)}</td>
             <td className="mono hidden px-3 py-3 text-[14px] font-medium text-ink lg:table-cell">{price(e, e.price?.outputCny)}</td>
-            <td className="py-4 pl-1 pr-3 text-right align-middle lg:py-3 lg:pl-3 lg:pr-[22px]">
+            <td className="py-4 pl-0.5 pr-2.5 text-right align-middle lg:py-3 lg:pl-3 lg:pr-[22px]">
               <strong className={`mono inline-block text-[19px] font-bold leading-7 tracking-[-0.02em] lg:text-[20px] lg:font-semibold ${e.rank <= 3 ? "text-accent" : "text-ink"}`} aria-label={tx("{0} 共识指数 {1}", e.model.name, e.score.toFixed(1))}>
                 <CountUp value={e.score} viewSwitch={viewSwitch && i < 12} delay={Math.min(i, 10) * 18} />
               </strong>
