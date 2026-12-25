@@ -40,7 +40,7 @@ export function HotTopics({ entries }: { entries: HotStripEntry[] }) {
             <span className="truncate sm:hidden">{locale === "en" ? "Trending now" : "此刻最热"}</span>
             <span className="hidden truncate sm:inline"><Text value="压力表 · 此刻最热" /></span>
           </h2>
-          <Link to={withAt("/hot", at)} className="group -my-2.5 inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap text-[13px] text-[var(--deck-dim)] transition-colors hover:text-[var(--brass-hi)] lg:my-0 lg:min-h-0">
+          <Link to={withAt("/hot", at)} className="group -my-2.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-end gap-1 whitespace-nowrap text-[13px] text-[var(--deck-dim)] transition-colors hover:text-[var(--brass-hi)] lg:my-0 lg:min-h-0 lg:min-w-0">
             <span className="sm:hidden"><Text value="全部" /></span>
             <span className="hidden sm:inline"><Text value="完整热点榜" /></span>
             <IconArrowRight size={13} className="transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5" />
