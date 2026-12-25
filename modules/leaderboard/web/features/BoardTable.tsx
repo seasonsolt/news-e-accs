@@ -141,7 +141,7 @@ export function BoardTable({ entries, board, viewSwitch = false }: { entries: Lb
         );
       })}
     </div>
-    <div className="overflow-hidden rounded-2xl border border-line-soft bg-surface/85 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent">
+    <div className="overflow-hidden rounded-sheet border border-line-soft bg-surface/85 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent">
     <table className="w-full table-fixed border-collapse text-[14px] lg:table-auto">
       <caption className="sr-only"><Text value="可按列重排的前" />{entries.length}<Text value="名模型" /></caption>
       <thead className="text-[12px] text-ink-4 lg:bg-[rgba(28,39,51,0.04)] lg:dark:bg-white/[0.03]">
