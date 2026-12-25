@@ -17,12 +17,12 @@ export function SiteFooter({ christmas = false }: { christmas?: boolean }) {
   const night = isNightPage(useLocation());
   // Phones: links at least 44x44 so short labels like RSS are easy to tap.
   const linkClass = "inline-flex min-h-11 min-w-11 items-center justify-center lg:min-h-0 lg:min-w-0 transition-colors duration-150 hover:text-ink";
-  const sep = <span aria-hidden="true" className="select-none text-line-strong">·</span>;
+  const sep = <span aria-hidden="true" className="hidden select-none text-line-strong lg:inline">·</span>;
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
-        <div className="flex flex-wrap items-center gap-x-2.5 text-[13px] lg:gap-y-2 text-ink-4">
-          {SITE.footerNote && <><span className="text-ink-3">{tx(SITE.footerNote)}</span>{sep}</>}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0 text-[13px] text-ink-4 lg:gap-x-2.5 lg:gap-y-2">
+          {SITE.footerNote && <><span className="hidden text-ink-3 lg:inline">{tx(SITE.footerNote)}</span>{sep}</>}
           <Link to="/terms" className={linkClass}><Text value="使用规则" /></Link>
           {sep}
           <Link to="/privacy" className={linkClass}><Text value="隐私说明" /></Link>
@@ -39,19 +39,21 @@ export function SiteFooter({ christmas = false }: { christmas?: boolean }) {
               </a>
             </>
           )}
-          <span aria-hidden="true" className="mx-1 hidden h-3 w-px bg-line-strong sm:inline-block" />
-          <span className="font-display text-[18px] italic tracking-[0.015em] text-ink-3">Accelerate.</span>
-          {christmas && (
-            <span className="festive-greeting">
-              <span className="festive-star" aria-hidden="true">✦</span>
-              <Text value="圣诞快乐 · 愿火常明" />
-            </span>
-          )}
+          <div className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 lg:contents">
+            <span aria-hidden="true" className="mx-1 hidden h-3 w-px bg-line-strong lg:inline-block" />
+            <span className="font-display text-[18px] italic tracking-[0.015em] text-ink-3">Accelerate.</span>
+            {christmas && (
+              <span className="festive-greeting">
+                <span className="festive-star" aria-hidden="true">✦</span>
+                <Text value="圣诞快乐 · 愿火常明" />
+              </span>
+            )}
+          </div>
         </div>
         <div className="site-footer-controls flex flex-wrap items-center gap-2">
           <LanguageSwitch />
           {!night && <ThemeSwitch className="w-[144px] lg:w-[116px]" />}
-          <MotionSwitch />
+          <MotionSwitch className="site-footer-motion" />
         </div>
       </div>
     </footer>

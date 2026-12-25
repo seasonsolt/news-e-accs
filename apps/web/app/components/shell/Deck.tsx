@@ -16,7 +16,7 @@ import "../../features/sky/sky-nav.css";
  */
 export const DECK_BLEED_SCRIPT = `(function(){var d=document.documentElement;function s(){d.style.setProperty('--page-width',d.clientWidth+'px')}s();if(window.ResizeObserver)new ResizeObserver(s).observe(d);else window.addEventListener('resize',s)})();`;
 
-export function Deck({ light = "day", wheat = false, label, kicker, title, titleId, description, aside, children, compact = false, headline = false }: {
+export function Deck({ light = "day", wheat = false, label, kicker, title, titleId, description, aside, children, compact = false, headline = false, mobileCompact = false, mobileHideDescription = false }: {
   /** The light the page stands in. */
   light?: PageLight;
   /** Whether to show the wheat-field photograph (reserved for reports, stories and subscribe). */
@@ -34,11 +34,15 @@ export function Deck({ light = "day", wheat = false, label, kicker, title, title
   compact?: boolean;
   /** The title is a story's own headline: longer than a page's name, so one step smaller on phones. */
   headline?: boolean;
+  /** Tighter vertical spacing on mobile (<961px) while keeping desktop unchanged. */
+  mobileCompact?: boolean;
+  /** Hide the description below lg so mobile screens open faster into primary content. */
+  mobileHideDescription?: boolean;
 }) {
   const past = useAt();
   return (
     <section
-      className={`deck sky-head ${wheat ? "is-wheat" : "is-plain"} ${compact ? "is-compact" : ""} ${headline ? "is-headline" : ""}`}
+      className={`deck sky-head ${wheat ? "is-wheat" : "is-plain"} ${compact ? "is-compact" : ""} ${headline ? "is-headline" : ""} ${mobileCompact ? "is-mobile-compact" : ""} ${mobileHideDescription ? "is-mobile-hide-desc" : ""}`}
       data-page-light={light}
       data-at={past ? "" : undefined}
       aria-label={label}
