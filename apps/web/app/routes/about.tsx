@@ -163,11 +163,11 @@ function Maker({ maker, contact }: { maker: NonNullable<typeof ABOUT.maker>; con
           ))}
           <p className="text-ink-3">
             <Text value="它一直在改，改了什么都写在" />
-            <Link viewTransition to="/changelog" className="inline-block py-1 text-accent hover:underline lg:py-0">
+            <Link viewTransition to="/changelog" className="inline-block py-2.5 -my-1.5 text-accent hover:underline lg:my-0 lg:py-0">
               <Text value="更新日志" />
             </Link>
             <Text value="里；有想法、遇到问题，去" />
-            <Link viewTransition to="/feedback" className="inline-block py-1 text-accent hover:underline lg:py-0">
+            <Link viewTransition to="/feedback" className="inline-block py-2.5 -my-1.5 text-accent hover:underline lg:my-0 lg:py-0">
               <Text value="反馈页" />
             </Link>
             <Text value="告诉我。" />
@@ -272,7 +272,7 @@ export default function AboutPage() {
 
       <p id={ABOUT.termsAnchor ?? undefined} className="mt-16 border-t border-line pt-5 text-[13px] leading-[1.85] text-ink-3">
         {tx(ABOUT.copyright[0])}
-        <Link viewTransition to="/feedback" className="inline-block py-1 text-accent hover:underline lg:py-0">
+        <Link viewTransition to="/feedback" className="inline-block py-2.5 -my-1.5 text-accent hover:underline lg:my-0 lg:py-0">
           <Text value="反馈页" />
         </Link>
         {tx(ABOUT.copyright[1])}
@@ -280,7 +280,7 @@ export default function AboutPage() {
           <>
             <br />
             <Text value="商务合作、赞助与授权：" />
-            <a href={`mailto:${SITE.contactEmail}`} className="inline-block py-1 text-accent hover:underline lg:py-0">{SITE.contactEmail}</a>
+            <a href={`mailto:${SITE.contactEmail}`} className="inline-block py-2.5 -my-1.5 text-accent hover:underline lg:my-0 lg:py-0">{SITE.contactEmail}</a>
           </>
         )}
       </p>

@@ -86,7 +86,7 @@ export function SubscribePage({ report, source }: { report: ReportDetail | null;
                 </>}
               </div>
             </div>
-          ) : <p className="rounded-card border border-line bg-surface p-6 text-[14px] leading-relaxed text-ink-3"><Text value="首份日报准备中。你可以先浏览精选新闻，了解我们关注的内容。" /><Link to="/" className="mt-4 block text-accent"><Text value="浏览精选新闻" /> →</Link></p>}
+          ) : <p className="rounded-card border border-line bg-surface p-6 text-[14px] leading-relaxed text-ink-3"><Text value="首份日报准备中。你可以先浏览精选新闻，了解我们关注的内容。" /><Link to="/" className="mt-3 inline-flex min-h-11 items-center text-accent lg:mt-4 lg:min-h-0"><Text value="浏览精选新闻" /> →</Link></p>}
           {report && <Link to={`/daily/${report.key}`} className="mt-3 inline-flex min-h-11 items-center text-[14px] font-semibold text-accent underline underline-offset-4 lg:mt-4 lg:min-h-0"><Text value="阅读这期完整日报" /> →</Link>}
         </section>
       </div>

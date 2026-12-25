@@ -854,7 +854,15 @@ export default function CostOfIntelligencePage() {
       <section className="mt-6 rounded-panel border border-line bg-surface px-4 pb-5 pt-4 sm:px-7 sm:pt-6" aria-label={tx("Cheapest price per million tokens by {0} threshold, log scale", benchShort)}>
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
           <TierPicker tiers={activeTiers} benchShort={benchShort} selected={selected} onSelect={setSelected} />
-          <p className="mono whitespace-nowrap text-[12px] tracking-[0.06em] text-ink-4 sm:tracking-[0.08em]"><Text value="Cheapest price per million tokens · log scale" /></p>
+          {(() => {
+            const [head, tail] = tx("Cheapest price per million tokens · log scale").split(" · ");
+            return (
+              <p className="mono min-w-0 text-[12px] leading-snug tracking-[0.04em] text-ink-4 sm:tracking-[0.08em]">
+                {head}
+                {tail && <>{" · "}<span className="whitespace-nowrap">{tail}</span></>}
+              </p>
+            );
+          })()}
         </div>
         <div className="mt-6 grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_200px]">
           <div className="min-w-0"><Chart key={benchmark} tiers={activeTiers} asOf={data.asOf} benchShort={benchShort} selected={selected} /></div>

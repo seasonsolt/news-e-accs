@@ -477,8 +477,8 @@
   .essay-hero-inner { max-width: 708px; padding: 22px clamp(16px, 5vw, 32px) 32px; }
   .essay-hero-kicker { gap: 6px 8px; font-size: 12px; letter-spacing: .06em; }
   .essay-hero-kicker > [aria-hidden] { display: none; }
-  .essay-hero-kicker > a { display: inline-flex; min-height: 36px; align-items: center; }
-  .essay-series-pill, .essay-kind-pill { min-height: 36px; padding: 4px 12px; letter-spacing: .04em; }
+  .essay-hero-kicker > a { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; }
+  .essay-series-pill, .essay-kind-pill { min-height: 44px; padding: 4px 12px; letter-spacing: .04em; }
   .essay-hero-title {
     margin-top: 16px;
     font-size: clamp(36px, 9.5vw, 48px);
