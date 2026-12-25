@@ -121,10 +121,10 @@ function NarrowedPicks() {
         </div>
         <SearchField variant="track" keep={{ category: filters.category }} />
       </div>
-      <div className="bleed mt-3 flex items-center gap-2 border-b border-line-soft pb-3 lg:hidden">
+      <div className="bleed mt-3 flex flex-wrap items-center gap-2 border-b border-line-soft pb-3 sm:flex-nowrap lg:hidden">
         <FeedSwitch base="/" layoutId="home-feed-mobile" />
-        <CategoryTabs base="/" category={filters.category} channel={filters.channel} layoutId="home-cat-mobile" size="sm" className="min-w-0 flex-1" />
-        <SearchIconLink />
+        <div className="ml-auto sm:order-3 sm:ml-0"><SearchIconLink /></div>
+        <CategoryTabs base="/" category={filters.category} channel={filters.channel} layoutId="home-cat-mobile" size="sm" className="bleed h-scroll-bleed order-3 basis-full !max-w-none min-w-0 overscroll-x-contain sm:order-2 sm:mx-0 sm:basis-auto sm:flex-1 sm:px-0" />
       </div>
 
       {/* Shares the exact --page-max-wide two-column rail with AI Daily on desktop while staying plain block flow on phones. */}

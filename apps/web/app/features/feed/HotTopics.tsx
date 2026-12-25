@@ -34,7 +34,7 @@ export function HotTopics({ entries }: { entries: HotStripEntry[] }) {
   return (
     <section aria-labelledby="hot-topics" className="hot-gauge mb-6 px-4 pb-2.5 pt-4 lg:px-6">
       <div className="mb-1.5 flex items-center justify-between gap-3">
-        <h2 id="hot-topics" className="flex min-w-0 items-center gap-2 font-mono text-[12px] font-medium tracking-[0.04em] text-[var(--brass)] lg:tracking-[0.12em]">
+        <h2 id="hot-topics" className="flex min-w-0 items-center gap-2 font-mono text-[12px] font-medium tracking-normal text-[var(--brass)] lg:tracking-[0.12em]">
           <span className="inline-flex size-2 shrink-0 rounded-full bg-[var(--heat)] shadow-[0_0_8px_var(--heat)]" aria-hidden="true" />
           <span className="truncate"><Text value="压力表 · 此刻最热" /></span>
         </h2>

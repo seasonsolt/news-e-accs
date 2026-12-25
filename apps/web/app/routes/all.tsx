@@ -113,9 +113,9 @@ export default function AllPage() {
       <div className="lg:hidden">
         <div className="h-3" />
         <SearchField variant="bar" defaultValue={f.q ?? ""} keep={keep} autoFocus={params.get("search") === "1"} />
-        <div className="bleed mt-3 flex items-center gap-2 border-b border-line-soft pb-3">
+        <div className="bleed mt-3 flex flex-col gap-2 border-b border-line-soft pb-3 sm:flex-row sm:items-center">
           <FeedSwitch base="/all" layoutId="all-feed-mobile" />
-          <CategoryTabs base="/all" category={f.category} channel={f.channel} layoutId="all-cat-mobile" size="sm" className="min-w-0 flex-1" />
+          <CategoryTabs base="/all" category={f.category} channel={f.channel} layoutId="all-cat-mobile" size="sm" className="bleed h-scroll-bleed !max-w-none min-w-0 overscroll-x-contain sm:mx-0 sm:flex-1 sm:px-0" />
         </div>
       </div>
 

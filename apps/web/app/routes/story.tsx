@@ -565,7 +565,7 @@ export default function StoryPage() {
                 {story.officialReports.slice(0, 5).map((r) => (
                   <li key={r.id} className="py-2.5 transition-colors lg:-mx-2 lg:rounded-tile lg:px-2 lg:hover:bg-bg-sunk/55">
                     <div className="truncate text-[12px] font-medium text-ok-ink"><SourceAnchor name={r.source.name} url={r.originalUrl} title={r.title} /></div>
-                    <Link viewTransition to={`/items/${r.id}`} className="group relative z-10 mt-1 block py-0.5 text-[14px] font-semibold leading-[1.55] text-ink transition-colors hover:text-accent lg:mt-0.5 lg:py-0">
+                    <Link viewTransition to={`/items/${r.id}`} className="group relative z-10 mt-0.5 block min-h-11 py-2.5 text-[14px] font-semibold leading-[1.55] text-ink transition-colors hover:text-accent lg:min-h-0 lg:py-0">
                       {r.title}
                       <IconChevronRight size={13} className="ml-0.5 inline -translate-y-px text-ink-4 transition-transform duration-200 ease-[var(--spring-snappy)] group-hover:translate-x-0.5 group-hover:text-accent" />
                     </Link>

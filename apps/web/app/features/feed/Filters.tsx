@@ -96,11 +96,11 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
             name="q"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder={tx("搜索标题、摘要…")}
+            placeholder={tx("搜索全部动态")}
             maxLength={200}
             autoComplete="off"
             enterKeyHint="search"
-            className="h-11 w-full rounded-full border border-line-strong bg-surface pl-10 pr-11 text-[16px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-4 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+            className={`h-11 w-full rounded-full border border-line-strong bg-surface pl-10 text-[16px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-4 focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] ${value ? "pr-11" : "pr-4"}`}
           />
           {value && (
             <button type="button" aria-label={tx("清空")} onClick={() => { setValue(""); inputRef.current?.focus(); }} className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-ink-4 active:bg-bg-sunk">
@@ -108,7 +108,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
             </button>
           )}
         </label>
-        <button type="submit" className={`h-11 shrink-0 rounded-full bg-accent px-5 text-[14px] font-semibold text-accent-contrast shadow-[inset_0_1px_0_rgba(255,247,224,0.35),0_4px_12px_-4px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-accent-ink active:scale-[0.97] ${searching ? "opacity-60" : ""}`}><Text value="搜索" /></button>
+        <button type="submit" className={`h-11 shrink-0 rounded-full bg-accent px-4 text-[14px] font-semibold text-accent-contrast shadow-[inset_0_1px_0_rgba(255,247,224,0.35),0_4px_12px_-4px_rgba(0,0,0,0.28)] transition-[background-color,transform] duration-150 ease-[var(--spring-snappy)] hover:bg-accent-ink active:scale-[0.97] ${searching ? "opacity-60" : ""}`}><Text value="搜索" /></button>
       </Form>
     );
   }
