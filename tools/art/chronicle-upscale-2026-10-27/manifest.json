@@ -1655,6 +1655,35 @@
     },
     {
       "group": "moments",
+      "art": "anthropic-ipo",
+      "currentSha256": "27459ed630e37f220dd7c0b3a78e0e85d973647eefd388570204a0d08767a3c4",
+      "source": {
+        "path": "tools/art/chronicle-2026-12/moments/anthropic-ipo.png",
+        "sha256": "4d5be455a03a2346ef9839f3379a321b25e52d7ee9f288dcc02c48e3ba365aa0"
+      },
+      "outputs": {
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "891de179e5299e066ad33c0212ed741cb799121daa02b21a1bbc7bdb7061e571",
+          "bytes": 390090
+        },
+        "hd-800": {
+          "width": 800,
+          "height": 534,
+          "sha256": "6e90f5eeca2b88d7babf97a44bfa9eed898eb589974ded6d541aaf70ee473ba5",
+          "bytes": 51216
+        },
+        "hd-1600": {
+          "width": 1600,
+          "height": 1067,
+          "sha256": "b739a8a5da2487d01a95432588a1162053f3f4e57b365a9c236285dd1902daf5",
+          "bytes": 137700
+        }
+      }
+    },
+    {
+      "group": "moments",
       "art": "antikythera-mechanism",
       "currentSha256": "42763001e48364738da1992331f0dd07c7670a780995686b96e4205af573390e",
       "source": {
@@ -3888,6 +3917,35 @@
     },
     {
       "group": "moments",
+      "art": "genie-4",
+      "currentSha256": "0632384c06d8044645679eab3a94062459c14b562a3907c37cd805729a6b54df",
+      "source": {
+        "path": "tools/art/chronicle-2026-12/moments/genie-4.png",
+        "sha256": "8bec4b2c1443af366a4f76d7e48f975464ce98767dcc1a1418c02989686c94a6"
+      },
+      "outputs": {
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "467674d51af5df8e71901935759474d0eacab269535cf12b7a9945ebe75bf040",
+          "bytes": 430354
+        },
+        "hd-800": {
+          "width": 800,
+          "height": 534,
+          "sha256": "9c09e19bbc9320690d5fb91107e420d60034d2343df577cdf2541821a336d988",
+          "bytes": 38308
+        },
+        "hd-1600": {
+          "width": 1600,
+          "height": 1067,
+          "sha256": "9e9aede303d17ff5dae351dd28ab4fceccb2776cc4881fabd082771059bc81c8",
+          "bytes": 118916
+        }
+      }
+    },
+    {
+      "group": "moments",
       "art": "github-copilot",
       "currentSha256": "bfe20727c8b653e7be9ae5157ad07462dea714c168ee1f983959c97ff94a1355",
       "source": {
@@ -4758,6 +4816,35 @@
     },
     {
       "group": "moments",
+      "art": "joint-crypto-disclosure",
+      "currentSha256": "bfc4296982963802e488a871daf2de09d46cd61313a8597eb4ad33fbd1760c09",
+      "source": {
+        "path": "tools/art/chronicle-2026-12/moments/joint-crypto-disclosure.png",
+        "sha256": "a413799e9bc5f1c5307c91ab7480c5744312b97624844882aea37e68d1464ad5"
+      },
+      "outputs": {
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "d6c93bf0a39fc7cb3486dfd3369fcb6246a7d93be385ff5a7469e4151f8286ac",
+          "bytes": 220298
+        },
+        "hd-800": {
+          "width": 800,
+          "height": 534,
+          "sha256": "5edfb7d0c5ed35e3947f769466bef1ee704c4cea16e6214655acfd1ceb41b4a0",
+          "bytes": 21698
+        },
+        "hd-1600": {
+          "width": 1600,
+          "height": 1067,
+          "sha256": "9ccea11c14455654aea376e82bf10e17fbe5652cd479dacf0bb277f87881d51e",
+          "bytes": 61420
+        }
+      }
+    },
+    {
+      "group": "moments",
       "art": "jwst-launch-v2",
       "currentSha256": "411e65852d5cf2b1600575855f3a23afd0ed45f2b52a32131509194c7257ea4d",
       "source": {
@@ -4898,6 +4985,35 @@
           "height": 2560,
           "sha256": "83a191bf8bc14a7ac9745527c10f0eff46423e016cb4e259f127755009d4ad54",
           "bytes": 1006758
+        }
+      }
+    },
+    {
+      "group": "moments",
+      "art": "lean-riemann-formalization",
+      "currentSha256": "ab80c1e02f689931665445511738ded523282156645ea8c6ab14af42ab9c8d81",
+      "source": {
+        "path": "tools/art/chronicle-2026-12/moments/lean-riemann-formalization.png",
+        "sha256": "75269d480a6b8c2fe9a751b111d8ba47824e08c964cb22c78e06b9a05e88c97c"
+      },
+      "outputs": {
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "0a3c04382544c60e8ac6c7b0d7e471bdad6c3858508c9ee0e807234e3fda66ec",
+          "bytes": 1786464
+        },
+        "hd-800": {
+          "width": 800,
+          "height": 534,
+          "sha256": "b810504b38f05b53630a5417d6ae5f33f11e472686e3d64fb73fc95bd3efc95a",
+          "bytes": 122448
+        },
+        "hd-1600": {
+          "width": 1600,
+          "height": 1067,
+          "sha256": "a1026104a1253dee4cc44620bf773edce0b6946e574f50300984d389dbd31437",
+          "bytes": 453784
         }
       }
     },
@@ -6730,6 +6846,35 @@
     },
     {
       "group": "moments",
+      "art": "starship-full-recovery",
+      "currentSha256": "54e3f3a6d0c4796626b26038073b3859292e8d381f18325a718b9f33518234bb",
+      "source": {
+        "path": "tools/art/chronicle-2026-12/moments/starship-full-recovery.png",
+        "sha256": "49d9541c2637bf23d14082a97743c927b24ccfdb916f9c1eb305a2f7d4f46fb3"
+      },
+      "outputs": {
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "e2e78dd547ba884276dbe58751a965a8a44b6e3ce1d4b5384324b6d8d0a16a34",
+          "bytes": 180668
+        },
+        "hd-800": {
+          "width": 800,
+          "height": 534,
+          "sha256": "904eecdd82fc9e16993586262f3c7d712669bc81c14753f0b9a8478459c3b358",
+          "bytes": 20430
+        },
+        "hd-1600": {
+          "width": 1600,
+          "height": 1067,
+          "sha256": "63d89d9bb4548fdac4259dc5f95d9787d44e9b74534a3b0e9855d00245a30d7c",
+          "bytes": 55406
+        }
+      }
+    },
+    {
+      "group": "moments",
       "art": "tcp-ip-v2",
       "currentSha256": "2e3b57d6668263b5d0d848da89699a80185902cceef372198c51145ae8a692dc",
       "source": {
@@ -6812,6 +6957,35 @@
           "height": 2560,
           "sha256": "1ed56c85c801eed36472edc854e166a579bc5cc5b506639fc5e8399808191d85",
           "bytes": 233876
+        }
+      }
+    },
+    {
+      "group": "moments",
+      "art": "tesla-cybercab-delivery",
+      "currentSha256": "46bf1d19b5e7d6b9f2d9013410acc0d7a5e518651ef3a585165f1805bd4d8562",
+      "source": {
+        "path": "tools/art/chronicle-2026-12/moments/tesla-cybercab-delivery.png",
+        "sha256": "bae5ff22ce97d14af15065e197d3833397f5ac239cad7532ae2170de58f983ef"
+      },
+      "outputs": {
+        "3840": {
+          "width": 3840,
+          "height": 2560,
+          "sha256": "06fa40b35d4799d8365c68a3ea1e5b6ee4378fd8c6404f167a01c09335060fdd",
+          "bytes": 1407990
+        },
+        "hd-800": {
+          "width": 800,
+          "height": 534,
+          "sha256": "891d98872bbe871bbb5ce9ad9555f16cad5aa861c7e33fe8ce1069baa83b12cf",
+          "bytes": 91600
+        },
+        "hd-1600": {
+          "width": 1600,
+          "height": 1067,
+          "sha256": "73a108ba5baef6f4e80b9f1f379aeafc9f5dbfc92d3bd44709570af175720f18",
+          "bytes": 315570
         }
       }
     },

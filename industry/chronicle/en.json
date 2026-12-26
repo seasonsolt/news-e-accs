@@ -1695,6 +1695,127 @@
       "detail": "Alibaba opens a compact 27-billion-parameter model under Apache 2.0, with image and video input, that runs on consumer graphics cards and high-memory Macs.",
       "capability": "Running a near-frontier open model on a personal device",
       "artStyle": "Photographic illustration of a desktop multimodal workstation"
+    },
+    "openai-722-math-manuscripts": {
+      "title": "OpenAI posts 722 math manuscripts",
+      "detail": "OpenAI releases 722 AI-generated mathematics manuscripts on GitHub covering nearly 400 results across combinatorics, number theory and the Kakeya conjecture; unformalized proofs still await peer review."
+    },
+    "meta-muse-spark-open": {
+      "title": "Meta open-sources Muse Spark Open",
+      "detail": "Following its frontier Muse Wonder release, Meta opens the weights of an 816-billion-parameter (42B active) multimodal mixture-of-experts model accepting text, images, audio and video across a 1-million-token context."
+    },
+    "kls-conjecture-lean": {
+      "title": "Human-directed AI resolves the KLS conjecture",
+      "detail": "Microsoft Research and a collaborator guide AI agents across more than 100 candidate approaches to prove the 31-year-old KLS conjecture in high-dimensional convex geometry, formalizing the key criterion in Lean 4."
+    },
+    "kimi-k3-1-pro": {
+      "title": "Kimi K3.1 Pro",
+      "detail": "Moonshot AI launches a 2.8-trillion-parameter (104B active) multimodal mixture-of-experts model with a 1-million-token context window and pledges full open weights."
+    },
+    "genie-4": {
+      "title": "Genie 4 interactive world model",
+      "detail": "Google DeepMind previews Genie 4, bringing native audio, dialogue and live natural-language steering to interactive generated worlds; object permanence and long-horizon physics remain open challenges.",
+      "capability": "Interactive simulated worlds with native audio and live prompt steering",
+      "artStyle": "Miniature stage photography"
+    },
+    "mistral-large-4": {
+      "title": "Mistral Large 4 open weights",
+      "detail": "Mistral opens weights for its 1-trillion-parameter multimodal mixture-of-experts model, featuring a 1-million-token context window and three reasoning modes for coding and cybersecurity."
+    },
+    "claude-fable-5-2": {
+      "title": "Claude Fable 5.2",
+      "detail": "Anthropic launches its Fable 5.2 flagship for long-horizon technical reasoning, keeping Mythos 5.2 restricted to verified cybersecurity and life-science programs."
+    },
+    "alphaproof-code-signal": {
+      "title": "AlphaProof Code verifies Signal code",
+      "detail": "Google DeepMind uses a multi-model framework to generate over six million lines of machine-checked Lean proofs in four weeks, formally verifying key security properties of compiled Signal protocol code.",
+      "capability": "AI-generated formal verification of production cryptographic code"
+    },
+    "alphagenome-2": {
+      "title": "AlphaGenome 2 maps cell-specific DNA variants",
+      "detail": "Trained on more than 107 million single-cell profiles, Google DeepMind's DNA sequence model predicts how genetic variants act across specific human cell types and states."
+    },
+    "gemini-4-carbon-hydrogen": {
+      "title": "Gemini 4 Carbon and Hydrogen",
+      "detail": "Google opens frontier model Carbon alongside high-throughput agent model Hydrogen, using Hydrogen to roll out free cross-app task automation to hundreds of millions of users."
+    },
+    "qwen-4-max": {
+      "title": "Qwen4-Max and open-weight series",
+      "detail": "Alibaba launches its native-vision mixture-of-experts flagship Qwen4-Max with a 1-million-token context and over 60% lower per-task cost, followed in early December by Apache 2.0 open-weight Qwen4-35B-A3B."
+    },
+    "gpt-6-2-astra-sol": {
+      "title": "GPT-6.2 Astra and Sol",
+      "detail": "OpenAI updates its flagship models for professional work, coding and computer use; wet-lab tests that month show GPT-6.2 helping design target-binding minibinder proteins through general reasoning and code."
+    },
+    "anthropic-ipo": {
+      "title": "Anthropic prices its Nasdaq IPO",
+      "detail": "Anthropic prices its initial public offering at $83 a share under ticker ANT, valuing the company at roughly $1.5 trillion as the first pure-play frontier AI lab to go public while warning in its prospectus of massive compute commitments and catastrophic AI risks.",
+      "artStyle": "Contemporary financial architectural photography"
+    },
+    "gemini-4-neon": {
+      "title": "Gemini 4 Neon",
+      "detail": "Google DeepMind introduces a 1-million-token frontier model for complex software engineering and science, taking first place on the Artificial Analysis Coding Agent Index at 32% lower cost per task than Carbon."
+    },
+    "lean-riemann-formalization": {
+      "title": "Claude and Lean tackle the Riemann Hypothesis",
+      "detail": "Anthropic mathematician Levent Alpöge releases a Claude-assisted 76,000-line Lean formalization of the Generalized Riemann Hypothesis alongside a separate 3D Navier–Stokes blowup paper; MIT and Waterloo researchers verify that the Lean modules compile, while the Clay Mathematics Institute still lists the Millennium problems as active pending peer review.",
+      "capability": "AI-assisted formalization of century-old mathematical conjectures",
+      "artStyle": "Classical copperplate etching with formal proof trees"
+    },
+    "nvidia-vera-rubin-ga": {
+      "title": "Nvidia Vera Rubin systems reach cloud GA",
+      "detail": "Nvidia and AWS bring Vera Rubin instances and UltraServers to general availability on Amazon EC2, delivering 2.3× to 2.6× the GPU compute of preceding Blackwell Ultra systems."
+    },
+    "claude-invariant-subspace": {
+      "title": "Claude solves the invariant subspace problem",
+      "detail": "Anthropic's internal research model negatively resolves the decades-old Hilbert space invariant subspace problem on l² in a five-page paper machine-checked in Lean 4, prompting a 35-page exposition by Terence Tao."
+    },
+    "joint-crypto-disclosure": {
+      "title": "OpenAI and Anthropic jointly warn on cryptography",
+      "detail": "In a rare joint statement, OpenAI and Anthropic report that unreleased models independently uncovered preexisting mathematical weaknesses in internet cryptography, prompting government disclosure, accelerated post-quantum migration to early 2027 and an Anthropic ban on probing standard encryption with Claude.",
+      "artStyle": "Darkroom macro still-life photography"
+    },
+    "nano-banana-3": {
+      "title": "Nano Banana 3 layered image generation",
+      "detail": "Google DeepMind launches Nano Banana 3, splitting flat images into isolated object layers and live-text editable SVGs with upscaling up to 8K.",
+      "capability": "Layered and editable vector image generation"
+    },
+    "gpt-6-3-astra": {
+      "title": "GPT-6.3 Astra and persistent mode",
+      "detail": "OpenAI launches flagship GPT-6.3 Astra with native audio-video understanding and a persistent mode that works independently for hours, retiring the o3 and GPT-5 model generations."
+    },
+    "science-breakthrough-ai-math": {
+      "title": "Science names AI mathematics Breakthrough of the Year",
+      "detail": "Science magazine names AI's transformation of mathematics its 2026 Breakthrough of the Year, following OpenAI's 145-page Extended Riemann Hypothesis proof checked in nearly 200,000 lines of Lean and growing debate over how humans audit and understand machine-scale proofs."
+    },
+    "full-duplex-live-video": {
+      "title": "Full-duplex live audio-video dialogue arrives",
+      "detail": "A day after Google DeepMind launches Gemini Live Duplex 1, OpenAI releases GPT-Live-1.2 as the default voice model for paid ChatGPT plans, letting models see, listen and speak simultaneously.",
+      "capability": "Full-duplex live audio-video dialogue"
+    },
+    "claude-opus-5-6": {
+      "title": "Claude Opus 5.6 and self-improvement speed limits",
+      "detail": "Anthropic releases Opus 5.6 and Sonnet 5.6 while blocking LLM pretraining research and standard cryptanalysis in public models, alongside a 14-day waiting-period pilot to slow recursive self-improvement on new internal models."
+    },
+    "openai-voyager-gpt-ada": {
+      "title": "GPT-Ada crosses critical capability thresholds",
+      "detail": "OpenAI launches its Voyager partner program with GPT-Ada, the first OpenAI model to reach its Critical cybersecurity threshold alongside High thresholds in biology, chemistry and AI self-improvement, restricting access to vetted engineering and science partners."
+    },
+    "starship-full-recovery": {
+      "title": "Starship's first full orbital recovery",
+      "detail": "Following November's first upper-stage catch on Flight 15, Starship Flight 16 catches its Super Heavy booster at the launch tower and, 22.5 hours and 24 deployed Starlink V3 satellites later, catches the returning orbital ship—the first intact recovery of an entire orbital launch vehicle.",
+      "capability": "Full intact recovery of an orbital rocket",
+      "artStyle": "2020s dawn telephoto spaceflight photography"
+    },
+    "tesla-cybercab-delivery": {
+      "title": "First steering-wheel-free private car delivered",
+      "detail": "Tesla delivers its first privately owned two-seat Cybercab in Austin, built without a steering wheel or pedals; summoned empty from Gigafactory Texas to the owner's street, it operates autonomously only within approved service zones under an active subscription.",
+      "capability": "Privately owned steering-wheel-free autonomous cars",
+      "artStyle": "Contemporary dawn documentary street photography"
+    },
+    "glm-5-4-open": {
+      "title": "GLM-5.4 open-weight Loop Transformer",
+      "detail": "Z.ai opens the weights of its 750-billion-parameter-class flagship GLM-5.4, built on a Loop Transformer architecture that passes 28 middle layers through a second computation to raise reasoning accuracy with fewer output tokens."
     }
   },
   "metrics": {
