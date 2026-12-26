@@ -510,27 +510,6 @@
       "syndicate_fulltext": false
     },
     {
-      "id": "rss-leiphone",
-      "name": "雷锋网",
-      "kind": "rss",
-      "config": {
-        "feedUrl": "https://www.leiphone.com/feed",
-        "_aihot": {
-          "initialBackfillLimit": 8
-        }
-      },
-      "tier": "T2",
-      "first_party": false,
-      "owner_entity_id": null,
-      "participation_mode": "editorial",
-      "interval_minutes": 60,
-      "tags": [
-        "媒体"
-      ],
-      "site_fulltext": false,
-      "syndicate_fulltext": false
-    },
-    {
       "id": "x-openai",
       "name": "OpenAI · X",
       "kind": "x_search",
@@ -2088,6 +2067,131 @@
       "interval_minutes": 60,
       "tags": [
         "个人"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "web-openai-cookbook",
+      "name": "OpenAI Cookbook",
+      "kind": "web_list",
+      "config": {
+        "url": "https://developers.openai.com/cookbook",
+        "parseMode": "html",
+        "itemSelector": "ul#recipe-list li",
+        "linkSelector": "a.recipe-row",
+        "titleSelector": ".recipe-title",
+        "publishedAtSelector": "time.recipe-date",
+        "publishedAtUtcOffset": "-08:00",
+        "acceptLanguage": "en-US,en;q=0.9",
+        "allowUrlPrefixes": [
+          "https://developers.openai.com/cookbook/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "first_party": true,
+      "owner_entity_id": "openai",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "官方"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "json-anthropic-engineering",
+      "name": "Anthropic Engineering",
+      "kind": "json_list",
+      "config": {
+        "url": "https://www.anthropic.com/engineering",
+        "mode": "html_json_key",
+        "jsonKey": "posts",
+        "titlePaths": [
+          "title"
+        ],
+        "summaryPaths": [
+          "summary",
+          "seoDescription"
+        ],
+        "publishedAtPath": "publishedOn",
+        "publishedAtUtcOffset": "-08:00",
+        "urlTemplate": "https://www.anthropic.com/{raw:articleType}/{raw:slug.current}",
+        "acceptLanguage": "en-US,en;q=0.9",
+        "allowUrlPrefixes": [
+          "https://www.anthropic.com/research/",
+          "https://www.anthropic.com/engineering/"
+        ],
+        "publisherUrlPrefixes": [
+          "https://www.anthropic.com/research/",
+          "https://www.anthropic.com/engineering/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "first_party": true,
+      "owner_entity_id": "anthropic",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "官方"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "web-anthropic-release-notes",
+      "name": "Claude Platform Release Notes",
+      "kind": "web_list",
+      "config": {
+        "url": "https://platform.claude.com/docs/en/release-notes/overview.md",
+        "baseUrl": "https://platform.claude.com/docs/en/release-notes/overview",
+        "parseMode": "markdown_changelog",
+        "preserveUrlFragment": true,
+        "publishedAtUtcOffset": "-08:00",
+        "acceptLanguage": "en-US,en;q=0.9",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "first_party": true,
+      "owner_entity_id": "anthropic",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "官方"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "web-openai-api-changelog",
+      "name": "OpenAI API Changelog",
+      "kind": "web_list",
+      "config": {
+        "url": "https://developers.openai.com/api/docs/changelog.md",
+        "baseUrl": "https://developers.openai.com/api/docs/changelog",
+        "parseMode": "markdown_changelog",
+        "preserveUrlFragment": true,
+        "publishedAtUtcOffset": "-08:00",
+        "acceptLanguage": "en-US,en;q=0.9",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "first_party": true,
+      "owner_entity_id": "openai",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "官方"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false

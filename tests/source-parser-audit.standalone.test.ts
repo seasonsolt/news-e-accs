@@ -22,6 +22,16 @@ const server = http.createServer((req, res) => {
     res.end(`# Release notes\n\n## November 2, 2026 {% id="11-02-2026" %}\n\n**Model deprecation:** Migrate to [the replacement](/docs/models/new).\n\n## October 30, 2026 {% id="10-30-2026" %}\n\nComputer use is generally available.\n`);
     return;
   }
+  if (req.url === "/dated-h3.md") {
+    res.setHeader("content-type", "text/markdown");
+    res.end(`---\ntitle: Claude Platform release notes\n---\n\nIntro text.\n\n### December 22, 2026\n\n* Resumable Messages launched in beta. See [docs](/docs/en/resumption).\n\n### December 21, 2026\n\n* Launched Claude Opus 5.6.\n`);
+    return;
+  }
+  if (req.url === "/dated-h4.md") {
+    res.setHeader("content-type", "text/markdown");
+    res.end(`# Updates\n\n## What's new\n\n### Undated highlight\n\nIgnore this section.\n\n## Changelog\n\n### December, 2026\n\n#### Dec 15\n\nFeature · API: v1/webhooks\n\nCreate webhook endpoints and send test events.\n\n#### Dec 15\n\nUpdate\n\nThe self-serve fine-tuning API shut down.\n`);
+    return;
+  }
   res.setHeader("content-type", "text/html");
   if (req.url === "/redirect") {
     res.writeHead(302, { location: "/help/notes" });
@@ -88,4 +98,29 @@ test("inserting a new help-center section does not change older identities or ma
     assert.ok(same);
     assert.equal(contentHash(same), contentHash(item));
   }
+});
+
+test("dated Markdown release notes parse H3 full dates and H3 month/H4 day entries without collapsing same-day items", async () => {
+  const h3 = await fetchWebList({
+    config: { url: base + "/dated-h3.md", baseUrl: base + "/docs/en/release-notes/overview", parseMode: "markdown_changelog", preserveUrlFragment: true, publishedAtUtcOffset: "-08:00" },
+  } as never);
+  assert.deepEqual(h3.map(item => [item.url, item.title, item.publicationTime, item.bodyStatus]), [
+    [base + "/docs/en/release-notes/overview#2026-12-22", "December 22, 2026", "2026-12-22", "ok"],
+    [base + "/docs/en/release-notes/overview#2026-12-21", "December 21, 2026", "2026-12-21", "ok"],
+  ]);
+  assert.match(h3[0]!.bodyHtml!, new RegExp(`href="${base}/docs/en/resumption"`));
+  assert.doesNotMatch(h3[0]!.bodyText!, /Opus 5\.6/);
+
+  const h4 = await fetchWebList({
+    config: { url: base + "/dated-h4.md", baseUrl: base + "/api/docs/changelog", parseMode: "markdown_changelog", preserveUrlFragment: true, publishedAtUtcOffset: "-08:00" },
+  } as never);
+  assert.equal(h4.length, 2, "undated What's new section is ignored");
+  assert.equal(h4[0]!.publicationTime, "2026-12-15");
+  assert.equal(h4[1]!.publicationTime, "2026-12-15");
+  assert.notEqual(h4[0]!.url, h4[1]!.url, "two entries on the same day keep distinct fragment URLs");
+  assert.notEqual(h4[0]!.identityKey, h4[1]!.identityKey);
+  assert.equal(h4[0]!.title, "Feature · API: v1/webhooks");
+  assert.equal(h4[1]!.title, "Update: The self-serve fine-tuning API shut down.");
+  assert.equal(h4[0]!.bodyStatus, "ok");
+  assert.equal(h4[1]!.bodyStatus, "ok");
 });

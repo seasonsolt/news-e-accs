@@ -1,6 +1,7 @@
 // Web list pages: HTML with selectors, Markdown through Jina Reader, and dated changelog sections.
+import { createHash } from "node:crypto";
 import * as cheerio from "cheerio";
-import { marked } from "marked";
+import { marked, type Token } from "marked";
 import { guardedFetch, languageHeaders, requireOk } from "../lib/http-fetch.ts";
 import { contentDocument, UnavailablePageError } from "../lib/page-content.ts";
 import { fetchListing } from "./listing-fetch.ts";
@@ -263,10 +264,30 @@ function fromDocusaurusChangelog(html: string, base: string, source: SourceRow):
   return out;
 }
 
-/** Markdown documentation keeps section addresses in explicit {% id="…" %} heading annotations. */
+/** Month-and-year section heading such as "December, 2026" or "December 2026". */
+const MONTH_YEAR_HEADING = /^(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?,?\s+(\d{4})$/i;
+
+/** Bare changelog label that needs the next sentence to make a readable headline. */
+const BARE_CHANGE_LABEL = /^(feature|update|improvement|fix|deprecation|announcement|breaking change|new)$/i;
+
+/** Extract clean changelog title from an entry's tokens when its heading is only a day. */
+function datedEntryTitle(tokens: Token[], fallback: string): string {
+  const lines = tokens
+    .filter((t) => t.type !== "space")
+    .map((t) => collapseWhitespace(stripTags(marked.parser([t], { async: false }))))
+    .filter(Boolean);
+  const first = lines[0] ?? "";
+  if (!first) return fallback;
+  const candidate = BARE_CHANGE_LABEL.test(first) && lines[1] ? `${first}: ${lines[1]}` : first;
+  return candidate.length > 140 ? `${candidate.slice(0, 137).trimEnd()}…` : candidate;
+}
+
+/** Markdown documentation keeps section addresses in explicit {% id="…" %} heading annotations or dated headings. */
 function fromMarkdownChangelog(markdown: string, base: string, source: SourceRow): Candidate[] {
   const tokens = marked.lexer(markdown);
-  const out: Candidate[] = [];
+  const cleanBase = base.replace(/#.*$/, "");
+  const offset = source.config.publishedAtUtcOffset;
+  const anchored: Candidate[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const heading = tokens[i]!;
     if (heading.type !== "heading" || heading.depth !== 2) continue;
@@ -279,10 +300,84 @@ function fromMarkdownChangelog(markdown: string, base: string, source: SourceRow
       if (next.type === "heading" && next.depth <= 2) break;
       end++;
     }
-    const url = `${base.replace(/#.*$/, "")}#${anchor[1]}`;
+    const url = `${cleanBase}#${anchor[1]}`;
     if (!allowed(url, source)) continue;
     const bodyHtml = sanitizeBody(marked.parser(tokens.slice(i + 1, end), { async: false }), base);
-    out.push({ url, title, ...readPublicationDate(title, source.config.publishedAtUtcOffset), bodyHtml, bodyText: stripTags(bodyHtml), bodyStatus: "ok" });
+    anchored.push({ url, title, ...readPublicationDate(title, offset), bodyHtml, bodyText: stripTags(bodyHtml), bodyStatus: "ok" });
+  }
+  if (anchored.length) return anchored;
+
+  // Fallback for dated release notes: either `### December 22, 2026` (full date per H3)
+  // or `### December, 2026` followed by `#### Dec 21` entries.
+  const out: Candidate[] = [];
+  let sectionYear: string | null = null;
+  for (let i = 0; i < tokens.length; i++) {
+    const heading = tokens[i]!;
+    if (heading.type !== "heading") continue;
+    const text = collapseWhitespace(heading.text);
+    if (heading.depth === 2) {
+      sectionYear = null;
+      continue;
+    }
+    if (heading.depth === 3) {
+      const monthYear = MONTH_YEAR_HEADING.exec(text);
+      if (monthYear) {
+        sectionYear = monthYear[2]!;
+        continue;
+      }
+      sectionYear = null;
+      const date = readPublicationDate(text, offset);
+      if (!date.publishedAt || !date.publicationTime) continue;
+      let end = i + 1;
+      while (end < tokens.length) {
+        const next = tokens[end]!;
+        if (next.type === "heading" && next.depth <= 3) break;
+        end++;
+      }
+      const sectionTokens = tokens.slice(i + 1, end);
+      const bodyHtml = sanitizeBody(marked.parser(sectionTokens, { async: false }), base);
+      const bodyText = stripTags(bodyHtml);
+      if (!bodyText.trim()) continue;
+      const url = `${cleanBase}#${date.publicationTime}`;
+      if (!allowed(url, source)) continue;
+      out.push({
+        url,
+        identityKey: identityKeyForUrl(url, { keepFragment: true })!,
+        title: text,
+        ...date,
+        bodyHtml,
+        bodyText,
+        bodyStatus: "ok",
+      });
+      continue;
+    }
+    if (heading.depth === 4 && sectionYear) {
+      const date = readPublicationDate(`${text}, ${sectionYear}`, offset);
+      if (!date.publishedAt || !date.publicationTime) continue;
+      let end = i + 1;
+      while (end < tokens.length) {
+        const next = tokens[end]!;
+        if (next.type === "heading" && next.depth <= 4) break;
+        end++;
+      }
+      const sectionTokens = tokens.slice(i + 1, end);
+      const bodyHtml = sanitizeBody(marked.parser(sectionTokens, { async: false }), base);
+      const bodyText = stripTags(bodyHtml);
+      if (!bodyText.trim()) continue;
+      // Same-day changelog entries share a heading, so hash the body prefix for a stable unique fragment.
+      const digest = createHash("sha256").update(`${date.publicationTime}\n${collapseWhitespace(bodyText).slice(0, 240)}`).digest("hex").slice(0, 8);
+      const url = `${cleanBase}#${date.publicationTime}-${digest}`;
+      if (!allowed(url, source)) continue;
+      out.push({
+        url,
+        identityKey: identityKeyForUrl(url, { keepFragment: true })!,
+        title: datedEntryTitle(sectionTokens, `${text}, ${sectionYear}`),
+        ...date,
+        bodyHtml,
+        bodyText,
+        bodyStatus: "ok",
+      });
+    }
   }
   return out;
 }
