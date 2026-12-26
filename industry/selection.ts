@@ -32,4 +32,25 @@ export const SELECTION = {
    * 0 保留所有合法分数（0–100），即不过滤。本站暂不开启，开启需使用者决定门槛。
    */
   browseFloor: 0,
+  /**
+   * 精选门槛随近期上榜节奏双向微调（只改变入选决定，不改模型评分、静态评测基准或人工覆盖）：
+   * - 空窗期：距上一条公开非回填占席位精选超过对应小时数后逐步下调门槛（最低不低于 understandFloor）；
+   *   周期检查每次最多补位 1 条最近 backfillWindowHours 小时内的最佳候选，补位后空窗立即清零。
+   * - 高峰期：过去 windowHours 小时内已公开非回填占席位精选达到对应条数时逐步上调门槛；
+   *   仅拦截新入选候选，不撤回已公开精选。
+   */
+  adaptive: {
+    enabled: true,
+    windowHours: 24,
+    backfillWindowHours: 24,
+    relaxSteps: [
+      { afterHours: 12, delta: -4 },
+      { afterHours: 18, delta: -8 },
+      { afterHours: 24, delta: -12 },
+    ],
+    tightenSteps: [
+      { minCount: 16, delta: 4 },
+      { minCount: 22, delta: 8 },
+    ],
+  },
 } as const;

@@ -21,6 +21,7 @@ import { linkRelatedStories } from "@aihot/backend/events/consolidate";
 import { composeDueReports } from "@aihot/backend/reports/compose";
 import { dailyRetention } from "@aihot/backend/operations/retention";
 import { submitIndexNow } from "@aihot/backend/operations/indexnow";
+import { promoteAdaptiveCandidate } from "@aihot/backend/publication/adaptive-selection";
 import { readSearchConsoleWeek } from "@aihot/backend/operations/search-console";
 import { submitBaiduPush } from "@aihot/backend/operations/baidu-push";
 import { checkAlerts, sendDigest } from "@aihot/backend/operations/alerts";
@@ -44,6 +45,8 @@ const dailyHour = Number(EDITION_TIMES.daily.slice(0, 2));
 
 export const ENGINE_SCHEDULES: EngineScheduled[] = [
   { name: "content.sweep", cron: "*/5 * * * *", run: sweepUnprocessed },
+  // Bidirectional adaptive threshold: promotes at most one recent near-miss during long droughts.
+  { name: "selection.adaptive", cron: "*/10 * * * *", run: () => promoteAdaptiveCandidate() },
   // The other language's edition of what readers see now (hot strip, ranking, first feed page, newest daily);
   // once a day the whole site, for edits to older entries (model calls; off with MODEL_CALLS_ENABLED=false).
   { name: "content.localize", cron: "*/5 * * * *", run: () => translateContentPending(), runsOn: "models" },

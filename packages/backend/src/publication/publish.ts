@@ -2,8 +2,10 @@
 // manual overrides and grouping, then record selected-set changes in the sync ledger.
 // Rebuilding only re-reads stored results; it never calls a model.
 import { toPublicApiCategory } from "@aihot/contracts/taxonomy";
+import { SELECTION } from "@aihot/industry/selection";
 import { SITE } from "@aihot/site";
 import { one, sql, type Tx } from "../db.ts";
+import { selectionThreshold } from "../editorial/analyze.ts";
 import { sha256, stableJson } from "../lib/ids.ts";
 import { collapseWhitespace, isChineseText } from "../lib/text.ts";
 import type { XPostData } from "../content/materials.ts";
@@ -13,6 +15,7 @@ import { itemUrl } from "./links.ts";
 import { pickRepresentative, REPRESENTATIVE_COLUMNS, type RepresentativeIdentity } from "./representative.ts";
 import { enqueue, QUEUES, shutdownSignal } from "../jobs/queue.ts";
 import { emit } from "../modules.ts";
+import { effectiveSelectionThreshold, readSelectionPace, scoresMeetThreshold } from "./adaptive-selection.ts";
 import {
   bodyModeOf, channelOf, displayTags, isIndexable, isPoolEligible, isSelectable, isIndependentSelectedSource, mayRedistribute, publicSourceName, type SourceFacts,
 } from "./rules.ts";
@@ -52,6 +55,7 @@ interface AnalysisRow {
   reason_zh: string | null;
   score: number | null;
   selected: boolean | null;
+  output: { scores?: unknown } | null;
 }
 
 interface OverrideRow {
@@ -92,6 +96,7 @@ interface PublicationRow {
   indexable: boolean;
   seo_indexed_at: Date | null;
   seo_excluded_at: Date | null;
+  adaptive_selection_delta: number | null;
 }
 
 /**
@@ -122,6 +127,8 @@ export interface PublishOptions {
   now?: Date;
   /** Historical import: the item was already public, so it is released at its discovery time. */
   releasedAt?: Date | null;
+  /** Explicit drought promotion offset applied by adaptive-selection.ts. */
+  adaptiveDelta?: number;
 }
 
 export interface PublishResult {
@@ -262,11 +269,11 @@ export async function publishArticleTx(tx: Tx, articleId: string, options: Publi
     await tx`UPDATE articles SET grouping_status = 'complete', grouped_at = coalesce(grouped_at, ${options.releasedAt}) WHERE id = ${articleId}`;
     article.grouping_status = "complete";
   }
-  const [source] = await tx<SourceFacts[]>`
-    SELECT id, name, kind, tier, participation_mode, first_party, site_fulltext, syndicate_fulltext FROM sources WHERE id = ${article.source_id}`;
+  const [source] = await tx<Array<SourceFacts & { selection_class: string | null }>>`
+    SELECT id, name, kind, tier, selection_class, participation_mode, first_party, site_fulltext, syndicate_fulltext FROM sources WHERE id = ${article.source_id}`;
   if (!source) return null;
   const [analysis] = await tx<AnalysisRow[]>`
-    SELECT id, editorial_language, title, summary, reason, relevance, category, tags, subjects, title_zh, summary_zh, reason_zh, score, selected
+    SELECT id, editorial_language, title, summary, reason, relevance, category, tags, subjects, title_zh, summary_zh, reason_zh, score, selected, output
     FROM analyses WHERE article_id = ${articleId} ORDER BY input_revision DESC, id DESC LIMIT 1`;
   const [override] = await tx<OverrideRow[]>`SELECT fields, visibility FROM editorial_overrides WHERE article_id = ${articleId}`;
   const [membership] = await tx<{ fact_id: number; story_id: number | null }[]>`
@@ -319,15 +326,44 @@ export async function publishArticleTx(tx: Tx, articleId: string, options: Publi
   // Nothing releases a candidate without one: a timeout, a missing or invalid answer is no evidence the
   // report is new, so it waits (readable in the pool) rather than risk a repeat in the selection and its push.
   // A historical import already has its public decision. Preserve that confirmed state on rebuild.
-  const selected = selectionCandidate && article.grouping_status === "complete"
-    && (f.selected === true || article.selection_adds_value !== false);
+  const valueConfirmed = article.grouping_status === "complete" && (f.selected === true || article.selection_adds_value !== false);
+  let selected = selectionCandidate && valueConfirmed;
+  let adaptiveSelectionDelta: number | null = null;
+  const canAdapt = SELECTION.adaptive.enabled && f.selected === undefined && eligible && !article.backfill
+    && !options.releasedAt && source.participation_mode === "editorial" && valueConfirmed;
+  const baseThreshold = canAdapt ? selectionThreshold({ tier: source.tier, selectionClass: source.selection_class }) : null;
+  if (canAdapt && baseThreshold !== null) {
+    const rawScores = analysis?.output?.scores;
+    if (options.adaptiveDelta !== undefined && options.adaptiveDelta < 0) {
+      if (scoresMeetThreshold(rawScores, score, effectiveSelectionThreshold(baseThreshold, options.adaptiveDelta))) {
+        selected = true;
+        adaptiveSelectionDelta = options.adaptiveDelta;
+      }
+    } else if (previous?.adaptive_selection_delta !== null && previous?.adaptive_selection_delta !== undefined) {
+      // Preserve an earlier adaptive decision across republishes (never flip it on source edits).
+      if (previous.adaptive_selection_delta < 0) {
+        selected = true;
+        adaptiveSelectionDelta = previous.adaptive_selection_delta;
+      } else if (previous.adaptive_selection_delta > 0) {
+        selected = false;
+        adaptiveSelectionDelta = previous.adaptive_selection_delta;
+      }
+    } else if (selected && !previous?.selected) {
+      // Surge tightening applies only to brand-new selections; already-selected items stay selected.
+      const pace = await readSelectionPace(tx, now);
+      if (pace.delta > 0 && !scoresMeetThreshold(rawScores, score, effectiveSelectionThreshold(baseThreshold, pace.delta))) {
+        selected = false;
+        adaptiveSelectionDelta = pace.delta;
+      }
+    }
+  }
   const reason = selected ? pickString(f.reason, original ? null : analysis?.reason ?? (editorialLanguage === "zh" ? analysis?.reason_zh : null) ?? null) : null;
   const syndicate = mayRedistribute(source, bodyMode);
   const originalTitle = (isChineseTitle || editorialLanguage === "en") && title === collapseWhitespace(article.title) ? null : collapseWhitespace(article.title);
 
   // Waiting candidates are readable in the pool, with no selected seat, sync entry or push.
   // Completion stamps the actual release after lock waits, including across report cutoffs.
-  const selectedReadyAt = previous?.selected_ready_at ?? (selectionCandidate ? options.releasedAt ?? now : null);
+  const selectedReadyAt = previous?.selected_ready_at ?? (selectionCandidate || adaptiveSelectionDelta !== null && adaptiveSelectionDelta < 0 ? options.releasedAt ?? now : null);
   const visibleAfter = selected ? (previous?.selected && previous.visible_after ? previous.visible_after : options.releasedAt ?? now) : null;
 
   const indexable = isIndexable({
@@ -354,12 +390,13 @@ export async function publishArticleTx(tx: Tx, articleId: string, options: Publi
     category, tags, score: round1(score), body_mode: bodyMode, story_id: membership?.story_id ?? null, fact_id: membership?.fact_id ?? null,
     indexable, url: article.url, channel, syndicate, published_at: article.published_at, discovered_at: article.discovered_at,
     timeline_at: article.timeline_at, backfill: article.backfill, sort_at: sortAt, visible_after: visibleAfter,
+    adaptive_selection_delta: adaptiveSelectionDelta,
   };
   const before = previous ? { ...previous, tags: [...previous.tags].sort(), score: previous.score === null ? null : Number(previous.score) } : null;
   const after = { ...next, tags: [...next.tags].sort() };
   const changedFields = (Object.keys(after) as Array<keyof typeof after>).filter((key) => !before || stableJson(after[key]) !== stableJson(before[key]));
   const changed = changedFields.length > 0;
-  const admissionFields = new Set<keyof typeof after>(["selected", "reason", "indexable", "story_id", "fact_id", "sort_at", "visible_after"]);
+  const admissionFields = new Set<keyof typeof after>(["selected", "adaptive_selection_delta", "reason", "indexable", "story_id", "fact_id", "sort_at", "visible_after"]);
   const admission = previous && !previous.selected && selected
     && (previous.story_id === null || previous.story_id === next.story_id)
     && (previous.fact_id === null || previous.fact_id === next.fact_id)
@@ -381,11 +418,11 @@ export async function publishArticleTx(tx: Tx, articleId: string, options: Publi
   await tx`
     INSERT INTO publications (article_id, analysis_id, editorial_language, revision, visibility, eligible, selected, selection_candidate, title, original_title, summary,
       reason, category, tags, score, source_id, channel, first_party, url, published_at, discovered_at, timeline_at, backfill,
-      selected_ready_at, visible_after, body_mode, syndicate, indexable, story_id, fact_id, search_text, sort_at, updated_at)
+      selected_ready_at, visible_after, body_mode, syndicate, indexable, story_id, fact_id, search_text, sort_at, adaptive_selection_delta, updated_at)
     VALUES (${articleId}, ${analysis?.id ?? null}, ${editorialLanguage}, ${revision}, ${visibility}, ${eligible}, ${selected}, ${selectionCandidate}, ${next.title},
       ${originalTitle}, ${summary}, ${reason}, ${category}, ${tags}, ${next.score}, ${source.id}, ${channel}, ${source.tier === "T1"},
       ${article.url}, ${article.published_at}, ${article.discovered_at}, ${article.timeline_at}, ${article.backfill},
-      ${selectedReadyAt}, ${visibleAfter}, ${bodyMode}, ${syndicate}, ${indexable}, ${next.story_id}, ${next.fact_id}, ${searchText}, ${sortAt}, now())
+      ${selectedReadyAt}, ${visibleAfter}, ${bodyMode}, ${syndicate}, ${indexable}, ${next.story_id}, ${next.fact_id}, ${searchText}, ${sortAt}, ${adaptiveSelectionDelta}, now())
     ON CONFLICT (article_id) DO UPDATE SET
       editorial_language = EXCLUDED.editorial_language, analysis_id = EXCLUDED.analysis_id, revision = EXCLUDED.revision, visibility = EXCLUDED.visibility,
       eligible = EXCLUDED.eligible, selected = EXCLUDED.selected, selection_candidate = EXCLUDED.selection_candidate, title = EXCLUDED.title, original_title = EXCLUDED.original_title,
@@ -395,7 +432,7 @@ export async function publishArticleTx(tx: Tx, articleId: string, options: Publi
       timeline_at = EXCLUDED.timeline_at, backfill = EXCLUDED.backfill, selected_ready_at = EXCLUDED.selected_ready_at,
       visible_after = EXCLUDED.visible_after, body_mode = EXCLUDED.body_mode, syndicate = EXCLUDED.syndicate,
       indexable = EXCLUDED.indexable, story_id = EXCLUDED.story_id, fact_id = EXCLUDED.fact_id,
-      search_text = EXCLUDED.search_text, sort_at = EXCLUDED.sort_at, updated_at = now()
+      search_text = EXCLUDED.search_text, sort_at = EXCLUDED.sort_at, adaptive_selection_delta = EXCLUDED.adaptive_selection_delta, updated_at = now()
     WHERE (publications.editorial_language, publications.analysis_id, publications.revision, publications.visibility, publications.eligible,
         publications.selected, publications.selection_candidate, publications.title, publications.original_title, publications.summary,
         publications.reason, publications.category, publications.tags, publications.score,
@@ -403,7 +440,7 @@ export async function publishArticleTx(tx: Tx, articleId: string, options: Publi
         publications.published_at, publications.discovered_at, publications.timeline_at, publications.backfill,
         publications.selected_ready_at, publications.visible_after, publications.body_mode, publications.syndicate,
         publications.indexable, publications.story_id, publications.fact_id, publications.search_text,
-        publications.sort_at)
+        publications.sort_at, publications.adaptive_selection_delta)
       IS DISTINCT FROM (EXCLUDED.editorial_language, EXCLUDED.analysis_id, EXCLUDED.revision, EXCLUDED.visibility, EXCLUDED.eligible,
         EXCLUDED.selected, EXCLUDED.selection_candidate, EXCLUDED.title, EXCLUDED.original_title, EXCLUDED.summary,
         EXCLUDED.reason, EXCLUDED.category, EXCLUDED.tags, EXCLUDED.score,
@@ -411,7 +448,7 @@ export async function publishArticleTx(tx: Tx, articleId: string, options: Publi
         EXCLUDED.published_at, EXCLUDED.discovered_at, EXCLUDED.timeline_at, EXCLUDED.backfill,
         EXCLUDED.selected_ready_at, EXCLUDED.visible_after, EXCLUDED.body_mode, EXCLUDED.syndicate,
         EXCLUDED.indexable, EXCLUDED.story_id, EXCLUDED.fact_id, EXCLUDED.search_text,
-        EXCLUDED.sort_at)`;
+        EXCLUDED.sort_at, EXCLUDED.adaptive_selection_delta)`;
 
   // The pool search row follows eligibility; its body part only covers full text the site may show.
   if (eligible) {
