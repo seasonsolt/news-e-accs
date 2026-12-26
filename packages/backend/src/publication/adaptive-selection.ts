@@ -9,6 +9,7 @@ import { audit } from "../audit.ts";
 import { sql, type Tx } from "../db.ts";
 import { selectionThreshold } from "../editorial/analyze.ts";
 import { republishTx } from "./publish.ts";
+import { seatedCondition } from "./scope.ts";
 
 export interface AdaptiveConfig {
   readonly enabled: boolean;
@@ -77,8 +78,7 @@ export async function readSelectionPace(
     SELECT max(p.visible_after) AS latest_at,
            count(*) FILTER (WHERE p.visible_after >= ${windowStart})::int AS count_in_window
     FROM publications p
-    WHERE p.visibility = 'public' AND p.selected AND p.seat
-      AND NOT p.backfill AND p.visible_after IS NOT NULL AND p.visible_after <= ${now}`;
+    WHERE ${seatedCondition(now)} AND NOT p.backfill`;
   const latestSelectedAt = row?.latest_at ?? null;
   const gapHours = latestSelectedAt ? Math.max(0, (now.getTime() - latestSelectedAt.getTime()) / 3_600_000) : null;
   const countInWindow = row?.count_in_window ?? 0;
