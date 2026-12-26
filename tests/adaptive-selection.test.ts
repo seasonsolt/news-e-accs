@@ -29,7 +29,7 @@ after(async () => {
 
 async function seedArticle(
   name: string,
-  opts: { score: number; rawScores?: [number, number]; selected: boolean; discoveredAt: Date; addsValue?: boolean; backfill?: boolean; overrideSelected?: boolean },
+  opts: { score: number; rawScores?: [number, number]; selected: boolean; discoveredAt: Date; addsValue?: boolean; backfill?: string | null; overrideSelected?: boolean },
 ) {
   const { articleId } = await upsertMaterial({
     sourceId: T2_SOURCE,
@@ -40,7 +40,7 @@ async function seedArticle(
     via: "fetch",
     publishedAt: opts.discoveredAt,
     discoveredAt: opts.discoveredAt,
-    backfill: opts.backfill ?? false,
+    backfill: opts.backfill ?? null,
   });
   const detail = opts.rawScores ? { scores: opts.rawScores } : {};
   await sql`INSERT INTO analyses(article_id,input_revision,origin,relevance,category,title,summary,reason,score,selected,output)
